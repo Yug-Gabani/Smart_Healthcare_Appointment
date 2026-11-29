@@ -76,6 +76,7 @@ export const Header: React.FC<HeaderProps> = ({
   // Logo hover bounce & line redraw trigger
   const [isLogoHovered, setIsLogoHovered] = useState(false);
   const [hoverRedrawKey, setHoverRedrawKey] = useState(0);
+  const [hoveredNavId, setHoveredNavId] = useState<string | null>(null);
 
   // Mobile menu
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -529,25 +530,16 @@ export const Header: React.FC<HeaderProps> = ({
                       cursor: 'pointer',
                       fontSize: '13px',
                       fontWeight: item.isActive ? 600 : 500,
-                      color: item.isActive ? '#ffffff' : '#52736d',
+                      color: item.isActive ? '#ffffff' : hoveredNavId === item.id ? '#0b3f3a' : '#52736d',
+                      backgroundColor: !item.isActive && hoveredNavId === item.id ? 'rgba(15, 118, 110, 0.06)' : 'transparent',
                       fontFamily: "'Space Grotesk', sans-serif",
                       letterSpacing: '-0.01em',
-                      transition: 'color 160ms ease',
+                      transition: 'color 160ms ease, background-color 160ms ease',
                       whiteSpace: 'nowrap',
                       zIndex: 1,
                     }}
-                    onMouseEnter={e => {
-                      if (!item.isActive) {
-                        e.currentTarget.style.color = '#0b3f3a';
-                        e.currentTarget.style.backgroundColor = 'rgba(15, 118, 110, 0.06)';
-                      }
-                    }}
-                    onMouseLeave={e => {
-                      if (!item.isActive) {
-                        e.currentTarget.style.color = '#52736d';
-                        e.currentTarget.style.backgroundColor = 'transparent';
-                      }
-                    }}
+                    onMouseEnter={() => setHoveredNavId(item.id)}
+                    onMouseLeave={() => setHoveredNavId(prev => (prev === item.id ? null : prev))}
                   >
                     {/* Active sliding capsule indicator (PulseCare signature medical teal) */}
                     {item.isActive && (
