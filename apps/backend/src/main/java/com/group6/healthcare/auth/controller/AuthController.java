@@ -8,6 +8,7 @@ import com.group6.healthcare.auth.dto.RegisterRequest;
 import com.group6.healthcare.auth.dto.RequestPasswordResetRequest;
 import com.group6.healthcare.auth.dto.TokenResponse;
 import com.group6.healthcare.auth.service.AppUserPrincipal;
+import com.group6.healthcare.auth.service.AuthRateLimitService;
 import com.group6.healthcare.auth.service.AuthService;
 import com.group6.healthcare.auth.service.PasswordResetService;
 import com.group6.healthcare.common.dto.ApiResponse;
@@ -16,6 +17,7 @@ import com.group6.healthcare.user.repository.UserRepository;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -33,13 +35,16 @@ public class AuthController {
 
     private final AuthService authService;
     private final PasswordResetService passwordResetService;
+    private final AuthRateLimitService authRateLimitService;
     private final UserRepository userRepository;
 
     public AuthController(AuthService authService,
                           PasswordResetService passwordResetService,
+                          AuthRateLimitService authRateLimitService,
                           UserRepository userRepository) {
         this.authService = authService;
         this.passwordResetService = passwordResetService;
+        this.authRateLimitService = authRateLimitService;
         this.userRepository = userRepository;
     }
 
@@ -52,8 +57,9 @@ public class AuthController {
 
     @PostMapping("/login")
     @Operation(summary = "Authenticate and receive JWT + refresh token (FR-01)")
-    public ApiResponse<TokenResponse> login(@Valid @RequestBody LoginRequest req) {
-        return ApiResponse.ok(authService.login(req));
+    public ApiResponse<TokenResponse> login(@Valid @RequestBody LoginRequest req,
+                                            HttpServletRequest httpRequest) {
+        return ApiResponse.ok(authService.login(req, extractClientIp(httpRequest)));
     }
 
     @PostMapping("/refresh")
@@ -74,7 +80,9 @@ public class AuthController {
     @Operation(summary = "Request a password reset email (FR-01). " +
             "Always returns 200 OK — the response body never reveals whether the email " +
             "exists, to prevent account enumeration.")
-    public ApiResponse<Void> requestPasswordReset(@Valid @RequestBody RequestPasswordResetRequest req) {
+    public ApiResponse<Void> requestPasswordReset(@Valid @RequestBody RequestPasswordResetRequest req,
+                                                  HttpServletRequest httpRequest) {
+        authRateLimitService.checkPasswordResetAllowed(req.email(), extractClientIp(httpRequest));
         passwordResetService.requestReset(req.email());
         return ApiResponse.ok(null, "If that email is registered, a reset link has been sent.");
     }
@@ -95,5 +103,14 @@ public class AuthController {
                 .orElseThrow(() -> new ResourceNotFoundException("User", principal.getId()));
         return ApiResponse.ok(new MeResponse(
                 user.getId(), user.getEmail(), user.getFullName(), user.getPhone(), user.getRole()));
+    }
+
+    private String extractClientIp(HttpServletRequest request) {
+        String forwarded = request.getHeader("X-Forwarded-For");
+        if (forwarded != null && !forwarded.isBlank()) {
+            int comma = forwarded.indexOf(',');
+            return (comma > 0 ? forwarded.substring(0, comma) : forwarded).trim();
+        }
+        return request.getRemoteAddr();
     }
 }
