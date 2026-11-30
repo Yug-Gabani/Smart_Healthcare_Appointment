@@ -20,6 +20,7 @@ import { PageTransition } from '../motion/PageTransition';
 import { WaveInput } from './WaveInput';
 import { CustomSelect } from './CustomSelect';
 import { validateStrongPassword } from '../utils/passwordValidator';
+import { validatePhoneNumber } from '../utils/phoneValidator';
 
 interface AuthPageProps {
   onLoginSuccess: (user: User, token: string) => void;
@@ -112,6 +113,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onLoginSuccess, currentUser 
         const passwordValidation = validateStrongPassword(password);
         if (!passwordValidation.isValid) {
           throw new Error(passwordValidation.message);
+        }
+        const phoneValidation = validatePhoneNumber(phone);
+        if (!phoneValidation.isValid) {
+          throw new Error(phoneValidation.message);
         }
 
         if (role === 'DOCTOR') {

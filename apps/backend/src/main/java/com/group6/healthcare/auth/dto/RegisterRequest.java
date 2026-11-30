@@ -23,7 +23,12 @@ public record RegisterRequest(
         )
         String password,
         @NotBlank @Size(max = 255) String fullName,
-        @Size(max = 50) String phone,
+        @Size(max = 50)
+        @Pattern(
+                regexp = "^(?:|(?=(?:.*\\d){7,15})\\+?[0-9][0-9\\s\\-()]{5,18}[0-9])$",
+                message = "Phone number must be 7-15 digits and may include a leading '+' and spaces, dashes, or parentheses"
+        )
+        String phone,
         @NotNull Role role,
 
         // ---------- doctor-only (ignored for other roles) ----------

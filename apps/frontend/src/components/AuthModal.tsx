@@ -4,6 +4,7 @@ import { authApi } from '../services/api';
 import type { User as UserType } from '../types';
 import { WaveInput } from './WaveInput';
 import { validateStrongPassword } from '../utils/passwordValidator';
+import { validatePhoneNumber } from '../utils/phoneValidator';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -41,7 +42,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLoginSu
           setLoading(false);
           return;
         }
-        const tokens = await authApi.register({ email, password, fullName, phone, role: 'PATIENT' });
+        const phoneValidation = validatePhoneNumber(phone);
+        if (!phoneValidation.isValid) {
+          setError(phoneValidation.message);
+          setLoading(false);
+          return;
+        }
+        const tokens = await authApi.register({ email, password, fullName, phone: phone.trim() || undefined, role: 'PATIENT' });
         localStorage.setItem('accessToken', tokens.accessToken);
         const me = await authApi.getMe(tokens.accessToken);
         onLoginSuccess(me, tokens.accessToken);

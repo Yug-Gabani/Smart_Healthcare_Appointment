@@ -8,6 +8,7 @@ import { WaveInput } from './WaveInput';
 import { ArrowLeft, Loader2, Save, UserCircle2, Download, Trash2, AlertTriangle, ShieldCheck, X } from 'lucide-react';
 import type { Gender, PatientProfile as PatientProfileT } from '../types';
 import { profileApi, complianceApi, authApi } from '../services/api';
+import { validatePhoneNumber } from '../utils/phoneValidator';
 
 const GENDERS: { value: Gender; label: string }[] = [
   { value: 'MALE', label: 'Male' },
@@ -43,11 +44,24 @@ export const PatientProfile: React.FC = () => {
 
   const handleSave = async () => {
     if (!profile) return;
+    const phoneValidation = validatePhoneNumber(profile.phone, 'Phone number');
+    if (!phoneValidation.isValid) {
+      setError(phoneValidation.message);
+      return;
+    }
+    const emergencyPhoneValidation = validatePhoneNumber(
+      profile.emergencyContactPhone,
+      'Emergency contact phone',
+    );
+    if (!emergencyPhoneValidation.isValid) {
+      setError(emergencyPhoneValidation.message);
+      return;
+    }
     setSaving(true); setError(null);
     try {
       const saved = await profileApi.update({
         fullName: profile.fullName,
-        phone: profile.phone,
+        phone: profile.phone?.trim(),
         dateOfBirth: profile.dateOfBirth,
         gender: profile.gender,
         addressStreet: profile.addressStreet,
@@ -55,7 +69,7 @@ export const PatientProfile: React.FC = () => {
         addressState: profile.addressState,
         addressPincode: profile.addressPincode,
         emergencyContactName: profile.emergencyContactName,
-        emergencyContactPhone: profile.emergencyContactPhone,
+        emergencyContactPhone: profile.emergencyContactPhone?.trim(),
         bloodGroup: profile.bloodGroup,
         allergies: profile.allergies,
         conditions: profile.conditions,
