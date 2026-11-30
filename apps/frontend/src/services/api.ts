@@ -33,6 +33,8 @@ import type {
   Cart,
   CommerceOrder,
   PharmacyCheckoutResponse,
+  NotificationFeed,
+  UserNotification,
 } from '../types';
 
 export interface TokenResponseData {
@@ -989,4 +991,22 @@ export const pharmacyCommerceApi = {
   invoicePdfPublicUrl: (orderId: string): string =>
     `/api/v1/payments/receipt/pharmacy/${orderId}/pdf`,
 };
+
+// ---------- In-App & Browser Push Notifications ----------
+
+export const notificationsApi = {
+  list: (): Promise<NotificationFeed> =>
+    request<NotificationFeed>('/v1/notifications'),
+
+  markRead: (id: string): Promise<UserNotification> =>
+    request<UserNotification>(`/v1/notifications/${id}/read`, {
+      method: 'PATCH',
+    }),
+
+  markAllRead: (): Promise<number> =>
+    request<number>('/v1/notifications/read-all', {
+      method: 'PATCH',
+    }),
+};
+
 

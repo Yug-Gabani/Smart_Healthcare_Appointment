@@ -15,8 +15,11 @@ import com.group6.healthcare.clinic.repository.PrescriptionItemRepository;
 import com.group6.healthcare.clinic.repository.PrescriptionRepository;
 import com.group6.healthcare.common.exception.BusinessRuleException;
 import com.group6.healthcare.common.exception.ResourceNotFoundException;
+import com.group6.healthcare.notification.entity.NotificationType;
+import com.group6.healthcare.notification.service.UserNotificationService;
 import com.group6.healthcare.user.entity.User;
 import com.group6.healthcare.user.repository.UserRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,6 +41,9 @@ public class PharmacyOrderService {
     private final PrescriptionItemRepository prescriptionItemRepository;
     private final DoctorRepository doctorRepository;
     private final UserRepository userRepository;
+
+    @Autowired(required = false)
+    private UserNotificationService notificationService;
 
     public PharmacyOrderService(PharmacyOrderRepository orderRepository,
                                  PrescriptionRepository prescriptionRepository,
@@ -118,6 +124,16 @@ public class PharmacyOrderService {
         o.setDispensedAt(OffsetDateTime.now());
         o.setPharmacistId(pharmacistUserId);
         orderRepository.save(o);
+        if (notificationService != null) {
+            notificationService.notifyOnce(
+                    o.getPatientId(),
+                    NotificationType.PHARMACY_DISPATCH,
+                    "Prescription ready for pickup",
+                    "Your prescribed medicines have been dispensed and are ready at the pharmacy.",
+                    "/prescriptions",
+                    o.getId().toString() + ":DISPENSED"
+            );
+        }
         return toResponse(o);
     }
 
@@ -131,6 +147,16 @@ public class PharmacyOrderService {
         o.setPickedUpAt(OffsetDateTime.now());
         if (o.getPharmacistId() == null) o.setPharmacistId(pharmacistUserId);
         orderRepository.save(o);
+        if (notificationService != null) {
+            notificationService.notifyOnce(
+                    o.getPatientId(),
+                    NotificationType.PHARMACY_DISPATCH,
+                    "Pharmacy order picked up",
+                    "Your pharmacy order has been marked as picked up.",
+                    "/prescriptions",
+                    o.getId().toString() + ":PICKED_UP"
+            );
+        }
         return toResponse(o);
     }
 
