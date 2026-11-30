@@ -6,6 +6,11 @@ from typing import Optional, List
 from graph import consultation_graph, ConsultationState
 from queue_advisor import QueuePatientItem, QueueAdvisorResult, analyze_doctor_queue
 from triage import TriageAssessRequest, TriageAssessResult, assess_triage
+from history_summary import (
+    PatientHistorySummaryRequest,
+    PatientHistorySummaryResponse,
+    summarize_patient_history,
+)
 from llm_factory import active_provider, active_model
 
 app = FastAPI(
@@ -119,6 +124,18 @@ def triage_assess(payload: TriageAssessRequest):
         return assess_triage(payload)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"AI triage error: {str(e)}")
+
+
+@app.post("/summarize-patient-history", response_model=PatientHistorySummaryResponse)
+def summarize_patient_history_endpoint(payload: PatientHistorySummaryRequest):
+    """
+    Pre-visit patient history & questionnaire summarizer (FR-07 / FR-15).
+    Returns a plain-language brief for the attending doctor before the visit.
+    """
+    try:
+        return summarize_patient_history(payload)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Patient history summary error: {str(e)}")
 
 
 if __name__ == "__main__":

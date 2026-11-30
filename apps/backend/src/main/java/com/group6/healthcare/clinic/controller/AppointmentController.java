@@ -5,9 +5,11 @@ import com.group6.healthcare.clinic.dto.AppointmentResponse;
 import com.group6.healthcare.clinic.dto.BookAppointmentRequest;
 import com.group6.healthcare.clinic.dto.BookFollowUpRequest;
 import com.group6.healthcare.clinic.dto.PatchAppointmentRequest;
+import com.group6.healthcare.clinic.dto.PatientHistorySummaryResponse;
 import com.group6.healthcare.clinic.dto.RescheduleAppointmentRequest;
 import com.group6.healthcare.clinic.service.AppointmentService;
 import com.group6.healthcare.clinic.service.AppointmentService.DoctorQueueScope;
+import com.group6.healthcare.clinic.service.PatientHistorySummaryService;
 import org.springframework.web.bind.annotation.RequestParam;
 import com.group6.healthcare.common.dto.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -36,9 +38,13 @@ import java.util.UUID;
 public class AppointmentController {
 
     private final AppointmentService appointmentService;
+    private final PatientHistorySummaryService patientHistorySummaryService;
 
-    public AppointmentController(AppointmentService appointmentService) {
+    public AppointmentController(
+            AppointmentService appointmentService,
+            PatientHistorySummaryService patientHistorySummaryService) {
         this.appointmentService = appointmentService;
+        this.patientHistorySummaryService = patientHistorySummaryService;
     }
 
     @PostMapping
@@ -133,5 +139,14 @@ public class AppointmentController {
                 appointmentService.doctorAction(principal.getId(), id, req),
                 "Appointment updated"
         );
+    }
+
+    @GetMapping("/{id}/patient-history-summary")
+    @PreAuthorize("hasRole('DOCTOR')")
+    @Operation(summary = "Get plain-language AI summary of the patient's past visits and questionnaires before an appointment (FR-07 / FR-15)")
+    public ApiResponse<PatientHistorySummaryResponse> getPatientHistorySummary(
+            @AuthenticationPrincipal AppUserPrincipal principal,
+            @PathVariable UUID id) {
+        return ApiResponse.ok(patientHistorySummaryService.getPreVisitSummary(principal.getId(), id));
     }
 }
