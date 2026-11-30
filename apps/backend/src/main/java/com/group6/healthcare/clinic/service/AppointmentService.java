@@ -17,6 +17,8 @@ import com.group6.healthcare.clinic.repository.TriageAssessmentRepository;
 import com.group6.healthcare.common.exception.BusinessRuleException;
 import com.group6.healthcare.common.exception.ConflictException;
 import com.group6.healthcare.common.exception.ResourceNotFoundException;
+import com.group6.healthcare.notification.entity.NotificationType;
+import com.group6.healthcare.notification.service.UserNotificationService;
 import com.group6.healthcare.payment.service.RefundService;
 import com.group6.healthcare.user.entity.User;
 import com.group6.healthcare.user.repository.UserRepository;
@@ -43,6 +45,9 @@ public class AppointmentService {
 
     @Autowired(required = false)
     private RedisSlotReservationService redisSlotReservationService;
+
+    @Autowired(required = false)
+    private UserNotificationService notificationService;
 
     public AppointmentService(AppointmentRepository appointmentRepository,
                               DoctorRepository doctorRepository,
@@ -119,6 +124,17 @@ public class AppointmentService {
         }
 
         User patient = userRepository.findById(patientId).orElse(null);
+        if (notificationService != null && doctor.getUserId() != null) {
+            String patName = patient != null ? patient.getFullName() : "A patient";
+            notificationService.notifyOnce(
+                    doctor.getUserId(),
+                    NotificationType.APPOINTMENT_UPDATE,
+                    "New appointment booked",
+                    patName + " scheduled a " + req.consultationType().name().toLowerCase() + " consultation.",
+                    "/doctor#my-queue",
+                    appt.getId().toString() + ":BOOKED"
+            );
+        }
         return toResponse(appt, doctor, slot, patient);
     }
 
@@ -236,6 +252,32 @@ public class AppointmentService {
 
         DoctorSlot slot = slotRepository.findById(appt.getSlotId()).orElse(null);
         User patient = userRepository.findById(appt.getPatientId()).orElse(null);
+
+        if (notificationService != null) {
+            String docName = doctor.getFullName() != null && doctor.getFullName().toLowerCase().startsWith("dr. ")
+                    ? doctor.getFullName()
+                    : "Dr. " + (doctor.getFullName() != null ? doctor.getFullName() : "Doctor");
+            if (req.action() == PatchAppointmentRequest.Action.ACCEPT) {
+                notificationService.notifyOnce(
+                        appt.getPatientId(),
+                        NotificationType.APPOINTMENT_UPDATE,
+                        "Appointment confirmed",
+                        docName + " confirmed your consultation.",
+                        "/appointments",
+                        appt.getId().toString() + ":CONFIRMED"
+                );
+            } else if (req.action() == PatchAppointmentRequest.Action.START) {
+                notificationService.notifyOnce(
+                        appt.getPatientId(),
+                        NotificationType.CALL_INVITATION,
+                        docName + " started your video call",
+                        "Your consultation room is active now. Click to join.",
+                        "/consultation/" + appt.getId(),
+                        appt.getId().toString()
+                );
+            }
+        }
+
         return toResponse(appt, doctor, slot, patient);
     }
 

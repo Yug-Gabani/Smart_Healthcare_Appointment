@@ -719,4 +719,28 @@ export interface CommerceOrder {
   updatedAt: string;
 }
 
+export type NotificationType =
+  | 'CALL_INVITATION'
+  | 'APPOINTMENT_REMINDER'
+  | 'APPOINTMENT_UPDATE'
+  | 'PHARMACY_DISPATCH'
+  | 'SYSTEM';
+
+export interface UserNotification {
+  id: string;
+  type: NotificationType;
+  title: string;
+  message: string;
+  actionUrl?: string;
+  referenceId?: string;
+  read: boolean;
+  createdAt: string;
+}
+
+export interface NotificationFeed {
+  notifications: UserNotification[];
+  unreadCount: number;
+}
+
+
 
