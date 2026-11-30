@@ -25,13 +25,8 @@ import {
   MessageSquare,
   Eye,
 } from 'lucide-react';
-<<<<<<< HEAD
 import type { Appointment, DoctorStatus, Attachment, QueueAdvisorResponse, ConsultationSession, DoctorLeave, PatientHistorySummary } from '../types';
-import { appointmentsApi, doctorProfileApi, aiAdvisorApi, consultationsApi } from '../services/api';
-=======
-import type { Appointment, DoctorStatus, Attachment, QueueAdvisorResponse, ConsultationSession, DoctorLeave } from '../types';
 import { appointmentsApi, doctorProfileApi, aiAdvisorApi, consultationsApi, filesApi } from '../services/api';
->>>>>>> origin/main_v2
 import { PrescriptionEditor } from './PrescriptionEditor';
 import { MeetingSummaryModal } from './MeetingSummaryModal';
 import {
