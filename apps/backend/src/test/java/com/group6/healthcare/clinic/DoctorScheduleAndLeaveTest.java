@@ -102,8 +102,11 @@ class DoctorScheduleAndLeaveTest {
         );
         doctorProfileService.replaceSchedule(doctorUser.getId(), new ReplaceScheduleRequest(templates));
 
-        // Find the next Monday
-        LocalDate nextMonday = LocalDate.now();
+        // Find the next Monday strictly in the future. Starting from today would
+        // pick today when the test runs on a Monday, and by the time the slot
+        // repository filters by OffsetDateTime.now() every 09:00-11:00 slot
+        // for today is already in the past, leaving the list empty.
+        LocalDate nextMonday = LocalDate.now().plusDays(1);
         while (nextMonday.getDayOfWeek().getValue() != 1) {
             nextMonday = nextMonday.plusDays(1);
         }
