@@ -223,6 +223,10 @@ export function useChatbot(authToken?: string) {
     setSuggestedActions(DEFAULT_WELCOME_MESSAGE.suggested_actions || []);
   }, [sessionId, authToken, storageScope]);
 
+  const dismissError = useCallback(() => {
+    setError(null);
+  }, []);
+
   return {
     messages,
     sessionId,
@@ -233,5 +237,6 @@ export function useChatbot(authToken?: string) {
     sendMessage,
     giveFeedback,
     clearHistory,
+    dismissError,
   };
 }

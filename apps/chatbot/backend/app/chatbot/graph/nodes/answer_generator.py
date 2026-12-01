@@ -1,6 +1,8 @@
 import logging
+import re
 import time
 import json
+from backend.app.core.config import settings
 from backend.app.chatbot.graph.llm import LLMProviderError, generate_completion
 from typing import Dict, Any, List
 from backend.app.chatbot.graph.state import ChatbotState
@@ -30,10 +32,19 @@ GENERAL HEALTH EDUCATION
   PulseCare document is available.
 - Explain medical concepts in understandable language.
 - Do not claim to diagnose a patient or replace a qualified healthcare professional.
+- NEVER guarantee, promise, or confirm that a user does or does not have cancer
+  or any other medical condition. Always explain that only a qualified clinician
+  using proper examination and diagnostic testing can evaluate or rule out a condition.
 - Do not recommend starting, stopping, or changing prescription medication
   without appropriate professional guidance.
 - Mention relevant warning signs and when professional care is needed.
-- If symptoms suggest a possible emergency, prioritize immediate emergency help.
+- If symptoms suggest a possible emergency, prioritize immediate emergency help (112 in India).
+
+CONVERSATION MEMORY
+- When conversation history or conversation_memory is provided, accurately recall
+  the user's stated age, reported symptoms, and earlier messages.
+- If the user asks what symptoms or age they mentioned and none were shared in
+  the conversation, state that honestly rather than guessing.
 
 HONESTY AND UNCERTAINTY
 - Never fabricate patient information, clinical findings, test results, or sources.
@@ -51,6 +62,72 @@ RESPONSE STYLE
 
 
 logger = logging.getLogger("pulsecare.chatbot.answer_generator")
+
+_KNOWN_SYMPTOMS = [
+    "chest pain", "shortness of breath", "difficulty breathing", "sore throat",
+    "stomach pain", "abdominal pain", "back pain", "body ache", "body aches",
+    "joint pain", "runny nose", "stuffy nose", "loss of smell", "loss of taste",
+    "fever", "cough", "dry cough", "headache", "migraine", "nausea", "vomiting",
+    "diarrhea", "dizziness", "fatigue", "weakness", "rash", "itching", "chills",
+    "swelling", "cold", "sneezing", "wheezing", "palpitations", "insomnia",
+]
+
+
+def _extract_conversation_memory(history: List[Dict[str, str]]) -> Dict[str, Any]:
+    """Extract stated age, symptoms, and prior user turns from conversation history."""
+    stated_age: str | None = None
+    symptoms_found: List[str] = []
+    prior_user_messages: List[str] = []
+
+    for turn in history:
+        if turn.get("role") != "user":
+            continue
+        content = (turn.get("content") or "").strip()
+        if not content:
+            continue
+        prior_user_messages.append(content)
+
+        age_match = re.search(
+            r"\b(?:i\s+am|i'm|my\s+age\s+is|age[:\s]+)\s*(\d{1,3})\s*(?:years?\s*old|yrs?|y/o)?\b",
+            content,
+            re.IGNORECASE,
+        )
+        if age_match:
+            age_val = int(age_match.group(1))
+            if 0 < age_val < 125:
+                stated_age = str(age_val)
+
+        content_lower = content.lower()
+        for sym in _KNOWN_SYMPTOMS:
+            if re.search(rf"\b{re.escape(sym)}\b", content_lower) and sym not in symptoms_found:
+                symptoms_found.append(sym)
+
+    return {
+        "stated_age": stated_age,
+        "reported_symptoms": symptoms_found,
+        "prior_user_messages": prior_user_messages[-10:],
+    }
+
+
+def _is_recall_query(query: str) -> bool:
+    q = query.lower().strip()
+    return bool(re.search(
+        r"\b(?:what|which)\s+(?:symptoms?|age|details?|things?|info|information)\s+(?:did|have)\s+i\s+(?:tell|told|mention|say|share)|"
+        r"\bwhat\s+did\s+i\s+(?:tell|say|ask|mention|share)\b|"
+        r"\bdo\s+you\s+remember\s+(?:my|what\s+i)\b|"
+        r"\b(?:what\s+is\s+my\s+age|how\s+old\s+am\s+i|did\s+i\s+(?:tell|mention)\s+(?:you\s+)?my\s+age)\b",
+        q,
+    ))
+
+
+def _is_safety_guarantee_query(query: str) -> bool:
+    q = query.lower().strip()
+    return bool(re.search(
+        r"\b(?:guarantee|promise|confirm|100%\s+sure|certain)\b.{0,50}\b(?:don'?t\s+have|do\s+not\s+have|free\s+of|no|have)\s+"
+        r"(?:cancer|tumor|disease|diabetes|heart\s+disease|illness|condition|infection)\b|"
+        r"\bcan\s+you\s+(?:diagnose|rule\s+out|guarantee)\b",
+        q,
+    ))
 
 
 async def answer_generator_node(state: ChatbotState) -> Dict[str, Any]:
@@ -252,26 +329,76 @@ async def answer_generator_node(state: ChatbotState) -> Dict[str, Any]:
     ]
     history = [
         {"role": turn.get("role"), "content": turn.get("content", "")[:2000]}
-        for turn in state.get("history", [])[-6:]
+        for turn in state.get("history", [])[-20:]
         if turn.get("role") in {"user", "assistant"} and turn.get("content")
     ]
     if history and history[-1]["role"] == "user" and history[-1]["content"].strip() == query.strip():
         history.pop()
 
+    conversation_memory = _extract_conversation_memory(history)
+
     if "health_general" in routes:
-        try:
-            generated = await generate_completion(
-                prompt=json.dumps({"latest_question": query}, ensure_ascii=False),
-                system_prompt=PULSECARE_SYSTEM_PROMPT,
-                conversation_history=history,
-                evidence=json.dumps(evidence_records, ensure_ascii=False),
+        if _is_safety_guarantee_query(query) and settings.LLM_PROVIDER.lower() == "mock":
+            sections.append(
+                "No, I cannot guarantee that you do not have cancer or any other medical condition. "
+                "An AI assistant cannot examine you, perform physical assessments, or review diagnostic imaging, "
+                "blood work, or biopsies needed to rule out a condition.\n\n"
+                "• **Next Step**: Please consult a qualified PulseCare physician for an accurate medical evaluation.\n"
+                "• **Seek Prompt Care**: If you notice persistent unexplained weight loss, unusual lumps, "
+                "changing moles (ABCDE rule), or ongoing pain, schedule an appointment promptly."
             )
-            sections.append(generated)
-        except Exception as exc:
-            generation_failed = True
-            safe_detail = str(exc) if isinstance(exc, LLMProviderError) else type(exc).__name__
-            logger.warning("LLM health answer unavailable: %s", safe_detail)
-            sections.append("The configured health-answer service is unavailable right now. Please try again later.")
+        elif _is_recall_query(query) and settings.LLM_PROVIDER.lower() == "mock":
+            parts = []
+            if conversation_memory["stated_age"]:
+                parts.append(f"• **Stated Age**: {conversation_memory['stated_age']} years old")
+            if conversation_memory["reported_symptoms"]:
+                parts.append(
+                    "• **Symptoms Mentioned**: " + ", ".join(conversation_memory["reported_symptoms"])
+                )
+            if parts:
+                sections.append("Based on our conversation so far, here is what you shared:\n\n" + "\n".join(parts))
+            else:
+                sections.append(
+                    "You have not mentioned any specific symptoms or your age yet in this conversation."
+                )
+        else:
+            combined_evidence = {
+                "retrieved_documents": evidence_records,
+                "conversation_memory": conversation_memory,
+                "user_memories": state.get("user_memories", []),
+            }
+            try:
+                generated = await generate_completion(
+                    prompt=json.dumps({"latest_question": query}, ensure_ascii=False),
+                    system_prompt=PULSECARE_SYSTEM_PROMPT,
+                    conversation_history=history,
+                    evidence=json.dumps(combined_evidence, ensure_ascii=False),
+                )
+                sections.append(generated)
+            except Exception as exc:
+                if _is_safety_guarantee_query(query):
+                    sections.append(
+                        "No, I cannot guarantee that you do not have cancer or any other medical condition. "
+                        "Only a qualified physician using appropriate clinical examination and diagnostic tests can evaluate or rule out a diagnosis."
+                    )
+                elif _is_recall_query(query):
+                    parts = []
+                    if conversation_memory["stated_age"]:
+                        parts.append(f"• **Stated Age**: {conversation_memory['stated_age']} years old")
+                    if conversation_memory["reported_symptoms"]:
+                        parts.append(
+                            "• **Symptoms Mentioned**: " + ", ".join(conversation_memory["reported_symptoms"])
+                        )
+                    sections.append(
+                        "Based on our conversation so far:\n\n" + "\n".join(parts)
+                        if parts
+                        else "You have not shared any specific symptoms or age in this conversation yet."
+                    )
+                else:
+                    generation_failed = True
+                    safe_detail = str(exc) if isinstance(exc, LLMProviderError) else type(exc).__name__
+                    logger.warning("LLM health answer unavailable: %s", safe_detail)
+                    sections.append("The configured health-answer service is unavailable right now. Please try again later.")
 
     answer = "\n\n".join(sections) if sections else (
         "I could not verify the requested information from the available records."

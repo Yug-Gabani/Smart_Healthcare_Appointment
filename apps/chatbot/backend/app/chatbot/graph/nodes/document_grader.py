@@ -39,7 +39,10 @@ def document_grader_node(state: ChatbotState) -> Dict[str, Any]:
 
     # If not relevant and under retry limit, reformulate query
     if not is_relevant and retry_count < 2:
-        reformed_query = f"PulseCare healthcare guide {query} policies features"
+        if "website_help" in routes and "health_general" not in routes:
+            reformed_query = f"PulseCare healthcare guide {query} policies features"
+        else:
+            reformed_query = query
         return {
             "documents_relevant": False,
             "standalone_query": reformed_query,
