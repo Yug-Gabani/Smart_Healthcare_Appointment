@@ -29,6 +29,7 @@ import { ForgotPasswordPage } from './components/ForgotPasswordPage';
 import { ResetPasswordPage } from './components/ResetPasswordPage';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { authApi } from './services/api';
+import { ChatWidget } from './features/chatbot';
 import type { User } from './types';
 
 export const App: React.FC = () => {
@@ -381,6 +382,12 @@ export const App: React.FC = () => {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
+      {!isConsultationRoute && (
+        <ChatWidget
+          authToken={authApi.getSavedAuth().token ?? undefined}
+          userName={currentUser?.fullName ?? null}
+        />
+      )}
     </div>
   );
 };

@@ -23,9 +23,6 @@ public class DoctorService {
     private RedisSlotReservationService redisSlotReservationService;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private com.group6.healthcare.clinic.repository.DoctorLeaveRepository leaveRepository;
-
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.group6.healthcare.clinic.repository.DoctorScheduleTemplateRepository templateRepository;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -54,15 +51,6 @@ public class DoctorService {
     public List<DoctorResponse> listDoctors(String specialtyQuery) {
         return listDoctors(specialtyQuery, null);
     }
-
-    private static final List<java.time.LocalTime> DAILY_SLOT_TIMES = List.of(
-            java.time.LocalTime.of(9, 30),
-            java.time.LocalTime.of(10, 30),
-            java.time.LocalTime.of(11, 30),
-            java.time.LocalTime.of(14, 0),
-            java.time.LocalTime.of(15, 30),
-            java.time.LocalTime.of(17, 0)
-    );
 
     @Transactional(readOnly = true)
     public DoctorResponse getDoctor(UUID doctorId) {
@@ -125,45 +113,24 @@ public class DoctorService {
         replenishForwardSlots(doctor, 30);
     }
 
+    /**
+     * Regenerate the forward slot window for a doctor from their own weekly
+     * schedule template. A doctor without a template gets NO slots — new doctors
+     * must set up their weekly availability through the profile UI before they
+     * become bookable. This replaces the old hardcoded 09:30/10:30/11:30/
+     * 14:00/15:30/17:00 weekday fallback, which had the system inventing
+     * availability a doctor never signed off on.
+     */
     @Transactional
     public void replenishForwardSlots(Doctor doctor, int daysAhead) {
         int horizon = Math.max(7, daysAhead);
 
-        // If the doctor has configured a weekly recurring schedule template, delegate to SlotGeneratorService
-        if (templateRepository != null && slotGenerator != null) {
-            var templates = templateRepository.findByDoctorIdOrderByDayOfWeekAscStartTimeAsc(doctor.getId());
-            if (!templates.isEmpty()) {
-                slotGenerator.regenerate(doctor.getId(), horizon);
-                return;
-            }
-        }
+        if (templateRepository == null || slotGenerator == null) return;
 
-        OffsetDateTime now = OffsetDateTime.now();
-        java.time.LocalDate today = java.time.LocalDate.now();
-        java.time.ZoneId zone = java.time.ZoneId.systemDefault();
-        for (int day = 0; day < horizon; day++) {
-            java.time.LocalDate date = today.plusDays(day);
-            if (date.getDayOfWeek() == java.time.DayOfWeek.SATURDAY || date.getDayOfWeek() == java.time.DayOfWeek.SUNDAY) {
-                continue;
-            }
-            // Suppress slot creation if doctor is on leave
-            if (leaveRepository != null && leaveRepository.isDoctorOnLeave(doctor.getId(), date)) {
-                continue;
-            }
-            for (java.time.LocalTime time : DAILY_SLOT_TIMES) {
-                OffsetDateTime slotAt = date.atTime(time).atZone(zone).toOffsetDateTime();
-                if (slotAt.isBefore(now)) continue;
-                try {
-                    slotRepository.save(DoctorSlot.builder()
-                            .doctorId(doctor.getId())
-                            .slotAt(slotAt)
-                            .booked(false)
-                            .build());
-                } catch (Exception ignored) {
-                    // unique constraint skips duplicates quietly
-                }
-            }
-        }
+        var templates = templateRepository.findByDoctorIdOrderByDayOfWeekAscStartTimeAsc(doctor.getId());
+        if (templates.isEmpty()) return;
+
+        slotGenerator.regenerate(doctor.getId(), horizon);
     }
 
     private DoctorResponse toResponse(Doctor d, OffsetDateTime from, int limit) {
