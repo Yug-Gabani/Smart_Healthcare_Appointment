@@ -25,8 +25,8 @@ import {
   MessageSquare,
   Eye,
 } from 'lucide-react';
-import type { Appointment, DoctorStatus, Attachment, QueueAdvisorResponse, ConsultationSession, DoctorLeave } from '../types';
-import { appointmentsApi, doctorProfileApi, aiAdvisorApi, consultationsApi, filesApi } from '../services/api';
+import type { Appointment, DoctorStatus, Attachment, QueueAdvisorResponse, ConsultationSession, DoctorLeave, Slot, ScheduleTemplate } from '../types';
+import { appointmentsApi, doctorProfileApi, aiAdvisorApi, consultationsApi, filesApi, doctorsApi } from '../services/api';
 import { PrescriptionEditor } from './PrescriptionEditor';
 import { MeetingSummaryModal } from './MeetingSummaryModal';
 import {
@@ -100,17 +100,48 @@ export const DoctorDashboard: React.FC = () => {
   const [verifiedStatus, setVerifiedStatus] = useState<DoctorStatus | null>(null);
   const [statusChecked, setStatusChecked] = useState(false);
   const [leaves, setLeaves] = useState<DoctorLeave[]>([]);
+  // null = still loading; false = doctor has no weekly template yet (newly
+  // approved, hasn't set availability — show a CTA instead of pretending they
+  // have a 9:30/10:30/… grid); true = template exists.
+  const [hasSchedule, setHasSchedule] = useState<boolean | null>(null);
+  const [doctorId, setDoctorId] = useState<string | null>(null);
+  const [consultationFee, setConsultationFee] = useState<number | null>(null);
+  const [ownSlots, setOwnSlots] = useState<Slot[]>([]);
+  const [ownSlotsLoading, setOwnSlotsLoading] = useState(false);
+  const [slotActionError, setSlotActionError] = useState<string | null>(null);
+  const [scheduleTemplate, setScheduleTemplate] = useState<ScheduleTemplate[]>([]);
+  // Pending optimistic-UI state while a toggle hits the backend.
+  const [pendingSlotKey, setPendingSlotKey] = useState<string | null>(null);
+
+  const reloadOwnSlots = useCallback((id: string) => {
+    setOwnSlotsLoading(true);
+    doctorsApi.slots(id)
+      .then(setOwnSlots)
+      .catch(() => setOwnSlots([]))
+      .finally(() => setOwnSlotsLoading(false));
+  }, []);
 
   useEffect(() => {
     doctorProfileApi.me()
-      .then(d => setVerifiedStatus(d.status))
-      .catch(() => setVerifiedStatus('APPROVED'))   // fall through for seeded doctors without a /me row
+      .then(d => {
+        setVerifiedStatus(d.status);
+        setHasSchedule((d.scheduleTemplate?.length ?? 0) > 0);
+        setDoctorId(d.id);
+        setConsultationFee(d.consultationFee ?? null);
+        setScheduleTemplate(d.scheduleTemplate ?? []);
+        if (d.id) reloadOwnSlots(d.id);
+      })
+      .catch(() => {
+        setVerifiedStatus('APPROVED');   // fall through for seeded doctors without a /me row
+        setHasSchedule(null);
+        setScheduleTemplate([]);
+      })
       .finally(() => setStatusChecked(true));
 
     doctorProfileApi.listLeaves()
       .then(setLeaves)
       .catch(() => {});
-  }, []);
+  }, [reloadOwnSlots]);
 
   // Both lists are always loaded. `queue` below is derived from whichever tab is active;
   // KPIs always read from `activeQueue` so switching tabs doesn't skew the headline numbers.
@@ -198,135 +229,10 @@ export const DoctorDashboard: React.FC = () => {
     });
   }, [aiAdvice]);
 
-  // Slot availability state for doctor's forward 7-day calendar
-  const DEFAULT_TIMES = useMemo(() => ['09:30 AM', '10:30 AM', '11:30 AM', '02:00 PM', '03:30 PM', '05:00 PM'], []);
-
-  const [slotOverrides, setSlotOverrides] = useState<Record<string, 'OPEN' | 'CLOSED'>>(() => {
-    try {
-      const saved = localStorage.getItem('pulsecare_doctor_slots_overrides');
-      if (saved) return JSON.parse(saved);
-    } catch {}
-    return {};
-  });
-
-  const [slotToast, setSlotToast] = useState<{ message: string; type: 'open' | 'closed' } | null>(null);
-  const toastTimeoutRef = useRef<number | null>(null);
-
-  const showSlotToast = (message: string, type: 'open' | 'closed') => {
-    if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
-    setSlotToast({ message, type });
-    toastTimeoutRef.current = window.setTimeout(() => setSlotToast(null), 3000);
-  };
-
-  const isWeekend = (dateOrISO: Date | string): boolean => {
-    let d: Date;
-    if (typeof dateOrISO === 'string') {
-      const [year, month, day] = dateOrISO.split('-').map(Number);
-      d = new Date(year, month - 1, day);
-    } else {
-      d = dateOrISO;
-    }
-    const dayOfWeek = d.getDay();
-    return dayOfWeek === 0 || dayOfWeek === 6; // 0 is Sun, 6 is Sat
-  };
-
-  const [calendarHorizon, setCalendarHorizon] = useState<7 | 14>(14);
-
-  const getLeaveForDate = useCallback((dateISO: string) => {
-    return leaves.find(l => dateISO >= l.startDate && dateISO <= l.endDate);
-  }, [leaves]);
-
-  const isSlotOpen = useCallback((key: string, dateISO?: string): boolean => {
-    // If the doctor has scheduled leave on this date, slots are automatically suppressed
-    if (dateISO && getLeaveForDate(dateISO)) return false;
-    const override = slotOverrides[key];
-    if (override === 'OPEN') return true;
-    if (override === 'CLOSED') return false;
-    // By default: Saturday & Sunday are holidays (CLOSED)
-    if (dateISO && isWeekend(dateISO)) return false;
-    // Monday to Friday are OPEN by default
-    return true;
-  }, [slotOverrides, getLeaveForDate]);
-
-  const toggleSlot = useCallback((key: string, time: string, dayLabel: string, dateISO: string) => {
-    if (getLeaveForDate(dateISO)) {
-      showSlotToast(`You are on scheduled leave on ${dateISO}. Slots cannot be opened during leave periods.`, 'closed');
-      return;
-    }
-    const currentlyOpen = isSlotOpen(key, dateISO);
-    const newStatus: 'OPEN' | 'CLOSED' = currentlyOpen ? 'CLOSED' : 'OPEN';
-    setSlotOverrides(prev => {
-      const next = { ...prev, [key]: newStatus };
-      try {
-        localStorage.setItem('pulsecare_doctor_slots_overrides', JSON.stringify(next));
-        window.dispatchEvent(new Event('storage'));
-      } catch {}
-      return next;
-    });
-    showSlotToast(
-      `${time} on ${dayLabel} is now marked as ${newStatus}`,
-      currentlyOpen ? 'closed' : 'open'
-    );
-  }, [slotOverrides, isSlotOpen, getLeaveForDate]);
-
-  const toggleDaySlots = useCallback((dateISO: string, dayLabel: string) => {
-    if (getLeaveForDate(dateISO)) {
-      showSlotToast(`Cannot modify slots: You have marked ${dateISO} as vacation/leave in Doctor Profile.`, 'closed');
-      return;
-    }
-    const hasAnyClosed = DEFAULT_TIMES.some(time => !isSlotOpen(`${dateISO}_${time}`, dateISO));
-    const targetStatus: 'OPEN' | 'CLOSED' = hasAnyClosed ? 'OPEN' : 'CLOSED';
-
-    setSlotOverrides(prev => {
-      const next = { ...prev };
-      DEFAULT_TIMES.forEach(time => {
-        next[`${dateISO}_${time}`] = targetStatus;
-      });
-      try {
-        localStorage.setItem('pulsecare_doctor_slots_overrides', JSON.stringify(next));
-        window.dispatchEvent(new Event('storage'));
-      } catch {}
-      return next;
-    });
-
-    showSlotToast(
-      `All slots for ${dayLabel} set to ${targetStatus}`,
-      targetStatus === 'OPEN' ? 'open' : 'closed'
-    );
-  }, [slotOverrides, DEFAULT_TIMES, isSlotOpen, getLeaveForDate]);
-
-  const openAllSlots = useCallback(() => {
-    setSlotOverrides({});
-    try {
-      localStorage.removeItem('pulsecare_doctor_slots_overrides');
-      window.dispatchEvent(new Event('storage'));
-    } catch {}
-    showSlotToast('Schedule reset to defaults (Mon–Fri open, Sat & Sun holidays, excluding leaves)', 'open');
-  }, []);
-
-  const next7Days = useMemo(() => {
-    return Array.from({ length: calendarHorizon }).map((_, idx) => {
-      const d = new Date();
-      d.setDate(d.getDate() + idx);
-      const year = d.getFullYear();
-      const month = String(d.getMonth() + 1).padStart(2, '0');
-      const day = String(d.getDate()).padStart(2, '0');
-      const dateISO = `${year}-${month}-${day}`;
-      const dayName = idx === 0 ? 'Today' : idx === 1 ? 'Tomorrow' : d.toLocaleDateString(undefined, { weekday: 'short' });
-      const dateStr = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-      const isSatOrSun = d.getDay() === 0 || d.getDay() === 6;
-      const leave = getLeaveForDate(dateISO);
-      return { idx, date: d, dateISO, dayName, dateStr, isWeekend: isSatOrSun, leave };
-    });
-  }, [calendarHorizon, getLeaveForDate]);
-
-  const totalPossibleSlots = next7Days.length * DEFAULT_TIMES.length;
-  const totalOpenSlots = useMemo(() => {
-    return next7Days.reduce((acc, day) => {
-      return acc + DEFAULT_TIMES.filter(t => isSlotOpen(`${day.dateISO}_${t}`, day.dateISO)).length;
-    }, 0);
-  }, [next7Days, DEFAULT_TIMES, isSlotOpen]);
-  const totalClosedSlots = totalPossibleSlots - totalOpenSlots;
+  // Fixed 14-day Availability horizon — the doctor knows their own schedule,
+  // no point offering a toggle. All slot data comes from the backend; no
+  // synthetic DEFAULT_TIMES or localStorage overrides.
+  const AVAILABILITY_HORIZON_DAYS = 14;
 
   const prevActiveIdsRef = useRef<Set<string>>(new Set());
   const isFirstLoadRef = useRef(true);
@@ -1032,6 +938,33 @@ export const DoctorDashboard: React.FC = () => {
       fontFamily: "'Space Grotesk', ui-sans-serif, system-ui, sans-serif",
       color: '#0b3f3a',
     }}>
+      {hasSchedule === false && (
+        <div style={{
+          backgroundColor: '#fffbeb', border: '1px solid #fde68a', color: '#92400e',
+          borderRadius: 12, padding: '12px 16px', marginBottom: 20,
+          display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+          flexWrap: 'wrap', gap: 10, fontSize: 13,
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <AlertTriangle size={16} />
+            <span>
+              <strong>Patients can't book you yet.</strong> Set up your weekly
+              availability in your profile to start accepting appointments.
+            </span>
+          </div>
+          <button
+            onClick={() => navigate('/doctor/profile')}
+            style={{
+              background: '#92400e', color: '#fff', border: 'none',
+              padding: '7px 14px', borderRadius: 9999, fontSize: 12, fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            Set up schedule
+          </button>
+        </div>
+      )}
+
       {currentSection === 'queue' && (
       <>
       {/* PAGE HEADER: Today's queue + Timestamp + SSE */}
@@ -1687,314 +1620,285 @@ export const DoctorDashboard: React.FC = () => {
             </div>
           </section>
 
-          {/* Availability Overview Cards */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '20px', marginBottom: '28px' }}>
-            <div style={{ backgroundColor: '#ffffff', borderRadius: '16px', padding: '18px 22px', border: '1px solid #d9ece7', boxShadow: '0 4px 16px rgba(20, 60, 55, 0.05)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#0f766e', marginBottom: '8px' }}>
-                <Clock size={16} />
-                <span style={{ fontSize: '12px', fontWeight: 500, color: '#8aa39d' }}>Consultation hours</span>
-              </div>
-              <div style={{ fontSize: '20px', fontWeight: 600, color: '#0b3f3a' }}>09:30 AM – 05:30 PM</div>
-              <div style={{ fontSize: '13px', color: '#52736d', marginTop: '4px' }}>Mon – Sat &middot; 30 min per visit</div>
+          {hasSchedule === false && (
+            <div style={{
+              backgroundColor: '#ffffff',
+              borderRadius: '18px',
+              border: '1.5px dashed #c2e2db',
+              padding: '48px 32px',
+              textAlign: 'center',
+              boxShadow: '0 4px 16px rgba(20, 60, 55, 0.05)',
+            }}>
+              <Calendar size={42} color="#0f766e" style={{ margin: '0 auto 14px', opacity: 0.7 }} />
+              <h2 style={{ fontSize: '20px', fontWeight: 700, color: '#0b3f3a', margin: '0 0 8px 0' }}>
+                You haven't set up your availability yet
+              </h2>
+              <p style={{ fontSize: '14px', color: '#52736d', margin: '0 auto 22px', maxWidth: 520, lineHeight: 1.55 }}>
+                Patients can't see or book you until you tell us which days and hours
+                you see patients. Set it up once in your profile — slots for the next
+                30 days are generated automatically every time you save.
+              </p>
+              <button
+                onClick={() => navigate('/doctor/profile')}
+                style={{
+                  background: '#0f766e', color: '#fff', border: 'none',
+                  padding: '12px 24px', borderRadius: 9999, fontSize: 14, fontWeight: 700,
+                  cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 8,
+                }}
+              >
+                Set up my schedule <ExternalLink size={14} />
+              </button>
             </div>
+          )}
 
-            <div style={{ backgroundColor: '#ffffff', borderRadius: '16px', padding: '18px 22px', border: '1px solid #d9ece7', boxShadow: '0 4px 16px rgba(20, 60, 55, 0.05)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#059669', marginBottom: '8px' }}>
-                <CheckCircle2 size={16} />
-                <span style={{ fontSize: '12px', fontWeight: 500, color: '#8aa39d' }}>Forward inventory</span>
-              </div>
-              <div style={{ fontSize: '20px', fontWeight: 600, color: '#0b3f3a', fontVariantNumeric: 'tabular-nums' }}>
-                {totalOpenSlots} active slots
-              </div>
-              <div style={{ fontSize: '13px', color: '#52736d', marginTop: '4px' }}>
-                {totalClosedSlots > 0 ? `${totalClosedSlots} closed · ` : ''}{calendarHorizon}-day rolling window
-              </div>
-            </div>
+          {hasSchedule !== false && (() => {
+            // Build the (date, time) entries the weekly template says the doctor
+            // should work. Match each against the backend's live open-slot list
+            // to decide open vs closed. Only days with at least one template
+            // entry are rendered — days where the template doesn't cover the
+            // weekday are dropped entirely so the grid stays compact.
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const now = new Date();
 
-            <div style={{ backgroundColor: '#ffffff', borderRadius: '16px', padding: '18px 22px', border: '1px solid #d9ece7', boxShadow: '0 4px 16px rgba(20, 60, 55, 0.05)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#0f766e', marginBottom: '8px' }}>
-                <Calendar size={16} />
-                <span style={{ fontSize: '12px', fontWeight: 500, color: '#8aa39d' }}>Telehealth and in-person</span>
-              </div>
-              <div style={{ fontSize: '20px', fontWeight: 600, color: '#059669', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                <span style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: '#059669' }} />
-                Online and active
-              </div>
-              <div style={{ fontSize: '13px', color: '#52736d', marginTop: '4px' }}>Accepting video and clinic visits</div>
-            </div>
-          </div>
+            type SlotCell = {
+              key: string;              // "YYYY-MM-DD_HH:MM" — stable id for pending state
+              dateISO: string;
+              slotAt: Date;             // resolved local date-time
+              label: string;            // "09:00 AM"
+              slotId: string | null;    // backend slot id when open
+            };
+            type DayCell = {
+              dateISO: string;
+              dateLabel: string;
+              dayLabel: string;
+              isToday: boolean;
+              leave: DoctorLeave | undefined;
+              cells: SlotCell[];
+            };
 
-          {/* 14-Day Rolling Calendar View */}
-          <div style={{ backgroundColor: '#ffffff', borderRadius: '18px', border: '1px solid #d9ece7', padding: '24px', boxShadow: '0 4px 16px rgba(20, 60, 55, 0.05)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '18px' }}>
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <h2 style={{ fontSize: '18px', fontWeight: 600, color: '#0b3f3a', margin: 0 }}>Upcoming {calendarHorizon} days</h2>
-                  <div style={{ display: 'inline-flex', background: '#f0fdfa', border: '1px solid #ccfbf1', borderRadius: '8px', padding: '2px' }}>
-                    <button
-                      type="button"
-                      onClick={() => setCalendarHorizon(7)}
-                      style={{
-                        border: 'none',
-                        background: calendarHorizon === 7 ? '#0f766e' : 'transparent',
-                        color: calendarHorizon === 7 ? '#ffffff' : '#0f766e',
-                        borderRadius: '6px',
-                        padding: '3px 8px',
-                        fontSize: '11px',
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      7 days
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setCalendarHorizon(14)}
-                      style={{
-                        border: 'none',
-                        background: calendarHorizon === 14 ? '#0f766e' : 'transparent',
-                        color: calendarHorizon === 14 ? '#ffffff' : '#0f766e',
-                        borderRadius: '6px',
-                        padding: '3px 8px',
-                        fontSize: '11px',
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      14 days (Full horizon)
-                    </button>
-                  </div>
-                </div>
-                <div style={{ fontSize: '13px', color: '#52736d', marginTop: '4px' }}>
-                  Click any slot to toggle between <strong style={{ fontWeight: 600 }}>open</strong> and <strong style={{ fontWeight: 600 }}>closed</strong>. Days on leave automatically suppress slot creation.
-                </div>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <span style={{
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  color: '#0f766e',
-                  backgroundColor: '#eaf6f2',
-                  padding: '5px 12px',
-                  borderRadius: '9999px',
-                  border: '1px solid #d9ece7'
+            // Index backend slots by "YYYY-MM-DD_HH:MM" for O(1) match.
+            const openByKey = new Map<string, Slot>();
+            for (const s of ownSlots) {
+              const d = new Date(s.slotAt);
+              const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}_${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+              openByKey.set(key, s);
+            }
+
+            const days: DayCell[] = [];
+            for (let i = 0; i < AVAILABILITY_HORIZON_DAYS; i++) {
+              const d = new Date(today);
+              d.setDate(d.getDate() + i);
+              const isoDay = d.getDay() === 0 ? 7 : d.getDay();   // JS Sun=0 → ISO Sun=7
+              const templatesForDay = scheduleTemplate.filter(t => t.dayOfWeek === isoDay);
+              if (templatesForDay.length === 0) continue;         // skip days the template doesn't cover
+
+              const dateISO = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+              const cells: SlotCell[] = [];
+
+              for (const tpl of templatesForDay) {
+                const [sh, sm] = tpl.startTime.split(':').map(Number);
+                const [eh, em] = tpl.endTime.split(':').map(Number);
+                const endMin = eh * 60 + em;
+                let curMin = sh * 60 + sm;
+                while (curMin + tpl.slotDurationMinutes <= endMin) {
+                  const hh = Math.floor(curMin / 60);
+                  const mm = curMin % 60;
+                  const slotDate = new Date(d);
+                  slotDate.setHours(hh, mm, 0, 0);
+                  // Skip times already in the past for today
+                  if (slotDate < now) { curMin += tpl.slotDurationMinutes; continue; }
+                  const key = `${dateISO}_${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+                  const live = openByKey.get(key);
+                  cells.push({
+                    key, dateISO, slotAt: slotDate,
+                    label: slotDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true }),
+                    slotId: live ? live.id : null,
+                  });
+                  curMin += tpl.slotDurationMinutes;
+                }
+              }
+
+              if (cells.length === 0) continue;   // no future cells left for this day
+              days.push({
+                dateISO,
+                dateLabel: d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+                dayLabel: i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : d.toLocaleDateString(undefined, { weekday: 'short' }),
+                isToday: i === 0,
+                leave: leaves.find(l => dateISO >= l.startDate && dateISO <= l.endDate),
+                cells,
+              });
+            }
+
+            const totalOpen = ownSlots.length;
+            const nextSlot = ownSlots
+              .slice()
+              .sort((a, b) => new Date(a.slotAt).getTime() - new Date(b.slotAt).getTime())[0];
+            const nextSlotLabel = nextSlot
+              ? new Date(nextSlot.slotAt).toLocaleString(undefined, {
+                  weekday: 'short', month: 'short', day: 'numeric',
+                  hour: 'numeric', minute: '2-digit',
+                })
+              : '—';
+
+            const toggleCell = async (cell: SlotCell, onLeave: boolean) => {
+              if (onLeave) return;
+              if (pendingSlotKey) return;
+              setSlotActionError(null);
+              setPendingSlotKey(cell.key);
+              try {
+                if (cell.slotId) {
+                  await doctorProfileApi.deleteSlot(cell.slotId);
+                } else {
+                  // Build an ISO string that preserves local wall time.
+                  const pad = (n: number) => String(n).padStart(2, '0');
+                  const offsetMin = -cell.slotAt.getTimezoneOffset();
+                  const sign = offsetMin >= 0 ? '+' : '-';
+                  const abs = Math.abs(offsetMin);
+                  const iso = `${cell.slotAt.getFullYear()}-${pad(cell.slotAt.getMonth() + 1)}-${pad(cell.slotAt.getDate())}T${pad(cell.slotAt.getHours())}:${pad(cell.slotAt.getMinutes())}:00${sign}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`;
+                  await doctorProfileApi.addSlot(iso);
+                }
+                if (doctorId) await new Promise<void>(resolve => {
+                  reloadOwnSlots(doctorId); resolve();
+                });
+              } catch (e: unknown) {
+                setSlotActionError(e instanceof Error ? e.message : 'Could not update slot');
+              } finally {
+                setPendingSlotKey(null);
+              }
+            };
+
+            return (
+              <>
+                {/* Compact summary strip */}
+                <div style={{
+                  display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'center',
+                  justifyContent: 'space-between', marginBottom: 20,
+                  padding: '14px 18px', background: '#ffffff',
+                  border: '1px solid #d9ece7', borderRadius: 14,
+                  boxShadow: '0 4px 16px rgba(20, 60, 55, 0.05)',
                 }}>
-                  {totalOpenSlots} / {totalPossibleSlots} Slots Open
-                </span>
-                {totalClosedSlots > 0 && (
-                  <button
-                    type="button"
-                    onClick={openAllSlots}
-                    style={{
-                      background: '#ffffff',
-                      border: '1px solid #d9ece7',
-                      borderRadius: '8px',
-                      padding: '5px 12px',
-                      fontSize: '12px',
-                      fontWeight: 600,
-                      color: '#0f766e',
-                      cursor: 'pointer',
-                      fontFamily: "'Space Grotesk', sans-serif",
-                      transition: 'background-color 0.15s ease',
-                    }}
-                    onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#eaf6f2')}
-                    onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#ffffff')}
-                  >
-                    Open All Available Slots
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {leaves.length > 0 && (
-              <div style={{
-                backgroundColor: '#fffbeb',
-                border: '1px solid #fef3c7',
-                color: '#92400e',
-                borderRadius: '10px',
-                padding: '10px 14px',
-                fontSize: '12px',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginBottom: '16px',
-              }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <Calendar size={15} />
-                  <span>
-                    You have <strong>{leaves.length}</strong> scheduled leave period(s). Slots on leave dates are automatically suppressed and unavailable.
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => navigate('/doctor/profile')}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    color: '#0f766e',
-                    fontSize: '12px',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    textDecoration: 'underline',
-                  }}
-                >
-                  Manage Leaves & Schedule &rarr;
-                </button>
-              </div>
-            )}
-
-            {/* Notification Toast */}
-            <AnimatePresence>
-              {slotToast && (
-                <motion.div
-                  initial={{ opacity: 0, y: -6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -6 }}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    backgroundColor: slotToast.type === 'open' ? '#ecfdf5' : '#fff1f2',
-                    border: `1px solid ${slotToast.type === 'open' ? '#a7f3d0' : '#fecdd3'}`,
-                    color: slotToast.type === 'open' ? '#065f46' : '#9f1239',
-                    borderRadius: '10px',
-                    padding: '8px 14px',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    marginBottom: '16px',
-                  }}
-                >
-                  <CheckCircle2 size={15} />
-                  <span>{slotToast.message}</span>
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '14px' }}>
-              {next7Days.map((day) => {
-                const isLeaveDay = !!day.leave;
-                const dayHasClosed = isLeaveDay || DEFAULT_TIMES.some(t => !isSlotOpen(`${day.dateISO}_${t}`, day.dateISO));
-                return (
-                  <div
-                    key={day.idx}
-                    style={{
-                      backgroundColor: isLeaveDay ? '#fff1f2' : day.isWeekend ? '#fafbfb' : day.idx === 0 ? '#eaf6f2' : '#ffffff',
-                      border: isLeaveDay ? '1px solid #fecdd3' : day.idx === 0 ? '1px solid #0f766e' : day.isWeekend ? '1px dashed #d1d5db' : '1px solid #d9ece7',
-                      borderRadius: '14px',
-                      padding: '14px 12px',
-                      display: 'flex',
-                      flexDirection: 'column',
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '4px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <span style={{ fontWeight: 700, fontSize: '14px', color: isLeaveDay ? '#9f1239' : day.idx === 0 ? '#0f766e' : '#0b3f3a' }}>
-                          {day.dayName}
-                        </span>
-                        {isLeaveDay ? (
-                          <span style={{
-                            fontSize: '9px',
-                            fontWeight: 700,
-                            backgroundColor: '#fee2e2',
-                            color: '#dc2626',
-                            borderRadius: '4px',
-                            padding: '1px 5px',
-                            letterSpacing: '0.02em',
-                          }}>
-                            Leave
-                          </span>
-                        ) : day.isWeekend ? (
-                          <span style={{
-                            fontSize: '9px',
-                            fontWeight: 700,
-                            backgroundColor: 'rgba(239, 68, 68, 0.1)',
-                            color: '#dc2626',
-                            borderRadius: '4px',
-                            padding: '1px 5px',
-                            letterSpacing: '0.02em',
-                          }}>
-                            Holiday
-                          </span>
-                        ) : null}
+                  <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap' }}>
+                    <div>
+                      <div style={{ fontSize: 11, color: '#8aa39d', fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Open slots</div>
+                      <div style={{ fontSize: 18, fontWeight: 700, color: '#0b3f3a' }}>{totalOpen}</div>
+                    </div>
+                    <div>
+                      <div style={{ fontSize: 11, color: '#8aa39d', fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Next</div>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: '#0b3f3a' }}>{nextSlotLabel}</div>
+                    </div>
+                    <div>
+                      <div style={{ fontSize: 11, color: '#8aa39d', fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Fee</div>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: '#0b3f3a' }}>{consultationFee != null ? `₹${consultationFee}` : '—'}</div>
+                    </div>
+                    {leaves.length > 0 && (
+                      <div>
+                        <div style={{ fontSize: 11, color: '#8aa39d', fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Leaves</div>
+                        <div style={{ fontSize: 14, fontWeight: 700, color: '#0b3f3a' }}>{leaves.length} scheduled</div>
                       </div>
-                      <button
-                        type="button"
-                        disabled={isLeaveDay}
-                        onClick={() => toggleDaySlots(day.dateISO, day.dayName)}
-                        title={isLeaveDay ? 'Doctor is on scheduled leave' : `Click to ${dayHasClosed ? 'open' : 'close'} all slots for ${day.dayName}`}
-                        style={{
-                          background: 'none',
-                          border: 'none',
-                          padding: '1px 4px',
-                          color: isLeaveDay ? '#9ca3af' : '#0f766e',
-                          fontSize: '10px',
-                          fontWeight: 600,
-                          cursor: isLeaveDay ? 'not-allowed' : 'pointer',
-                          textDecoration: isLeaveDay ? 'none' : 'underline',
-                          fontFamily: "'Space Grotesk', sans-serif",
-                        }}
-                      >
-                        {isLeaveDay ? 'Unavailable' : dayHasClosed ? 'Open All' : 'Close All'}
-                      </button>
-                    </div>
-                    <div style={{ fontSize: '12px', color: isLeaveDay ? '#be123c' : '#52736d', marginBottom: '12px' }}>
-                      {day.dateStr}
-                    </div>
-
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
-                      {DEFAULT_TIMES.map((time, tIdx) => {
-                        const slotKey = `${day.dateISO}_${time}`;
-                        const isOpen = !isLeaveDay && isSlotOpen(slotKey, day.dateISO);
-                        return (
-                          <button
-                            key={tIdx}
-                            type="button"
-                            disabled={isLeaveDay}
-                            onClick={() => toggleSlot(slotKey, time, day.dayName, day.dateISO)}
-                            title={isLeaveDay ? `Leave: ${day.leave?.reason || 'Unavailable'}` : `Click to mark as ${isOpen ? 'CLOSED (Unavailable)' : 'OPEN (Available)'}`}
-                            style={{
-                              fontSize: '11px',
-                              fontWeight: 600,
-                              padding: '5px 7px',
-                              borderRadius: '7px',
-                              backgroundColor: isLeaveDay ? '#fff1f2' : isOpen ? '#ffffff' : '#f8faf9',
-                              border: isLeaveDay ? '1px dashed #fecdd3' : isOpen ? '1px solid #d9ece7' : '1px dashed #d1d5db',
-                              color: isLeaveDay ? '#9f1239' : isOpen ? '#0b3f3a' : '#8aa39d',
-                              display: 'flex',
-                              justifyContent: 'space-between',
-                              alignItems: 'center',
-                              cursor: isLeaveDay ? 'not-allowed' : 'pointer',
-                              fontFamily: "'Space Grotesk', sans-serif",
-                              transition: 'all 0.15s ease',
-                              boxShadow: isOpen ? '0 1px 3px rgba(20, 60, 55, 0.04)' : 'none',
-                              opacity: isLeaveDay ? 0.7 : isOpen ? 1 : 0.8,
-                            }}
-                            onMouseEnter={(e) => {
-                              if (!isLeaveDay) {
-                                e.currentTarget.style.borderColor = isOpen ? '#0f766e' : '#dc2626';
-                                e.currentTarget.style.transform = 'translateY(-1px)';
-                              }
-                            }}
-                            onMouseLeave={(e) => {
-                              if (!isLeaveDay) {
-                                e.currentTarget.style.borderColor = isOpen ? '#d9ece7' : '#d1d5db';
-                                e.currentTarget.style.transform = 'translateY(0)';
-                              }
-                            }}
-                          >
-                            <span>{time}</span>
-                            <span style={{ fontSize: '9px', fontWeight: 700 }}>
-                              {isLeaveDay ? 'LEAVE' : isOpen ? 'OPEN' : 'CLOSED'}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
+                    )}
                   </div>
-                );
-              })}
-            </div>
-          </div>
+                  <button type="button" onClick={() => navigate('/doctor/profile')} style={{
+                    background: '#ffffff', border: '1px solid #d9ece7', borderRadius: '9999px',
+                    padding: '6px 14px', fontSize: 12, fontWeight: 700, color: '#0f766e',
+                    cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6,
+                  }}>
+                    Edit schedule <ExternalLink size={12} />
+                  </button>
+                </div>
+
+                {slotActionError && (
+                  <div style={{
+                    backgroundColor: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c',
+                    borderRadius: 10, padding: '8px 12px', fontSize: 12, marginBottom: 12,
+                  }}>{slotActionError}</div>
+                )}
+
+                {ownSlotsLoading && days.length === 0 && (
+                  <div style={{ color: '#52736d', fontSize: 13, marginBottom: 12 }}>
+                    <Loader2 size={14} className="animate-spin" style={{ display: 'inline', marginRight: 6, verticalAlign: 'middle' }} />
+                    Loading slots…
+                  </div>
+                )}
+
+                {/* Compact day cards — only days the template covers */}
+                <div style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))',
+                  gap: 12,
+                }}>
+                  {days.map(day => {
+                    const onLeave = !!day.leave;
+                    return (
+                      <div key={day.dateISO} style={{
+                        backgroundColor: onLeave ? '#fff1f2' : day.isToday ? '#eaf6f2' : '#ffffff',
+                        border: onLeave ? '1px solid #fecdd3' : day.isToday ? '1px solid #0f766e' : '1px solid #d9ece7',
+                        borderRadius: 12, padding: '10px 10px 12px',
+                      }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 2 }}>
+                          <span style={{ fontWeight: 700, fontSize: 13, color: onLeave ? '#9f1239' : day.isToday ? '#0f766e' : '#0b3f3a' }}>
+                            {day.dayLabel}
+                          </span>
+                          <span style={{ fontSize: 11, color: onLeave ? '#be123c' : '#8aa39d' }}>{day.dateLabel}</span>
+                        </div>
+                        {onLeave ? (
+                          <div style={{ fontSize: 11, color: '#9f1239', fontStyle: 'italic', marginTop: 6 }}>
+                            {day.leave?.reason || 'On leave'}
+                          </div>
+                        ) : (
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+                            {day.cells.map(cell => {
+                              const isOpen = !!cell.slotId;
+                              const isPending = pendingSlotKey === cell.key;
+                              return (
+                                <button
+                                  key={cell.key}
+                                  type="button"
+                                  onClick={() => toggleCell(cell, onLeave)}
+                                  disabled={isPending || !!pendingSlotKey}
+                                  title={isOpen ? 'Click to close this slot' : 'Click to re-open this slot'}
+                                  style={{
+                                    padding: '3px 8px',
+                                    borderRadius: 999,
+                                    fontSize: 11,
+                                    fontWeight: 700,
+                                    cursor: isPending ? 'wait' : 'pointer',
+                                    border: isOpen ? '1px solid #99f6e4' : '1px dashed #d1d5db',
+                                    backgroundColor: isOpen ? '#ecfdf5' : '#f8faf9',
+                                    color: isOpen ? '#065f46' : '#9ca3af',
+                                    opacity: isPending ? 0.6 : 1,
+                                    transition: 'all 0.15s ease',
+                                  }}
+                                >
+                                  {cell.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {days.length === 0 && !ownSlotsLoading && (
+                  <div style={{
+                    marginTop: 12, padding: '18px', borderRadius: 12,
+                    border: '1px dashed #d7e8e5', textAlign: 'center',
+                    color: '#52736d', fontSize: 13, background: '#f3faf8',
+                  }}>
+                    No availability in the next {AVAILABILITY_HORIZON_DAYS} days.
+                    Edit your weekly schedule in the profile to cover more days.
+                  </div>
+                )}
+
+                <div style={{ marginTop: 14, fontSize: 11, color: '#8aa39d', textAlign: 'center' }}>
+                  <span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 999, background: '#ecfdf5', border: '1px solid #99f6e4', verticalAlign: 'middle', marginRight: 4 }} /> open
+                  <span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 999, background: '#f8faf9', border: '1px dashed #d1d5db', verticalAlign: 'middle', margin: '0 4px 0 12px' }} /> closed · click any slot to toggle
+                </div>
+              </>
+            );
+          })()}
         </div>
       )}
 
@@ -2013,10 +1917,24 @@ export const DoctorDashboard: React.FC = () => {
           <div style={{ backgroundColor: '#ffffff', borderRadius: '18px', border: '1px solid #d9ece7', overflow: 'hidden', boxShadow: '0 4px 16px rgba(20, 60, 55, 0.05)' }}>
             <div style={{ padding: '18px 24px', borderBottom: '1px solid #d9ece7', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
               <div style={{ fontWeight: 700, fontSize: '16px', color: '#0b3f3a' }}>
-                All Patients ({[...activeQueue, ...pastQueue].length > 0 ? [...activeQueue, ...pastQueue].length : 3})
+                All Patients ({[...activeQueue, ...pastQueue].length})
               </div>
             </div>
 
+            {[...activeQueue, ...pastQueue].length === 0 ? (
+              <div style={{
+                padding: '48px 24px', textAlign: 'center', color: '#52736d',
+              }}>
+                <FileText size={36} color="#0f766e" style={{ margin: '0 auto 12px', opacity: 0.6 }} />
+                <div style={{ fontSize: 15, fontWeight: 700, color: '#0b3f3a', marginBottom: 6 }}>
+                  No patients yet
+                </div>
+                <div style={{ fontSize: 13, maxWidth: 480, margin: '0 auto', lineHeight: 1.55 }}>
+                  Patients you consult with will appear here with their chief complaint,
+                  urgency and the last time you saw them.
+                </div>
+              </div>
+            ) : (
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
                 <thead>
@@ -2030,11 +1948,7 @@ export const DoctorDashboard: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {([...activeQueue, ...pastQueue].length > 0 ? [...activeQueue, ...pastQueue] : [
-                    { id: '1', patientName: 'Hari Patel', patientId: '#8b17', chiefComplaint: 'Persistent fever and mild throat pain', urgency: 'URG' as const, slot: 'Today · 07:30 PM' },
-                    { id: '2', patientName: 'Sarah Jenkins', patientId: '#4500', chiefComplaint: 'Follow-up for asthma and bronchial review', urgency: 'RTN' as const, slot: 'Yesterday · 11:30 AM' },
-                    { id: '3', patientName: 'Avi Patel', patientId: '#3a21', chiefComplaint: 'Acute chest tightness during exertion', urgency: 'EMG' as const, slot: '2 days ago · 09:30 AM' },
-                  ]).map((p, idx) => (
+                  {[...activeQueue, ...pastQueue].map((p, idx) => (
                     <tr key={idx} style={{ borderBottom: '1px solid #d9ece7' }}>
                       <td style={{ padding: '14px 20px', fontWeight: 600, color: '#0b3f3a' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -2072,6 +1986,7 @@ export const DoctorDashboard: React.FC = () => {
                 </tbody>
               </table>
             </div>
+            )}
           </div>
         </div>
       )}
