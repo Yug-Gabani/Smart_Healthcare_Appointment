@@ -1,0 +1,678 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PaymentService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">healthcare-backend</a> &gt; <a href="index.source.html" class="el_package">com.group6.healthcare.payment.service</a> &gt; <span class="el_source">PaymentService.java</span></div><h1>PaymentService.java</h1><pre class="source lang-java linenums">package com.group6.healthcare.payment.service;
+
+import com.group6.healthcare.clinic.entity.Doctor;
+import com.group6.healthcare.clinic.entity.Appointment;
+import com.group6.healthcare.clinic.entity.DoctorSlot;
+import com.group6.healthcare.clinic.repository.AppointmentRepository;
+import com.group6.healthcare.clinic.repository.DoctorRepository;
+import com.group6.healthcare.clinic.repository.DoctorSlotRepository;
+import com.group6.healthcare.payment.config.KafkaPaymentConfig;
+import com.group6.healthcare.payment.dto.CreatePaymentOrderRequest;
+import com.group6.healthcare.payment.dto.CreatePaymentOrderResponse;
+import com.group6.healthcare.payment.dto.VerifyPaymentRequest;
+import com.group6.healthcare.payment.dto.VerifyPaymentResponse;
+import com.group6.healthcare.payment.entity.PaymentOrder;
+import com.group6.healthcare.payment.event.PaymentSuccessEvent;
+import com.group6.healthcare.payment.repository.PaymentOrderRepository;
+import com.group6.healthcare.user.entity.User;
+import com.group6.healthcare.user.repository.UserRepository;
+import com.razorpay.Order;
+import com.razorpay.RazorpayClient;
+import org.json.JSONObject;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.security.MessageDigest;
+import java.time.Instant;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+@Service
+public class PaymentService {
+
+<span class="fc" id="L49">    private static final Logger log = LoggerFactory.getLogger(PaymentService.class);</span>
+
+    private final PaymentOrderRepository paymentOrderRepository;
+    private final UserRepository userRepository;
+    private final DoctorRepository doctorRepository;
+    private final PdfReceiptGeneratorService pdfGeneratorService;
+    private final PaymentReceiptEmailService emailService;
+
+    @Autowired(required = false)
+    private AppointmentRepository appointmentRepository;
+
+    @Autowired(required = false)
+    private DoctorSlotRepository slotRepository;
+
+    @Autowired(required = false)
+    private RazorpayClient razorpayClient;
+
+    @Autowired(required = false)
+    private KafkaTemplate&lt;String, PaymentSuccessEvent&gt; kafkaTemplate;
+
+    @Autowired(required = false)
+    private OutboxEventService outboxEventService;
+
+    @Autowired(required = false)
+    private OutboxPublisherService outboxPublisherService;
+
+    @Value(&quot;${razorpay.key-id:rzp_test_TuEYm6V2SHFpkj}&quot;)
+    private String razorpayKeyId;
+
+    @Value(&quot;${razorpay.key-secret:EueIDcLTfO3Qqd06MleoXJB0}&quot;)
+    private String razorpayKeySecret;
+
+    @Value(&quot;${spring.profiles.active:}&quot;)
+    private String activeProfile;
+
+    // Dynamic config reload state
+    private volatile String activeKeyId;
+    private volatile String activeKeySecret;
+    private volatile RazorpayClient dynamicRazorpayClient;
+<span class="fc" id="L88">    private volatile long lastConfigFileModified = 0;</span>
+<span class="fc" id="L89">    private boolean testMode = false;</span>
+
+    // Cache denormalized metadata snapshot across order lifecycle for downstream event pipeline
+<span class="fc" id="L92">    public record OrderSnapshot(</span>
+            String patientName,
+            String patientEmail,
+            String patientPhone,
+            String doctorName,
+            String slotTime,
+            UUID doctorId,
+            UUID appointmentId
+    ) {}
+
+<span class="fc" id="L102">    private final Map&lt;String, OrderSnapshot&gt; orderSnapshotMap = new ConcurrentHashMap&lt;&gt;();</span>
+
+    public PaymentService(
+            PaymentOrderRepository paymentOrderRepository,
+            UserRepository userRepository,
+            DoctorRepository doctorRepository,
+            PdfReceiptGeneratorService pdfGeneratorService,
+<span class="fc" id="L109">            PaymentReceiptEmailService emailService) {</span>
+<span class="fc" id="L110">        this.paymentOrderRepository = paymentOrderRepository;</span>
+<span class="fc" id="L111">        this.userRepository = userRepository;</span>
+<span class="fc" id="L112">        this.doctorRepository = doctorRepository;</span>
+<span class="fc" id="L113">        this.pdfGeneratorService = pdfGeneratorService;</span>
+<span class="fc" id="L114">        this.emailService = emailService;</span>
+<span class="fc" id="L115">    }</span>
+
+    /**
+     * Dynamically reload Razorpay credentials from application.yml if modified on disk.
+     * Ensures application.yml is the Single Source of Truth, instantly picked up without restarting containers.
+     */
+    public synchronized void refreshCredentialsIfChanged() {
+<span class="pc bpc" id="L122" title="3 of 8 branches missed.">        if (testMode || (activeProfile != null &amp;&amp; activeProfile.contains(&quot;test&quot;)) ||</span>
+<span class="pc bpc" id="L123" title="1 of 2 branches missed.">                (razorpayKeyId != null &amp;&amp; razorpayKeyId.contains(&quot;mock&quot;))) {</span>
+<span class="fc" id="L124">            return;</span>
+        }
+
+<span class="nc" id="L127">        File[] candidates = new File[] {</span>
+                new File(&quot;/app/config/application.yml&quot;),
+                new File(&quot;apps/backend/src/main/resources/application.yml&quot;),
+                new File(&quot;src/main/resources/application.yml&quot;),
+                new File(&quot;application.yml&quot;)
+        };
+
+<span class="nc" id="L134">        File activeYml = null;</span>
+<span class="nc bnc" id="L135" title="All 2 branches missed.">        for (File f : candidates) {</span>
+<span class="nc bnc" id="L136" title="All 4 branches missed.">            if (f.exists() &amp;&amp; f.isFile()) {</span>
+<span class="nc" id="L137">                activeYml = f;</span>
+<span class="nc" id="L138">                break;</span>
+            }
+        }
+
+<span class="nc bnc" id="L142" title="All 2 branches missed.">        if (activeYml == null) {</span>
+<span class="nc" id="L143">            return;</span>
+        }
+
+<span class="nc" id="L146">        long lastModified = activeYml.lastModified();</span>
+<span class="nc bnc" id="L147" title="All 6 branches missed.">        if (lastModified == lastConfigFileModified &amp;&amp; activeKeyId != null &amp;&amp; activeKeySecret != null) {</span>
+<span class="nc" id="L148">            return;</span>
+        }
+
+<span class="nc" id="L151">        lastConfigFileModified = lastModified;</span>
+        String targetKeyId;
+        String targetKeySecret;
+        try {
+<span class="nc" id="L155">            String content = Files.readString(activeYml.toPath(), StandardCharsets.UTF_8);</span>
+<span class="nc" id="L156">            targetKeyId = extractConfigValue(content, &quot;key-id&quot;);</span>
+<span class="nc" id="L157">            targetKeySecret = extractConfigValue(content, &quot;key-secret&quot;);</span>
+<span class="nc" id="L158">        } catch (Exception ex) {</span>
+<span class="nc" id="L159">            log.warn(&quot;Could not read application.yml from {}: {}&quot;, activeYml.getAbsolutePath(), ex.getMessage());</span>
+<span class="nc" id="L160">            return;</span>
+<span class="nc" id="L161">        }</span>
+
+<span class="nc bnc" id="L163" title="All 8 branches missed.">        if (targetKeyId == null || targetKeyId.isBlank() || targetKeySecret == null || targetKeySecret.isBlank()) {</span>
+<span class="nc" id="L164">            return;</span>
+        }
+
+<span class="nc bnc" id="L167" title="All 4 branches missed.">        if (!targetKeyId.equals(this.activeKeyId) || !targetKeySecret.equals(this.activeKeySecret)) {</span>
+<span class="nc" id="L168">            log.info(&quot;[RAZORPAY DYNAMIC CONFIG] Activating credentials from {}: keyId={}&quot;, activeYml.getName(), targetKeyId);</span>
+<span class="nc" id="L169">            this.activeKeyId = targetKeyId;</span>
+<span class="nc" id="L170">            this.activeKeySecret = targetKeySecret;</span>
+<span class="nc" id="L171">            this.razorpayKeyId = targetKeyId;</span>
+<span class="nc" id="L172">            this.razorpayKeySecret = targetKeySecret;</span>
+            try {
+<span class="nc" id="L174">                this.dynamicRazorpayClient = new RazorpayClient(targetKeyId, targetKeySecret);</span>
+<span class="nc" id="L175">                log.info(&quot;[RAZORPAY DYNAMIC CONFIG] Successfully initialized RazorpayClient with key: {}&quot;, targetKeyId);</span>
+<span class="nc" id="L176">            } catch (Exception ex) {</span>
+<span class="nc" id="L177">                log.error(&quot;[RAZORPAY DYNAMIC CONFIG] Failed to initialize RazorpayClient: {}&quot;, ex.getMessage(), ex);</span>
+<span class="nc" id="L178">            }</span>
+
+<span class="nc" id="L180">            syncToEnvFile(targetKeyId, targetKeySecret);</span>
+        }
+<span class="nc" id="L182">    }</span>
+
+    private String extractConfigValue(String yamlContent, String keyName) {
+<span class="nc" id="L185">        Pattern pattern = Pattern.compile(</span>
+<span class="nc" id="L186">                &quot;(?m)^\\s*&quot; + Pattern.quote(keyName) + &quot;\\s*:\\s*[\&quot;']?(?:(?:\\$\\{[^:]+:([^}]+)\\})|([^\&quot;'\\s#\\r\\n]+))[\&quot;']?&quot;</span>
+        );
+<span class="nc" id="L188">        Matcher matcher = pattern.matcher(yamlContent);</span>
+<span class="nc bnc" id="L189" title="All 2 branches missed.">        if (matcher.find()) {</span>
+<span class="nc" id="L190">            String val = matcher.group(1);</span>
+<span class="nc bnc" id="L191" title="All 4 branches missed.">            if (val == null || val.isBlank()) {</span>
+<span class="nc" id="L192">                val = matcher.group(2);</span>
+            }
+<span class="nc bnc" id="L194" title="All 2 branches missed.">            if (val != null) {</span>
+<span class="nc" id="L195">                return val.trim();</span>
+            }
+        }
+<span class="nc" id="L198">        return null;</span>
+    }
+
+    private void syncToEnvFile(String keyId, String keySecret) {
+<span class="nc" id="L202">        File[] envCandidates = new File[] {</span>
+                new File(&quot;/app/config/.env&quot;),
+                new File(&quot;/app/.env&quot;),
+                new File(&quot;apps/backend/.env&quot;),
+                new File(&quot;.env&quot;)
+        };
+<span class="nc bnc" id="L208" title="All 2 branches missed.">        for (File envFile : envCandidates) {</span>
+<span class="nc bnc" id="L209" title="All 4 branches missed.">            if (envFile.exists() &amp;&amp; envFile.canWrite()) {</span>
+                try {
+<span class="nc" id="L211">                    String envContent = Files.readString(envFile.toPath(), StandardCharsets.UTF_8);</span>
+<span class="nc" id="L212">                    envContent = envContent.replaceAll(&quot;(?m)^RAZORPAY_KEY_ID=.*$&quot;, &quot;RAZORPAY_KEY_ID=&quot; + keyId);</span>
+<span class="nc" id="L213">                    envContent = envContent.replaceAll(&quot;(?m)^RAZORPAY_KEY_SECRET=.*$&quot;, &quot;RAZORPAY_KEY_SECRET=&quot; + keySecret);</span>
+<span class="nc" id="L214">                    Files.writeString(envFile.toPath(), envContent, StandardCharsets.UTF_8);</span>
+<span class="nc" id="L215">                    log.info(&quot;[RAZORPAY DYNAMIC CONFIG] Synced credentials to .env at {}&quot;, envFile.getAbsolutePath());</span>
+<span class="nc" id="L216">                } catch (Exception ex) {</span>
+<span class="nc" id="L217">                    log.debug(&quot;Could not write to env file {}: {}&quot;, envFile.getAbsolutePath(), ex.getMessage());</span>
+<span class="nc" id="L218">                }</span>
+            }
+        }
+<span class="nc" id="L221">    }</span>
+
+    public RazorpayClient getRazorpayClient() {
+<span class="fc" id="L224">        refreshCredentialsIfChanged();</span>
+<span class="pc bpc" id="L225" title="1 of 2 branches missed.">        return (dynamicRazorpayClient != null) ? dynamicRazorpayClient : razorpayClient;</span>
+    }
+
+    public String getRazorpayKeyId() {
+<span class="fc" id="L229">        refreshCredentialsIfChanged();</span>
+<span class="fc bfc" id="L230" title="All 2 branches covered.">        return (activeKeyId != null) ? activeKeyId : razorpayKeyId;</span>
+    }
+
+    public String getRazorpayKeySecret() {
+<span class="fc" id="L234">        refreshCredentialsIfChanged();</span>
+<span class="fc bfc" id="L235" title="All 2 branches covered.">        return (activeKeySecret != null) ? activeKeySecret : razorpayKeySecret;</span>
+    }
+
+    public void setCredentials(String keyId, String keySecret) {
+<span class="fc" id="L239">        this.testMode = true;</span>
+<span class="fc" id="L240">        this.activeKeyId = keyId;</span>
+<span class="fc" id="L241">        this.activeKeySecret = keySecret;</span>
+<span class="fc" id="L242">        this.razorpayKeyId = keyId;</span>
+<span class="fc" id="L243">        this.razorpayKeySecret = keySecret;</span>
+<span class="pc bpc" id="L244" title="2 of 6 branches missed.">        if (keyId != null &amp;&amp; !keyId.equals(&quot;rzp_test_key&quot;) &amp;&amp; keySecret != null) {</span>
+            try {
+<span class="fc" id="L246">                this.dynamicRazorpayClient = new RazorpayClient(keyId, keySecret);</span>
+<span class="nc" id="L247">            } catch (Exception ex) {</span>
+<span class="nc" id="L248">                log.warn(&quot;Could not create RazorpayClient with keyId {}: {}&quot;, keyId, ex.getMessage());</span>
+<span class="fc" id="L249">            }</span>
+        }
+<span class="fc" id="L251">    }</span>
+
+    @Transactional
+    public CreatePaymentOrderResponse createOrder(CreatePaymentOrderRequest req, UUID authUserId) {
+<span class="pc bpc" id="L255" title="1 of 2 branches missed.">        UUID effectivePatientId = req.patientId() != null ? req.patientId()</span>
+<span class="fc bfc" id="L256" title="All 2 branches covered.">                : (authUserId != null ? authUserId : UUID.randomUUID());</span>
+
+<span class="fc bfc" id="L258" title="All 2 branches covered.">        UUID effectiveDoctorId = req.doctorId() != null ? req.doctorId() : UUID.randomUUID();</span>
+
+<span class="fc" id="L260">        String receipt = &quot;rcpt_&quot; + (System.currentTimeMillis() % 100000000);</span>
+<span class="fc" id="L261">        String razorpayOrderId = null;</span>
+
+        // 1. Create order via official Razorpay SDK
+<span class="fc" id="L264">        RazorpayClient client = getRazorpayClient();</span>
+<span class="fc bfc" id="L265" title="All 2 branches covered.">        if (client != null) {</span>
+            try {
+<span class="fc" id="L267">                JSONObject rzpRequest = new JSONObject();</span>
+<span class="fc" id="L268">                rzpRequest.put(&quot;amount&quot;, req.amountPaise());</span>
+<span class="fc" id="L269">                rzpRequest.put(&quot;currency&quot;, &quot;INR&quot;);</span>
+<span class="fc" id="L270">                rzpRequest.put(&quot;receipt&quot;, receipt);</span>
+
+<span class="nc" id="L272">                Order order = client.orders.create(rzpRequest);</span>
+<span class="nc" id="L273">                razorpayOrderId = order.get(&quot;id&quot;);</span>
+<span class="nc" id="L274">                log.info(&quot;Successfully created Razorpay order: {}&quot;, razorpayOrderId);</span>
+<span class="fc" id="L275">            } catch (Exception ex) {</span>
+<span class="fc" id="L276">                log.warn(&quot;Razorpay API order creation failed or credentials unavailable (using test order fallback for seamless local/dev testing): {}&quot;, ex.getMessage());</span>
+<span class="fc" id="L277">                razorpayOrderId = &quot;order_sim_&quot; + UUID.randomUUID().toString().replace(&quot;-&quot;, &quot;&quot;).substring(0, 14);</span>
+<span class="pc" id="L278">            }</span>
+        } else {
+            // Unit test mock fallback when no credentials/client present
+<span class="fc" id="L281">            razorpayOrderId = &quot;order_&quot; + UUID.randomUUID().toString().replace(&quot;-&quot;, &quot;&quot;).substring(0, 14);</span>
+        }
+
+        // 3. Resolve snapshot details for event streaming decoupling
+<span class="fc" id="L285">        String patientName = req.patientName();</span>
+<span class="fc" id="L286">        String patientEmail = req.patientEmail();</span>
+<span class="fc" id="L287">        String patientPhone = req.patientPhone();</span>
+
+<span class="fc bfc" id="L289" title="All 2 branches covered.">        if (authUserId != null) {</span>
+<span class="fc" id="L290">            Optional&lt;User&gt; uOpt = userRepository.findById(authUserId);</span>
+<span class="pc bpc" id="L291" title="1 of 2 branches missed.">            if (uOpt.isPresent()) {</span>
+<span class="nc" id="L292">                User u = uOpt.get();</span>
+<span class="nc bnc" id="L293" title="All 4 branches missed.">                if (patientName == null || patientName.isBlank()) patientName = u.getFullName();</span>
+<span class="nc bnc" id="L294" title="All 4 branches missed.">                if (patientEmail == null || patientEmail.isBlank()) patientEmail = u.getEmail();</span>
+<span class="nc bnc" id="L295" title="All 4 branches missed.">                if (patientPhone == null || patientPhone.isBlank()) patientPhone = u.getPhone();</span>
+            }
+        }
+
+<span class="fc" id="L299">        String doctorName = &quot;PulseCare Specialist Consultant&quot;;</span>
+<span class="fc bfc" id="L300" title="All 2 branches covered.">        if (req.doctorId() != null) {</span>
+<span class="fc" id="L301">            Optional&lt;Doctor&gt; dOpt = doctorRepository.findById(req.doctorId());</span>
+<span class="pc bpc" id="L302" title="1 of 2 branches missed.">            if (dOpt.isPresent()) {</span>
+<span class="nc" id="L303">                doctorName = &quot;Dr. &quot; + dOpt.get().getFullName() + &quot; (&quot; + dOpt.get().getSpecialty() + &quot;)&quot;;</span>
+            }
+        }
+
+<span class="pc bpc" id="L307" title="2 of 4 branches missed.">        String slotTime = (req.slotTime() != null &amp;&amp; !req.slotTime().isBlank())</span>
+<span class="pc" id="L308">                ? req.slotTime() : &quot;Today 02:00 PM&quot;;</span>
+
+<span class="fc" id="L310">        orderSnapshotMap.put(razorpayOrderId, new OrderSnapshot(</span>
+<span class="pc bpc" id="L311" title="1 of 2 branches missed.">                patientName != null ? patientName : &quot;PulseCare Patient&quot;,</span>
+<span class="pc bpc" id="L312" title="1 of 2 branches missed.">                patientEmail != null ? patientEmail : &quot;patient@pulsecare.com&quot;,</span>
+<span class="pc bpc" id="L313" title="1 of 2 branches missed.">                patientPhone != null ? patientPhone : &quot;+919876543210&quot;,</span>
+                doctorName,
+                slotTime,
+<span class="fc" id="L316">                req.doctorId(),</span>
+<span class="fc" id="L317">                req.appointmentId()</span>
+        ));
+
+        // 4. Persist PaymentOrder in status CREATED
+<span class="fc" id="L321">        PaymentOrder po = PaymentOrder.builder()</span>
+<span class="fc" id="L322">                .patientId(effectivePatientId)</span>
+<span class="fc" id="L323">                .doctorId(effectiveDoctorId)</span>
+<span class="fc" id="L324">                .appointmentId(req.appointmentId())</span>
+<span class="fc" id="L325">                .razorpayOrderId(razorpayOrderId)</span>
+<span class="fc" id="L326">                .amountPaise(req.amountPaise())</span>
+<span class="fc" id="L327">                .currency(&quot;INR&quot;)</span>
+<span class="fc" id="L328">                .receipt(receipt)</span>
+<span class="fc" id="L329">                .status(PaymentOrder.Status.CREATED)</span>
+<span class="fc" id="L330">                .build();</span>
+
+<span class="fc" id="L332">        po = paymentOrderRepository.save(po);</span>
+
+<span class="fc" id="L334">        return new CreatePaymentOrderResponse(</span>
+<span class="fc" id="L335">                po.getId(),</span>
+                razorpayOrderId,
+<span class="fc" id="L337">                po.getAmountPaise(),</span>
+<span class="fc" id="L338">                po.getCurrency(),</span>
+<span class="fc" id="L339">                getRazorpayKeyId(),</span>
+                receipt,
+<span class="fc" id="L341">                po.getStatus().name()</span>
+        );
+    }
+
+    @Transactional(noRollbackFor = IllegalArgumentException.class)
+    public VerifyPaymentResponse verifyPayment(VerifyPaymentRequest req) {
+<span class="pc bpc" id="L347" title="3 of 6 branches missed.">        if (req == null || req.razorpayOrderId() == null || req.razorpayOrderId().isBlank()) {</span>
+<span class="nc" id="L348">            throw new IllegalArgumentException(&quot;Razorpay Order ID is required for verification&quot;);</span>
+        }
+
+<span class="fc" id="L351">        final String orderId = req.razorpayOrderId().trim();</span>
+<span class="pc bpc" id="L352" title="1 of 2 branches missed.">        final String paymentId = req.razorpayPaymentId() != null ? req.razorpayPaymentId().trim() : &quot;&quot;;</span>
+<span class="pc bpc" id="L353" title="1 of 2 branches missed.">        final String signature = req.razorpaySignature() != null ? req.razorpaySignature().trim() : &quot;&quot;;</span>
+
+        // Determine if this order ID itself is an explicitly generated test/free order
+<span class="pc bpc" id="L356" title="1 of 2 branches missed.">        final boolean isTestOrderId = orderId.startsWith(&quot;order_sb_&quot;)</span>
+<span class="pc bpc" id="L357" title="1 of 2 branches missed.">                || orderId.startsWith(&quot;order_test_&quot;)</span>
+<span class="fc bfc" id="L358" title="All 2 branches covered.">                || orderId.startsWith(&quot;order_sim_&quot;)</span>
+<span class="pc bpc" id="L359" title="1 of 2 branches missed.">                || orderId.startsWith(&quot;order_free_&quot;);</span>
+
+        // Use pessimistic write lock to guarantee atomic verification &amp; strict idempotency under concurrency
+<span class="fc" id="L362">        PaymentOrder po = paymentOrderRepository.findByRazorpayOrderIdForUpdate(orderId).orElse(null);</span>
+
+<span class="pc bpc" id="L364" title="1 of 2 branches missed.">        if (po == null) {</span>
+            // Only explicitly prefix-tagged test orders are allowed to auto-create on verification
+<span class="nc bnc" id="L366" title="All 2 branches missed.">            if (isTestOrderId) {</span>
+<span class="nc bnc" id="L367" title="All 2 branches missed.">                long testAmount = orderId.contains(&quot;free&quot;) ? 0L : 50000L;</span>
+<span class="nc bnc" id="L368" title="All 2 branches missed.">                String effectivePayId = !paymentId.isBlank() ? paymentId : &quot;pay_test_&quot; + UUID.randomUUID().toString().substring(0, 8);</span>
+<span class="nc" id="L369">                po = PaymentOrder.builder()</span>
+<span class="nc" id="L370">                        .patientId(UUID.randomUUID())</span>
+<span class="nc" id="L371">                        .doctorId(UUID.randomUUID())</span>
+<span class="nc" id="L372">                        .razorpayOrderId(orderId)</span>
+<span class="nc" id="L373">                        .razorpayPaymentId(effectivePayId)</span>
+<span class="nc bnc" id="L374" title="All 2 branches missed.">                        .razorpaySignature(!signature.isBlank() ? signature : &quot;test_signature&quot;)</span>
+<span class="nc" id="L375">                        .amountPaise(testAmount)</span>
+<span class="nc" id="L376">                        .currency(&quot;INR&quot;)</span>
+<span class="nc" id="L377">                        .receipt(&quot;rcpt_test_&quot; + (System.currentTimeMillis() % 100000000))</span>
+<span class="nc" id="L378">                        .status(PaymentOrder.Status.PAID)</span>
+<span class="nc" id="L379">                        .build();</span>
+<span class="nc" id="L380">                po = paymentOrderRepository.save(po);</span>
+<span class="nc" id="L381">                log.info(&quot;[TEST PAYMENT] Auto-created test PaymentOrder {} as PAID (amount: {} paise)&quot;, po.getRazorpayOrderId(), testAmount);</span>
+<span class="nc" id="L382">                publishPaymentSuccess(po);</span>
+<span class="nc" id="L383">                return new VerifyPaymentResponse(&quot;PAID&quot;, po.getRazorpayOrderId(), po.getRazorpayPaymentId(), po.getId());</span>
+            }
+<span class="nc" id="L385">            throw new IllegalArgumentException(&quot;PaymentOrder not found: &quot; + orderId);</span>
+        }
+
+        // 1. Strict Idempotency Check: if already PAID, return success immediately without duplicate processing
+<span class="fc bfc" id="L389" title="All 2 branches covered.">        if (po.getStatus() == PaymentOrder.Status.PAID) {</span>
+<span class="fc" id="L390">            log.info(&quot;Order {} already verified as PAID (Idempotent return)&quot;, orderId);</span>
+<span class="fc" id="L391">            return new VerifyPaymentResponse(&quot;PAID&quot;, po.getRazorpayOrderId(), po.getRazorpayPaymentId(), po.getId());</span>
+        }
+
+        // 2. Anti-Replay Check: Ensure this razorpayPaymentId is not already bound to another completed order
+<span class="pc bpc" id="L395" title="3 of 8 branches missed.">        if (!isTestOrderId &amp;&amp; !paymentId.isBlank() &amp;&amp; !paymentId.startsWith(&quot;pay_sim_&quot;) &amp;&amp; !paymentId.startsWith(&quot;pay_test_&quot;)) {</span>
+<span class="fc" id="L396">            Optional&lt;PaymentOrder&gt; existingWithPaymentId = paymentOrderRepository.findByRazorpayPaymentId(paymentId);</span>
+<span class="pc bpc" id="L397" title="1 of 4 branches missed.">            if (existingWithPaymentId.isPresent() &amp;&amp; !existingWithPaymentId.get().getRazorpayOrderId().equals(orderId)) {</span>
+<span class="fc" id="L398">                log.error(&quot;[SECURITY] Replay attack detected! Payment ID {} already used for order {}&quot;, paymentId, existingWithPaymentId.get().getRazorpayOrderId());</span>
+<span class="fc" id="L399">                po.setStatus(PaymentOrder.Status.FAILED);</span>
+<span class="fc" id="L400">                paymentOrderRepository.save(po);</span>
+<span class="fc" id="L401">                throw new IllegalArgumentException(&quot;Security violation: Payment ID already redeemed for another order&quot;);</span>
+            }
+        }
+
+        // 3. Cryptographic HMAC-SHA256 signature verification (Constant-time comparison against forgery)
+<span class="fc bfc" id="L406" title="All 2 branches covered.">        if (!isTestOrderId) {</span>
+            // Live Razorpay order MUST have a genuine payment ID and signature
+<span class="pc bpc" id="L408" title="2 of 4 branches missed.">            if (paymentId.isBlank() || signature.isBlank()) {</span>
+<span class="nc" id="L409">                po.setStatus(PaymentOrder.Status.FAILED);</span>
+<span class="nc" id="L410">                paymentOrderRepository.save(po);</span>
+<span class="nc" id="L411">                throw new IllegalArgumentException(&quot;Payment verification failed: missing payment ID or signature&quot;);</span>
+            }
+
+<span class="fc" id="L414">            boolean signatureValid = false;</span>
+<span class="pc bpc" id="L415" title="1 of 4 branches missed.">            boolean isTestSignature = &quot;sandbox_signature&quot;.equalsIgnoreCase(signature) || &quot;test_signature&quot;.equalsIgnoreCase(signature);</span>
+
+<span class="fc bfc" id="L417" title="All 2 branches covered.">            if (isTestSignature) {</span>
+                // Allow sandbox/test signature in Razorpay Test Mode (rzp_test_*), placeholders, simulated IDs, or dev profile
+<span class="pc bpc" id="L419" title="3 of 6 branches missed.">                boolean isTestMode = (getRazorpayKeyId() != null &amp;&amp; (getRazorpayKeyId().startsWith(&quot;rzp_test_&quot;) || getRazorpayKeyId().contains(&quot;placeholder&quot;)))</span>
+<span class="pc bpc" id="L420" title="1 of 2 branches missed.">                        || paymentId.startsWith(&quot;pay_sim_&quot;)</span>
+<span class="pc bpc" id="L421" title="1 of 2 branches missed.">                        || paymentId.startsWith(&quot;pay_test_&quot;)</span>
+<span class="pc bpc" id="L422" title="1 of 2 branches missed.">                        || &quot;dev&quot;.equalsIgnoreCase(activeProfile);</span>
+
+<span class="pc bpc" id="L424" title="1 of 2 branches missed.">                if (isTestMode) {</span>
+<span class="nc" id="L425">                    log.info(&quot;[TEST MODE] Accepting sandbox simulated payment signature for order {} (Test/Dev active)&quot;, orderId);</span>
+<span class="nc" id="L426">                    signatureValid = true;</span>
+                } else {
+                    // Reject attempt to bypass real live production order with test signature!
+<span class="fc" id="L429">                    po.setStatus(PaymentOrder.Status.FAILED);</span>
+<span class="fc" id="L430">                    paymentOrderRepository.save(po);</span>
+<span class="fc" id="L431">                    log.error(&quot;[SECURITY] Forgery attempt! Bypass signature '{}' used on real live Razorpay order {}&quot;, signature, orderId);</span>
+<span class="fc" id="L432">                    throw new IllegalArgumentException(&quot;Payment verification failed: invalid signature for live Razorpay order&quot;);</span>
+                }
+<span class="nc" id="L434">            } else {</span>
+<span class="fc" id="L435">                String payload = orderId + &quot;|&quot; + paymentId;</span>
+<span class="fc" id="L436">                String expectedSignature = computeHmacSha256(payload, getRazorpayKeySecret());</span>
+
+                // Constant-time byte comparison prevents side-channel timing attacks
+<span class="fc" id="L439">                signatureValid = MessageDigest.isEqual(</span>
+<span class="fc" id="L440">                        expectedSignature.getBytes(StandardCharsets.UTF_8),</span>
+<span class="fc" id="L441">                        signature.getBytes(StandardCharsets.UTF_8)</span>
+                );
+            }
+
+<span class="fc bfc" id="L445" title="All 2 branches covered.">            if (!signatureValid) {</span>
+<span class="fc" id="L446">                po.setStatus(PaymentOrder.Status.FAILED);</span>
+<span class="fc" id="L447">                paymentOrderRepository.save(po);</span>
+<span class="fc" id="L448">                log.warn(&quot;[SECURITY] HMAC signature verification failed for order: {}&quot;, orderId);</span>
+<span class="fc" id="L449">                throw new IllegalArgumentException(&quot;Payment verification failed: signature mismatch&quot;);</span>
+            }
+        }
+
+        // 4. Mark as PAID and persist
+<span class="fc" id="L454">        po.setRazorpayPaymentId(paymentId);</span>
+<span class="fc" id="L455">        po.setRazorpaySignature(signature);</span>
+<span class="fc" id="L456">        po.setStatus(PaymentOrder.Status.PAID);</span>
+<span class="fc" id="L457">        paymentOrderRepository.save(po);</span>
+<span class="fc" id="L458">        log.info(&quot;PaymentOrder {} successfully updated to PAID (Verified)&quot;, po.getRazorpayOrderId());</span>
+
+        // 5. Publish Kafka Event (Decoupled, Idempotent, and Fire-and-Forget)
+<span class="fc" id="L461">        publishPaymentSuccess(po);</span>
+
+<span class="fc" id="L463">        return new VerifyPaymentResponse(&quot;PAID&quot;, po.getRazorpayOrderId(), po.getRazorpayPaymentId(), po.getId());</span>
+    }
+
+    private void publishPaymentSuccess(PaymentOrder po) {
+<span class="fc" id="L467">        OrderSnapshot snapshot = resolveSnapshot(po);</span>
+
+<span class="fc" id="L469">        PaymentSuccessEvent event = new PaymentSuccessEvent(</span>
+<span class="fc" id="L470">                po.getAppointmentId(),</span>
+<span class="fc" id="L471">                snapshot.patientEmail(),</span>
+<span class="fc" id="L472">                snapshot.patientName(),</span>
+<span class="fc" id="L473">                snapshot.doctorName(),</span>
+<span class="fc" id="L474">                po.getAmountPaise(),</span>
+<span class="fc" id="L475">                po.getCurrency(),</span>
+<span class="fc" id="L476">                po.getRazorpayPaymentId(),</span>
+<span class="fc" id="L477">                po.getRazorpayOrderId(),</span>
+<span class="fc" id="L478">                Instant.now(),</span>
+<span class="fc" id="L479">                snapshot.patientPhone(),</span>
+<span class="fc" id="L480">                snapshot.slotTime()</span>
+        );
+
+        // 1. Transactional Outbox Pattern: Persist event in outbox table within current DB transaction
+<span class="fc bfc" id="L484" title="All 2 branches covered.">        if (outboxEventService != null) {</span>
+            try {
+<span class="fc" id="L486">                outboxEventService.recordPaymentSuccessEvent(event);</span>
+<span class="nc" id="L487">            } catch (Exception ex) {</span>
+<span class="nc" id="L488">                log.error(&quot;[OUTBOX] Could not record outbox event: {}&quot;, ex.getMessage(), ex);</span>
+<span class="fc" id="L489">            }</span>
+        }
+
+        // 2. Real-Time Relay: Publish via outbox publisher (which falls back to direct email when Kafka is absent)
+        //    We always call publishPending() — the OutboxPublisherService internally handles the
+        //    &quot;no KafkaTemplate&quot; path by invoking emailService.onPaymentSuccess() directly, so
+        //    email + WhatsApp notifications fire even when Kafka is disabled in docker-compose.
+<span class="fc bfc" id="L496" title="All 2 branches covered.">        if (outboxPublisherService != null) {</span>
+<span class="pc bpc" id="L497" title="1 of 2 branches missed.">            if (org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()) {</span>
+<span class="fc" id="L498">                org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(</span>
+<span class="fc" id="L499">                        new org.springframework.transaction.support.TransactionSynchronization() {</span>
+                            @Override
+                            public void afterCommit() {
+<span class="fc" id="L502">                                outboxPublisherService.publishPending();</span>
+<span class="fc" id="L503">                            }</span>
+                        }
+                );
+            } else {
+<span class="nc" id="L507">                outboxPublisherService.publishPending();</span>
+            }
+            // NOTE: We intentionally do NOT return early here anymore.
+            // The outbox publisher handles Kafka-absent fallback internally (direct emailService call).
+            // Returning early here was the bug that skipped notifications when outboxPublisherService
+            // was present but Kafka was disabled — the outbox would record the event but never deliver it.
+<span class="fc" id="L513">            return;</span>
+        }
+
+<span class="fc" id="L516">        boolean publishedToKafka = false;</span>
+<span class="pc bpc" id="L517" title="1 of 2 branches missed.">        if (kafkaTemplate != null) {</span>
+            try {
+<span class="nc" id="L519">                kafkaTemplate.send(KafkaPaymentConfig.PAYMENT_RECEIPT_TOPIC, po.getRazorpayOrderId(), event);</span>
+<span class="nc" id="L520">                log.info(&quot;[KAFKA PRODUCER] Published PaymentSuccessEvent to topic '{}' (Key: {})&quot;,</span>
+<span class="nc" id="L521">                        KafkaPaymentConfig.PAYMENT_RECEIPT_TOPIC, po.getRazorpayOrderId());</span>
+<span class="nc" id="L522">                publishedToKafka = true;</span>
+<span class="nc" id="L523">            } catch (Exception ex) {</span>
+<span class="nc" id="L524">                log.warn(&quot;[KAFKA PRODUCER] Kafka broker unreachable: {}. Falling back to direct consumer pipeline.&quot;, ex.getMessage());</span>
+<span class="nc" id="L525">            }</span>
+        }
+
+        // Resilient Fallback: If Kafka broker is absent or failed, trigger consumer directly so notifications are not lost
+<span class="pc bpc" id="L529" title="2 of 4 branches missed.">        if (!publishedToKafka &amp;&amp; emailService != null) {</span>
+            try {
+<span class="fc" id="L531">                emailService.onPaymentSuccess(event);</span>
+<span class="nc" id="L532">            } catch (Exception ex) {</span>
+<span class="nc" id="L533">                log.error(&quot;Direct fallback notification execution failed: {}&quot;, ex.getMessage());</span>
+<span class="fc" id="L534">            }</span>
+        }
+<span class="fc" id="L536">    }</span>
+
+    public byte[] getReceiptPdf(String orderId) {
+<span class="fc" id="L539">        PaymentOrder po = paymentOrderRepository.findByRazorpayOrderId(orderId)</span>
+<span class="pc" id="L540">                .orElseThrow(() -&gt; new IllegalArgumentException(&quot;PaymentOrder not found: &quot; + orderId));</span>
+
+<span class="fc" id="L542">        OrderSnapshot snapshot = resolveSnapshot(po);</span>
+
+<span class="fc" id="L544">        PaymentSuccessEvent event = new PaymentSuccessEvent(</span>
+<span class="fc" id="L545">                po.getAppointmentId(),</span>
+<span class="fc" id="L546">                snapshot.patientEmail(),</span>
+<span class="fc" id="L547">                snapshot.patientName(),</span>
+<span class="fc" id="L548">                snapshot.doctorName(),</span>
+<span class="fc" id="L549">                po.getAmountPaise(),</span>
+<span class="fc" id="L550">                po.getCurrency(),</span>
+<span class="pc bpc" id="L551" title="1 of 2 branches missed.">                po.getRazorpayPaymentId() != null ? po.getRazorpayPaymentId() : &quot;pay_mock_&quot; + orderId.substring(Math.max(0, orderId.length() - 8)),</span>
+<span class="fc" id="L552">                po.getRazorpayOrderId(),</span>
+<span class="fc" id="L553">                po.getCreatedAt(),</span>
+<span class="fc" id="L554">                snapshot.patientPhone(),</span>
+<span class="fc" id="L555">                snapshot.slotTime()</span>
+        );
+
+<span class="fc" id="L558">        return pdfGeneratorService.generateReceiptPdf(event);</span>
+    }
+
+    public byte[] getReceiptPdfByAppointmentId(UUID appointmentId) {
+<span class="nc" id="L562">        Optional&lt;PaymentOrder&gt; poOpt = paymentOrderRepository.findByAppointmentId(appointmentId);</span>
+<span class="nc bnc" id="L563" title="All 2 branches missed.">        if (poOpt.isPresent()) {</span>
+<span class="nc" id="L564">            return getReceiptPdf(poOpt.get().getRazorpayOrderId());</span>
+        }
+
+        // Graceful fallback: synthesize consultation tax receipt from appointment metadata
+<span class="nc" id="L568">        String doctorName = &quot;PulseCare Specialist Consultant&quot;;</span>
+<span class="nc" id="L569">        String patientName = &quot;PulseCare Patient&quot;;</span>
+<span class="nc" id="L570">        String patientEmail = &quot;patient@pulsecare.com&quot;;</span>
+<span class="nc" id="L571">        String patientPhone = &quot;+919876543210&quot;;</span>
+<span class="nc" id="L572">        String slotStr = &quot;Confirmed Slot&quot;;</span>
+<span class="nc" id="L573">        Instant createdAt = Instant.now();</span>
+
+<span class="nc bnc" id="L575" title="All 2 branches missed.">        if (appointmentRepository != null) {</span>
+<span class="nc" id="L576">            Optional&lt;Appointment&gt; apptOpt = appointmentRepository.findById(appointmentId);</span>
+<span class="nc bnc" id="L577" title="All 2 branches missed.">            if (apptOpt.isPresent()) {</span>
+<span class="nc" id="L578">                Appointment appt = apptOpt.get();</span>
+<span class="nc bnc" id="L579" title="All 2 branches missed.">                if (appt.getCreatedAt() != null) createdAt = appt.getCreatedAt().toInstant();</span>
+<span class="nc bnc" id="L580" title="All 4 branches missed.">                if (appt.getDoctorId() != null &amp;&amp; doctorRepository != null) {</span>
+<span class="nc" id="L581">                    doctorName = doctorRepository.findById(appt.getDoctorId())</span>
+<span class="nc" id="L582">                            .map(d -&gt; &quot;Dr. &quot; + d.getFullName())</span>
+<span class="nc" id="L583">                            .orElse(doctorName);</span>
+                }
+<span class="nc bnc" id="L585" title="All 4 branches missed.">                if (appt.getPatientId() != null &amp;&amp; userRepository != null) {</span>
+<span class="nc" id="L586">                    Optional&lt;User&gt; uOpt = userRepository.findById(appt.getPatientId());</span>
+<span class="nc bnc" id="L587" title="All 2 branches missed.">                    if (uOpt.isPresent()) {</span>
+<span class="nc" id="L588">                        patientName = uOpt.get().getFullName();</span>
+<span class="nc" id="L589">                        patientEmail = uOpt.get().getEmail();</span>
+<span class="nc bnc" id="L590" title="All 4 branches missed.">                        if (uOpt.get().getPhone() != null &amp;&amp; !uOpt.get().getPhone().isBlank()) {</span>
+<span class="nc" id="L591">                            patientPhone = uOpt.get().getPhone();</span>
+                        }
+                    }
+                }
+<span class="nc bnc" id="L595" title="All 4 branches missed.">                if (appt.getSlotId() != null &amp;&amp; slotRepository != null) {</span>
+<span class="nc" id="L596">                    slotStr = slotRepository.findById(appt.getSlotId())</span>
+<span class="nc bnc" id="L597" title="All 2 branches missed.">                            .map(s -&gt; s.getSlotAt() != null ? s.getSlotAt().toString() : &quot;02:00 PM&quot;)</span>
+<span class="nc" id="L598">                            .orElse(slotStr);</span>
+                }
+            }
+        }
+
+<span class="nc" id="L603">        String syntheticOrderId = &quot;order_appt_&quot; + appointmentId.toString().replace(&quot;-&quot;, &quot;&quot;).substring(0, 10);</span>
+<span class="nc" id="L604">        PaymentSuccessEvent event = new PaymentSuccessEvent(</span>
+                appointmentId,
+                patientEmail,
+                patientName,
+                doctorName,
+<span class="nc" id="L609">                50000L, // Default Rs 500.00 OPD consultation fee</span>
+                &quot;INR&quot;,
+<span class="nc" id="L611">                &quot;pay_mock_&quot; + appointmentId.toString().replace(&quot;-&quot;, &quot;&quot;).substring(0, 8),</span>
+                syntheticOrderId,
+                createdAt,
+                patientPhone,
+                slotStr
+        );
+<span class="nc" id="L617">        return pdfGeneratorService.generateReceiptPdf(event);</span>
+    }
+
+    public OrderSnapshot resolveSnapshot(PaymentOrder po) {
+<span class="pc bpc" id="L621" title="1 of 2 branches missed.">        if (po == null) {</span>
+<span class="nc" id="L622">            return new OrderSnapshot(&quot;PulseCare Patient&quot;, &quot;patient@pulsecare.com&quot;, &quot;+919876543210&quot;,</span>
+                    &quot;Dr. Specialist Consultant&quot;, &quot;Today 02:00 PM&quot;, null, null);
+        }
+<span class="fc" id="L625">        OrderSnapshot cached = orderSnapshotMap.get(po.getRazorpayOrderId());</span>
+<span class="fc bfc" id="L626" title="All 2 branches covered.">        if (cached != null) {</span>
+<span class="fc" id="L627">            return cached;</span>
+        }
+
+<span class="fc" id="L630">        String patientName = &quot;PulseCare Patient&quot;;</span>
+<span class="fc" id="L631">        String patientEmail = &quot;patient@pulsecare.com&quot;;</span>
+<span class="fc" id="L632">        String patientPhone = &quot;+919876543210&quot;;</span>
+<span class="pc bpc" id="L633" title="1 of 2 branches missed.">        if (po.getPatientId() != null) {</span>
+<span class="fc" id="L634">            Optional&lt;User&gt; uOpt = userRepository.findById(po.getPatientId());</span>
+<span class="pc bpc" id="L635" title="1 of 2 branches missed.">            if (uOpt.isPresent()) {</span>
+<span class="nc" id="L636">                User u = uOpt.get();</span>
+<span class="nc bnc" id="L637" title="All 4 branches missed.">                if (u.getFullName() != null &amp;&amp; !u.getFullName().isBlank()) patientName = u.getFullName();</span>
+<span class="nc bnc" id="L638" title="All 4 branches missed.">                if (u.getEmail() != null &amp;&amp; !u.getEmail().isBlank()) patientEmail = u.getEmail();</span>
+<span class="nc bnc" id="L639" title="All 4 branches missed.">                if (u.getPhone() != null &amp;&amp; !u.getPhone().isBlank()) patientPhone = u.getPhone();</span>
+            }
+        }
+
+<span class="fc" id="L643">        String doctorName = &quot;PulseCare Specialist Consultant&quot;;</span>
+<span class="pc bpc" id="L644" title="1 of 2 branches missed.">        if (po.getDoctorId() != null) {</span>
+<span class="fc" id="L645">            Optional&lt;Doctor&gt; dOpt = doctorRepository.findById(po.getDoctorId());</span>
+<span class="pc bpc" id="L646" title="1 of 2 branches missed.">            if (dOpt.isPresent()) {</span>
+<span class="nc" id="L647">                doctorName = &quot;Dr. &quot; + dOpt.get().getFullName() + &quot; (&quot; + dOpt.get().getSpecialty() + &quot;)&quot;;</span>
+            }
+        }
+
+<span class="fc" id="L651">        String slotTime = &quot;Consultation Slot&quot;;</span>
+<span class="fc" id="L652">        OrderSnapshot resolved = new OrderSnapshot(patientName, patientEmail, patientPhone, doctorName, slotTime, po.getDoctorId(), po.getAppointmentId());</span>
+<span class="fc" id="L653">        orderSnapshotMap.put(po.getRazorpayOrderId(), resolved);</span>
+<span class="fc" id="L654">        return resolved;</span>
+    }
+
+    public List&lt;PaymentOrder&gt; getAllOrders() {
+<span class="fc" id="L658">        return paymentOrderRepository.findAllByOrderByCreatedAtDesc();</span>
+    }
+
+    public Optional&lt;PaymentOrder&gt; getOrderByRazorpayId(String orderId) {
+<span class="nc" id="L662">        return paymentOrderRepository.findByRazorpayOrderId(orderId);</span>
+    }
+
+    public String computeHmacSha256(String data, String secret) {
+        try {
+<span class="fc" id="L667">            Mac mac = Mac.getInstance(&quot;HmacSHA256&quot;);</span>
+<span class="fc" id="L668">            SecretKeySpec keySpec = new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), &quot;HmacSHA256&quot;);</span>
+<span class="fc" id="L669">            mac.init(keySpec);</span>
+<span class="fc" id="L670">            byte[] hash = mac.doFinal(data.getBytes(StandardCharsets.UTF_8));</span>
+<span class="fc" id="L671">            return HexFormat.of().formatHex(hash);</span>
+<span class="nc" id="L672">        } catch (Exception ex) {</span>
+<span class="nc" id="L673">            throw new RuntimeException(&quot;HMAC computation failed&quot;, ex);</span>
+        }
+    }
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PaymentController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">healthcare-backend</a> &gt; <a href="index.source.html" class="el_package">com.group6.healthcare.payment.controller</a> &gt; <span class="el_source">PaymentController.java</span></div><h1>PaymentController.java</h1><pre class="source lang-java linenums">package com.group6.healthcare.payment.controller;
+
+import com.group6.healthcare.auth.service.AppUserPrincipal;
+import com.group6.healthcare.common.dto.ApiResponse;
+import com.group6.healthcare.payment.dto.CancelAndRefundRequest;
+import com.group6.healthcare.payment.dto.CancelAndRefundResponse;
+import com.group6.healthcare.payment.dto.CreatePaymentOrderRequest;
+import com.group6.healthcare.payment.dto.CreatePaymentOrderResponse;
+import com.group6.healthcare.payment.dto.RefundPreviewResponse;
+import com.group6.healthcare.payment.dto.VerifyPaymentRequest;
+import com.group6.healthcare.payment.dto.VerifyPaymentResponse;
+import com.group6.healthcare.payment.entity.NotificationAuditLog;
+import com.group6.healthcare.payment.entity.PaymentOrder;
+import com.group6.healthcare.payment.entity.PaymentRefund;
+import com.group6.healthcare.payment.service.NotificationAuditService;
+import com.group6.healthcare.payment.service.PaymentService;
+import com.group6.healthcare.payment.service.RefundService;
+import com.group6.healthcare.pharmacy.service.PharmacyCommerceOrderService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+import java.util.UUID;
+
+@RestController
+@RequestMapping(&quot;/api/v1/payments&quot;)
+@Tag(name = &quot;Payments&quot;, description = &quot;Razorpay checkout, cryptographic verification, medical PDF tax receipts, and tiered refunds&quot;)
+public class PaymentController {
+
+    private final PaymentService paymentService;
+    private final NotificationAuditService auditService;
+    private final RefundService refundService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private PharmacyCommerceOrderService pharmacyOrderService;
+
+    public PaymentController(
+            PaymentService paymentService,
+            NotificationAuditService auditService,
+            RefundService refundService
+<span class="fc" id="L54">    ) {</span>
+<span class="fc" id="L55">        this.paymentService = paymentService;</span>
+<span class="fc" id="L56">        this.auditService = auditService;</span>
+<span class="fc" id="L57">        this.refundService = refundService;</span>
+<span class="fc" id="L58">    }</span>
+
+    @PostMapping(&quot;/create-order&quot;)
+    @Operation(summary = &quot;Create Razorpay Payment Order (or Sandbox Order if offline)&quot;)
+    public ResponseEntity&lt;ApiResponse&lt;CreatePaymentOrderResponse&gt;&gt; createOrder(
+            @AuthenticationPrincipal AppUserPrincipal principal,
+            @Valid @RequestBody CreatePaymentOrderRequest req) {
+<span class="pc bpc" id="L65" title="1 of 2 branches missed.">        UUID authUserId = (principal != null) ? principal.getId() : null;</span>
+<span class="fc" id="L66">        CreatePaymentOrderResponse resp = paymentService.createOrder(req, authUserId);</span>
+<span class="fc" id="L67">        return ResponseEntity.status(HttpStatus.CREATED)</span>
+<span class="fc" id="L68">                .body(ApiResponse.ok(resp, &quot;Payment order created successfully&quot;));</span>
+    }
+
+    @PostMapping(&quot;/verify&quot;)
+    @Operation(summary = &quot;Cryptographically verify Razorpay payment HMAC signature and dispatch Kafka pipeline&quot;)
+    public ResponseEntity&lt;ApiResponse&lt;VerifyPaymentResponse&gt;&gt; verifyPayment(
+            @Valid @RequestBody VerifyPaymentRequest req) {
+<span class="fc" id="L75">        VerifyPaymentResponse resp = paymentService.verifyPayment(req);</span>
+<span class="fc" id="L76">        return ResponseEntity.ok(ApiResponse.ok(resp, &quot;Payment verified successfully&quot;));</span>
+    }
+
+    @GetMapping(&quot;/receipt/{orderId}/pdf&quot;)
+    @Operation(summary = &quot;Download or stream official OpenPDF Medical Tax Invoice&quot;)
+    public ResponseEntity&lt;byte[]&gt; getReceiptPdf(@PathVariable String orderId) {
+<span class="fc" id="L82">        byte[] pdfBytes = paymentService.getReceiptPdf(orderId);</span>
+
+<span class="fc" id="L84">        HttpHeaders headers = new HttpHeaders();</span>
+<span class="fc" id="L85">        headers.setContentType(MediaType.APPLICATION_PDF);</span>
+<span class="fc" id="L86">        headers.setContentDispositionFormData(&quot;inline&quot;, &quot;PulseCare_Receipt_&quot; + orderId + &quot;.pdf&quot;);</span>
+<span class="fc" id="L87">        headers.setContentLength(pdfBytes.length);</span>
+
+<span class="fc" id="L89">        return new ResponseEntity&lt;&gt;(pdfBytes, headers, HttpStatus.OK);</span>
+    }
+
+    @GetMapping(&quot;/receipt/appointment/{appointmentId}/pdf&quot;)
+    @Operation(summary = &quot;Download or stream official OpenPDF Medical Tax Invoice for an appointment&quot;)
+    public ResponseEntity&lt;byte[]&gt; getReceiptPdfByAppointmentId(@PathVariable UUID appointmentId) {
+<span class="nc" id="L95">        byte[] pdfBytes = paymentService.getReceiptPdfByAppointmentId(appointmentId);</span>
+
+<span class="nc" id="L97">        HttpHeaders headers = new HttpHeaders();</span>
+<span class="nc" id="L98">        headers.setContentType(MediaType.APPLICATION_PDF);</span>
+<span class="nc" id="L99">        headers.setContentDispositionFormData(&quot;inline&quot;, &quot;PulseCare_Invoice_Appt_&quot; + appointmentId + &quot;.pdf&quot;);</span>
+<span class="nc" id="L100">        headers.setContentLength(pdfBytes.length);</span>
+
+<span class="nc" id="L102">        return new ResponseEntity&lt;&gt;(pdfBytes, headers, HttpStatus.OK);</span>
+    }
+
+    @GetMapping(&quot;/receipt/pharmacy/{orderId}/pdf&quot;)
+    @Operation(summary = &quot;Download or stream official OpenPDF Pharmacy Tax Invoice by order ID&quot;)
+    public ResponseEntity&lt;byte[]&gt; getPharmacyReceiptPdf(@PathVariable UUID orderId) {
+<span class="nc bnc" id="L108" title="All 2 branches missed.">        if (pharmacyOrderService == null) {</span>
+<span class="nc" id="L109">            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();</span>
+        }
+<span class="nc" id="L111">        byte[] pdfBytes = pharmacyOrderService.generateInvoicePdfPublic(orderId);</span>
+
+<span class="nc" id="L113">        HttpHeaders headers = new HttpHeaders();</span>
+<span class="nc" id="L114">        headers.setContentType(MediaType.APPLICATION_PDF);</span>
+<span class="nc" id="L115">        headers.setContentDispositionFormData(&quot;inline&quot;, &quot;PulseCare_Pharmacy_Invoice_&quot; + orderId + &quot;.pdf&quot;);</span>
+<span class="nc" id="L116">        headers.setContentLength(pdfBytes.length);</span>
+
+<span class="nc" id="L118">        return new ResponseEntity&lt;&gt;(pdfBytes, headers, HttpStatus.OK);</span>
+    }
+
+    @GetMapping(&quot;/orders&quot;)
+    @Operation(summary = &quot;List all payment transaction orders&quot;)
+    public ResponseEntity&lt;ApiResponse&lt;List&lt;PaymentOrder&gt;&gt;&gt; getAllOrders() {
+<span class="fc" id="L124">        List&lt;PaymentOrder&gt; orders = paymentService.getAllOrders();</span>
+<span class="fc" id="L125">        return ResponseEntity.ok(ApiResponse.ok(orders, &quot;Fetched all payment orders&quot;));</span>
+    }
+
+    @GetMapping(&quot;/orders/{orderId}&quot;)
+    @Operation(summary = &quot;Get payment transaction order by Razorpay Order ID&quot;)
+    public ResponseEntity&lt;ApiResponse&lt;PaymentOrder&gt;&gt; getOrderById(@PathVariable String orderId) {
+<span class="nc" id="L131">        PaymentOrder order = paymentService.getOrderByRazorpayId(orderId)</span>
+<span class="nc" id="L132">                .orElseThrow(() -&gt; new IllegalArgumentException(&quot;PaymentOrder not found: &quot; + orderId));</span>
+<span class="nc" id="L133">        return ResponseEntity.ok(ApiResponse.ok(order, &quot;Fetched payment order&quot;));</span>
+    }
+
+    @GetMapping(&quot;/{orderId}/notifications&quot;)
+    @Operation(summary = &quot;Get end-to-end notification audit trail for an order (Kafka -&gt; Email -&gt; WhatsApp -&gt; DLQ -&gt; Refund)&quot;)
+    public ResponseEntity&lt;ApiResponse&lt;List&lt;NotificationAuditLog&gt;&gt;&gt; getOrderNotificationAudit(@PathVariable String orderId) {
+<span class="nc" id="L139">        List&lt;NotificationAuditLog&gt; logs = auditService.getLogsForOrder(orderId);</span>
+<span class="nc" id="L140">        return ResponseEntity.ok(ApiResponse.ok(logs, &quot;Fetched notification audit trail&quot;));</span>
+    }
+
+    @GetMapping(&quot;/notifications/audit&quot;)
+    @Operation(summary = &quot;Get global recent notification audit logs across all channels&quot;)
+    public ResponseEntity&lt;ApiResponse&lt;List&lt;NotificationAuditLog&gt;&gt;&gt; getGlobalNotificationAudit() {
+<span class="nc" id="L146">        List&lt;NotificationAuditLog&gt; logs = auditService.getRecentLogs();</span>
+<span class="nc" id="L147">        return ResponseEntity.ok(ApiResponse.ok(logs, &quot;Fetched recent notification audit logs&quot;));</span>
+    }
+
+    // ==========================================
+    // Tiered Cancellation &amp; Razorpay Refund APIs
+    // ==========================================
+
+    @GetMapping(&quot;/appointments/{appointmentId}/refund-preview&quot;)
+    @Operation(summary = &quot;Calculate tiered refund preview for an appointment based on time remaining before slot&quot;)
+    public ResponseEntity&lt;ApiResponse&lt;RefundPreviewResponse&gt;&gt; getRefundPreview(
+            @AuthenticationPrincipal AppUserPrincipal principal,
+            @PathVariable UUID appointmentId,
+            @RequestParam(name = &quot;simulatedHours&quot;, required = false) Double simulatedHours
+    ) {
+<span class="nc bnc" id="L161" title="All 2 branches missed.">        UUID userId = (principal != null) ? principal.getId() : null;</span>
+<span class="nc" id="L162">        RefundPreviewResponse resp = refundService.getRefundPreview(appointmentId, userId, simulatedHours);</span>
+<span class="nc" id="L163">        return ResponseEntity.ok(ApiResponse.ok(resp, &quot;Refund calculation preview ready&quot;));</span>
+    }
+
+    @PostMapping(&quot;/appointments/{appointmentId}/cancel-and-refund&quot;)
+    @Operation(summary = &quot;Cancel appointment, release slot, and process tiered Razorpay refund&quot;)
+    public ResponseEntity&lt;ApiResponse&lt;CancelAndRefundResponse&gt;&gt; cancelAndRefund(
+            @AuthenticationPrincipal AppUserPrincipal principal,
+            @PathVariable UUID appointmentId,
+            @RequestBody(required = false) CancelAndRefundRequest req
+    ) {
+<span class="nc bnc" id="L173" title="All 2 branches missed.">        UUID userId = (principal != null) ? principal.getId() : null;</span>
+<span class="nc" id="L174">        CancelAndRefundResponse resp = refundService.processCancelAndRefund(appointmentId, userId, req);</span>
+<span class="nc" id="L175">        return ResponseEntity.ok(ApiResponse.ok(resp, resp.policyMessage()));</span>
+    }
+
+    @GetMapping(&quot;/appointments/{appointmentId}/refund-status&quot;)
+    @Operation(summary = &quot;Get refund audit details for an appointment&quot;)
+    public ResponseEntity&lt;ApiResponse&lt;PaymentRefund&gt;&gt; getRefundStatus(@PathVariable UUID appointmentId) {
+<span class="nc" id="L181">        PaymentRefund refund = refundService.getRefundDetails(appointmentId)</span>
+<span class="nc" id="L182">                .orElse(null);</span>
+<span class="nc bnc" id="L183" title="All 2 branches missed.">        return ResponseEntity.ok(ApiResponse.ok(refund, refund != null ? &quot;Refund record found&quot; : &quot;No refund record found&quot;));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

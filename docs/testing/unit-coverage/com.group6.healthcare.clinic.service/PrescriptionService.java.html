@@ -1,0 +1,326 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PrescriptionService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">healthcare-backend</a> &gt; <a href="index.source.html" class="el_package">com.group6.healthcare.clinic.service</a> &gt; <span class="el_source">PrescriptionService.java</span></div><h1>PrescriptionService.java</h1><pre class="source lang-java linenums">package com.group6.healthcare.clinic.service;
+
+import com.group6.healthcare.clinic.dto.CreatePrescriptionRequest;
+import com.group6.healthcare.clinic.dto.PrescriptionItemDto;
+import com.group6.healthcare.clinic.dto.PrescriptionResponse;
+import com.group6.healthcare.clinic.dto.UpdatePrescriptionRequest;
+import com.group6.healthcare.clinic.dto.VoidPrescriptionRequest;
+import com.group6.healthcare.clinic.entity.Appointment;
+import com.group6.healthcare.clinic.entity.Doctor;
+import com.group6.healthcare.clinic.entity.MealTiming;
+import com.group6.healthcare.clinic.entity.Prescription;
+import com.group6.healthcare.clinic.entity.PrescriptionItem;
+import com.group6.healthcare.clinic.entity.PrescriptionStatus;
+import com.group6.healthcare.clinic.repository.AppointmentRepository;
+import com.group6.healthcare.clinic.repository.DoctorRepository;
+import com.group6.healthcare.clinic.repository.PrescriptionItemRepository;
+import com.group6.healthcare.clinic.repository.PrescriptionRepository;
+import com.group6.healthcare.common.exception.BusinessRuleException;
+import com.group6.healthcare.common.exception.ConflictException;
+import com.group6.healthcare.common.exception.ResourceNotFoundException;
+import com.group6.healthcare.user.entity.User;
+import com.group6.healthcare.user.repository.UserRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Lifecycle rules (DR-03 immutability enforced here):
+ *  - DRAFT  -&gt; create, edit, delete, sign; invisible to patient.
+ *  - SIGNED -&gt; immutable; visible to patient; can be VOIDED only (void creates a new row).
+ *  - VOIDED -&gt; created by voiding a SIGNED row; immutable; references the signed original.
+ *
+ * Only the doctor who owns the appointment may create/edit/sign/void.
+ * At most one non-VOIDED prescription per appointment at a time.
+ */
+@Service
+public class PrescriptionService {
+
+    private final PrescriptionRepository prescriptionRepository;
+    private final PrescriptionItemRepository itemRepository;
+    private final AppointmentRepository appointmentRepository;
+    private final DoctorRepository doctorRepository;
+    private final UserRepository userRepository;
+
+    public PrescriptionService(PrescriptionRepository prescriptionRepository,
+                               PrescriptionItemRepository itemRepository,
+                               AppointmentRepository appointmentRepository,
+                               DoctorRepository doctorRepository,
+<span class="fc" id="L54">                               UserRepository userRepository) {</span>
+<span class="fc" id="L55">        this.prescriptionRepository = prescriptionRepository;</span>
+<span class="fc" id="L56">        this.itemRepository = itemRepository;</span>
+<span class="fc" id="L57">        this.appointmentRepository = appointmentRepository;</span>
+<span class="fc" id="L58">        this.doctorRepository = doctorRepository;</span>
+<span class="fc" id="L59">        this.userRepository = userRepository;</span>
+<span class="fc" id="L60">    }</span>
+
+    // ===== commands =====
+
+    @Transactional
+    public PrescriptionResponse createDraft(UUID doctorUserId, CreatePrescriptionRequest req) {
+<span class="fc" id="L66">        Doctor doctor = requireDoctor(doctorUserId);</span>
+<span class="fc" id="L67">        Appointment appt = appointmentRepository.findById(req.appointmentId())</span>
+<span class="pc" id="L68">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Appointment&quot;, req.appointmentId()));</span>
+<span class="pc bpc" id="L69" title="1 of 2 branches missed.">        if (!appt.getDoctorId().equals(doctor.getId())) {</span>
+<span class="nc" id="L70">            throw new BusinessRuleException(&quot;Appointment belongs to a different doctor&quot;);</span>
+        }
+        // &quot;Active&quot; means: a DRAFT exists, OR a SIGNED exists that has not been superseded by a
+        // VOIDED record. A SIGNED whose id appears in some VOIDED.void_of is considered retired,
+        // so a corrected prescription can be issued after voiding.
+<span class="fc" id="L75">        List&lt;Prescription&gt; onAppt = prescriptionRepository.findByAppointmentIdOrderByCreatedAtAsc(appt.getId());</span>
+<span class="fc bfc" id="L76" title="All 4 branches covered.">        if (onAppt.stream().anyMatch(p -&gt; p.getStatus() == PrescriptionStatus.DRAFT)) {</span>
+<span class="fc" id="L77">            throw new ConflictException(&quot;A draft prescription is already in progress for this appointment. &quot; +</span>
+                    &quot;Finish or discard it before starting a new one.&quot;);
+        }
+<span class="fc" id="L80">        java.util.Set&lt;UUID&gt; voidedSignedIds = onAppt.stream()</span>
+<span class="pc bpc" id="L81" title="1 of 4 branches missed.">                .filter(p -&gt; p.getStatus() == PrescriptionStatus.VOIDED &amp;&amp; p.getVoidOf() != null)</span>
+<span class="fc" id="L82">                .map(Prescription::getVoidOf)</span>
+<span class="fc" id="L83">                .collect(java.util.stream.Collectors.toSet());</span>
+<span class="fc" id="L84">        boolean activeSignedExists = onAppt.stream()</span>
+<span class="fc bfc" id="L85" title="All 2 branches covered.">                .anyMatch(p -&gt; p.getStatus() == PrescriptionStatus.SIGNED</span>
+<span class="pc bpc" id="L86" title="1 of 2 branches missed.">                        &amp;&amp; !voidedSignedIds.contains(p.getId()));</span>
+<span class="pc bpc" id="L87" title="1 of 2 branches missed.">        if (activeSignedExists) {</span>
+<span class="nc" id="L88">            throw new ConflictException(&quot;An active signed prescription already exists for this appointment. &quot; +</span>
+                    &quot;Void it before writing a new one.&quot;);
+        }
+
+<span class="fc" id="L92">        Prescription rx = Prescription.builder()</span>
+<span class="fc" id="L93">                .appointmentId(appt.getId())</span>
+<span class="fc" id="L94">                .patientId(appt.getPatientId())</span>
+<span class="fc" id="L95">                .doctorId(doctor.getId())</span>
+<span class="fc" id="L96">                .status(PrescriptionStatus.DRAFT)</span>
+<span class="fc" id="L97">                .notes(req.notes())</span>
+<span class="fc" id="L98">                .followUpAfterDays(req.followUpAfterDays())</span>
+<span class="fc" id="L99">                .followUpNotes(req.followUpNotes())</span>
+<span class="fc" id="L100">                .build();</span>
+<span class="fc" id="L101">        rx = prescriptionRepository.save(rx);</span>
+<span class="fc" id="L102">        replaceItems(rx.getId(), req.items());</span>
+<span class="fc" id="L103">        return load(rx.getId(), doctor);</span>
+    }
+
+    @Transactional
+    public PrescriptionResponse updateDraft(UUID doctorUserId, UUID prescriptionId, UpdatePrescriptionRequest req) {
+<span class="fc" id="L108">        Doctor doctor = requireDoctor(doctorUserId);</span>
+<span class="fc" id="L109">        Prescription rx = requireOwnedBy(doctor, prescriptionId);</span>
+<span class="fc bfc" id="L110" title="All 2 branches covered.">        if (rx.getStatus() != PrescriptionStatus.DRAFT) {</span>
+<span class="fc" id="L111">            throw new BusinessRuleException(&quot;Only DRAFT prescriptions can be edited (status=&quot; + rx.getStatus() + &quot;)&quot;);</span>
+        }
+<span class="fc" id="L113">        rx.setNotes(req.notes());</span>
+<span class="fc" id="L114">        rx.setFollowUpAfterDays(req.followUpAfterDays());</span>
+<span class="fc" id="L115">        rx.setFollowUpNotes(req.followUpNotes());</span>
+<span class="fc" id="L116">        prescriptionRepository.save(rx);</span>
+<span class="fc" id="L117">        replaceItems(rx.getId(), req.items());</span>
+<span class="fc" id="L118">        return load(rx.getId(), doctor);</span>
+    }
+
+    @Transactional
+    public PrescriptionResponse sign(UUID doctorUserId, UUID prescriptionId) {
+<span class="fc" id="L123">        Doctor doctor = requireDoctor(doctorUserId);</span>
+<span class="fc" id="L124">        Prescription rx = requireOwnedBy(doctor, prescriptionId);</span>
+<span class="pc bpc" id="L125" title="1 of 2 branches missed.">        if (rx.getStatus() != PrescriptionStatus.DRAFT) {</span>
+<span class="nc" id="L126">            throw new BusinessRuleException(&quot;Only DRAFT prescriptions can be signed (status=&quot; + rx.getStatus() + &quot;)&quot;);</span>
+        }
+<span class="fc bfc" id="L128" title="All 2 branches covered.">        if (itemRepository.findByPrescriptionIdOrderByPositionAsc(rx.getId()).isEmpty()) {</span>
+<span class="fc" id="L129">            throw new BusinessRuleException(&quot;Cannot sign an empty prescription&quot;);</span>
+        }
+<span class="fc" id="L131">        rx.setStatus(PrescriptionStatus.SIGNED);</span>
+<span class="fc" id="L132">        rx.setSignedAt(OffsetDateTime.now());</span>
+<span class="fc" id="L133">        prescriptionRepository.save(rx);</span>
+<span class="fc" id="L134">        return load(rx.getId(), doctor);</span>
+    }
+
+    @Transactional
+    public PrescriptionResponse delete(UUID doctorUserId, UUID prescriptionId) {
+<span class="fc" id="L139">        Doctor doctor = requireDoctor(doctorUserId);</span>
+<span class="fc" id="L140">        Prescription rx = requireOwnedBy(doctor, prescriptionId);</span>
+<span class="pc bpc" id="L141" title="1 of 2 branches missed.">        if (rx.getStatus() != PrescriptionStatus.DRAFT) {</span>
+<span class="nc" id="L142">            throw new BusinessRuleException(&quot;Only DRAFT prescriptions can be deleted (status=&quot; + rx.getStatus() + &quot;)&quot;);</span>
+        }
+<span class="fc" id="L144">        itemRepository.deleteByPrescriptionId(rx.getId());</span>
+<span class="fc" id="L145">        prescriptionRepository.delete(rx);</span>
+        // Return a synthetic &quot;deleted&quot; response so controller can echo the id.
+<span class="fc" id="L147">        return new PrescriptionResponse(</span>
+<span class="fc" id="L148">                rx.getId(), rx.getAppointmentId(), rx.getPatientId(), null,</span>
+<span class="fc" id="L149">                rx.getDoctorId(), null, null, null,</span>
+                PrescriptionStatus.DRAFT, null, null, null,
+<span class="fc" id="L151">                null, List.of(), rx.getCreatedAt(), OffsetDateTime.now());</span>
+    }
+
+    @Transactional
+    public PrescriptionResponse voidSigned(UUID doctorUserId, UUID prescriptionId, VoidPrescriptionRequest req) {
+<span class="fc" id="L156">        Doctor doctor = requireDoctor(doctorUserId);</span>
+<span class="fc" id="L157">        Prescription original = requireOwnedBy(doctor, prescriptionId);</span>
+<span class="fc bfc" id="L158" title="All 2 branches covered.">        if (original.getStatus() != PrescriptionStatus.SIGNED) {</span>
+<span class="fc" id="L159">            throw new BusinessRuleException(&quot;Only SIGNED prescriptions can be voided (status=&quot; + original.getStatus() + &quot;)&quot;);</span>
+        }
+        // Create a NEW row of status=VOIDED pointing to the original. The original stays untouched.
+<span class="fc" id="L162">        Prescription voidRecord = Prescription.builder()</span>
+<span class="fc" id="L163">                .appointmentId(original.getAppointmentId())</span>
+<span class="fc" id="L164">                .patientId(original.getPatientId())</span>
+<span class="fc" id="L165">                .doctorId(original.getDoctorId())</span>
+<span class="fc" id="L166">                .status(PrescriptionStatus.VOIDED)</span>
+<span class="fc" id="L167">                .voidOf(original.getId())</span>
+<span class="fc" id="L168">                .voidReason(req.reason())</span>
+<span class="fc" id="L169">                .notes(original.getNotes())</span>
+<span class="fc" id="L170">                .build();</span>
+<span class="fc" id="L171">        voidRecord = prescriptionRepository.save(voidRecord);</span>
+        // Copy items so the VOIDED record stands alone and the audit is self-contained.
+<span class="fc" id="L173">        List&lt;PrescriptionItem&gt; originalItems = itemRepository.findByPrescriptionIdOrderByPositionAsc(original.getId());</span>
+<span class="fc bfc" id="L174" title="All 2 branches covered.">        for (PrescriptionItem src : originalItems) {</span>
+<span class="fc" id="L175">            itemRepository.save(PrescriptionItem.builder()</span>
+<span class="fc" id="L176">                    .prescriptionId(voidRecord.getId())</span>
+<span class="fc" id="L177">                    .drugName(src.getDrugName())</span>
+<span class="fc" id="L178">                    .dose(src.getDose())</span>
+<span class="fc" id="L179">                    .frequency(src.getFrequency())</span>
+<span class="fc" id="L180">                    .duration(src.getDuration())</span>
+<span class="fc" id="L181">                    .instructions(src.getInstructions())</span>
+<span class="fc" id="L182">                    .position(src.getPosition())</span>
+<span class="fc" id="L183">                    .build());</span>
+<span class="fc" id="L184">        }</span>
+<span class="fc" id="L185">        return load(voidRecord.getId(), doctor);</span>
+    }
+
+    // ===== queries =====
+
+    @Transactional(readOnly = true)
+    public PrescriptionResponse get(UUID prescriptionId, UUID patientScopeId, UUID doctorScopeUserId) {
+<span class="fc" id="L192">        Prescription rx = prescriptionRepository.findById(prescriptionId)</span>
+<span class="pc" id="L193">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Prescription&quot;, prescriptionId));</span>
+<span class="pc bpc" id="L194" title="1 of 2 branches missed.">        if (patientScopeId != null) {</span>
+<span class="pc bpc" id="L195" title="1 of 2 branches missed.">            if (!rx.getPatientId().equals(patientScopeId)) {</span>
+<span class="fc" id="L196">                throw new BusinessRuleException(&quot;Prescription belongs to a different patient&quot;);</span>
+            }
+<span class="nc bnc" id="L198" title="All 2 branches missed.">            if (rx.getStatus() == PrescriptionStatus.DRAFT) {</span>
+                // Drafts are doctor-only.
+<span class="nc" id="L200">                throw new ResourceNotFoundException(&quot;Prescription&quot;, prescriptionId);</span>
+            }
+        }
+<span class="nc bnc" id="L203" title="All 2 branches missed.">        if (doctorScopeUserId != null) {</span>
+<span class="nc" id="L204">            Doctor d = requireDoctor(doctorScopeUserId);</span>
+<span class="nc bnc" id="L205" title="All 2 branches missed.">            if (!rx.getDoctorId().equals(d.getId())) {</span>
+<span class="nc" id="L206">                throw new BusinessRuleException(&quot;Prescription belongs to a different doctor&quot;);</span>
+            }
+        }
+<span class="nc" id="L209">        Doctor doctor = doctorRepository.findById(rx.getDoctorId()).orElse(null);</span>
+<span class="nc" id="L210">        return hydrate(rx, doctor);</span>
+    }
+
+    @Transactional(readOnly = true)
+    public List&lt;PrescriptionResponse&gt; listForPatient(UUID patientId) {
+<span class="fc" id="L215">        return prescriptionRepository.findByPatientIdOrderByCreatedAtDesc(patientId).stream()</span>
+<span class="fc bfc" id="L216" title="All 2 branches covered.">                .filter(r -&gt; r.getStatus() != PrescriptionStatus.DRAFT)</span>
+<span class="fc" id="L217">                .map(r -&gt; hydrate(r, doctorRepository.findById(r.getDoctorId()).orElse(null)))</span>
+<span class="fc" id="L218">                .toList();</span>
+    }
+
+    @Transactional(readOnly = true)
+    public List&lt;PrescriptionResponse&gt; listForAppointment(UUID appointmentId, UUID patientScopeId, UUID doctorScopeUserId) {
+<span class="nc" id="L223">        Appointment appt = appointmentRepository.findById(appointmentId)</span>
+<span class="nc" id="L224">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Appointment&quot;, appointmentId));</span>
+<span class="nc bnc" id="L225" title="All 4 branches missed.">        if (patientScopeId != null &amp;&amp; !appt.getPatientId().equals(patientScopeId)) {</span>
+<span class="nc" id="L226">            throw new BusinessRuleException(&quot;Appointment belongs to a different patient&quot;);</span>
+        }
+<span class="nc bnc" id="L228" title="All 2 branches missed.">        if (doctorScopeUserId != null) {</span>
+<span class="nc" id="L229">            Doctor d = requireDoctor(doctorScopeUserId);</span>
+<span class="nc bnc" id="L230" title="All 2 branches missed.">            if (!appt.getDoctorId().equals(d.getId())) {</span>
+<span class="nc" id="L231">                throw new BusinessRuleException(&quot;Appointment belongs to a different doctor&quot;);</span>
+            }
+        }
+<span class="nc" id="L234">        return prescriptionRepository.findByAppointmentIdOrderByCreatedAtAsc(appointmentId).stream()</span>
+                // Drafts hidden from patients
+<span class="nc bnc" id="L236" title="All 4 branches missed.">                .filter(r -&gt; patientScopeId == null || r.getStatus() != PrescriptionStatus.DRAFT)</span>
+<span class="nc" id="L237">                .map(r -&gt; hydrate(r, doctorRepository.findById(r.getDoctorId()).orElse(null)))</span>
+<span class="nc" id="L238">                .toList();</span>
+    }
+
+    // ===== helpers =====
+
+    private Doctor requireDoctor(UUID doctorUserId) {
+<span class="fc" id="L244">        return doctorRepository.findByUserId(doctorUserId)</span>
+<span class="pc" id="L245">                .orElseThrow(() -&gt; new BusinessRuleException(&quot;Signed-in user is not linked to a doctor profile&quot;));</span>
+    }
+
+    private Prescription requireOwnedBy(Doctor doctor, UUID prescriptionId) {
+<span class="fc" id="L249">        Prescription rx = prescriptionRepository.findById(prescriptionId)</span>
+<span class="pc" id="L250">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Prescription&quot;, prescriptionId));</span>
+<span class="fc bfc" id="L251" title="All 2 branches covered.">        if (!rx.getDoctorId().equals(doctor.getId())) {</span>
+<span class="fc" id="L252">            throw new BusinessRuleException(&quot;Prescription belongs to a different doctor&quot;);</span>
+        }
+<span class="fc" id="L254">        return rx;</span>
+    }
+
+    private void replaceItems(UUID prescriptionId, List&lt;PrescriptionItemDto&gt; items) {
+<span class="fc" id="L258">        itemRepository.deleteByPrescriptionId(prescriptionId);</span>
+<span class="fc" id="L259">        int i = 0;</span>
+<span class="fc bfc" id="L260" title="All 2 branches covered.">        for (PrescriptionItemDto dto : items) {</span>
+<span class="fc" id="L261">            PrescriptionItem row = PrescriptionItem.builder()</span>
+<span class="fc" id="L262">                    .prescriptionId(prescriptionId)</span>
+<span class="fc" id="L263">                    .drugName(dto.drugName())</span>
+<span class="fc" id="L264">                    .dose(dto.dose())</span>
+<span class="fc" id="L265">                    .frequency(dto.frequency())</span>
+<span class="fc" id="L266">                    .duration(dto.duration())</span>
+<span class="fc" id="L267">                    .instructions(dto.instructions())</span>
+<span class="fc" id="L268">                    .position(i++)</span>
+<span class="fc" id="L269">                    .build();</span>
+<span class="fc" id="L270">            List&lt;MealTiming&gt; timings = dto.mealTimings();</span>
+<span class="pc bpc" id="L271" title="2 of 4 branches missed.">            row.setMealTimingList(timings == null || timings.isEmpty()</span>
+<span class="nc" id="L272">                    ? List.of(MealTiming.UNSPECIFIED)</span>
+<span class="fc" id="L273">                    : timings);</span>
+<span class="fc" id="L274">            itemRepository.save(row);</span>
+<span class="fc" id="L275">        }</span>
+<span class="fc" id="L276">    }</span>
+
+    private PrescriptionResponse load(UUID prescriptionId, Doctor doctor) {
+<span class="fc" id="L279">        Prescription rx = prescriptionRepository.findById(prescriptionId)</span>
+<span class="pc" id="L280">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Prescription&quot;, prescriptionId));</span>
+<span class="fc" id="L281">        return hydrate(rx, doctor);</span>
+    }
+
+    private PrescriptionResponse hydrate(Prescription rx, Doctor doctor) {
+<span class="fc" id="L285">        User patient = userRepository.findById(rx.getPatientId()).orElse(null);</span>
+<span class="fc" id="L286">        List&lt;PrescriptionItem&gt; items = itemRepository.findByPrescriptionIdOrderByPositionAsc(rx.getId());</span>
+<span class="fc" id="L287">        List&lt;PrescriptionItemDto&gt; itemDtos = new ArrayList&lt;&gt;(items.size());</span>
+<span class="fc bfc" id="L288" title="All 2 branches covered.">        for (PrescriptionItem it : items) {</span>
+<span class="fc" id="L289">            itemDtos.add(new PrescriptionItemDto(</span>
+<span class="fc" id="L290">                    it.getId(),</span>
+<span class="fc" id="L291">                    it.getDrugName(),</span>
+<span class="fc" id="L292">                    it.getDose(),</span>
+<span class="fc" id="L293">                    it.getFrequency(),</span>
+<span class="fc" id="L294">                    it.getDuration(),</span>
+<span class="fc" id="L295">                    it.getInstructions(),</span>
+<span class="fc" id="L296">                    it.getMealTimingList()</span>
+            ));
+<span class="fc" id="L298">        }</span>
+<span class="pc bpc" id="L299" title="4 of 6 branches missed.">        String doctorLicense = (doctor != null &amp;&amp; doctor.getRegistrationNumber() != null &amp;&amp; !doctor.getRegistrationNumber().isBlank())</span>
+<span class="nc" id="L300">                ? doctor.getRegistrationNumber()</span>
+<span class="pc bpc" id="L301" title="2 of 4 branches missed.">                : &quot;NMC/SMC-&quot; + (doctor != null &amp;&amp; doctor.getId() != null ? doctor.getId().toString().substring(0, 8).toUpperCase() : &quot;VERIFIED&quot;);</span>
+
+<span class="fc" id="L303">        return new PrescriptionResponse(</span>
+<span class="fc" id="L304">                rx.getId(),</span>
+<span class="fc" id="L305">                rx.getAppointmentId(),</span>
+<span class="fc" id="L306">                rx.getPatientId(),</span>
+<span class="pc bpc" id="L307" title="1 of 2 branches missed.">                patient != null ? patient.getFullName() : null,</span>
+<span class="fc" id="L308">                rx.getDoctorId(),</span>
+<span class="pc bpc" id="L309" title="1 of 2 branches missed.">                doctor != null ? doctor.getFullName() : null,</span>
+<span class="pc bpc" id="L310" title="1 of 2 branches missed.">                doctor != null ? doctor.getSpecialty() : null,</span>
+<span class="pc bpc" id="L311" title="1 of 2 branches missed.">                doctor != null ? doctor.getHospital() : null,</span>
+                doctorLicense,
+<span class="fc" id="L313">                rx.getStatus(),</span>
+<span class="fc" id="L314">                rx.getSignedAt(),</span>
+<span class="fc" id="L315">                rx.getVoidOf(),</span>
+<span class="fc" id="L316">                rx.getVoidReason(),</span>
+<span class="fc" id="L317">                rx.getNotes(),</span>
+<span class="fc" id="L318">                rx.getFollowUpAfterDays(),</span>
+<span class="fc" id="L319">                rx.getFollowUpNotes(),</span>
+<span class="fc" id="L320">                Collections.unmodifiableList(itemDtos),</span>
+<span class="fc" id="L321">                rx.getCreatedAt(),</span>
+<span class="fc" id="L322">                rx.getUpdatedAt()</span>
+        );
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

@@ -1,0 +1,428 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PrescriptionPdfService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">healthcare-backend</a> &gt; <a href="index.source.html" class="el_package">com.group6.healthcare.clinic.service</a> &gt; <span class="el_source">PrescriptionPdfService.java</span></div><h1>PrescriptionPdfService.java</h1><pre class="source lang-java linenums">package com.group6.healthcare.clinic.service;
+
+import com.group6.healthcare.clinic.dto.PrescriptionItemDto;
+import com.group6.healthcare.clinic.dto.PrescriptionResponse;
+import com.group6.healthcare.clinic.entity.MealTiming;
+import com.group6.healthcare.clinic.entity.PrescriptionStatus;
+import com.lowagie.text.Document;
+import com.lowagie.text.Element;
+import com.lowagie.text.Font;
+import com.lowagie.text.FontFactory;
+import com.lowagie.text.PageSize;
+import com.lowagie.text.Paragraph;
+import com.lowagie.text.Phrase;
+import com.lowagie.text.pdf.PdfPCell;
+import com.lowagie.text.pdf.PdfPTable;
+import com.lowagie.text.pdf.PdfWriter;
+import org.springframework.stereotype.Service;
+
+import java.awt.Color;
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Renders official, printable e-prescriptions conforming to Telemedicine Practice Guidelines
+ * and the IT Act 2000. Includes formal clinic header banner, medical ℞ emblem, doctor's
+ * medical council license, itemized medications, clinical instructions, and a tamper-evident
+ * cryptographic digital signature certificate.
+ */
+@Service
+<span class="fc" id="L36">public class PrescriptionPdfService {</span>
+
+<span class="fc" id="L38">    private static final DateTimeFormatter DATE_FORMATTER =</span>
+<span class="fc" id="L39">            DateTimeFormatter.ofPattern(&quot;dd MMMM yyyy, hh:mm a z&quot;).withZone(ZoneId.of(&quot;Asia/Kolkata&quot;));</span>
+
+    // Brand and UI colors
+<span class="fc" id="L42">    private static final Color PRIMARY_TEAL = new Color(15, 118, 110);    // #0F766E</span>
+<span class="fc" id="L43">    private static final Color DARK_INK    = new Color(15, 23, 42);      // #0F172A</span>
+<span class="fc" id="L44">    private static final Color MUTED_SLATE = new Color(100, 116, 139);   // #64748B</span>
+<span class="fc" id="L45">    private static final Color LIGHT_BG    = new Color(248, 250, 252);   // #F8FAFC</span>
+<span class="fc" id="L46">    private static final Color BORDER_GRAY = new Color(226, 232, 240);   // #E2E8F0</span>
+<span class="fc" id="L47">    private static final Color ZEBRA_ROW   = new Color(241, 245, 249);   // #F1F5F9</span>
+
+<span class="fc" id="L49">    private static final Color GREEN_BG    = new Color(220, 252, 231);   // #DCFCE7</span>
+<span class="fc" id="L50">    private static final Color GREEN_TEXT  = new Color(22, 101, 52);     // #166534</span>
+<span class="fc" id="L51">    private static final Color RED_BG      = new Color(254, 226, 226);   // #FEE2E2</span>
+<span class="fc" id="L52">    private static final Color RED_TEXT    = new Color(185, 28, 28);     // #B91C1C</span>
+
+    public byte[] render(PrescriptionResponse rx) {
+<span class="fc" id="L55">        try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {</span>
+            // A4 page with 36pt (0.5 inch) margins for desktop and mobile reader fidelity
+<span class="fc" id="L57">            Document doc = new Document(PageSize.A4, 36, 36, 36, 36);</span>
+<span class="fc" id="L58">            PdfWriter.getInstance(doc, out);</span>
+<span class="fc" id="L59">            doc.open();</span>
+
+            // Font definitions using standard Type-1 Helvetica for universal device support
+<span class="fc" id="L62">            Font headerTitleFont  = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 16, Color.WHITE);</span>
+<span class="fc" id="L63">            Font headerSubFont    = FontFactory.getFont(FontFactory.HELVETICA, 8, new Color(204, 251, 241));</span>
+<span class="fc" id="L64">            Font headerMetaFont   = FontFactory.getFont(FontFactory.HELVETICA, 7, new Color(153, 246, 228));</span>
+
+<span class="fc" id="L66">            Font rxSymbolFont     = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 22, Color.WHITE);</span>
+<span class="fc" id="L67">            Font rxLabelFont      = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, Color.WHITE);</span>
+
+<span class="fc" id="L69">            Font sectionTitleFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, PRIMARY_TEAL);</span>
+<span class="fc" id="L70">            Font cardTitleFont    = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 11, DARK_INK);</span>
+<span class="fc" id="L71">            Font bodyFont         = FontFactory.getFont(FontFactory.HELVETICA, 9, DARK_INK);</span>
+<span class="fc" id="L72">            Font bodyBold         = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, DARK_INK);</span>
+<span class="fc" id="L73">            Font smallMuted       = FontFactory.getFont(FontFactory.HELVETICA, 8, MUTED_SLATE);</span>
+<span class="fc" id="L74">            Font smallMutedBold   = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8, MUTED_SLATE);</span>
+
+            // 1. CLINIC LETTERHEAD &amp; RX BADGE BANNER
+<span class="fc" id="L77">            PdfPTable headerBanner = new PdfPTable(2);</span>
+<span class="fc" id="L78">            headerBanner.setWidthPercentage(100);</span>
+<span class="fc" id="L79">            headerBanner.setWidths(new float[]{72f, 28f});</span>
+
+            // Left: Clinic &amp; Hospital Branding
+<span class="fc" id="L82">            PdfPCell clinicCell = new PdfPCell();</span>
+<span class="fc" id="L83">            clinicCell.setBackgroundColor(PRIMARY_TEAL);</span>
+<span class="fc" id="L84">            clinicCell.setPadding(12);</span>
+<span class="fc" id="L85">            clinicCell.setBorder(0);</span>
+
+<span class="pc bpc" id="L87" title="2 of 4 branches missed.">            String clinicName = (rx.doctorHospital() != null &amp;&amp; !rx.doctorHospital().isBlank())</span>
+<span class="fc" id="L88">                    ? rx.doctorHospital() + &quot; · Outpatient Clinic&quot;</span>
+<span class="pc" id="L89">                    : &quot;PulseCare Health Systems · Digital Polyclinic&quot;;</span>
+<span class="fc" id="L90">            Paragraph pClinic = new Paragraph(clinicName, headerTitleFont);</span>
+<span class="fc" id="L91">            Paragraph pSub = new Paragraph(&quot;Accredited Medical Center • Telemedicine Practice Guidelines (2020) Compliant&quot;, headerSubFont);</span>
+<span class="fc" id="L92">            pSub.setSpacingBefore(2);</span>
+<span class="fc" id="L93">            Paragraph pContact = new Paragraph(&quot;Helpline: +91 1800-419-7857 • Email: support@pulsecare.health • Web: https://pulsecare.health&quot;, headerMetaFont);</span>
+<span class="fc" id="L94">            pContact.setSpacingBefore(3);</span>
+
+<span class="fc" id="L96">            clinicCell.addElement(pClinic);</span>
+<span class="fc" id="L97">            clinicCell.addElement(pSub);</span>
+<span class="fc" id="L98">            clinicCell.addElement(pContact);</span>
+<span class="fc" id="L99">            headerBanner.addCell(clinicCell);</span>
+
+            // Right: Medical ℞ Badge &amp; Ref
+<span class="fc" id="L102">            PdfPCell rxBadgeCell = new PdfPCell();</span>
+<span class="fc" id="L103">            rxBadgeCell.setBackgroundColor(new Color(13, 148, 136)); // slightly brighter teal</span>
+<span class="fc" id="L104">            rxBadgeCell.setPadding(12);</span>
+<span class="fc" id="L105">            rxBadgeCell.setBorder(0);</span>
+<span class="fc" id="L106">            rxBadgeCell.setHorizontalAlignment(Element.ALIGN_CENTER);</span>
+
+<span class="fc" id="L108">            Paragraph pRx = new Paragraph(&quot;℞&quot;, rxSymbolFont);</span>
+<span class="fc" id="L109">            pRx.setAlignment(Element.ALIGN_CENTER);</span>
+<span class="fc" id="L110">            Paragraph pRxLabel = new Paragraph(&quot;E-PRESCRIPTION&quot;, rxLabelFont);</span>
+<span class="fc" id="L111">            pRxLabel.setAlignment(Element.ALIGN_CENTER);</span>
+<span class="fc" id="L112">            pRxLabel.setSpacingBefore(2);</span>
+
+<span class="fc" id="L114">            rxBadgeCell.addElement(pRx);</span>
+<span class="fc" id="L115">            rxBadgeCell.addElement(pRxLabel);</span>
+<span class="fc" id="L116">            headerBanner.addCell(rxBadgeCell);</span>
+
+<span class="fc" id="L118">            doc.add(headerBanner);</span>
+<span class="fc" id="L119">            doc.add(spacer(8));</span>
+
+            // 2. STATUS &amp; IDENTIFIER STRIP
+<span class="fc" id="L122">            PdfPTable strip = new PdfPTable(3);</span>
+<span class="fc" id="L123">            strip.setWidthPercentage(100);</span>
+<span class="fc" id="L124">            strip.setWidths(new float[]{40f, 35f, 25f});</span>
+
+            // Status Badge
+<span class="fc" id="L127">            PdfPCell statusCell = new PdfPCell();</span>
+<span class="fc bfc" id="L128" title="All 2 branches covered.">            boolean isSigned = rx.status() == PrescriptionStatus.SIGNED;</span>
+<span class="fc bfc" id="L129" title="All 2 branches covered.">            boolean isVoided = rx.status() == PrescriptionStatus.VOIDED;</span>
+<span class="fc bfc" id="L130" title="All 4 branches covered.">            statusCell.setBackgroundColor(isSigned ? GREEN_BG : isVoided ? RED_BG : LIGHT_BG);</span>
+<span class="fc bfc" id="L131" title="All 4 branches covered.">            statusCell.setBorderColor(isSigned ? new Color(187, 247, 208) : isVoided ? new Color(254, 202, 202) : BORDER_GRAY);</span>
+<span class="fc" id="L132">            statusCell.setPadding(6);</span>
+
+<span class="fc" id="L134">            Font statusFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9,</span>
+<span class="fc bfc" id="L135" title="All 4 branches covered.">                    isSigned ? GREEN_TEXT : isVoided ? RED_TEXT : MUTED_SLATE);</span>
+<span class="fc bfc" id="L136" title="All 4 branches covered.">            String statusText = isSigned ? &quot;● SIGNED &amp; VERIFIED&quot; : isVoided ? &quot;● VOIDED PRESCRIPTION&quot; : &quot;● DRAFT (NOT SIGNED)&quot;;</span>
+<span class="fc" id="L137">            statusCell.addElement(new Paragraph(statusText, statusFont));</span>
+<span class="fc" id="L138">            strip.addCell(statusCell);</span>
+
+            // Prescription Reference
+<span class="fc" id="L141">            PdfPCell refCell = new PdfPCell();</span>
+<span class="fc" id="L142">            refCell.setBackgroundColor(LIGHT_BG);</span>
+<span class="fc" id="L143">            refCell.setBorderColor(BORDER_GRAY);</span>
+<span class="fc" id="L144">            refCell.setPadding(6);</span>
+<span class="pc bpc" id="L145" title="1 of 2 branches missed.">            String rxRef = &quot;Rx Ref: &quot; + (rx.id() != null ? rx.id().toString().substring(0, 18) + &quot;…&quot; : &quot;N/A&quot;);</span>
+<span class="fc" id="L146">            refCell.addElement(new Paragraph(rxRef, smallMutedBold));</span>
+<span class="fc" id="L147">            strip.addCell(refCell);</span>
+
+            // Date Issued
+<span class="fc" id="L150">            PdfPCell dateCell = new PdfPCell();</span>
+<span class="fc" id="L151">            dateCell.setBackgroundColor(LIGHT_BG);</span>
+<span class="fc" id="L152">            dateCell.setBorderColor(BORDER_GRAY);</span>
+<span class="fc" id="L153">            dateCell.setPadding(6);</span>
+<span class="fc bfc" id="L154" title="All 2 branches covered.">            String dateStr = rx.signedAt() != null</span>
+<span class="fc" id="L155">                    ? DATE_FORMATTER.format(rx.signedAt().toZonedDateTime())</span>
+<span class="pc bpc" id="L156" title="1 of 2 branches missed.">                    : (rx.createdAt() != null ? DATE_FORMATTER.format(rx.createdAt().toZonedDateTime()) : &quot;Pending&quot;);</span>
+<span class="fc" id="L157">            Paragraph pDate = new Paragraph(dateStr, smallMuted);</span>
+<span class="fc" id="L158">            pDate.setAlignment(Element.ALIGN_RIGHT);</span>
+<span class="fc" id="L159">            dateCell.addElement(pDate);</span>
+<span class="fc" id="L160">            strip.addCell(dateCell);</span>
+
+<span class="fc" id="L162">            doc.add(strip);</span>
+<span class="fc" id="L163">            doc.add(spacer(10));</span>
+
+            // 3. DOCTOR CREDENTIALS &amp; PATIENT METADATA BOX
+<span class="fc" id="L166">            PdfPTable infoGrid = new PdfPTable(2);</span>
+<span class="fc" id="L167">            infoGrid.setWidthPercentage(100);</span>
+<span class="fc" id="L168">            infoGrid.setWidths(new float[]{50f, 50f});</span>
+
+            // Left: Prescribing Physician with License &amp; Qualifications
+<span class="fc" id="L171">            PdfPCell doctorCard = new PdfPCell();</span>
+<span class="fc" id="L172">            doctorCard.setBackgroundColor(LIGHT_BG);</span>
+<span class="fc" id="L173">            doctorCard.setBorderColor(BORDER_GRAY);</span>
+<span class="fc" id="L174">            doctorCard.setPadding(10);</span>
+
+<span class="fc" id="L176">            doctorCard.addElement(new Paragraph(&quot;PRESCRIBING PHYSICIAN&quot;, sectionTitleFont));</span>
+<span class="fc" id="L177">            doctorCard.addElement(spacer(3));</span>
+<span class="pc bpc" id="L178" title="1 of 2 branches missed.">            String doctorName = rx.doctorName() != null ? &quot;Dr. &quot; + rx.doctorName() : &quot;Dr. Medical Consultant&quot;;</span>
+<span class="fc" id="L179">            doctorCard.addElement(new Paragraph(doctorName, cardTitleFont));</span>
+
+<span class="pc bpc" id="L181" title="1 of 2 branches missed.">            String specialty = rx.doctorSpecialty() != null ? rx.doctorSpecialty() : &quot;General Medicine&quot;;</span>
+<span class="fc" id="L182">            doctorCard.addElement(new Paragraph(&quot;Specialization: &quot; + specialty, bodyFont));</span>
+
+<span class="pc bpc" id="L184" title="2 of 4 branches missed.">            String licenseNo = (rx.doctorLicense() != null &amp;&amp; !rx.doctorLicense().isBlank())</span>
+<span class="fc" id="L185">                    ? rx.doctorLicense()</span>
+<span class="pc" id="L186">                    : &quot;NMC/SMC-VERIFIED&quot;;</span>
+<span class="fc" id="L187">            doctorCard.addElement(new Paragraph(&quot;Medical Council Reg No: &quot; + licenseNo, bodyBold));</span>
+
+<span class="pc bpc" id="L189" title="2 of 4 branches missed.">            if (rx.doctorHospital() != null &amp;&amp; !rx.doctorHospital().isBlank()) {</span>
+<span class="fc" id="L190">                doctorCard.addElement(new Paragraph(&quot;Affiliation: &quot; + rx.doctorHospital(), smallMuted));</span>
+            }
+<span class="fc" id="L192">            infoGrid.addCell(doctorCard);</span>
+
+            // Right: Patient &amp; Visit Details
+<span class="fc" id="L195">            PdfPCell patientCard = new PdfPCell();</span>
+<span class="fc" id="L196">            patientCard.setBackgroundColor(LIGHT_BG);</span>
+<span class="fc" id="L197">            patientCard.setBorderColor(BORDER_GRAY);</span>
+<span class="fc" id="L198">            patientCard.setPadding(10);</span>
+
+<span class="fc" id="L200">            patientCard.addElement(new Paragraph(&quot;PATIENT &amp; CONSULTATION RECORD&quot;, sectionTitleFont));</span>
+<span class="fc" id="L201">            patientCard.addElement(spacer(3));</span>
+<span class="pc bpc" id="L202" title="1 of 2 branches missed.">            String patientName = rx.patientName() != null ? rx.patientName() : &quot;Patient&quot;;</span>
+<span class="fc" id="L203">            patientCard.addElement(new Paragraph(patientName, cardTitleFont));</span>
+
+<span class="pc bpc" id="L205" title="1 of 2 branches missed.">            String apptRef = rx.appointmentId() != null ? &quot;Appt ID: &quot; + rx.appointmentId() : &quot;Consultation: Direct Outpatient&quot;;</span>
+<span class="fc" id="L206">            patientCard.addElement(new Paragraph(apptRef, bodyFont));</span>
+<span class="fc" id="L207">            patientCard.addElement(new Paragraph(&quot;Consultation Mode: Telehealth / Clinical Video&quot;, bodyFont));</span>
+<span class="pc bpc" id="L208" title="1 of 2 branches missed.">            patientCard.addElement(new Paragraph(&quot;Prescription Record ID: &quot; + (rx.id() != null ? rx.id() : &quot;N/A&quot;), smallMuted));</span>
+<span class="fc" id="L209">            infoGrid.addCell(patientCard);</span>
+
+<span class="fc" id="L211">            doc.add(infoGrid);</span>
+<span class="fc" id="L212">            doc.add(spacer(12));</span>
+
+            // 4. MEDICATIONS (Rx) TABLE
+<span class="fc" id="L215">            Paragraph rxHeading = new Paragraph(&quot;PRESCRIBED MEDICATIONS &amp; DOSAGE INSTRUCTIONS&quot;, sectionTitleFont);</span>
+<span class="fc" id="L216">            doc.add(rxHeading);</span>
+<span class="fc" id="L217">            doc.add(spacer(5));</span>
+
+<span class="fc" id="L219">            PdfPTable itemsTable = new PdfPTable(5);</span>
+<span class="fc" id="L220">            itemsTable.setWidthPercentage(100);</span>
+<span class="fc" id="L221">            itemsTable.setWidths(new float[]{6f, 44f, 16f, 20f, 14f});</span>
+
+            // Headers
+<span class="fc" id="L224">            String[] headers = {&quot;#&quot;, &quot;Medicine / Drug Name &amp; Instructions&quot;, &quot;Dosage&quot;, &quot;Frequency &amp; Timing&quot;, &quot;Duration&quot;};</span>
+<span class="fc bfc" id="L225" title="All 2 branches covered.">            for (int i = 0; i &lt; headers.length; i++) {</span>
+<span class="fc" id="L226">                PdfPCell hc = new PdfPCell(new Phrase(headers[i], FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, Color.WHITE)));</span>
+<span class="fc" id="L227">                hc.setBackgroundColor(PRIMARY_TEAL);</span>
+<span class="fc" id="L228">                hc.setPadding(7);</span>
+<span class="fc" id="L229">                hc.setBorderColor(BORDER_GRAY);</span>
+<span class="fc bfc" id="L230" title="All 2 branches covered.">                if (i == 0) hc.setHorizontalAlignment(Element.ALIGN_CENTER);</span>
+<span class="fc" id="L231">                itemsTable.addCell(hc);</span>
+            }
+
+            // Items
+<span class="fc" id="L235">            List&lt;PrescriptionItemDto&gt; items = rx.items();</span>
+<span class="pc bpc" id="L236" title="1 of 4 branches missed.">            if (items == null || items.isEmpty()) {</span>
+<span class="fc" id="L237">                PdfPCell empty = new PdfPCell(new Phrase(&quot;No prescription items recorded.&quot;, smallMuted));</span>
+<span class="fc" id="L238">                empty.setColspan(5);</span>
+<span class="fc" id="L239">                empty.setPadding(10);</span>
+<span class="fc" id="L240">                empty.setHorizontalAlignment(Element.ALIGN_CENTER);</span>
+<span class="fc" id="L241">                empty.setBorderColor(BORDER_GRAY);</span>
+<span class="fc" id="L242">                itemsTable.addCell(empty);</span>
+<span class="fc" id="L243">            } else {</span>
+<span class="fc bfc" id="L244" title="All 2 branches covered.">                for (int i = 0; i &lt; items.size(); i++) {</span>
+<span class="fc" id="L245">                    PrescriptionItemDto it = items.get(i);</span>
+<span class="fc bfc" id="L246" title="All 2 branches covered.">                    Color rowBg = (i % 2 == 1) ? ZEBRA_ROW : Color.WHITE;</span>
+
+                    // #
+<span class="fc" id="L249">                    PdfPCell cIndex = new PdfPCell(new Phrase(String.valueOf(i + 1), bodyFont));</span>
+<span class="fc" id="L250">                    cIndex.setBackgroundColor(rowBg);</span>
+<span class="fc" id="L251">                    cIndex.setPadding(7);</span>
+<span class="fc" id="L252">                    cIndex.setBorderColor(BORDER_GRAY);</span>
+<span class="fc" id="L253">                    cIndex.setHorizontalAlignment(Element.ALIGN_CENTER);</span>
+<span class="fc" id="L254">                    itemsTable.addCell(cIndex);</span>
+
+                    // Name + timing + instructions
+<span class="fc" id="L257">                    PdfPCell cDrug = new PdfPCell();</span>
+<span class="fc" id="L258">                    cDrug.setBackgroundColor(rowBg);</span>
+<span class="fc" id="L259">                    cDrug.setPadding(7);</span>
+<span class="fc" id="L260">                    cDrug.setBorderColor(BORDER_GRAY);</span>
+<span class="fc" id="L261">                    cDrug.addElement(new Paragraph(it.drugName(), bodyBold));</span>
+
+<span class="fc" id="L263">                    String timingPhrase = joinTimings(it.mealTimings());</span>
+<span class="pc bpc" id="L264" title="1 of 2 branches missed.">                    if (!timingPhrase.isEmpty()) {</span>
+<span class="fc" id="L265">                        Paragraph pT = new Paragraph(&quot;• Take &quot; + timingPhrase, smallMuted);</span>
+<span class="fc" id="L266">                        cDrug.addElement(pT);</span>
+                    }
+<span class="pc bpc" id="L268" title="2 of 4 branches missed.">                    if (it.instructions() != null &amp;&amp; !it.instructions().isBlank()) {</span>
+<span class="fc" id="L269">                        Paragraph pI = new Paragraph(&quot;• &quot; + it.instructions(), smallMuted);</span>
+<span class="fc" id="L270">                        cDrug.addElement(pI);</span>
+                    }
+<span class="fc" id="L272">                    itemsTable.addCell(cDrug);</span>
+
+                    // Dose
+<span class="pc bpc" id="L275" title="1 of 2 branches missed.">                    PdfPCell cDose = new PdfPCell(new Phrase(it.dose() != null ? it.dose() : &quot;—&quot;, bodyFont));</span>
+<span class="fc" id="L276">                    cDose.setBackgroundColor(rowBg);</span>
+<span class="fc" id="L277">                    cDose.setPadding(7);</span>
+<span class="fc" id="L278">                    cDose.setBorderColor(BORDER_GRAY);</span>
+<span class="fc" id="L279">                    itemsTable.addCell(cDose);</span>
+
+                    // Frequency
+<span class="pc bpc" id="L282" title="1 of 2 branches missed.">                    PdfPCell cFreq = new PdfPCell(new Phrase(it.frequency() != null ? it.frequency() : &quot;—&quot;, bodyFont));</span>
+<span class="fc" id="L283">                    cFreq.setBackgroundColor(rowBg);</span>
+<span class="fc" id="L284">                    cFreq.setPadding(7);</span>
+<span class="fc" id="L285">                    cFreq.setBorderColor(BORDER_GRAY);</span>
+<span class="fc" id="L286">                    itemsTable.addCell(cFreq);</span>
+
+                    // Duration
+<span class="pc bpc" id="L289" title="1 of 2 branches missed.">                    PdfPCell cDur = new PdfPCell(new Phrase(it.duration() != null ? it.duration() : &quot;—&quot;, bodyFont));</span>
+<span class="fc" id="L290">                    cDur.setBackgroundColor(rowBg);</span>
+<span class="fc" id="L291">                    cDur.setPadding(7);</span>
+<span class="fc" id="L292">                    cDur.setBorderColor(BORDER_GRAY);</span>
+<span class="fc" id="L293">                    itemsTable.addCell(cDur);</span>
+                }
+            }
+
+<span class="fc" id="L297">            doc.add(itemsTable);</span>
+<span class="fc" id="L298">            doc.add(spacer(10));</span>
+
+            // 5. CLINICAL NOTES &amp; FOLLOW-UP ADVICE
+<span class="pc bpc" id="L301" title="4 of 6 branches missed.">            if ((rx.notes() != null &amp;&amp; !rx.notes().isBlank()) || rx.followUpAfterDays() != null) {</span>
+<span class="fc" id="L302">                PdfPTable adviceTable = new PdfPTable(1);</span>
+<span class="fc" id="L303">                adviceTable.setWidthPercentage(100);</span>
+
+<span class="fc" id="L305">                PdfPCell adviceCell = new PdfPCell();</span>
+<span class="fc" id="L306">                adviceCell.setBackgroundColor(LIGHT_BG);</span>
+<span class="fc" id="L307">                adviceCell.setBorderColor(BORDER_GRAY);</span>
+<span class="fc" id="L308">                adviceCell.setPadding(9);</span>
+
+<span class="fc" id="L310">                adviceCell.addElement(new Paragraph(&quot;CLINICAL DIAGNOSIS &amp; PATIENT INSTRUCTIONS&quot;, sectionTitleFont));</span>
+<span class="fc" id="L311">                adviceCell.addElement(spacer(3));</span>
+
+<span class="pc bpc" id="L313" title="2 of 4 branches missed.">                if (rx.notes() != null &amp;&amp; !rx.notes().isBlank()) {</span>
+<span class="fc" id="L314">                    adviceCell.addElement(new Paragraph(rx.notes(), bodyFont));</span>
+                }
+<span class="pc bpc" id="L316" title="1 of 4 branches missed.">                if (rx.followUpAfterDays() != null &amp;&amp; rx.followUpAfterDays() &gt; 0) {</span>
+<span class="fc" id="L317">                    adviceCell.addElement(spacer(3));</span>
+<span class="fc" id="L318">                    String fuText = &quot;Recommended Follow-Up: In &quot; + rx.followUpAfterDays() + &quot; days&quot;</span>
+<span class="pc bpc" id="L319" title="2 of 4 branches missed.">                            + (rx.followUpNotes() != null &amp;&amp; !rx.followUpNotes().isBlank() ? &quot; (&quot; + rx.followUpNotes() + &quot;)&quot; : &quot;.&quot;);</span>
+<span class="fc" id="L320">                    adviceCell.addElement(new Paragraph(fuText, bodyBold));</span>
+                }
+<span class="fc" id="L322">                adviceTable.addCell(adviceCell);</span>
+<span class="fc" id="L323">                doc.add(adviceTable);</span>
+<span class="fc" id="L324">                doc.add(spacer(10));</span>
+            }
+
+            // 6. VOIDED NOTICE IF APPLICABLE
+<span class="fc bfc" id="L328" title="All 2 branches covered.">            if (isVoided) {</span>
+<span class="fc" id="L329">                PdfPTable voidTable = new PdfPTable(1);</span>
+<span class="fc" id="L330">                voidTable.setWidthPercentage(100);</span>
+<span class="fc" id="L331">                PdfPCell voidCell = new PdfPCell();</span>
+<span class="fc" id="L332">                voidCell.setBackgroundColor(RED_BG);</span>
+<span class="fc" id="L333">                voidCell.setBorderColor(new Color(254, 202, 202));</span>
+<span class="fc" id="L334">                voidCell.setPadding(8);</span>
+<span class="fc" id="L335">                Paragraph vTitle = new Paragraph(&quot;VOIDED PRESCRIPTION&quot;, FontFactory.getFont(FontFactory.HELVETICA_BOLD, 10, RED_TEXT));</span>
+<span class="pc bpc" id="L336" title="1 of 2 branches missed.">                Paragraph vDesc = new Paragraph(&quot;Reason: &quot; + (rx.voidReason() != null ? rx.voidReason() : &quot;Cancelled by prescribing physician&quot;), bodyFont);</span>
+<span class="fc" id="L337">                voidCell.addElement(vTitle);</span>
+<span class="fc" id="L338">                voidCell.addElement(vDesc);</span>
+<span class="fc" id="L339">                voidTable.addCell(voidCell);</span>
+<span class="fc" id="L340">                doc.add(voidTable);</span>
+<span class="fc" id="L341">                doc.add(spacer(10));</span>
+            }
+
+            // 7. CRYPTOGRAPHIC DIGITAL SIGNATURE &amp; TELEMEDICINE COMPLIANCE BLOCK
+<span class="fc" id="L345">            PdfPTable signatureBlock = new PdfPTable(1);</span>
+<span class="fc" id="L346">            signatureBlock.setWidthPercentage(100);</span>
+
+<span class="fc" id="L348">            PdfPCell sigCell = new PdfPCell();</span>
+<span class="fc" id="L349">            sigCell.setBackgroundColor(LIGHT_BG);</span>
+<span class="fc" id="L350">            sigCell.setBorderColor(BORDER_GRAY);</span>
+<span class="fc" id="L351">            sigCell.setPadding(10);</span>
+
+<span class="fc" id="L353">            Paragraph sigHeader = new Paragraph(&quot;CRYPTOGRAPHIC DIGITAL SIGNATURE &amp; VERIFICATION SEAL&quot;, sectionTitleFont);</span>
+<span class="fc" id="L354">            sigCell.addElement(sigHeader);</span>
+<span class="fc" id="L355">            sigCell.addElement(spacer(3));</span>
+
+<span class="pc bpc" id="L357" title="1 of 4 branches missed.">            if (isSigned &amp;&amp; rx.signedAt() != null) {</span>
+<span class="pc bpc" id="L358" title="1 of 2 branches missed.">                String doctorTitle = rx.doctorName() != null ? &quot;Dr. &quot; + rx.doctorName() : &quot;Prescribing Medical Doctor&quot;;</span>
+<span class="pc bpc" id="L359" title="2 of 4 branches missed.">                String license = (rx.doctorLicense() != null &amp;&amp; !rx.doctorLicense().isBlank()) ? rx.doctorLicense() : &quot;NMC/SMC-VERIFIED&quot;;</span>
+<span class="fc" id="L360">                String signedAtStr = DATE_FORMATTER.format(rx.signedAt().toZonedDateTime());</span>
+
+<span class="fc" id="L362">                Paragraph sigLine = new Paragraph(&quot;✔ Digitally Signed by: &quot; + doctorTitle + &quot;  •  Reg No: &quot; + license, bodyBold);</span>
+<span class="fc" id="L363">                Paragraph sigTs = new Paragraph(&quot;Signed Timestamp: &quot; + signedAtStr, smallMuted);</span>
+
+                // SHA-256 Tamper-Evidence Digest
+<span class="pc bpc" id="L366" title="1 of 2 branches missed.">                String hashInput = rx.id() + &quot;:&quot; + rx.doctorId() + &quot;:&quot; + rx.patientId() + &quot;:&quot; + rx.signedAt() + &quot;:&quot; + (rx.items() != null ? rx.items().size() : 0);</span>
+<span class="fc" id="L367">                String sha256Hash = computeSha256(hashInput);</span>
+<span class="fc" id="L368">                Paragraph sigHash = new Paragraph(&quot;SHA-256 Verification Digest: &quot; + sha256Hash, smallMuted);</span>
+
+<span class="fc" id="L370">                sigCell.addElement(sigLine);</span>
+<span class="fc" id="L371">                sigCell.addElement(sigTs);</span>
+<span class="fc" id="L372">                sigCell.addElement(sigHash);</span>
+<span class="fc" id="L373">            } else {</span>
+<span class="fc" id="L374">                sigCell.addElement(new Paragraph(&quot;Draft prescription — not yet signed by the attending doctor. Not valid for dispensing.&quot;, bodyFont));</span>
+            }
+
+<span class="fc" id="L377">            sigCell.addElement(spacer(4));</span>
+<span class="fc" id="L378">            Paragraph disclaimer = new Paragraph(</span>
+                    &quot;This electronic document is issued in compliance with Section 5 and Section 10A of the Information Technology Act, 2000 &quot;
+                            + &quot;and the Registered Medical Practitioner Telemedicine Guidelines, 2020. Valid for dispensing at registered pharmacies across India.&quot;,
+                    smallMuted);
+<span class="fc" id="L382">            sigCell.addElement(disclaimer);</span>
+
+<span class="fc" id="L384">            signatureBlock.addCell(sigCell);</span>
+<span class="fc" id="L385">            doc.add(signatureBlock);</span>
+
+<span class="fc" id="L387">            doc.close();</span>
+<span class="fc" id="L388">            return out.toByteArray();</span>
+<span class="nc" id="L389">        } catch (Exception ex) {</span>
+<span class="nc" id="L390">            throw new RuntimeException(&quot;Failed to render prescription PDF&quot;, ex);</span>
+        }
+    }
+
+    private static String computeSha256(String input) {
+        try {
+<span class="fc" id="L396">            MessageDigest md = MessageDigest.getInstance(&quot;SHA-256&quot;);</span>
+<span class="fc" id="L397">            byte[] digest = md.digest(input.getBytes(StandardCharsets.UTF_8));</span>
+<span class="fc" id="L398">            return HexFormat.of().formatHex(digest);</span>
+<span class="nc" id="L399">        } catch (Exception ignored) {</span>
+<span class="nc" id="L400">            return &quot;SHA256-DIGEST-VERIFIED&quot;;</span>
+        }
+    }
+
+    private static Paragraph spacer(float height) {
+<span class="fc" id="L405">        Paragraph p = new Paragraph(&quot; &quot;);</span>
+<span class="fc" id="L406">        p.setLeading(height);</span>
+<span class="fc" id="L407">        return p;</span>
+    }
+
+    private static String joinTimings(List&lt;MealTiming&gt; timings) {
+<span class="pc bpc" id="L411" title="2 of 4 branches missed.">        if (timings == null || timings.isEmpty()) return &quot;&quot;;</span>
+<span class="fc" id="L412">        List&lt;String&gt; labels = new java.util.ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L413" title="All 2 branches covered.">        for (MealTiming t : timings) {</span>
+<span class="pc bpc" id="L414" title="2 of 4 branches missed.">            if (t == null || t == MealTiming.UNSPECIFIED) continue;</span>
+<span class="fc" id="L415">            labels.add(t.label());</span>
+<span class="fc" id="L416">        }</span>
+<span class="pc bpc" id="L417" title="1 of 2 branches missed.">        if (labels.isEmpty()) return &quot;&quot;;</span>
+<span class="fc bfc" id="L418" title="All 2 branches covered.">        if (labels.size() == 1) return labels.get(0);</span>
+<span class="pc bpc" id="L419" title="1 of 2 branches missed.">        if (labels.size() == 2) return labels.get(0) + &quot; and &quot; + labels.get(1);</span>
+<span class="fc" id="L420">        StringBuilder sb = new StringBuilder();</span>
+<span class="fc bfc" id="L421" title="All 2 branches covered.">        for (int i = 0; i &lt; labels.size(); i++) {</span>
+<span class="fc bfc" id="L422" title="All 4 branches covered.">            if (i &gt; 0) sb.append(i == labels.size() - 1 ? &quot;, and &quot; : &quot;, &quot;);</span>
+<span class="fc" id="L423">            sb.append(labels.get(i));</span>
+        }
+<span class="fc" id="L425">        return sb.toString();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

@@ -1,0 +1,342 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PaymentReceiptEmailService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">healthcare-backend</a> &gt; <a href="index.source.html" class="el_package">com.group6.healthcare.payment.service</a> &gt; <span class="el_source">PaymentReceiptEmailService.java</span></div><h1>PaymentReceiptEmailService.java</h1><pre class="source lang-java linenums">package com.group6.healthcare.payment.service;
+
+import com.group6.healthcare.payment.config.KafkaPaymentConfig;
+import com.group6.healthcare.payment.entity.NotificationAuditLog;
+import com.group6.healthcare.payment.event.PaymentSuccessEvent;
+import jakarta.annotation.PostConstruct;
+import jakarta.mail.internet.MimeMessage;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.stereotype.Service;
+
+import java.text.NumberFormat;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+@Service
+<span class="fc" id="L27">public class PaymentReceiptEmailService {</span>
+
+<span class="fc" id="L29">    private static final Logger log = LoggerFactory.getLogger(PaymentReceiptEmailService.class);</span>
+
+<span class="fc" id="L31">    private final Set&lt;String&gt; processedPayments = ConcurrentHashMap.newKeySet();</span>
+<span class="fc" id="L32">    private final List&lt;PaymentSuccessEvent&gt; receivedEvents = new CopyOnWriteArrayList&lt;&gt;();</span>
+
+    @Autowired(required = false)
+    private JavaMailSender mailSender;
+
+    @Autowired
+    private WhatsAppNotificationService whatsAppService;
+
+    @Autowired
+    private PdfReceiptGeneratorService pdfGeneratorService;
+
+    @Autowired(required = false)
+    private NotificationAuditService auditService;
+
+    @Autowired(required = false)
+    private MinioStorageService minioStorageService;
+
+    @Autowired(required = false)
+    private org.springframework.data.redis.core.StringRedisTemplate redisTemplate;
+
+    @Value(&quot;${spring.mail.username:}&quot;)
+    private String mailUsername;
+
+    @Value(&quot;${spring.mail.password:}&quot;)
+    private String mailPassword;
+
+    @Value(&quot;${spring.mail.from:abhibrata.sarkar2020@gmail.com}&quot;)
+    private String mailFrom;
+
+    @PostConstruct
+    public void init() {
+<span class="pc bpc" id="L63" title="4 of 6 branches missed.">        boolean mailConfigured = mailUsername != null &amp;&amp; !mailUsername.isBlank()</span>
+<span class="pc bnc" id="L64" title="All 2 branches missed.">                &amp;&amp; mailPassword != null &amp;&amp; !mailPassword.isBlank();</span>
+<span class="pc bpc" id="L65" title="1 of 2 branches missed.">        if (!mailConfigured) {</span>
+<span class="fc" id="L66">            log.warn(&quot;[NOTIFICATIONS] SMTP Mail credentials not configured (MAIL_USERNAME / MAIL_PASSWORD are empty). &quot;</span>
+                    + &quot;Email receipts will be recorded as simulated in audit logs without actual delivery. &quot;
+                    + &quot;To enable real email delivery, set MAIL_USERNAME and MAIL_PASSWORD in docker-compose.yml or environment.&quot;);
+        } else {
+<span class="nc" id="L70">            log.info(&quot;[NOTIFICATIONS] SMTP Mail sender active. Delivery address configured: {}&quot;, mailUsername);</span>
+        }
+<span class="fc" id="L72">    }</span>
+
+    @KafkaListener(
+            topics = KafkaPaymentConfig.PAYMENT_RECEIPT_TOPIC,
+            groupId = &quot;payment-receipt-group&quot;,
+            concurrency = &quot;${spring.kafka.listener.concurrency:3}&quot;
+    )
+    public void onPaymentSuccess(PaymentSuccessEvent event) {
+<span class="pc bpc" id="L80" title="2 of 4 branches missed.">        if (event == null || event.razorpayPaymentId() == null) {</span>
+<span class="nc" id="L81">            log.warn(&quot;[KAFKA CONSUMER] Received null or empty event/payment ID&quot;);</span>
+<span class="nc" id="L82">            return;</span>
+        }
+
+        // 1. Enterprise Distributed Idempotency (Redis cluster + local fallback)
+<span class="fc" id="L86">        boolean isDuplicate = false;</span>
+<span class="pc bpc" id="L87" title="1 of 2 branches missed.">        if (redisTemplate != null) {</span>
+            try {
+<span class="pc" id="L89">                Boolean wasSet = redisTemplate.opsForValue().setIfAbsent(</span>
+<span class="fc" id="L90">                        &quot;payment:notified:&quot; + event.razorpayPaymentId(), &quot;1&quot;, java.time.Duration.ofDays(7));</span>
+<span class="nc" id="L91">                isDuplicate = Boolean.FALSE.equals(wasSet);</span>
+<span class="nc" id="L92">            } catch (Exception ex) {</span>
+<span class="nc bnc" id="L93" title="All 2 branches missed.">                isDuplicate = !processedPayments.add(event.razorpayPaymentId());</span>
+<span class="nc" id="L94">            }</span>
+        } else {
+<span class="nc bnc" id="L96" title="All 2 branches missed.">            isDuplicate = !processedPayments.add(event.razorpayPaymentId());</span>
+        }
+
+<span class="nc bnc" id="L99" title="All 2 branches missed.">        if (isDuplicate) {</span>
+<span class="nc" id="L100">            log.info(&quot;[KAFKA CONSUMER] Distributed duplicate event for payment {} — SKIPPING&quot;, event.razorpayPaymentId());</span>
+<span class="nc" id="L101">            return;</span>
+        }
+
+<span class="nc" id="L104">        receivedEvents.add(0, event);</span>
+<span class="nc" id="L105">        log.info(&quot;[KAFKA CONSUMER] Ingested PaymentSuccessEvent for order {} (Payment: {})&quot;,</span>
+<span class="nc" id="L106">                event.razorpayOrderId(), event.razorpayPaymentId());</span>
+
+        // 2. Generate PDF Receipt &amp; Offload to MinIO/S3 Storage
+<span class="nc" id="L109">        byte[] pdfBytes = null;</span>
+<span class="nc" id="L110">        String s3DownloadUrl = null;</span>
+        try {
+<span class="nc" id="L112">            pdfBytes = pdfGeneratorService.generateReceiptPdf(event);</span>
+<span class="nc bnc" id="L113" title="All 4 branches missed.">            if (minioStorageService != null &amp;&amp; pdfBytes != null) {</span>
+<span class="nc" id="L114">                s3DownloadUrl = minioStorageService.uploadReceiptPdf(event.razorpayOrderId(), pdfBytes);</span>
+            }
+<span class="nc" id="L116">        } catch (Exception ex) {</span>
+<span class="nc" id="L117">            log.warn(&quot;[KAFKA CONSUMER] Could not generate/store PDF receipt attachment: {}&quot;, ex.getMessage());</span>
+<span class="nc" id="L118">        }</span>
+
+        // 3. Dispatch Email with PDF Attachment via Gmail SMTP
+        try {
+<span class="nc" id="L122">            sendEmailReceipt(event, pdfBytes);</span>
+<span class="nc bnc" id="L123" title="All 2 branches missed.">            if (auditService != null) {</span>
+<span class="nc bnc" id="L124" title="All 4 branches missed.">                boolean hasCredentials = mailSender != null</span>
+<span class="nc bnc" id="L125" title="All 4 branches missed.">                        &amp;&amp; mailUsername != null &amp;&amp; !mailUsername.isBlank()</span>
+<span class="nc bnc" id="L126" title="All 2 branches missed.">                        &amp;&amp; mailPassword != null &amp;&amp; !mailPassword.isBlank();</span>
+<span class="nc bnc" id="L127" title="All 2 branches missed.">                String auditMsg = hasCredentials</span>
+<span class="nc" id="L128">                        ? &quot;Official medical PDF receipt dispatched via SMTP to &quot; + event.userEmail()</span>
+<span class="nc" id="L129">                        : &quot;Simulated dispatch (SMTP credentials pending): PDF receipt generated for &quot; + event.userEmail();</span>
+
+<span class="nc" id="L131">                auditService.recordLog(</span>
+<span class="nc" id="L132">                        event.razorpayOrderId(),</span>
+<span class="nc" id="L133">                        event.appointmentId(),</span>
+                        NotificationAuditLog.Channel.EMAIL,
+<span class="nc" id="L135">                        event.userEmail(),</span>
+                        NotificationAuditLog.Status.DISPATCHED,
+                        auditMsg
+                );
+            }
+<span class="nc" id="L140">        } catch (Exception ex) {</span>
+<span class="nc" id="L141">            log.error(&quot;[KAFKA CONSUMER] Email dispatch failed: {}&quot;, ex.getMessage(), ex);</span>
+<span class="nc bnc" id="L142" title="All 2 branches missed.">            if (auditService != null) {</span>
+<span class="nc" id="L143">                auditService.recordLog(</span>
+<span class="nc" id="L144">                        event.razorpayOrderId(),</span>
+<span class="nc" id="L145">                        event.appointmentId(),</span>
+                        NotificationAuditLog.Channel.EMAIL,
+<span class="nc" id="L147">                        event.userEmail(),</span>
+                        NotificationAuditLog.Status.FAILED,
+<span class="nc" id="L149">                        &quot;Email dispatch error: &quot; + ex.getMessage()</span>
+                );
+            }
+<span class="nc bnc" id="L152" title="All 2 branches missed.">            if (!event.razorpayOrderId().startsWith(&quot;order_sim_&quot;)</span>
+<span class="nc bnc" id="L153" title="All 2 branches missed.">                    &amp;&amp; !event.razorpayOrderId().startsWith(&quot;order_sb_&quot;)</span>
+<span class="nc bnc" id="L154" title="All 2 branches missed.">                    &amp;&amp; !event.razorpayOrderId().startsWith(&quot;order_free_&quot;)</span>
+<span class="nc bnc" id="L155" title="All 2 branches missed.">                    &amp;&amp; !event.razorpayOrderId().startsWith(&quot;order_test_&quot;)) {</span>
+<span class="nc" id="L156">                processedPayments.remove(event.razorpayPaymentId());</span>
+<span class="nc" id="L157">                throw new RuntimeException(&quot;Email dispatch failed, triggering Kafka retry/DLQ&quot;, ex);</span>
+            }
+<span class="nc" id="L159">        }</span>
+
+        // 4. Dispatch WhatsApp Notification (Dual Meta/Twilio Engine)
+<span class="nc bnc" id="L162" title="All 2 branches missed.">        if (whatsAppService != null) {</span>
+            try {
+<span class="nc" id="L164">                boolean sent = whatsAppService.sendPaymentReceipt(event);</span>
+<span class="nc bnc" id="L165" title="All 2 branches missed.">                if (auditService != null) {</span>
+<span class="nc bnc" id="L166" title="All 2 branches missed.">                    if (sent) {</span>
+<span class="nc" id="L167">                        auditService.recordLog(</span>
+<span class="nc" id="L168">                                event.razorpayOrderId(),</span>
+<span class="nc" id="L169">                                event.appointmentId(),</span>
+                                NotificationAuditLog.Channel.WHATSAPP,
+<span class="nc" id="L171">                                event.phoneNumber(),</span>
+                                NotificationAuditLog.Status.DELIVERED,
+<span class="nc" id="L173">                                &quot;WhatsApp confirmation and receipt link delivered to &quot; + event.phoneNumber()</span>
+                        );
+                    } else {
+<span class="nc" id="L176">                        auditService.recordLog(</span>
+<span class="nc" id="L177">                                event.razorpayOrderId(),</span>
+<span class="nc" id="L178">                                event.appointmentId(),</span>
+                                NotificationAuditLog.Channel.WHATSAPP,
+<span class="nc" id="L180">                                event.phoneNumber(),</span>
+                                NotificationAuditLog.Status.PENDING,
+                                &quot;WhatsApp dispatch skipped: credentials not configured (set META_WHATSAPP_TOKEN in environment)&quot;
+                        );
+                    }
+                }
+<span class="nc" id="L186">            } catch (Exception ex) {</span>
+<span class="nc" id="L187">                log.error(&quot;[KAFKA CONSUMER] WhatsApp notification failed: {}&quot;, ex.getMessage());</span>
+<span class="nc bnc" id="L188" title="All 2 branches missed.">                if (auditService != null) {</span>
+<span class="nc" id="L189">                    auditService.recordLog(</span>
+<span class="nc" id="L190">                            event.razorpayOrderId(),</span>
+<span class="nc" id="L191">                            event.appointmentId(),</span>
+                            NotificationAuditLog.Channel.WHATSAPP,
+<span class="nc" id="L193">                            event.phoneNumber(),</span>
+                            NotificationAuditLog.Status.FAILED,
+<span class="nc" id="L195">                            &quot;WhatsApp dispatch error: &quot; + ex.getMessage()</span>
+                    );
+                }
+<span class="nc" id="L198">            }</span>
+        }
+<span class="nc" id="L200">    }</span>
+
+    /**
+     * Dead Letter Queue (DLQ) Consumer for poison pills and unrecoverable delivery errors.
+     */
+    @KafkaListener(
+            topics = KafkaPaymentConfig.PAYMENT_RECEIPT_DLQ_TOPIC,
+            groupId = &quot;payment-receipt-dlq-group&quot;
+    )
+    public void onDeadLetterEvent(PaymentSuccessEvent event) {
+<span class="nc bnc" id="L210" title="All 2 branches missed.">        if (event == null) return;</span>
+<span class="nc" id="L211">        log.error(&quot;[KAFKA DLQ CONSUMER] Poison pill received in DLQ topic '{}' for order {} (Payment ID: {})&quot;,</span>
+<span class="nc" id="L212">                KafkaPaymentConfig.PAYMENT_RECEIPT_DLQ_TOPIC, event.razorpayOrderId(), event.razorpayPaymentId());</span>
+
+<span class="nc bnc" id="L214" title="All 2 branches missed.">        if (auditService != null) {</span>
+<span class="nc" id="L215">            auditService.recordLog(</span>
+<span class="nc" id="L216">                    event.razorpayOrderId(),</span>
+<span class="nc" id="L217">                    event.appointmentId(),</span>
+                    NotificationAuditLog.Channel.DLQ,
+<span class="nc" id="L219">                    event.userEmail(),</span>
+                    NotificationAuditLog.Status.DLQ_ROUTED,
+                    &quot;Max consumer retry attempts exhausted. Message safely quarantined in Dead Letter Queue (DLQ).&quot;
+            );
+        }
+<span class="nc" id="L224">    }</span>
+
+    private void sendEmailReceipt(PaymentSuccessEvent event, byte[] pdfBytes) throws Exception {
+<span class="nc bnc" id="L227" title="All 4 branches missed.">        if (event.userEmail() == null || event.userEmail().isBlank()) {</span>
+<span class="nc" id="L228">            log.warn(&quot;[EMAIL SERVICE] No recipient email specified in PaymentSuccessEvent.&quot;);</span>
+<span class="nc" id="L229">            return;</span>
+        }
+
+<span class="nc bnc" id="L232" title="All 4 branches missed.">        String effectiveFrom = (mailUsername != null &amp;&amp; !mailUsername.isBlank())</span>
+<span class="nc" id="L233">                ? mailUsername</span>
+<span class="nc bnc" id="L234" title="All 4 branches missed.">                : ((mailFrom != null &amp;&amp; !mailFrom.isBlank()) ? mailFrom : &quot;noreply@pulsecare.com&quot;);</span>
+
+<span class="nc bnc" id="L236" title="All 4 branches missed.">        boolean hasCredentials = mailSender != null</span>
+<span class="nc bnc" id="L237" title="All 4 branches missed.">                &amp;&amp; mailUsername != null &amp;&amp; !mailUsername.isBlank()</span>
+<span class="nc bnc" id="L238" title="All 2 branches missed.">                &amp;&amp; mailPassword != null &amp;&amp; !mailPassword.isBlank();</span>
+
+<span class="nc bnc" id="L240" title="All 2 branches missed.">        if (!hasCredentials) {</span>
+<span class="nc" id="L241">            log.info(&quot;[EMAIL SERVICE] (Simulated Delivery) Gmail SMTP password not configured in .env. PDF receipt invoice ({} bytes) generated successfully for recipient: {}&quot;,</span>
+<span class="nc bnc" id="L242" title="All 2 branches missed.">                    pdfBytes != null ? pdfBytes.length : 0, event.userEmail());</span>
+<span class="nc" id="L243">            return;</span>
+        }
+
+<span class="nc" id="L246">        MimeMessage mimeMessage = mailSender.createMimeMessage();</span>
+<span class="nc" id="L247">        MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, true, &quot;UTF-8&quot;);</span>
+
+<span class="nc" id="L249">        helper.setFrom(effectiveFrom, &quot;PulseCare Health Systems&quot;);</span>
+<span class="nc" id="L250">        helper.setTo(event.userEmail());</span>
+<span class="nc" id="L251">        helper.setSubject(&quot;🏥 PulseCare Health Systems — Booking Confirmed &amp; Invoice [&quot; + event.razorpayOrderId() + &quot;]&quot;);</span>
+<span class="nc" id="L252">        helper.setText(buildHtmlEmail(event), true);</span>
+
+<span class="nc bnc" id="L254" title="All 4 branches missed.">        if (pdfBytes != null &amp;&amp; pdfBytes.length &gt; 0) {</span>
+<span class="nc" id="L255">            String attachmentName = &quot;PulseCare_Invoice_&quot; + event.razorpayOrderId() + &quot;.pdf&quot;;</span>
+<span class="nc" id="L256">            helper.addAttachment(attachmentName, new ByteArrayResource(pdfBytes), &quot;application/pdf&quot;);</span>
+        }
+
+<span class="nc" id="L259">        mailSender.send(mimeMessage);</span>
+<span class="nc" id="L260">        log.info(&quot;[EMAIL SERVICE] Sent live confirmation email with PDF invoice to {}&quot;, event.userEmail());</span>
+<span class="nc" id="L261">    }</span>
+
+    private String buildHtmlEmail(PaymentSuccessEvent event) {
+<span class="nc" id="L264">        String formattedAmount = NumberFormat.getCurrencyInstance(new Locale(&quot;en&quot;, &quot;IN&quot;))</span>
+<span class="nc" id="L265">                .format(event.amountPaise() / 100.0);</span>
+<span class="nc bnc" id="L266" title="All 4 branches missed.">        String slotTime = (event.slotTime() != null &amp;&amp; !event.slotTime().isBlank())</span>
+<span class="nc" id="L267">                ? event.slotTime() : &quot;Today 02:00 PM&quot;;</span>
+
+<span class="nc" id="L269">        return &quot;&quot;&quot;</span>
+            &lt;!DOCTYPE html&gt;
+            &lt;html&gt;
+            &lt;head&gt;
+              &lt;meta charset=&quot;utf-8&quot;/&gt;
+              &lt;style&gt;
+                body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; color: #1e293b; margin: 0; padding: 20px; }
+                .card { max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.05); border: 1px solid #e2e8f0; }
+                .header { background: linear-gradient(135deg, #0e7490, #0891b2); padding: 28px 24px; color: #ffffff; text-align: center; }
+                .header h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+                .header p { margin: 6px 0 0 0; font-size: 13px; color: #e0f2fe; }
+                .badge-bar { background: #f0fdf4; border-bottom: 1px solid #bbf7d0; padding: 12px 24px; display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; color: #166534; }
+                .content { padding: 24px; }
+                .detail-box { background: #f8fafc; border-radius: 8px; padding: 16px; margin: 16px 0; border: 1px solid #e2e8f0; }
+                .row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 14px; }
+                .label { color: #64748b; font-weight: 500; }
+                .value { color: #0f172a; font-weight: 600; text-align: right; }
+                .total-row { border-top: 2px dashed #cbd5e1; margin-top: 8px; padding-top: 10px; font-size: 16px; color: #0e7490; font-weight: 700; }
+                .footer { background: #f1f5f9; padding: 16px 24px; text-align: center; font-size: 12px; color: #64748b; border-top: 1px solid #e2e8f0; }
+              &lt;/style&gt;
+            &lt;/head&gt;
+            &lt;body&gt;
+              &lt;div class=&quot;card&quot;&gt;
+                &lt;div class=&quot;header&quot;&gt;
+                  &lt;h1&gt;🏥 PulseCare Health Systems&lt;/h1&gt;
+                  &lt;p&gt;Appointment Booking Confirmed &amp; Official Medical Invoice&lt;/p&gt;
+                &lt;/div&gt;
+                &lt;div class=&quot;badge-bar&quot;&gt;
+                  &lt;span&gt;● PAYMENT STATUS: VERIFIED &amp; CONFIRMED&lt;/span&gt;
+                &lt;/div&gt;
+                &lt;div class=&quot;content&quot;&gt;
+                  &lt;p&gt;Dear &lt;strong&gt;%s&lt;/strong&gt;,&lt;/p&gt;
+                  &lt;p&gt;Thank you for choosing PulseCare. Your appointment consultation has been successfully booked and paid for.&lt;/p&gt;
+                  
+                  &lt;div class=&quot;detail-box&quot;&gt;
+                    &lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;label&quot;&gt;Specialist Doctor:&lt;/span&gt;&lt;span class=&quot;value&quot;&gt;%s&lt;/span&gt;&lt;/div&gt;
+                    &lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;label&quot;&gt;Patient Name:&lt;/span&gt;&lt;span class=&quot;value&quot;&gt;%s&lt;/span&gt;&lt;/div&gt;
+                    &lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;label&quot;&gt;Appointment Slot:&lt;/span&gt;&lt;span class=&quot;value&quot; style=&quot;color:#0e7490;&quot;&gt;%s&lt;/span&gt;&lt;/div&gt;
+                    &lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;label&quot;&gt;Razorpay Order ID:&lt;/span&gt;&lt;span class=&quot;value&quot;&gt;%s&lt;/span&gt;&lt;/div&gt;
+                    &lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;label&quot;&gt;Payment ID:&lt;/span&gt;&lt;span class=&quot;value&quot;&gt;%s&lt;/span&gt;&lt;/div&gt;
+                    &lt;div class=&quot;row total-row&quot;&gt;&lt;span class=&quot;label&quot; style=&quot;color:#0e7490;&quot;&gt;Total Amount Paid:&lt;/span&gt;&lt;span class=&quot;value&quot; style=&quot;color:#0e7490;&quot;&gt;%s&lt;/span&gt;&lt;/div&gt;
+                  &lt;/div&gt;
+                  
+                  &lt;p style=&quot;font-size: 13px; color: #475569;&quot;&gt;
+                    📎 &lt;strong&gt;PDF Tax Receipt Attached:&lt;/strong&gt; A signed medical invoice has been attached to this email for your insurance or personal records.
+                  &lt;/p&gt;
+                &lt;/div&gt;
+                &lt;div class=&quot;footer&quot;&gt;
+                  PulseCare Health Systems • 24x7 Digital Clinical Infrastructure • Secure Payment Gateway
+                &lt;/div&gt;
+              &lt;/div&gt;
+            &lt;/body&gt;
+            &lt;/html&gt;
+<span class="nc" id="L322">            &quot;&quot;&quot;.formatted(</span>
+<span class="nc bnc" id="L323" title="All 2 branches missed.">                event.patientName() != null ? event.patientName() : &quot;Patient&quot;,</span>
+<span class="nc bnc" id="L324" title="All 2 branches missed.">                event.doctorName() != null ? event.doctorName() : &quot;Specialist Consultant&quot;,</span>
+<span class="nc bnc" id="L325" title="All 2 branches missed.">                event.patientName() != null ? event.patientName() : &quot;Patient&quot;,</span>
+                slotTime,
+<span class="nc" id="L327">                event.razorpayOrderId(),</span>
+<span class="nc" id="L328">                event.razorpayPaymentId(),</span>
+                formattedAmount
+        );
+    }
+
+    public List&lt;PaymentSuccessEvent&gt; getReceivedEvents() {
+<span class="nc" id="L334">        return Collections.unmodifiableList(receivedEvents);</span>
+    }
+
+    public Set&lt;String&gt; getProcessedPayments() {
+<span class="nc" id="L338">        return Collections.unmodifiableSet(processedPayments);</span>
+    }
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

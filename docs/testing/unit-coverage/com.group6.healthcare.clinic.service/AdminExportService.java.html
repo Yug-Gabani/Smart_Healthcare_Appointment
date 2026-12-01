@@ -1,0 +1,260 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AdminExportService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">healthcare-backend</a> &gt; <a href="index.source.html" class="el_package">com.group6.healthcare.clinic.service</a> &gt; <span class="el_source">AdminExportService.java</span></div><h1>AdminExportService.java</h1><pre class="source lang-java linenums">package com.group6.healthcare.clinic.service;
+
+import com.group6.healthcare.clinic.entity.Appointment;
+import com.group6.healthcare.clinic.entity.AppointmentStatus;
+import com.group6.healthcare.clinic.entity.Doctor;
+import com.group6.healthcare.clinic.entity.DoctorSlot;
+import com.group6.healthcare.clinic.repository.AppointmentRepository;
+import com.group6.healthcare.clinic.repository.DoctorRepository;
+import com.group6.healthcare.clinic.repository.DoctorSlotRepository;
+import com.group6.healthcare.common.exception.BusinessRuleException;
+import com.group6.healthcare.payment.entity.PaymentOrder;
+import com.group6.healthcare.payment.repository.PaymentOrderRepository;
+import com.group6.healthcare.user.entity.User;
+import com.group6.healthcare.user.repository.UserRepository;
+import jakarta.persistence.EntityManager;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.io.IOException;
+import java.io.Writer;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+/**
+ * Streams date-filtered audit reports as RFC-4180 CSV (with UTF-8 BOM for Excel)
+ * in fixed-size chunks and clears the persistence context between pages so large
+ * exports never exhaust JVM heap memory.
+ */
+@Service
+public class AdminExportService {
+
+    static final int EXPORT_CHUNK_SIZE = 200;
+
+<span class="fc" id="L48">    private static final OffsetDateTime MIN_OFFSET_DATE =</span>
+<span class="fc" id="L49">            OffsetDateTime.of(1970, 1, 1, 0, 0, 0, 0, ZoneOffset.UTC);</span>
+<span class="fc" id="L50">    private static final OffsetDateTime MAX_OFFSET_DATE =</span>
+<span class="fc" id="L51">            OffsetDateTime.of(2100, 1, 1, 0, 0, 0, 0, ZoneOffset.UTC);</span>
+
+    private final AppointmentRepository appointmentRepository;
+    private final PaymentOrderRepository paymentOrderRepository;
+    private final UserRepository userRepository;
+    private final DoctorRepository doctorRepository;
+    private final DoctorSlotRepository doctorSlotRepository;
+    private final EntityManager entityManager;
+
+    public AdminExportService(
+            AppointmentRepository appointmentRepository,
+            PaymentOrderRepository paymentOrderRepository,
+            UserRepository userRepository,
+            DoctorRepository doctorRepository,
+            DoctorSlotRepository doctorSlotRepository,
+<span class="fc" id="L66">            EntityManager entityManager) {</span>
+<span class="fc" id="L67">        this.appointmentRepository = appointmentRepository;</span>
+<span class="fc" id="L68">        this.paymentOrderRepository = paymentOrderRepository;</span>
+<span class="fc" id="L69">        this.userRepository = userRepository;</span>
+<span class="fc" id="L70">        this.doctorRepository = doctorRepository;</span>
+<span class="fc" id="L71">        this.doctorSlotRepository = doctorSlotRepository;</span>
+<span class="fc" id="L72">        this.entityManager = entityManager;</span>
+<span class="fc" id="L73">    }</span>
+
+    public void validateDateRange(LocalDate from, LocalDate to) {
+<span class="pc bpc" id="L76" title="2 of 6 branches missed.">        if (from != null &amp;&amp; to != null &amp;&amp; from.isAfter(to)) {</span>
+<span class="fc" id="L77">            throw new BusinessRuleException(&quot;Start date cannot be after end date.&quot;);</span>
+        }
+<span class="fc" id="L79">    }</span>
+
+    @Transactional(readOnly = true)
+    public void streamAppointmentsCsv(
+            LocalDate from,
+            LocalDate to,
+            AppointmentStatus status,
+            Writer writer) throws IOException {
+<span class="fc" id="L87">        validateDateRange(from, to);</span>
+
+<span class="pc bpc" id="L89" title="1 of 2 branches missed.">        OffsetDateTime start = (from != null)</span>
+<span class="fc" id="L90">                ? from.atStartOfDay().atOffset(ZoneOffset.UTC)</span>
+<span class="pc" id="L91">                : MIN_OFFSET_DATE;</span>
+<span class="pc bpc" id="L92" title="1 of 2 branches missed.">        OffsetDateTime end = (to != null)</span>
+<span class="fc" id="L93">                ? to.plusDays(1).atStartOfDay().atOffset(ZoneOffset.UTC).minusNanos(1)</span>
+<span class="pc" id="L94">                : MAX_OFFSET_DATE;</span>
+
+        // UTF-8 BOM for seamless Excel import
+<span class="fc" id="L97">        writer.write('\uFEFF');</span>
+<span class="fc" id="L98">        writer.write(&quot;Appointment ID,Created At,Slot Time,Patient Name,Patient Email,Doctor Name,Specialty,Hospital,Mode,Urgency,Status,Fee (INR),Refund %,Refund Amount (INR),Cancellation Reason\r\n&quot;);</span>
+<span class="fc" id="L99">        writer.flush();</span>
+
+<span class="fc" id="L101">        int pageIdx = 0;</span>
+        Page&lt;Appointment&gt; page;
+        do {
+<span class="fc" id="L104">            Pageable pageable = PageRequest.of(pageIdx, EXPORT_CHUNK_SIZE, Sort.by(Sort.Direction.DESC, &quot;createdAt&quot;));</span>
+<span class="pc bpc" id="L105" title="1 of 2 branches missed.">            page = (status != null)</span>
+<span class="nc" id="L106">                    ? appointmentRepository.findByCreatedAtBetweenAndStatus(start, end, status, pageable)</span>
+<span class="fc" id="L107">                    : appointmentRepository.findByCreatedAtBetween(start, end, pageable);</span>
+
+<span class="fc" id="L109">            List&lt;Appointment&gt; chunk = page.getContent();</span>
+<span class="pc bpc" id="L110" title="1 of 2 branches missed.">            if (!chunk.isEmpty()) {</span>
+<span class="fc" id="L111">                writeAppointmentChunk(chunk, writer);</span>
+            }
+<span class="fc" id="L113">            writer.flush();</span>
+<span class="fc" id="L114">            entityManager.clear();</span>
+<span class="fc" id="L115">            pageIdx++;</span>
+<span class="fc bfc" id="L116" title="All 2 branches covered.">        } while (page.hasNext());</span>
+<span class="fc" id="L117">    }</span>
+
+    @Transactional(readOnly = true)
+    public void streamTransactionsCsv(
+            LocalDate from,
+            LocalDate to,
+            PaymentOrder.Status status,
+            Writer writer) throws IOException {
+<span class="fc" id="L125">        validateDateRange(from, to);</span>
+
+<span class="pc bpc" id="L127" title="1 of 2 branches missed.">        Instant start = (from != null)</span>
+<span class="fc" id="L128">                ? from.atStartOfDay().toInstant(ZoneOffset.UTC)</span>
+<span class="pc" id="L129">                : MIN_OFFSET_DATE.toInstant();</span>
+<span class="pc bpc" id="L130" title="1 of 2 branches missed.">        Instant end = (to != null)</span>
+<span class="fc" id="L131">                ? to.plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC).minusNanos(1)</span>
+<span class="pc" id="L132">                : MAX_OFFSET_DATE.toInstant();</span>
+
+        // UTF-8 BOM for seamless Excel import
+<span class="fc" id="L135">        writer.write('\uFEFF');</span>
+<span class="fc" id="L136">        writer.write(&quot;Order ID,Razorpay Order ID,Razorpay Payment ID,Appointment ID,Patient Name,Doctor Name,Amount (INR),Currency,Status,Refund Amount (INR),Refund Status,Created At\r\n&quot;);</span>
+<span class="fc" id="L137">        writer.flush();</span>
+
+<span class="fc" id="L139">        int pageIdx = 0;</span>
+        Page&lt;PaymentOrder&gt; page;
+        do {
+<span class="fc" id="L142">            Pageable pageable = PageRequest.of(pageIdx, EXPORT_CHUNK_SIZE, Sort.by(Sort.Direction.DESC, &quot;createdAt&quot;));</span>
+<span class="pc bpc" id="L143" title="1 of 2 branches missed.">            page = (status != null)</span>
+<span class="fc" id="L144">                    ? paymentOrderRepository.findByCreatedAtBetweenAndStatus(start, end, status, pageable)</span>
+<span class="pc" id="L145">                    : paymentOrderRepository.findByCreatedAtBetween(start, end, pageable);</span>
+
+<span class="fc" id="L147">            List&lt;PaymentOrder&gt; chunk = page.getContent();</span>
+<span class="pc bpc" id="L148" title="1 of 2 branches missed.">            if (!chunk.isEmpty()) {</span>
+<span class="fc" id="L149">                writeTransactionChunk(chunk, writer);</span>
+            }
+<span class="fc" id="L151">            writer.flush();</span>
+<span class="fc" id="L152">            entityManager.clear();</span>
+<span class="fc" id="L153">            pageIdx++;</span>
+<span class="pc bpc" id="L154" title="1 of 2 branches missed.">        } while (page.hasNext());</span>
+<span class="fc" id="L155">    }</span>
+
+    private void writeAppointmentChunk(List&lt;Appointment&gt; chunk, Writer writer) throws IOException {
+<span class="fc" id="L158">        Set&lt;UUID&gt; patientIds = chunk.stream().map(Appointment::getPatientId).collect(Collectors.toSet());</span>
+<span class="fc" id="L159">        Set&lt;UUID&gt; doctorIds = chunk.stream().map(Appointment::getDoctorId).collect(Collectors.toSet());</span>
+<span class="fc" id="L160">        Set&lt;UUID&gt; slotIds = chunk.stream().map(Appointment::getSlotId).collect(Collectors.toSet());</span>
+
+<span class="fc" id="L162">        Map&lt;UUID, User&gt; userMap = userRepository.findAllById(patientIds).stream()</span>
+<span class="fc" id="L163">                .collect(Collectors.toMap(User::getId, Function.identity()));</span>
+<span class="fc" id="L164">        Map&lt;UUID, Doctor&gt; doctorMap = doctorRepository.findAllById(doctorIds).stream()</span>
+<span class="fc" id="L165">                .collect(Collectors.toMap(Doctor::getId, Function.identity()));</span>
+<span class="fc" id="L166">        Map&lt;UUID, DoctorSlot&gt; slotMap = doctorSlotRepository.findAllById(slotIds).stream()</span>
+<span class="fc" id="L167">                .collect(Collectors.toMap(DoctorSlot::getId, Function.identity()));</span>
+
+<span class="fc bfc" id="L169" title="All 2 branches covered.">        for (Appointment a : chunk) {</span>
+<span class="fc" id="L170">            User p = userMap.get(a.getPatientId());</span>
+<span class="fc" id="L171">            Doctor d = doctorMap.get(a.getDoctorId());</span>
+<span class="fc" id="L172">            DoctorSlot slot = slotMap.get(a.getSlotId());</span>
+<span class="pc bpc" id="L173" title="2 of 4 branches missed.">            long feeRupees = (d != null &amp;&amp; d.getConsultationFee() != null)</span>
+<span class="fc" id="L174">                    ? d.getConsultationFee().longValue()</span>
+<span class="pc" id="L175">                    : 500L;</span>
+
+<span class="fc" id="L177">            StringBuilder line = new StringBuilder(256);</span>
+<span class="fc" id="L178">            line.append(csvCell(a.getId())).append(',')</span>
+<span class="fc" id="L179">                .append(csvCell(a.getCreatedAt())).append(',')</span>
+<span class="pc bpc" id="L180" title="1 of 2 branches missed.">                .append(csvCell(slot != null ? slot.getSlotAt() : null)).append(',')</span>
+<span class="pc bpc" id="L181" title="1 of 2 branches missed.">                .append(csvCell(p != null ? p.getFullName() : &quot;Unknown Patient&quot;)).append(',')</span>
+<span class="pc bpc" id="L182" title="1 of 2 branches missed.">                .append(csvCell(p != null ? p.getEmail() : &quot;&quot;)).append(',')</span>
+<span class="pc bpc" id="L183" title="1 of 2 branches missed.">                .append(csvCell(d != null ? d.getFullName() : &quot;Unknown Doctor&quot;)).append(',')</span>
+<span class="pc bpc" id="L184" title="2 of 4 branches missed.">                .append(csvCell(d != null &amp;&amp; d.getSpecialty() != null ? d.getSpecialty() : &quot;General&quot;)).append(',')</span>
+<span class="pc bpc" id="L185" title="2 of 4 branches missed.">                .append(csvCell(d != null &amp;&amp; d.getHospital() != null ? d.getHospital() : &quot;&quot;)).append(',')</span>
+<span class="pc bpc" id="L186" title="1 of 2 branches missed.">                .append(csvCell(a.getConsultationType() != null ? a.getConsultationType().name() : &quot;IN_PERSON&quot;)).append(',')</span>
+<span class="pc bpc" id="L187" title="1 of 2 branches missed.">                .append(csvCell(a.getUrgency() != null ? a.getUrgency().name() : &quot;ROUTINE&quot;)).append(',')</span>
+<span class="pc bpc" id="L188" title="1 of 2 branches missed.">                .append(csvCell(a.getStatus() != null ? a.getStatus().name() : &quot;BOOKED&quot;)).append(',')</span>
+<span class="fc" id="L189">                .append(csvCell(feeRupees)).append(',')</span>
+<span class="pc bpc" id="L190" title="1 of 2 branches missed.">                .append(csvCell(a.getRefundPercentage() != null ? a.getRefundPercentage() : &quot;&quot;)).append(',')</span>
+<span class="fc" id="L191">                .append(csvCell(paiseToInr(a.getRefundAmountPaise()))).append(',')</span>
+<span class="fc" id="L192">                .append(csvCell(a.getCancellationReason()))</span>
+<span class="fc" id="L193">                .append(&quot;\r\n&quot;);</span>
+<span class="fc" id="L194">            writer.write(line.toString());</span>
+<span class="fc" id="L195">        }</span>
+<span class="fc" id="L196">    }</span>
+
+    private void writeTransactionChunk(List&lt;PaymentOrder&gt; chunk, Writer writer) throws IOException {
+<span class="fc" id="L199">        Set&lt;UUID&gt; patientIds = chunk.stream().map(PaymentOrder::getPatientId).collect(Collectors.toSet());</span>
+<span class="fc" id="L200">        Set&lt;UUID&gt; doctorIds = chunk.stream().map(PaymentOrder::getDoctorId).collect(Collectors.toSet());</span>
+
+<span class="fc" id="L202">        Map&lt;UUID, User&gt; userMap = userRepository.findAllById(patientIds).stream()</span>
+<span class="fc" id="L203">                .collect(Collectors.toMap(User::getId, Function.identity()));</span>
+<span class="fc" id="L204">        Map&lt;UUID, Doctor&gt; doctorMap = doctorRepository.findAllById(doctorIds).stream()</span>
+<span class="fc" id="L205">                .collect(Collectors.toMap(Doctor::getId, Function.identity()));</span>
+
+<span class="fc bfc" id="L207" title="All 2 branches covered.">        for (PaymentOrder o : chunk) {</span>
+<span class="fc" id="L208">            User p = userMap.get(o.getPatientId());</span>
+<span class="fc" id="L209">            Doctor d = doctorMap.get(o.getDoctorId());</span>
+
+<span class="fc" id="L211">            StringBuilder line = new StringBuilder(256);</span>
+<span class="fc" id="L212">            line.append(csvCell(o.getId())).append(',')</span>
+<span class="fc" id="L213">                .append(csvCell(o.getRazorpayOrderId())).append(',')</span>
+<span class="fc" id="L214">                .append(csvCell(o.getRazorpayPaymentId())).append(',')</span>
+<span class="fc" id="L215">                .append(csvCell(o.getAppointmentId())).append(',')</span>
+<span class="pc bpc" id="L216" title="1 of 2 branches missed.">                .append(csvCell(p != null ? p.getFullName() : &quot;Unknown Patient&quot;)).append(',')</span>
+<span class="pc bpc" id="L217" title="1 of 2 branches missed.">                .append(csvCell(d != null ? d.getFullName() : &quot;Unknown Doctor&quot;)).append(',')</span>
+<span class="fc" id="L218">                .append(csvCell(paiseToInr(o.getAmountPaise()))).append(',')</span>
+<span class="fc" id="L219">                .append(csvCell(o.getCurrency())).append(',')</span>
+<span class="pc bpc" id="L220" title="1 of 2 branches missed.">                .append(csvCell(o.getStatus() != null ? o.getStatus().name() : &quot;CREATED&quot;)).append(',')</span>
+<span class="fc" id="L221">                .append(csvCell(paiseToInr(o.getRefundAmountPaise()))).append(',')</span>
+<span class="fc" id="L222">                .append(csvCell(o.getRefundStatus())).append(',')</span>
+<span class="fc" id="L223">                .append(csvCell(o.getCreatedAt()))</span>
+<span class="fc" id="L224">                .append(&quot;\r\n&quot;);</span>
+<span class="fc" id="L225">            writer.write(line.toString());</span>
+<span class="fc" id="L226">        }</span>
+<span class="fc" id="L227">    }</span>
+
+    private static String paiseToInr(Long paise) {
+<span class="fc bfc" id="L230" title="All 2 branches covered.">        if (paise == null) return &quot;&quot;;</span>
+<span class="fc" id="L231">        return BigDecimal.valueOf(paise)</span>
+<span class="fc" id="L232">                .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP)</span>
+<span class="fc" id="L233">                .toPlainString();</span>
+    }
+
+    /**
+     * Escapes a cell for RFC-4180 CSV and guards against spreadsheet formula injection.
+     */
+    static String csvCell(Object value) {
+<span class="fc bfc" id="L240" title="All 2 branches covered.">        if (value == null) {</span>
+<span class="fc" id="L241">            return &quot;&quot;;</span>
+        }
+<span class="fc" id="L243">        String raw = String.valueOf(value);</span>
+<span class="fc bfc" id="L244" title="All 2 branches covered.">        if (!raw.isEmpty()) {</span>
+<span class="fc" id="L245">            char first = raw.charAt(0);</span>
+<span class="pc bpc" id="L246" title="3 of 4 branches missed.">            boolean isNumericNegative = first == '-' &amp;&amp; raw.matches(&quot;^-\\d+(?:\\.\\d+)?$&quot;);</span>
+<span class="pc bpc" id="L247" title="6 of 14 branches missed.">            if (!isNumericNegative &amp;&amp; (first == '=' || first == '+' || first == '-' || first == '@' || first == '\t' || first == '\r')) {</span>
+<span class="fc" id="L248">                raw = &quot;'&quot; + raw;</span>
+            }
+        }
+<span class="pc bpc" id="L251" title="1 of 4 branches missed.">        boolean needsQuotes = raw.indexOf(',') &gt;= 0 || raw.indexOf('&quot;') &gt;= 0</span>
+<span class="pc bpc" id="L252" title="2 of 4 branches missed.">                || raw.indexOf('\n') &gt;= 0 || raw.indexOf('\r') &gt;= 0;</span>
+<span class="fc bfc" id="L253" title="All 2 branches covered.">        if (!needsQuotes) {</span>
+<span class="fc" id="L254">            return raw;</span>
+        }
+<span class="fc" id="L256">        return '&quot;' + raw.replace(&quot;\&quot;&quot;, &quot;\&quot;\&quot;&quot;) + '&quot;';</span>
+    }
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

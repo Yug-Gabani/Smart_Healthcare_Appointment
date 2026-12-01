@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta http-equiv="Content-Type" content="text/html;charset=UTF-8">
+    <link rel="stylesheet" type="text/css" href="../style.css">
+</head>
+<body>
+
+
+<h1>AppUserPrincipal.java</h1>
+
+<table class="src">
+
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_1'/>
+1
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_1'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>package com.group6.healthcare.auth.service;</span></pre></td></tr>
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_2'/>
+2
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_2'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''></span></pre></td></tr>
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_3'/>
+3
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_3'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>import com.group6.healthcare.user.entity.User;</span></pre></td></tr>
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_4'/>
+4
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_4'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>import org.springframework.security.core.GrantedAuthority;</span></pre></td></tr>
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_5'/>
+5
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_5'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>import org.springframework.security.core.authority.SimpleGrantedAuthority;</span></pre></td></tr>
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_6'/>
+6
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_6'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>import org.springframework.security.core.userdetails.UserDetails;</span></pre></td></tr>
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_7'/>
+7
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_7'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''></span></pre></td></tr>
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_8'/>
+8
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_8'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>import java.util.Collection;</span></pre></td></tr>
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_9'/>
+9
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_9'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>import java.util.List;</span></pre></td></tr>
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_10'/>
+10
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_10'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>import java.util.UUID;</span></pre></td></tr>
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_11'/>
+11
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_11'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''></span></pre></td></tr>
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_12'/>
+12
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_12'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>/**</span></pre></td></tr>
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_13'/>
+13
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_13'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''> * Thin UserDetails wrapper that carries the DB id and role on the</span></pre></td></tr>
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_14'/>
+14
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_14'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''> * SecurityContext so controllers can read them via @AuthenticationPrincipal.</span></pre></td></tr>
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_15'/>
+15
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_15'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''> */</span></pre></td></tr>
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_16'/>
+16
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_16'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>public class AppUserPrincipal implements UserDetails {</span></pre></td></tr>
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_17'/>
+17
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_17'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''></span></pre></td></tr>
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_18'/>
+18
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_18'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>    private final UUID id;</span></pre></td></tr>
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_19'/>
+19
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_19'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>    private final String email;</span></pre></td></tr>
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_20'/>
+20
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_20'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>    private final String passwordHash;</span></pre></td></tr>
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_21'/>
+21
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_21'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>    private final String role;</span></pre></td></tr>
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_22'/>
+22
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_22'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>    private final boolean enabled;</span></pre></td></tr>
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_23'/>
+23
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_23'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''></span></pre></td></tr>
+
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_24'/>
+24
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_24'></a>
+<span>
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class=''>    public AppUserPrincipal(UUID id, String email, String passwordHash, String role, boolean enabled) {</span></pre></td></tr>
+
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_25'/>
+25
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_25'></a>
+<span>
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class=''>        this.id = id;</span></pre></td></tr>
+
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_26'/>
+26
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_26'></a>
+<span>
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class=''>        this.email = email;</span></pre></td></tr>
+
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_27'/>
+27
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_27'></a>
+<span>
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class=''>        this.passwordHash = passwordHash;</span></pre></td></tr>
+
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_28'/>
+28
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_28'></a>
+<span>
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class=''>        this.role = role;</span></pre></td></tr>
+
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_29'/>
+29
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_29'></a>
+<span>
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class=''>        this.enabled = enabled;</span></pre></td></tr>
+
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_30'/>
+30
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_30'></a>
+<span>
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class=''>    }</span></pre></td></tr>
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_31'/>
+31
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_31'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''></span></pre></td></tr>
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_32'/>
+32
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_32'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>    public static AppUserPrincipal of(User user) {</span></pre></td></tr>
+
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_33'/>
+33
+</td>
+<td class='killed'>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_33'>1</a>
+<span>
+
+1. of : replaced return value with null for com/group6/healthcare/auth/service/AppUserPrincipal::of &rarr; KILLED<br/>
+
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class='killed'>        return new AppUserPrincipal(</span></pre></td></tr>
+
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_34'/>
+34
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_34'></a>
+<span>
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class=''>                user.getId(),</span></pre></td></tr>
+
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_35'/>
+35
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_35'></a>
+<span>
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class=''>                user.getEmail(),</span></pre></td></tr>
+
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_36'/>
+36
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_36'></a>
+<span>
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class=''>                user.getPasswordHash(),</span></pre></td></tr>
+
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_37'/>
+37
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_37'></a>
+<span>
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class=''>                user.getRole().name(),</span></pre></td></tr>
+
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_38'/>
+38
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_38'></a>
+<span>
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class=''>                user.isEnabled()</span></pre></td></tr>
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_39'/>
+39
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_39'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>        );</span></pre></td></tr>
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_40'/>
+40
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_40'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>    }</span></pre></td></tr>
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_41'/>
+41
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_41'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''></span></pre></td></tr>
+
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_42'/>
+42
+</td>
+<td class='killed'>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_42'>1</a>
+<span>
+
+1. getId : replaced return value with null for com/group6/healthcare/auth/service/AppUserPrincipal::getId &rarr; KILLED<br/>
+
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class='killed'>    public UUID getId()   { return id; }</span></pre></td></tr>
+
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_43'/>
+43
+</td>
+<td class='killed'>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_43'>1</a>
+<span>
+
+1. getRole : replaced return value with &#34;&#34; for com/group6/healthcare/auth/service/AppUserPrincipal::getRole &rarr; KILLED<br/>
+
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class='killed'>    public String getRole() { return role; }</span></pre></td></tr>
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_44'/>
+44
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_44'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''></span></pre></td></tr>
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_45'/>
+45
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_45'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>    @Override public Collection&#60;? extends GrantedAuthority&#62; getAuthorities() {</span></pre></td></tr>
+
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_46'/>
+46
+</td>
+<td class='killed'>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_46'>1</a>
+<span>
+
+1. getAuthorities : replaced return value with Collections.emptyList for com/group6/healthcare/auth/service/AppUserPrincipal::getAuthorities &rarr; KILLED<br/>
+
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class='killed'>        return List.of(new SimpleGrantedAuthority(&#34;ROLE_&#34; + role));</span></pre></td></tr>
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_47'/>
+47
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_47'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>    }</span></pre></td></tr>
+
+
+<tr>
+<td class='uncovered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_48'/>
+48
+</td>
+<td class='survived'>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_48'>1</a>
+<span>
+
+1. getPassword : replaced return value with &#34;&#34; for com/group6/healthcare/auth/service/AppUserPrincipal::getPassword &rarr; NO_COVERAGE<br/>
+
+</span>
+</span>
+</td>
+<td class='uncovered'><pre><span  class='survived'>    @Override public String getPassword()               { return passwordHash; }</span></pre></td></tr>
+
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_49'/>
+49
+</td>
+<td class='survived'>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_49'>1</a>
+<span>
+
+1. getUsername : replaced return value with &#34;&#34; for com/group6/healthcare/auth/service/AppUserPrincipal::getUsername &rarr; SURVIVED<br/>
+
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class='survived'>    @Override public String getUsername()               { return email; }</span></pre></td></tr>
+
+
+<tr>
+<td class='uncovered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_50'/>
+50
+</td>
+<td class='survived'>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_50'>1</a>
+<span>
+
+1. isAccountNonExpired : replaced boolean return with false for com/group6/healthcare/auth/service/AppUserPrincipal::isAccountNonExpired &rarr; NO_COVERAGE<br/>
+
+</span>
+</span>
+</td>
+<td class='uncovered'><pre><span  class='survived'>    @Override public boolean isAccountNonExpired()      { return true; }</span></pre></td></tr>
+
+
+<tr>
+<td class='uncovered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_51'/>
+51
+</td>
+<td class='survived'>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_51'>1</a>
+<span>
+
+1. isAccountNonLocked : replaced boolean return with false for com/group6/healthcare/auth/service/AppUserPrincipal::isAccountNonLocked &rarr; NO_COVERAGE<br/>
+
+</span>
+</span>
+</td>
+<td class='uncovered'><pre><span  class='survived'>    @Override public boolean isAccountNonLocked()       { return true; }</span></pre></td></tr>
+
+
+<tr>
+<td class='uncovered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_52'/>
+52
+</td>
+<td class='survived'>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_52'>1</a>
+<span>
+
+1. isCredentialsNonExpired : replaced boolean return with false for com/group6/healthcare/auth/service/AppUserPrincipal::isCredentialsNonExpired &rarr; NO_COVERAGE<br/>
+
+</span>
+</span>
+</td>
+<td class='uncovered'><pre><span  class='survived'>    @Override public boolean isCredentialsNonExpired()  { return true; }</span></pre></td></tr>
+
+
+<tr>
+<td class='uncovered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_53'/>
+53
+</td>
+<td class='survived'>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_53'>2</a>
+<span>
+
+1. isEnabled : replaced boolean return with false for com/group6/healthcare/auth/service/AppUserPrincipal::isEnabled &rarr; NO_COVERAGE<br/>
+
+2. isEnabled : replaced boolean return with true for com/group6/healthcare/auth/service/AppUserPrincipal::isEnabled &rarr; NO_COVERAGE<br/>
+
+</span>
+</span>
+</td>
+<td class='uncovered'><pre><span  class='survived'>    @Override public boolean isEnabled()                { return enabled; }</span></pre></td></tr>
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@f53070c_54'/>
+54
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_54'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>}</span></pre></td></tr>
+
+
+
+<tr><td></td><td></td><td><h2>Mutations</h2></td></tr>
+
+
+<tr>
+<td><a href='#org.pitest.mutationtest.report.html.SourceFile@f53070c_33'>33</a></td> 
+<td></td>
+<td>
+
+<a name='grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_33'/> 
+
+<p class='KILLED'><span class='pop'>1.<span><b>1</b><br/><b>Location : </b>of<br/><b>Killed by : </b>com.group6.healthcare.clinic.FileManagementAndVaultTest.[engine:junit-jupiter]/[class:com.group6.healthcare.clinic.FileManagementAndVaultTest]/[method:doctorWithAppointmentCanViewPatientHistoricalRecords()]</span></span> replaced return value with null for com/group6/healthcare/auth/service/AppUserPrincipal::of &rarr; KILLED</span>
+</div> 
+</td>
+</tr>
+
+<tr>
+<td><a href='#org.pitest.mutationtest.report.html.SourceFile@f53070c_42'>42</a></td> 
+<td></td>
+<td>
+
+<a name='grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_42'/> 
+
+<p class='KILLED'><span class='pop'>1.<span><b>1</b><br/><b>Location : </b>getId<br/><b>Killed by : </b>com.group6.healthcare.auth.ComprehensiveAuthSecurityTest.[engine:junit-jupiter]/[class:com.group6.healthcare.auth.ComprehensiveAuthSecurityTest]/[method:test_14_me_endpoint_with_valid_jwt()]</span></span> replaced return value with null for com/group6/healthcare/auth/service/AppUserPrincipal::getId &rarr; KILLED</span>
+</div> 
+</td>
+</tr>
+
+<tr>
+<td><a href='#org.pitest.mutationtest.report.html.SourceFile@f53070c_43'>43</a></td> 
+<td></td>
+<td>
+
+<a name='grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_43'/> 
+
+<p class='KILLED'><span class='pop'>1.<span><b>1</b><br/><b>Location : </b>getRole<br/><b>Killed by : </b>com.group6.healthcare.clinic.FileManagementAndVaultTest.[engine:junit-jupiter]/[class:com.group6.healthcare.clinic.FileManagementAndVaultTest]/[method:doctorWithoutAppointmentCannotViewPatientRecords()]</span></span> replaced return value with &#34;&#34; for com/group6/healthcare/auth/service/AppUserPrincipal::getRole &rarr; KILLED</span>
+</div> 
+</td>
+</tr>
+
+<tr>
+<td><a href='#org.pitest.mutationtest.report.html.SourceFile@f53070c_46'>46</a></td> 
+<td></td>
+<td>
+
+<a name='grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_46'/> 
+
+<p class='KILLED'><span class='pop'>1.<span><b>1</b><br/><b>Location : </b>getAuthorities<br/><b>Killed by : </b>com.group6.healthcare.clinic.FileManagementAndVaultTest.[engine:junit-jupiter]/[class:com.group6.healthcare.clinic.FileManagementAndVaultTest]/[method:doctorWithAppointmentCanViewPatientHistoricalRecords()]</span></span> replaced return value with Collections.emptyList for com/group6/healthcare/auth/service/AppUserPrincipal::getAuthorities &rarr; KILLED</span>
+</div> 
+</td>
+</tr>
+
+<tr>
+<td><a href='#org.pitest.mutationtest.report.html.SourceFile@f53070c_48'>48</a></td> 
+<td></td>
+<td>
+
+<a name='grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_48'/> 
+
+<p class='NO_COVERAGE'><span class='pop'>1.<span><b>1</b><br/><b>Location : </b>getPassword<br/><b>Killed by : </b>none</span></span> replaced return value with &#34;&#34; for com/group6/healthcare/auth/service/AppUserPrincipal::getPassword &rarr; NO_COVERAGE</span>
+</div> 
+</td>
+</tr>
+
+<tr>
+<td><a href='#org.pitest.mutationtest.report.html.SourceFile@f53070c_49'>49</a></td> 
+<td></td>
+<td>
+
+<a name='grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_49'/> 
+
+<p class='SURVIVED'><span class='pop'>1.<span><b>1</b><br/><b>Location : </b>getUsername<br/><b>Killed by : </b>none</span></span> replaced return value with &#34;&#34; for com/group6/healthcare/auth/service/AppUserPrincipal::getUsername &rarr; SURVIVED</span>
+<a title="Click to view covering tests" class="view-covered-by-tests" onClick="document.getElementById('MutationIdentifier-[location=Location-[clazz=com.group6.healthcare.auth.service.AppUserPrincipal,-method=getUsername,-methodDesc=()Ljava/lang/String;],-indexes=[5],-mutator=org.pitest.mutationtest.engine.gregor.mutators.returns.EmptyObjectReturnValsMutator]').style.display=(document.getElementById('MutationIdentifier-[location=Location-[clazz=com.group6.healthcare.auth.service.AppUserPrincipal,-method=getUsername,-methodDesc=()Ljava/lang/String;],-indexes=[5],-mutator=org.pitest.mutationtest.engine.gregor.mutators.returns.EmptyObjectReturnValsMutator]').style.display == 'block')?'none':'block';">Covering tests</a>
+<div class="covered-tests" id="MutationIdentifier-[location=Location-[clazz=com.group6.healthcare.auth.service.AppUserPrincipal,-method=getUsername,-methodDesc=()Ljava/lang/String;],-indexes=[5],-mutator=org.pitest.mutationtest.engine.gregor.mutators.returns.EmptyObjectReturnValsMutator]" style="display:none;">Covered by tests:
+<ul>
+<li>com.group6.healthcare.auth.ComprehensiveAuthSecurityTest.[engine:junit-jupiter]/[class:com.group6.healthcare.auth.ComprehensiveAuthSecurityTest]/[method:test_26_rbac_patient_forbidden_from_doctor_profile()]</li> <li>com.group6.healthcare.auth.ComprehensiveAuthSecurityTest.[engine:junit-jupiter]/[class:com.group6.healthcare.auth.ComprehensiveAuthSecurityTest]/[method:test_27_rbac_doctor_forbidden_from_admin()]</li> <li>com.group6.healthcare.auth.ComprehensiveAuthSecurityTest.[engine:junit-jupiter]/[class:com.group6.healthcare.auth.ComprehensiveAuthSecurityTest]/[method:test_14_me_endpoint_with_valid_jwt()]</li> <li>com.group6.healthcare.auth.ComprehensiveAuthSecurityTest.[engine:junit-jupiter]/[class:com.group6.healthcare.auth.ComprehensiveAuthSecurityTest]/[method:test_25_rbac_patient_forbidden_from_admin()]</li> <li>com.group6.healthcare.auth.ComprehensiveAuthSecurityTest.[engine:junit-jupiter]/[class:com.group6.healthcare.auth.ComprehensiveAuthSecurityTest]/[method:test_19_logout_revokes_sessions()]</li> <li>com.group6.healthcare.auth.ComprehensiveAuthSecurityTest.[engine:junit-jupiter]/[class:com.group6.healthcare.auth.ComprehensiveAuthSecurityTest]/[method:test_28_rbac_admin_authorized()]</li> <li>com.group6.healthcare.auth.AuthFlowIntegrationTest.[engine:junit-jupiter]/[class:com.group6.healthcare.auth.AuthFlowIntegrationTest]/[method:registerThenLoginThenMe()]</li> <li>com.group6.healthcare.auth.AuthFlowIntegrationTest.[engine:junit-jupiter]/[class:com.group6.healthcare.auth.AuthFlowIntegrationTest]/[method:logoutRevokesRefreshTokens()]</li> <li>com.group6.healthcare.clinic.PatientHistorySummaryTest.[engine:junit-jupiter]/[class:com.group6.healthcare.clinic.PatientHistorySummaryTest]/[method:unauthorizedAccessBlocked()]</li> <li>com.group6.healthcare.clinic.PatientHistorySummaryTest.[engine:junit-jupiter]/[class:com.group6.healthcare.clinic.PatientHistorySummaryTest]/[method:doctorGetsPreVisitHistorySummary()]</li> <li>com.group6.healthcare.clinic.AdminAnalyticsAndExportTest.[engine:junit-jupiter]/[class:com.group6.healthcare.clinic.AdminAnalyticsAndExportTest]/[method:nonAdminForbidden()]</li> <li>com.group6.healthcare.clinic.AdminAnalyticsAndExportTest.[engine:junit-jupiter]/[class:com.group6.healthcare.clinic.AdminAnalyticsAndExportTest]/[method:csvExportsStreamAcrossChunksAndEscapeSafely()]</li> <li>com.group6.healthcare.clinic.AdminAnalyticsAndExportTest.[engine:junit-jupiter]/[class:com.group6.healthcare.clinic.AdminAnalyticsAndExportTest]/[method:analyticsAggregatesMetrics()]</li> <li>com.group6.healthcare.clinic.ConsultationControllerSecurityTest.[engine:junit-jupiter]/[class:com.group6.healthcare.clinic.ConsultationControllerSecurityTest]/[method:idorAndRoleEnforcementOnConsultationEndpoints()]</li> 
+</ul>
+</div></div> 
+</td>
+</tr>
+
+<tr>
+<td><a href='#org.pitest.mutationtest.report.html.SourceFile@f53070c_50'>50</a></td> 
+<td></td>
+<td>
+
+<a name='grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_50'/> 
+
+<p class='NO_COVERAGE'><span class='pop'>1.<span><b>1</b><br/><b>Location : </b>isAccountNonExpired<br/><b>Killed by : </b>none</span></span> replaced boolean return with false for com/group6/healthcare/auth/service/AppUserPrincipal::isAccountNonExpired &rarr; NO_COVERAGE</span>
+</div> 
+</td>
+</tr>
+
+<tr>
+<td><a href='#org.pitest.mutationtest.report.html.SourceFile@f53070c_51'>51</a></td> 
+<td></td>
+<td>
+
+<a name='grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_51'/> 
+
+<p class='NO_COVERAGE'><span class='pop'>1.<span><b>1</b><br/><b>Location : </b>isAccountNonLocked<br/><b>Killed by : </b>none</span></span> replaced boolean return with false for com/group6/healthcare/auth/service/AppUserPrincipal::isAccountNonLocked &rarr; NO_COVERAGE</span>
+</div> 
+</td>
+</tr>
+
+<tr>
+<td><a href='#org.pitest.mutationtest.report.html.SourceFile@f53070c_52'>52</a></td> 
+<td></td>
+<td>
+
+<a name='grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_52'/> 
+
+<p class='NO_COVERAGE'><span class='pop'>1.<span><b>1</b><br/><b>Location : </b>isCredentialsNonExpired<br/><b>Killed by : </b>none</span></span> replaced boolean return with false for com/group6/healthcare/auth/service/AppUserPrincipal::isCredentialsNonExpired &rarr; NO_COVERAGE</span>
+</div> 
+</td>
+</tr>
+
+<tr>
+<td><a href='#org.pitest.mutationtest.report.html.SourceFile@f53070c_53'>53</a></td> 
+<td></td>
+<td>
+
+<a name='grouporg.pitest.mutationtest.report.html.SourceFile@f53070c_53'/> 
+
+<p class='NO_COVERAGE'><span class='pop'>1.<span><b>1</b><br/><b>Location : </b>isEnabled<br/><b>Killed by : </b>none</span></span> replaced boolean return with false for com/group6/healthcare/auth/service/AppUserPrincipal::isEnabled &rarr; NO_COVERAGE</span>
+</div> <p class='NO_COVERAGE'><span class='pop'>2.<span><b>2</b><br/><b>Location : </b>isEnabled<br/><b>Killed by : </b>none</span></span> replaced boolean return with true for com/group6/healthcare/auth/service/AppUserPrincipal::isEnabled &rarr; NO_COVERAGE</span>
+</div> 
+</td>
+</tr>
+
+</table>
+
+
+<h2>Active mutators</h2>
+<ul>
+
+<li class='mutator'>CONDITIONALS_BOUNDARY</li>
+
+<li class='mutator'>EMPTY_RETURNS</li>
+
+<li class='mutator'>EXPERIMENTAL_SWITCH</li>
+
+<li class='mutator'>FALSE_RETURNS</li>
+
+<li class='mutator'>INCREMENTS</li>
+
+<li class='mutator'>INVERT_NEGS</li>
+
+<li class='mutator'>MATH</li>
+
+<li class='mutator'>NULL_RETURNS</li>
+
+<li class='mutator'>PRIMITIVE_RETURNS</li>
+
+<li class='mutator'>REMOVE_CONDITIONALS_EQUAL_ELSE</li>
+
+<li class='mutator'>REMOVE_CONDITIONALS_EQUAL_IF</li>
+
+<li class='mutator'>REMOVE_CONDITIONALS_ORDER_ELSE</li>
+
+<li class='mutator'>REMOVE_CONDITIONALS_ORDER_IF</li>
+
+<li class='mutator'>TRUE_RETURNS</li>
+
+<li class='mutator'>VOID_METHOD_CALLS</li>
+
+</ul>
+
+<h2>Tests examined</h2>
+<ul>
+<li>com.group6.healthcare.auth.ComprehensiveAuthSecurityTest.[engine:junit-jupiter]/[class:com.group6.healthcare.auth.ComprehensiveAuthSecurityTest]/[method:test_26_rbac_patient_forbidden_from_doctor_profile()] (92 ms)</li><li>com.group6.healthcare.auth.ComprehensiveAuthSecurityTest.[engine:junit-jupiter]/[class:com.group6.healthcare.auth.ComprehensiveAuthSecurityTest]/[method:test_27_rbac_doctor_forbidden_from_admin()] (93 ms)</li><li>com.group6.healthcare.auth.ComprehensiveAuthSecurityTest.[engine:junit-jupiter]/[class:com.group6.healthcare.auth.ComprehensiveAuthSecurityTest]/[method:test_14_me_endpoint_with_valid_jwt()] (99 ms)</li><li>com.group6.healthcare.auth.ComprehensiveAuthSecurityTest.[engine:junit-jupiter]/[class:com.group6.healthcare.auth.ComprehensiveAuthSecurityTest]/[method:test_25_rbac_patient_forbidden_from_admin()] (102 ms)</li><li>com.group6.healthcare.auth.ComprehensiveAuthSecurityTest.[engine:junit-jupiter]/[class:com.group6.healthcare.auth.ComprehensiveAuthSecurityTest]/[method:test_19_logout_revokes_sessions()] (109 ms)</li><li>com.group6.healthcare.auth.ComprehensiveAuthSecurityTest.[engine:junit-jupiter]/[class:com.group6.healthcare.auth.ComprehensiveAuthSecurityTest]/[method:test_28_rbac_admin_authorized()] (139 ms)</li><li>com.group6.healthcare.auth.AuthFlowIntegrationTest.[engine:junit-jupiter]/[class:com.group6.healthcare.auth.AuthFlowIntegrationTest]/[method:registerThenLoginThenMe()] (214 ms)</li><li>com.group6.healthcare.auth.AuthFlowIntegrationTest.[engine:junit-jupiter]/[class:com.group6.healthcare.auth.AuthFlowIntegrationTest]/[method:logoutRevokesRefreshTokens()] (249 ms)</li><li>com.group6.healthcare.clinic.PatientHistorySummaryTest.[engine:junit-jupiter]/[class:com.group6.healthcare.clinic.PatientHistorySummaryTest]/[method:unauthorizedAccessBlocked()] (328 ms)</li><li>com.group6.healthcare.clinic.PatientHistorySummaryTest.[engine:junit-jupiter]/[class:com.group6.healthcare.clinic.PatientHistorySummaryTest]/[method:doctorGetsPreVisitHistorySummary()] (358 ms)</li><li>com.group6.healthcare.clinic.AdminAnalyticsAndExportTest.[engine:junit-jupiter]/[class:com.group6.healthcare.clinic.AdminAnalyticsAndExportTest]/[method:nonAdminForbidden()] (379 ms)</li><li>com.group6.healthcare.clinic.AdminAnalyticsAndExportTest.[engine:junit-jupiter]/[class:com.group6.healthcare.clinic.AdminAnalyticsAndExportTest]/[method:csvExportsStreamAcrossChunksAndEscapeSafely()] (645 ms)</li><li>com.group6.healthcare.clinic.AdminAnalyticsAndExportTest.[engine:junit-jupiter]/[class:com.group6.healthcare.clinic.AdminAnalyticsAndExportTest]/[method:analyticsAggregatesMetrics()] (653 ms)</li><li>com.group6.healthcare.clinic.ConsultationControllerSecurityTest.[engine:junit-jupiter]/[class:com.group6.healthcare.clinic.ConsultationControllerSecurityTest]/[method:idorAndRoleEnforcementOnConsultationEndpoints()] (656 ms)</li><li>com.group6.healthcare.clinic.FileManagementAndVaultTest.[engine:junit-jupiter]/[class:com.group6.healthcare.clinic.FileManagementAndVaultTest]/[method:doctorWithAppointmentCanViewPatientHistoricalRecords()] (287 ms)</li><li>com.group6.healthcare.clinic.FileManagementAndVaultTest.[engine:junit-jupiter]/[class:com.group6.healthcare.clinic.FileManagementAndVaultTest]/[method:doctorWithoutAppointmentCannotViewPatientRecords()] (297 ms)</li><li>com.group6.healthcare.clinic.FileManagementAndVaultTest.[engine:junit-jupiter]/[class:com.group6.healthcare.clinic.FileManagementAndVaultTest]/[method:patientCanDeleteTheirOwnAttachment()] (312 ms)</li><li>com.group6.healthcare.clinic.FileManagementAndVaultTest.[engine:junit-jupiter]/[class:com.group6.healthcare.clinic.FileManagementAndVaultTest]/[method:patientCanUploadMultipleCategoriesIndependently()] (330 ms)</li><li>com.group6.healthcare.clinic.FileManagementAndVaultTest.[engine:junit-jupiter]/[class:com.group6.healthcare.clinic.FileManagementAndVaultTest]/[method:patientCannotViewAnotherPatientsRecords()] (407 ms)</li>
+</ul>
+
+<br/>
+
+Report generated by <a href='https://pitest.org'>PIT</a> 1.17.3
+
+</body>
+</html>

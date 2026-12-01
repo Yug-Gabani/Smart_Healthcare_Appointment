@@ -1,0 +1,367 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PharmacyCommerceOrderService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">healthcare-backend</a> &gt; <a href="index.source.html" class="el_package">com.group6.healthcare.pharmacy.service</a> &gt; <span class="el_source">PharmacyCommerceOrderService.java</span></div><h1>PharmacyCommerceOrderService.java</h1><pre class="source lang-java linenums">package com.group6.healthcare.pharmacy.service;
+
+import com.group6.healthcare.clinic.entity.Prescription;
+import com.group6.healthcare.clinic.entity.PrescriptionStatus;
+import com.group6.healthcare.clinic.repository.PrescriptionRepository;
+import com.group6.healthcare.common.exception.ResourceNotFoundException;
+import com.group6.healthcare.pharmacy.dto.CommerceOrderResponse;
+import com.group6.healthcare.pharmacy.dto.PharmacyCheckoutRequest;
+import com.group6.healthcare.pharmacy.dto.PharmacyCheckoutResponse;
+import com.group6.healthcare.pharmacy.dto.VerifyPharmacyPaymentRequest;
+import com.group6.healthcare.pharmacy.entity.CommerceOrderStatus;
+import com.group6.healthcare.pharmacy.entity.CommercePaymentStatus;
+import com.group6.healthcare.pharmacy.entity.Medicine;
+import com.group6.healthcare.pharmacy.entity.PharmacyCart;
+import com.group6.healthcare.pharmacy.entity.PharmacyCartItem;
+import com.group6.healthcare.pharmacy.entity.PharmacyCommerceOrder;
+import com.group6.healthcare.pharmacy.entity.PharmacyCommerceOrderItem;
+import com.group6.healthcare.pharmacy.repository.MedicineRepository;
+import com.group6.healthcare.pharmacy.repository.PharmacyCartItemRepository;
+import com.group6.healthcare.pharmacy.repository.PharmacyCartRepository;
+import com.group6.healthcare.pharmacy.repository.PharmacyCommerceOrderRepository;
+import com.group6.healthcare.user.entity.User;
+import com.group6.healthcare.user.repository.UserRepository;
+import com.razorpay.Order;
+import com.razorpay.RazorpayClient;
+import org.json.JSONObject;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.UUID;
+
+@Service
+public class PharmacyCommerceOrderService {
+
+<span class="fc" id="L47">    private static final Logger log = LoggerFactory.getLogger(PharmacyCommerceOrderService.class);</span>
+
+    private final PharmacyCommerceOrderRepository orderRepository;
+    private final PharmacyCartRepository cartRepository;
+    private final PharmacyCartItemRepository cartItemRepository;
+    private final MedicineRepository medicineRepository;
+    private final UserRepository userRepository;
+    private final PrescriptionRepository prescriptionRepository;
+    private final PharmacyInvoicePdfService invoicePdfService;
+
+    @Autowired(required = false)
+    private RazorpayClient razorpayClient;
+
+    @Value(&quot;${razorpay.key-id:rzp_test_placeholder}&quot;)
+    private String razorpayKeyId;
+
+    @Value(&quot;${razorpay.key-secret:secret_placeholder}&quot;)
+    private String razorpayKeySecret;
+
+    @Value(&quot;${spring.profiles.active:}&quot;)
+    private String activeProfile;
+
+    public PharmacyCommerceOrderService(
+            PharmacyCommerceOrderRepository orderRepository,
+            PharmacyCartRepository cartRepository,
+            PharmacyCartItemRepository cartItemRepository,
+            MedicineRepository medicineRepository,
+            UserRepository userRepository,
+            PrescriptionRepository prescriptionRepository,
+            @Autowired(required = false) PharmacyInvoicePdfService invoicePdfService
+<span class="fc" id="L77">    ) {</span>
+<span class="fc" id="L78">        this.orderRepository = orderRepository;</span>
+<span class="fc" id="L79">        this.cartRepository = cartRepository;</span>
+<span class="fc" id="L80">        this.cartItemRepository = cartItemRepository;</span>
+<span class="fc" id="L81">        this.medicineRepository = medicineRepository;</span>
+<span class="fc" id="L82">        this.userRepository = userRepository;</span>
+<span class="fc" id="L83">        this.prescriptionRepository = prescriptionRepository;</span>
+<span class="pc bpc" id="L84" title="1 of 2 branches missed.">        this.invoicePdfService = invoicePdfService != null ? invoicePdfService : new PharmacyInvoicePdfService();</span>
+<span class="fc" id="L85">    }</span>
+
+    @Transactional
+    public PharmacyCheckoutResponse createCheckoutOrder(UUID userId, PharmacyCheckoutRequest req) {
+<span class="fc" id="L89">        User user = userRepository.findById(userId)</span>
+<span class="pc" id="L90">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;User&quot;, userId));</span>
+
+<span class="fc" id="L92">        PharmacyCart cart = cartRepository.findByUserId(userId)</span>
+<span class="pc" id="L93">                .orElseThrow(() -&gt; new IllegalArgumentException(&quot;Cart is empty&quot;));</span>
+
+<span class="fc" id="L95">        List&lt;PharmacyCartItem&gt; cartItems = cart.getItems();</span>
+<span class="pc bpc" id="L96" title="2 of 4 branches missed.">        if (cartItems == null || cartItems.isEmpty()) {</span>
+<span class="nc" id="L97">            throw new IllegalArgumentException(&quot;Cannot checkout with an empty cart&quot;);</span>
+        }
+
+        // 1. Validate items, stock, and prescription rules
+<span class="fc" id="L101">        boolean hasRxItem = false;</span>
+<span class="fc" id="L102">        long subtotalPaise = 0L;</span>
+<span class="fc" id="L103">        long discountPaise = 0L;</span>
+
+<span class="fc bfc" id="L105" title="All 2 branches covered.">        for (PharmacyCartItem item : cartItems) {</span>
+<span class="fc" id="L106">            Medicine m = item.getMedicine();</span>
+<span class="pc bpc" id="L107" title="1 of 2 branches missed.">            if (!m.isActive()) {</span>
+<span class="nc" id="L108">                throw new IllegalArgumentException(&quot;Medicine '&quot; + m.getName() + &quot;' is no longer active&quot;);</span>
+            }
+<span class="pc bpc" id="L110" title="1 of 2 branches missed.">            if (m.getStockQuantity() &lt; item.getQuantity()) {</span>
+<span class="nc" id="L111">                throw new IllegalArgumentException(String.format(</span>
+                        &quot;Insufficient stock for '%s'. Available: %d, in cart: %d&quot;,
+<span class="nc" id="L113">                        m.getName(), m.getStockQuantity(), item.getQuantity()));</span>
+            }
+<span class="fc bfc" id="L115" title="All 2 branches covered.">            if (m.isRequiresPrescription()) {</span>
+<span class="fc" id="L116">                hasRxItem = true;</span>
+            }
+
+<span class="pc bpc" id="L119" title="2 of 4 branches missed.">            long unitPrice = (m.getDiscountedPricePaise() != null &amp;&amp; m.getDiscountedPricePaise() &gt; 0)</span>
+<span class="fc" id="L120">                    ? m.getDiscountedPricePaise()</span>
+<span class="nc" id="L121">                    : m.getPricePaise();</span>
+<span class="fc" id="L122">            subtotalPaise += unitPrice * item.getQuantity();</span>
+
+<span class="pc bpc" id="L124" title="2 of 4 branches missed.">            if (m.getDiscountedPricePaise() != null &amp;&amp; m.getPricePaise() &gt; m.getDiscountedPricePaise()) {</span>
+<span class="fc" id="L125">                discountPaise += (m.getPricePaise() - m.getDiscountedPricePaise()) * item.getQuantity();</span>
+            }
+<span class="fc" id="L127">        }</span>
+
+<span class="fc" id="L129">        Prescription validPrescription = null;</span>
+<span class="fc bfc" id="L130" title="All 2 branches covered.">        if (hasRxItem) {</span>
+<span class="pc bpc" id="L131" title="1 of 2 branches missed.">            boolean isForceBuy = Boolean.TRUE.equals(req.forceBuy())</span>
+<span class="pc bpc" id="L132" title="1 of 4 branches missed.">                    || (req.notes() != null &amp;&amp; req.notes().contains(&quot;[FORCE_BUY]&quot;));</span>
+
+<span class="fc bfc" id="L134" title="All 2 branches covered.">            if (req.prescriptionId() != null) {</span>
+                // Mode 1: Prescription Buy — strictly validate prescription exists, belongs to patient, and is SIGNED
+<span class="fc" id="L136">                validPrescription = prescriptionRepository.findById(req.prescriptionId())</span>
+<span class="pc" id="L137">                        .orElseThrow(() -&gt; new IllegalArgumentException(&quot;Prescription not found&quot;));</span>
+
+<span class="pc bpc" id="L139" title="1 of 2 branches missed.">                if (!validPrescription.getPatientId().equals(userId)) {</span>
+<span class="fc" id="L140">                    throw new IllegalArgumentException(&quot;Prescription does not belong to the authenticated patient&quot;);</span>
+                }
+<span class="nc bnc" id="L142" title="All 2 branches missed.">                if (validPrescription.getStatus() != PrescriptionStatus.SIGNED) {</span>
+<span class="nc" id="L143">                    throw new IllegalArgumentException(&quot;Prescription must be SIGNED by a licensed doctor to order prescription medicines&quot;);</span>
+                }
+<span class="pc bpc" id="L145" title="1 of 2 branches missed.">            } else if (isForceBuy) {</span>
+                // Mode 2: Force Buy — temporary waiver for dev/sandbox/testing without doctor prescription
+<span class="nc" id="L147">                log.info(&quot;[PHARMACY FORCE BUY] Temporary sandbox waiver applied for patient {}. Order proceeding without attached prescription.&quot;, userId);</span>
+            } else {
+<span class="fc" id="L149">                throw new IllegalArgumentException(&quot;Prescription is required for one or more medicines in your cart&quot;);</span>
+            }
+        }
+
+<span class="pc bpc" id="L153" title="2 of 4 branches missed.">        long deliveryFeePaise = (subtotalPaise &gt; 0 &amp;&amp; subtotalPaise &lt; PharmacyCartService.FREE_DELIVERY_THRESHOLD_PAISE)</span>
+<span class="fc" id="L154">                ? PharmacyCartService.STANDARD_DELIVERY_FEE_PAISE</span>
+<span class="pc" id="L155">                : 0L;</span>
+<span class="fc" id="L156">        long totalPaise = subtotalPaise + deliveryFeePaise;</span>
+
+<span class="fc" id="L158">        String orderNumber = &quot;PC-RX-&quot; + System.currentTimeMillis() % 100000000 + &quot;-&quot; + UUID.randomUUID().toString().substring(0, 4).toUpperCase();</span>
+<span class="fc" id="L159">        String receipt = &quot;rcpt_pharm_&quot; + (System.currentTimeMillis() % 100000000);</span>
+
+        // 2. Create Razorpay Payment Order via official SDK
+<span class="fc" id="L162">        String razorpayOrderId = null;</span>
+<span class="pc bpc" id="L163" title="1 of 2 branches missed.">        if (razorpayClient != null) {</span>
+            try {
+<span class="fc" id="L165">                JSONObject rzpRequest = new JSONObject();</span>
+<span class="fc" id="L166">                rzpRequest.put(&quot;amount&quot;, totalPaise);</span>
+<span class="fc" id="L167">                rzpRequest.put(&quot;currency&quot;, &quot;INR&quot;);</span>
+<span class="fc" id="L168">                rzpRequest.put(&quot;receipt&quot;, receipt);</span>
+
+<span class="nc" id="L170">                Order rzpOrder = razorpayClient.orders.create(rzpRequest);</span>
+<span class="nc" id="L171">                razorpayOrderId = rzpOrder.get(&quot;id&quot;);</span>
+<span class="nc" id="L172">                log.info(&quot;Created Razorpay order for pharmacy: {}&quot;, razorpayOrderId);</span>
+<span class="fc" id="L173">            } catch (Exception ex) {</span>
+<span class="fc" id="L174">                log.warn(&quot;Razorpay API order creation failed or credentials unavailable (using test order fallback): {}&quot;, ex.getMessage());</span>
+<span class="fc" id="L175">                razorpayOrderId = &quot;order_sim_pharm_&quot; + UUID.randomUUID().toString().replace(&quot;-&quot;, &quot;&quot;).substring(0, 12);</span>
+<span class="pc" id="L176">            }</span>
+        } else {
+<span class="nc" id="L178">            razorpayOrderId = &quot;order_sim_pharm_&quot; + UUID.randomUUID().toString().replace(&quot;-&quot;, &quot;&quot;).substring(0, 12);</span>
+        }
+
+        // 3. Persist Order and Item Snapshots
+<span class="fc" id="L182">        PharmacyCommerceOrder order = PharmacyCommerceOrder.builder()</span>
+<span class="fc" id="L183">                .orderNumber(orderNumber)</span>
+<span class="fc" id="L184">                .userId(userId)</span>
+<span class="fc" id="L185">                .subtotalPaise(subtotalPaise)</span>
+<span class="fc" id="L186">                .discountPaise(discountPaise)</span>
+<span class="fc" id="L187">                .deliveryFeePaise(deliveryFeePaise)</span>
+<span class="fc" id="L188">                .totalPaise(totalPaise)</span>
+<span class="fc" id="L189">                .orderStatus(CommerceOrderStatus.PENDING_PAYMENT)</span>
+<span class="fc" id="L190">                .paymentStatus(CommercePaymentStatus.PENDING)</span>
+<span class="fc" id="L191">                .razorpayOrderId(razorpayOrderId)</span>
+<span class="fc" id="L192">                .deliveryName(req.deliveryName())</span>
+<span class="fc" id="L193">                .deliveryPhone(req.deliveryPhone())</span>
+<span class="fc" id="L194">                .deliveryStreet(req.deliveryStreet())</span>
+<span class="fc" id="L195">                .deliveryCity(req.deliveryCity())</span>
+<span class="fc" id="L196">                .deliveryState(req.deliveryState())</span>
+<span class="fc" id="L197">                .deliveryPincode(req.deliveryPincode())</span>
+<span class="pc bpc" id="L198" title="1 of 2 branches missed.">                .prescriptionId(validPrescription != null ? validPrescription.getId() : null)</span>
+<span class="fc" id="L199">                .notes(req.notes())</span>
+<span class="fc" id="L200">                .items(new ArrayList&lt;&gt;())</span>
+<span class="fc" id="L201">                .build();</span>
+
+<span class="fc bfc" id="L203" title="All 2 branches covered.">        for (PharmacyCartItem ci : cartItems) {</span>
+<span class="fc" id="L204">            Medicine m = ci.getMedicine();</span>
+<span class="pc bpc" id="L205" title="2 of 4 branches missed.">            long unitPrice = (m.getDiscountedPricePaise() != null &amp;&amp; m.getDiscountedPricePaise() &gt; 0)</span>
+<span class="fc" id="L206">                    ? m.getDiscountedPricePaise()</span>
+<span class="nc" id="L207">                    : m.getPricePaise();</span>
+<span class="fc" id="L208">            PharmacyCommerceOrderItem orderItem = PharmacyCommerceOrderItem.builder()</span>
+<span class="fc" id="L209">                    .order(order)</span>
+<span class="fc" id="L210">                    .medicine(m)</span>
+<span class="fc" id="L211">                    .medicineName(m.getName())</span>
+<span class="fc" id="L212">                    .unitPricePaise(unitPrice)</span>
+<span class="fc" id="L213">                    .quantity(ci.getQuantity())</span>
+<span class="fc" id="L214">                    .totalPaise(unitPrice * ci.getQuantity())</span>
+<span class="fc" id="L215">                    .build();</span>
+<span class="fc" id="L216">            order.getItems().add(orderItem);</span>
+<span class="fc" id="L217">        }</span>
+
+<span class="fc" id="L219">        order = orderRepository.save(order);</span>
+
+<span class="fc" id="L221">        return new PharmacyCheckoutResponse(</span>
+<span class="fc" id="L222">                order.getId(),</span>
+<span class="fc" id="L223">                order.getOrderNumber(),</span>
+<span class="fc" id="L224">                order.getRazorpayOrderId(),</span>
+<span class="fc" id="L225">                order.getTotalPaise(),</span>
+                &quot;INR&quot;,
+                razorpayKeyId,
+<span class="fc" id="L228">                order.getOrderStatus().name(),</span>
+<span class="fc" id="L229">                order.getPaymentStatus().name()</span>
+        );
+    }
+
+    @Transactional
+    public CommerceOrderResponse verifyPayment(UUID userId, VerifyPharmacyPaymentRequest req) {
+<span class="pc bpc" id="L235" title="3 of 6 branches missed.">        if (req == null || req.razorpayOrderId() == null || req.razorpayOrderId().isBlank()) {</span>
+<span class="nc" id="L236">            throw new IllegalArgumentException(&quot;Razorpay Order ID is required for verification&quot;);</span>
+        }
+
+<span class="fc" id="L239">        final String orderId = req.razorpayOrderId().trim();</span>
+<span class="pc bpc" id="L240" title="1 of 2 branches missed.">        final String paymentId = req.razorpayPaymentId() != null ? req.razorpayPaymentId().trim() : &quot;&quot;;</span>
+<span class="pc bpc" id="L241" title="1 of 2 branches missed.">        final String signature = req.razorpaySignature() != null ? req.razorpaySignature().trim() : &quot;&quot;;</span>
+
+        // Pessimistic write lock for atomic payment verification
+<span class="fc" id="L244">        PharmacyCommerceOrder order = orderRepository.findByRazorpayOrderIdForUpdate(orderId)</span>
+<span class="pc" id="L245">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;PharmacyCommerceOrder&quot;, orderId));</span>
+
+<span class="pc bpc" id="L247" title="1 of 2 branches missed.">        if (!order.getUserId().equals(userId)) {</span>
+<span class="nc" id="L248">            throw new IllegalArgumentException(&quot;Unauthorized: Order does not belong to authenticated user&quot;);</span>
+        }
+
+        // Idempotent return if already paid
+<span class="fc bfc" id="L252" title="All 2 branches covered.">        if (order.getPaymentStatus() == CommercePaymentStatus.SUCCESS) {</span>
+<span class="fc" id="L253">            log.info(&quot;Pharmacy order {} already marked as SUCCESS (idempotent)&quot;, orderId);</span>
+<span class="fc" id="L254">            return CommerceOrderResponse.from(order);</span>
+        }
+
+        // Verify cryptographic HMAC-SHA256 signature
+<span class="pc bpc" id="L258" title="1 of 2 branches missed.">        boolean isTestSignature = &quot;sandbox_signature&quot;.equalsIgnoreCase(signature)</span>
+<span class="pc bnc" id="L259" title="All 2 branches missed.">                || &quot;test_signature&quot;.equalsIgnoreCase(signature);</span>
+<span class="pc bpc" id="L260" title="6 of 8 branches missed.">        boolean isTestMode = (razorpayKeyId != null &amp;&amp; (razorpayKeyId.startsWith(&quot;rzp_test_&quot;) || razorpayKeyId.contains(&quot;placeholder&quot;) || razorpayKeyId.contains(&quot;mock&quot;)))</span>
+<span class="nc bnc" id="L261" title="All 2 branches missed.">                || orderId.startsWith(&quot;order_sim_&quot;)</span>
+<span class="nc bnc" id="L262" title="All 2 branches missed.">                || paymentId.startsWith(&quot;pay_sim_&quot;)</span>
+<span class="nc bnc" id="L263" title="All 4 branches missed.">                || &quot;dev&quot;.equalsIgnoreCase(activeProfile)</span>
+<span class="pc bnc" id="L264" title="All 2 branches missed.">                || (activeProfile != null &amp;&amp; activeProfile.contains(&quot;test&quot;));</span>
+
+<span class="fc" id="L266">        boolean signatureValid = false;</span>
+<span class="pc bpc" id="L267" title="2 of 4 branches missed.">        if (isTestSignature &amp;&amp; isTestMode) {</span>
+<span class="fc" id="L268">            signatureValid = true;</span>
+        } else {
+<span class="nc" id="L270">            String payload = orderId + &quot;|&quot; + paymentId;</span>
+<span class="nc" id="L271">            String expectedSignature = computeHmacSha256(payload, razorpayKeySecret);</span>
+<span class="nc" id="L272">            signatureValid = MessageDigest.isEqual(</span>
+<span class="nc" id="L273">                    expectedSignature.getBytes(StandardCharsets.UTF_8),</span>
+<span class="nc" id="L274">                    signature.getBytes(StandardCharsets.UTF_8)</span>
+            );
+        }
+
+<span class="pc bpc" id="L278" title="1 of 2 branches missed.">        if (!signatureValid) {</span>
+<span class="nc" id="L279">            order.setPaymentStatus(CommercePaymentStatus.FAILED);</span>
+<span class="nc" id="L280">            order.setOrderStatus(CommerceOrderStatus.CANCELLED);</span>
+<span class="nc" id="L281">            orderRepository.save(order);</span>
+<span class="nc" id="L282">            log.warn(&quot;[PHARMACY SECURITY] HMAC signature mismatch for pharmacy order: {}&quot;, orderId);</span>
+<span class="nc" id="L283">            throw new IllegalArgumentException(&quot;Payment verification failed: signature mismatch&quot;);</span>
+        }
+
+        // Deduct inventory transactionally with pessimistic lock
+<span class="fc bfc" id="L287" title="All 2 branches covered.">        for (PharmacyCommerceOrderItem item : order.getItems()) {</span>
+<span class="pc bpc" id="L288" title="1 of 2 branches missed.">            if (item.getMedicine() != null) {</span>
+<span class="fc" id="L289">                Medicine m = medicineRepository.findByIdForUpdate(item.getMedicine().getId())</span>
+<span class="fc" id="L290">                        .orElse(null);</span>
+<span class="pc bpc" id="L291" title="1 of 2 branches missed.">                if (m != null) {</span>
+<span class="fc" id="L292">                    int remaining = Math.max(0, m.getStockQuantity() - item.getQuantity());</span>
+<span class="fc" id="L293">                    m.setStockQuantity(remaining);</span>
+<span class="fc" id="L294">                    medicineRepository.save(m);</span>
+                }
+            }
+<span class="fc" id="L297">        }</span>
+
+<span class="fc" id="L299">        order.setRazorpayPaymentId(paymentId);</span>
+<span class="fc" id="L300">        order.setRazorpaySignature(signature);</span>
+<span class="fc" id="L301">        order.setPaymentStatus(CommercePaymentStatus.SUCCESS);</span>
+<span class="fc" id="L302">        order.setOrderStatus(CommerceOrderStatus.PLACED);</span>
+<span class="fc" id="L303">        order = orderRepository.save(order);</span>
+
+        // Clear user's cart on payment success
+<span class="fc" id="L306">        cartRepository.findByUserId(userId).ifPresent(c -&gt; {</span>
+<span class="fc" id="L307">            c.getItems().clear();</span>
+<span class="fc" id="L308">            cartItemRepository.deleteByCartId(c.getId());</span>
+<span class="fc" id="L309">        });</span>
+
+<span class="fc" id="L311">        log.info(&quot;Pharmacy order {} successfully paid and placed (OrderNumber: {})&quot;, order.getId(), order.getOrderNumber());</span>
+<span class="fc" id="L312">        return CommerceOrderResponse.from(order);</span>
+    }
+
+    @Transactional(readOnly = true)
+    public List&lt;CommerceOrderResponse&gt; getUserOrders(UUID userId) {
+<span class="fc" id="L317">        return orderRepository.findByUserIdOrderByCreatedAtDesc(userId)</span>
+<span class="fc" id="L318">                .stream()</span>
+<span class="fc" id="L319">                .map(CommerceOrderResponse::from)</span>
+<span class="fc" id="L320">                .toList();</span>
+    }
+
+    @Transactional(readOnly = true)
+    public CommerceOrderResponse getOrderDetails(UUID userId, UUID orderId) {
+<span class="fc" id="L325">        PharmacyCommerceOrder order = orderRepository.findById(orderId)</span>
+<span class="pc" id="L326">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;PharmacyCommerceOrder&quot;, orderId));</span>
+
+<span class="pc bpc" id="L328" title="1 of 2 branches missed.">        if (!order.getUserId().equals(userId)) {</span>
+<span class="fc" id="L329">            throw new IllegalArgumentException(&quot;Access denied: You do not own this order&quot;);</span>
+        }
+
+<span class="nc" id="L332">        return CommerceOrderResponse.from(order);</span>
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] generateInvoicePdf(UUID userId, UUID orderId) {
+<span class="nc" id="L337">        PharmacyCommerceOrder order = orderRepository.findById(orderId)</span>
+<span class="nc" id="L338">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;PharmacyCommerceOrder&quot;, orderId));</span>
+
+<span class="nc bnc" id="L340" title="All 2 branches missed.">        if (!order.getUserId().equals(userId)) {</span>
+<span class="nc" id="L341">            throw new IllegalArgumentException(&quot;Access denied: You do not own this order&quot;);</span>
+        }
+
+<span class="nc" id="L344">        return invoicePdfService.generateInvoicePdf(order);</span>
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] generateInvoicePdfPublic(UUID orderId) {
+<span class="nc" id="L349">        PharmacyCommerceOrder order = orderRepository.findById(orderId)</span>
+<span class="nc" id="L350">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;PharmacyCommerceOrder&quot;, orderId));</span>
+
+<span class="nc" id="L352">        return invoicePdfService.generateInvoicePdf(order);</span>
+    }
+
+    private String computeHmacSha256(String data, String secret) {
+        try {
+<span class="nc" id="L357">            Mac sha256Hmac = Mac.getInstance(&quot;HmacSHA256&quot;);</span>
+<span class="nc" id="L358">            SecretKeySpec secretKey = new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), &quot;HmacSHA256&quot;);</span>
+<span class="nc" id="L359">            sha256Hmac.init(secretKey);</span>
+<span class="nc" id="L360">            byte[] signedBytes = sha256Hmac.doFinal(data.getBytes(StandardCharsets.UTF_8));</span>
+<span class="nc" id="L361">            return HexFormat.of().formatHex(signedBytes);</span>
+<span class="nc" id="L362">        } catch (Exception ex) {</span>
+<span class="nc" id="L363">            throw new RuntimeException(&quot;Failed to compute HMAC-SHA256: &quot; + ex.getMessage(), ex);</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

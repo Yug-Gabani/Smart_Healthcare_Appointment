@@ -1,0 +1,302 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DoctorProfileService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">healthcare-backend</a> &gt; <a href="index.source.html" class="el_package">com.group6.healthcare.clinic.service</a> &gt; <span class="el_source">DoctorProfileService.java</span></div><h1>DoctorProfileService.java</h1><pre class="source lang-java linenums">package com.group6.healthcare.clinic.service;
+
+import com.group6.healthcare.clinic.dto.CreateDoctorLeaveRequest;
+import com.group6.healthcare.clinic.dto.DoctorLeaveResponse;
+import com.group6.healthcare.clinic.dto.DoctorMeResponse;
+import com.group6.healthcare.clinic.dto.ReplaceScheduleRequest;
+import com.group6.healthcare.clinic.dto.ScheduleTemplateDto;
+import com.group6.healthcare.clinic.dto.UpdateDoctorProfileRequest;
+import com.group6.healthcare.clinic.entity.Appointment;
+import com.group6.healthcare.clinic.entity.Doctor;
+import com.group6.healthcare.clinic.entity.DoctorLeave;
+import com.group6.healthcare.clinic.entity.DoctorScheduleTemplate;
+import com.group6.healthcare.clinic.entity.DoctorSlot;
+import com.group6.healthcare.clinic.entity.DoctorStatus;
+import com.group6.healthcare.clinic.repository.AppointmentRepository;
+import com.group6.healthcare.clinic.repository.DoctorLeaveRepository;
+import com.group6.healthcare.clinic.repository.DoctorRepository;
+import com.group6.healthcare.clinic.repository.DoctorScheduleTemplateRepository;
+import com.group6.healthcare.clinic.repository.DoctorSlotRepository;
+import com.group6.healthcare.common.exception.BusinessRuleException;
+import com.group6.healthcare.common.exception.ConflictException;
+import com.group6.healthcare.common.exception.ResourceNotFoundException;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.UUID;
+
+@Service
+public class DoctorProfileService {
+
+    /**
+     * Forward slot-generation window. Matches DoctorService.replenishForwardSlots,
+     * so saving a schedule and the 6-hour replenish cron produce the same horizon
+     * instead of the 14/30 split that left patients seeing slots vanish after day 14.
+     */
+    public static final int SLOT_HORIZON_DAYS = 30;
+
+    private final DoctorRepository doctorRepository;
+    private final DoctorScheduleTemplateRepository templateRepository;
+    private final DoctorSlotRepository slotRepository;
+    private final DoctorLeaveRepository leaveRepository;
+    private final SlotGeneratorService slotGenerator;
+
+    @PersistenceContext
+    private EntityManager em;
+
+    @Autowired(required = false)
+    private AppointmentRepository appointmentRepository;
+
+    @Autowired(required = false)
+    private RedisSlotReservationService redisSlotReservationService;
+
+    public DoctorProfileService(DoctorRepository doctorRepository,
+                                DoctorScheduleTemplateRepository templateRepository,
+                                DoctorSlotRepository slotRepository,
+                                DoctorLeaveRepository leaveRepository,
+<span class="fc" id="L63">                                SlotGeneratorService slotGenerator) {</span>
+<span class="fc" id="L64">        this.doctorRepository = doctorRepository;</span>
+<span class="fc" id="L65">        this.templateRepository = templateRepository;</span>
+<span class="fc" id="L66">        this.slotRepository = slotRepository;</span>
+<span class="fc" id="L67">        this.leaveRepository = leaveRepository;</span>
+<span class="fc" id="L68">        this.slotGenerator = slotGenerator;</span>
+<span class="fc" id="L69">    }</span>
+
+    @Transactional(readOnly = true)
+    public DoctorMeResponse getMyProfile(UUID userId) {
+<span class="fc" id="L73">        Doctor d = findByUserId(userId);</span>
+<span class="fc" id="L74">        List&lt;ScheduleTemplateDto&gt; templates = templateRepository</span>
+<span class="fc" id="L75">                .findByDoctorIdOrderByDayOfWeekAscStartTimeAsc(d.getId())</span>
+<span class="fc" id="L76">                .stream()</span>
+<span class="fc" id="L77">                .map(t -&gt; new ScheduleTemplateDto(</span>
+<span class="fc" id="L78">                        t.getId(), t.getDayOfWeek(), t.getStartTime(), t.getEndTime(),</span>
+<span class="fc" id="L79">                        t.getSlotDurationMinutes()))</span>
+<span class="fc" id="L80">                .toList();</span>
+<span class="fc" id="L81">        return toResponse(d, templates);</span>
+    }
+
+    @Transactional
+    public DoctorMeResponse updateMyProfile(UUID userId, UpdateDoctorProfileRequest req) {
+<span class="nc" id="L86">        Doctor d = findByUserId(userId);</span>
+<span class="nc bnc" id="L87" title="All 2 branches missed.">        if (d.getStatus() == DoctorStatus.PENDING) {</span>
+<span class="nc" id="L88">            throw new BusinessRuleException(&quot;Profile is locked while pending admin review&quot;);</span>
+        }
+<span class="nc bnc" id="L90" title="All 2 branches missed.">        if (req.fullName() != null)           d.setFullName(req.fullName());</span>
+<span class="nc bnc" id="L91" title="All 2 branches missed.">        if (req.specialty() != null)          d.setSpecialty(req.specialty());</span>
+<span class="nc bnc" id="L92" title="All 2 branches missed.">        if (req.hospitalName() != null)       d.setHospital(req.hospitalName());</span>
+<span class="nc bnc" id="L93" title="All 2 branches missed.">        if (req.hospitalId() != null)         d.setHospitalId(req.hospitalId());</span>
+<span class="nc bnc" id="L94" title="All 2 branches missed.">        if (req.bio() != null)                d.setBio(req.bio());</span>
+<span class="nc bnc" id="L95" title="All 2 branches missed.">        if (req.avatarUrl() != null)          d.setAvatarUrl(req.avatarUrl());</span>
+<span class="nc bnc" id="L96" title="All 2 branches missed.">        if (req.registrationNumber() != null) d.setRegistrationNumber(req.registrationNumber());</span>
+<span class="nc bnc" id="L97" title="All 2 branches missed.">        if (req.yearsExperience() != null)    d.setYearsExperience(req.yearsExperience());</span>
+<span class="nc bnc" id="L98" title="All 2 branches missed.">        if (req.consultationFee() != null)    d.setConsultationFee(req.consultationFee());</span>
+<span class="nc bnc" id="L99" title="All 2 branches missed.">        if (req.languages() != null)          d.setLanguages(req.languages());</span>
+<span class="nc" id="L100">        doctorRepository.save(d);</span>
+<span class="nc" id="L101">        return getMyProfile(userId);</span>
+    }
+
+    @Transactional
+    public DoctorMeResponse resubmitForReview(UUID userId) {
+<span class="nc" id="L106">        Doctor d = findByUserId(userId);</span>
+<span class="nc bnc" id="L107" title="All 2 branches missed.">        if (d.getStatus() != DoctorStatus.REJECTED) {</span>
+<span class="nc" id="L108">            throw new BusinessRuleException(&quot;Only rejected profiles can be re-submitted&quot;);</span>
+        }
+<span class="nc" id="L110">        d.setStatus(DoctorStatus.PENDING);</span>
+<span class="nc" id="L111">        d.setRejectionReason(null);</span>
+<span class="nc" id="L112">        d.setSubmittedAt(OffsetDateTime.now());</span>
+<span class="nc" id="L113">        d.setReviewedAt(null);</span>
+<span class="nc" id="L114">        d.setReviewedBy(null);</span>
+<span class="nc" id="L115">        doctorRepository.save(d);</span>
+<span class="nc" id="L116">        return getMyProfile(userId);</span>
+    }
+
+    @Transactional
+    public DoctorMeResponse replaceSchedule(UUID userId, ReplaceScheduleRequest req) {
+<span class="fc" id="L121">        Doctor d = findByUserId(userId);</span>
+<span class="pc bpc" id="L122" title="1 of 2 branches missed.">        if (d.getStatus() == DoctorStatus.PENDING) {</span>
+<span class="nc" id="L123">            throw new BusinessRuleException(&quot;Schedule is locked while pending admin review&quot;);</span>
+        }
+<span class="fc bfc" id="L125" title="All 2 branches covered.">        for (ScheduleTemplateDto dto : req.templates()) {</span>
+<span class="pc bpc" id="L126" title="1 of 2 branches missed.">            if (!dto.endTime().isAfter(dto.startTime())) {</span>
+<span class="nc" id="L127">                throw new BusinessRuleException(&quot;End time must be after start time&quot;);</span>
+            }
+<span class="fc" id="L129">        }</span>
+<span class="fc" id="L130">        templateRepository.deleteByDoctorId(d.getId());</span>
+<span class="fc bfc" id="L131" title="All 2 branches covered.">        for (ScheduleTemplateDto dto : req.templates()) {</span>
+<span class="fc" id="L132">            templateRepository.save(DoctorScheduleTemplate.builder()</span>
+<span class="fc" id="L133">                    .doctorId(d.getId())</span>
+<span class="fc" id="L134">                    .dayOfWeek(dto.dayOfWeek())</span>
+<span class="fc" id="L135">                    .startTime(dto.startTime())</span>
+<span class="fc" id="L136">                    .endTime(dto.endTime())</span>
+<span class="fc" id="L137">                    .slotDurationMinutes(dto.slotDurationMinutes())</span>
+<span class="fc" id="L138">                    .build());</span>
+<span class="fc" id="L139">        }</span>
+<span class="fc" id="L140">        slotGenerator.regenerate(d.getId(), SLOT_HORIZON_DAYS);</span>
+<span class="fc" id="L141">        return getMyProfile(userId);</span>
+    }
+
+    @Transactional
+    public DoctorSlot addAdHocSlot(UUID userId, OffsetDateTime slotAt) {
+<span class="fc" id="L146">        Doctor d = findByUserId(userId);</span>
+<span class="pc bpc" id="L147" title="1 of 2 branches missed.">        if (d.getStatus() == DoctorStatus.PENDING) {</span>
+<span class="nc" id="L148">            throw new BusinessRuleException(&quot;Slots are locked while pending admin review&quot;);</span>
+        }
+<span class="pc bpc" id="L150" title="1 of 2 branches missed.">        if (slotAt.isBefore(OffsetDateTime.now())) {</span>
+<span class="nc" id="L151">            throw new BusinessRuleException(&quot;Slot time must be in the future&quot;);</span>
+        }
+        // Reject duplicates up front — without this the DB UNIQUE (doctor_id,
+        // slot_at) throws a DataIntegrityViolationException that surfaces as a
+        // generic 500. A friendly 409 keeps the UI usable.
+<span class="fc bfc" id="L156" title="All 2 branches covered.">        if (slotRepository.existsByDoctorIdAndSlotAt(d.getId(), slotAt)) {</span>
+<span class="fc" id="L157">            throw new ConflictException(&quot;A slot already exists at this time&quot;);</span>
+        }
+        // Reject an ad-hoc slot that lands on one of the doctor's own leave
+        // dates — otherwise patients see an available slot on a day the
+        // doctor is on vacation.
+<span class="fc bfc" id="L162" title="All 2 branches covered.">        if (leaveRepository.isDoctorOnLeave(d.getId(), slotAt.toLocalDate())) {</span>
+<span class="fc" id="L163">            throw new BusinessRuleException(</span>
+                    &quot;Cannot add a slot on a leave date — cancel the leave first or pick another day&quot;);
+        }
+<span class="fc" id="L166">        return slotRepository.save(DoctorSlot.builder()</span>
+<span class="fc" id="L167">                .doctorId(d.getId())</span>
+<span class="fc" id="L168">                .slotAt(slotAt)</span>
+<span class="fc" id="L169">                .booked(false)</span>
+<span class="fc" id="L170">                .build());</span>
+    }
+
+    @Transactional
+    public void deleteSlot(UUID userId, UUID slotId) {
+<span class="fc" id="L175">        Doctor d = findByUserId(userId);</span>
+<span class="fc" id="L176">        DoctorSlot s = slotRepository.findById(slotId)</span>
+<span class="fc" id="L177">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Slot&quot;, slotId));</span>
+<span class="fc bfc" id="L178" title="All 2 branches covered.">        if (!s.getDoctorId().equals(d.getId())) {</span>
+<span class="fc" id="L179">            throw new BusinessRuleException(&quot;Cannot delete another doctor's slot&quot;);</span>
+        }
+<span class="fc bfc" id="L181" title="All 2 branches covered.">        if (s.isBooked()) {</span>
+<span class="fc" id="L182">            throw new BusinessRuleException(&quot;Cannot delete a booked slot&quot;);</span>
+        }
+<span class="fc" id="L184">        slotRepository.delete(s);</span>
+        // If a patient was mid-checkout on this slot, their Redis hold would
+        // outlive the row and send them to a 404 after Razorpay returns.
+        // Drop the hold so the UI can show &quot;slot removed by doctor&quot; cleanly.
+<span class="pc bpc" id="L188" title="1 of 2 branches missed.">        if (redisSlotReservationService != null) {</span>
+<span class="fc" id="L189">            redisSlotReservationService.purgeAnyHold(slotId);</span>
+        }
+<span class="fc" id="L191">    }</span>
+
+    // ---------- Doctor Vacations / Leaves ----------
+
+    @Transactional
+    public DoctorLeaveResponse createLeave(UUID userId, CreateDoctorLeaveRequest req) {
+<span class="fc" id="L197">        Doctor d = findByUserId(userId);</span>
+<span class="pc bpc" id="L198" title="1 of 2 branches missed.">        if (d.getStatus() == DoctorStatus.PENDING) {</span>
+<span class="nc" id="L199">            throw new BusinessRuleException(&quot;Leaves cannot be marked while pending admin review&quot;);</span>
+        }
+<span class="pc bpc" id="L201" title="1 of 2 branches missed.">        if (req.startDate().isAfter(req.endDate())) {</span>
+<span class="nc" id="L202">            throw new BusinessRuleException(&quot;Start date cannot be after end date&quot;);</span>
+        }
+<span class="pc bpc" id="L204" title="1 of 2 branches missed.">        if (req.endDate().isBefore(LocalDate.now())) {</span>
+<span class="nc" id="L205">            throw new BusinessRuleException(&quot;Leave end date cannot be in the past&quot;);</span>
+        }
+<span class="fc bfc" id="L207" title="All 2 branches covered.">        if (req.startDate().isBefore(LocalDate.now())) {</span>
+<span class="fc" id="L208">            throw new BusinessRuleException(&quot;Leave start date cannot be in the past&quot;);</span>
+        }
+
+        // Guard: don't let the doctor silently cover existing live appointments
+        // with a leave. If any BOOKED/CONFIRMED appointment falls inside the
+        // range, the doctor has to cancel or reschedule those first — surfacing
+        // the conflict instead of stranding patients.
+<span class="pc bpc" id="L215" title="1 of 2 branches missed.">        if (appointmentRepository != null) {</span>
+<span class="fc" id="L216">            OffsetDateTime from = req.startDate().atStartOfDay().atOffset(OffsetDateTime.now().getOffset());</span>
+<span class="fc" id="L217">            OffsetDateTime to = req.endDate().atTime(23, 59, 59, 999_999_999).atOffset(OffsetDateTime.now().getOffset());</span>
+<span class="fc" id="L218">            List&lt;Appointment&gt; clashes = appointmentRepository.findLiveByDoctorAndSlotBetween(d.getId(), from, to);</span>
+<span class="fc bfc" id="L219" title="All 2 branches covered.">            if (!clashes.isEmpty()) {</span>
+<span class="fc" id="L220">                throw new ConflictException(String.format(</span>
+                        &quot;Cannot mark leave: %d appointment(s) are already booked in that window. &quot; +
+                        &quot;Cancel or reschedule them before marking leave.&quot;,
+<span class="fc" id="L223">                        clashes.size()));</span>
+            }
+        }
+
+        // Guard: overlapping leaves are meaningless and clutter the list.
+<span class="fc" id="L228">        List&lt;DoctorLeave&gt; overlapping = leaveRepository.findOverlappingLeaves(</span>
+<span class="fc" id="L229">                d.getId(), req.startDate(), req.endDate());</span>
+<span class="fc bfc" id="L230" title="All 2 branches covered.">        if (!overlapping.isEmpty()) {</span>
+<span class="fc" id="L231">            throw new ConflictException(&quot;This leave overlaps an existing leave period&quot;);</span>
+        }
+
+<span class="fc" id="L234">        DoctorLeave leave = DoctorLeave.builder()</span>
+<span class="fc" id="L235">                .doctorId(d.getId())</span>
+<span class="fc" id="L236">                .startDate(req.startDate())</span>
+<span class="fc" id="L237">                .endDate(req.endDate())</span>
+<span class="pc bpc" id="L238" title="2 of 4 branches missed.">                .reason(req.reason() != null &amp;&amp; !req.reason().isBlank() ? req.reason().trim() : &quot;Scheduled leave&quot;)</span>
+<span class="fc" id="L239">                .build();</span>
+<span class="fc" id="L240">        leave = leaveRepository.save(leave);</span>
+
+        // Regenerate the forward horizon. SlotGeneratorService already drops
+        // unbooked future slots on leave dates and skips generation for them,
+        // so we don't need a separate deleteUnbookedSlotsBetween call here.
+<span class="fc" id="L245">        slotGenerator.regenerate(d.getId(), SLOT_HORIZON_DAYS);</span>
+
+<span class="fc" id="L247">        return toLeaveResponse(leave);</span>
+    }
+
+    @Transactional(readOnly = true)
+    public List&lt;DoctorLeaveResponse&gt; listLeaves(UUID userId) {
+<span class="nc" id="L252">        Doctor d = findByUserId(userId);</span>
+<span class="nc" id="L253">        return leaveRepository.findByDoctorIdOrderByStartDateAsc(d.getId())</span>
+<span class="nc" id="L254">                .stream()</span>
+<span class="nc" id="L255">                .map(this::toLeaveResponse)</span>
+<span class="nc" id="L256">                .toList();</span>
+    }
+
+    @Transactional
+    public void deleteLeave(UUID userId, UUID leaveId) {
+<span class="fc" id="L261">        Doctor d = findByUserId(userId);</span>
+<span class="fc" id="L262">        DoctorLeave leave = leaveRepository.findById(leaveId)</span>
+<span class="pc" id="L263">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Doctor leave&quot;, leaveId));</span>
+<span class="pc bpc" id="L264" title="1 of 2 branches missed.">        if (!leave.getDoctorId().equals(d.getId())) {</span>
+<span class="nc" id="L265">            throw new BusinessRuleException(&quot;Cannot delete another doctor's leave&quot;);</span>
+        }
+<span class="fc" id="L267">        leaveRepository.delete(leave);</span>
+
+        // Regenerate the forward horizon, restoring unbooked slots for previously suppressed dates
+<span class="fc" id="L270">        slotGenerator.regenerate(d.getId(), SLOT_HORIZON_DAYS);</span>
+<span class="fc" id="L271">    }</span>
+
+    // ---------- helpers ----------
+
+    private Doctor findByUserId(UUID userId) {
+<span class="fc" id="L276">        return doctorRepository.findByUserId(userId)</span>
+<span class="pc" id="L277">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Doctor profile for user&quot;, userId));</span>
+    }
+
+    private DoctorLeaveResponse toLeaveResponse(DoctorLeave l) {
+<span class="fc" id="L281">        return new DoctorLeaveResponse(</span>
+<span class="fc" id="L282">                l.getId(),</span>
+<span class="fc" id="L283">                l.getDoctorId(),</span>
+<span class="fc" id="L284">                l.getStartDate(),</span>
+<span class="fc" id="L285">                l.getEndDate(),</span>
+<span class="fc" id="L286">                l.getReason(),</span>
+<span class="fc" id="L287">                l.getCreatedAt()</span>
+        );
+    }
+
+    private DoctorMeResponse toResponse(Doctor d, List&lt;ScheduleTemplateDto&gt; templates) {
+<span class="fc" id="L292">        return new DoctorMeResponse(</span>
+<span class="fc" id="L293">                d.getId(), d.getUserId(), d.getFullName(), d.getSpecialty(), d.getHospital(),</span>
+<span class="fc" id="L294">                d.getHospitalId(), d.getAvatarUrl(), d.getRating(),</span>
+<span class="pc bpc" id="L295" title="1 of 2 branches missed.">                d.getReviewCount() != null ? d.getReviewCount() : 0,</span>
+<span class="fc" id="L296">                d.getBio(), d.getStatus(),</span>
+<span class="fc" id="L297">                d.getRegistrationNumber(), d.getYearsExperience(), d.getConsultationFee(),</span>
+<span class="fc" id="L298">                d.getLanguages(), d.getRejectionReason(), d.getSubmittedAt(), d.getReviewedAt(),</span>
+                templates);
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

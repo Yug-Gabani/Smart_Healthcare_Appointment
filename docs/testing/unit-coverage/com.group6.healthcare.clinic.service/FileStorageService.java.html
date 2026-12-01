@@ -1,0 +1,246 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>FileStorageService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">healthcare-backend</a> &gt; <a href="index.source.html" class="el_package">com.group6.healthcare.clinic.service</a> &gt; <span class="el_source">FileStorageService.java</span></div><h1>FileStorageService.java</h1><pre class="source lang-java linenums">package com.group6.healthcare.clinic.service;
+
+import com.cloudinary.Cloudinary;
+import com.cloudinary.utils.ObjectUtils;
+import com.group6.healthcare.clinic.dto.AttachmentResponse;
+import com.group6.healthcare.clinic.entity.TriageAttachment;
+import com.group6.healthcare.clinic.repository.TriageAttachmentRepository;
+import com.group6.healthcare.common.exception.ResourceNotFoundException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.UrlResource;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.net.MalformedURLException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Stores triage/appointment attachments.
+ *
+ * &lt;p&gt;Two modes, selected by whether a {@link Cloudinary} bean is present:
+ * &lt;ul&gt;
+ *   &lt;li&gt;&lt;b&gt;Cloudinary&lt;/b&gt; (prod / any env with {@code CLOUDINARY_*} set) — uploads the bytes to
+ *       Cloudinary's object store and keeps the returned {@code secure_url} in {@code file_url}.
+ *       Files survive container restarts, served via Cloudinary's CDN.&lt;/li&gt;
+ *   &lt;li&gt;&lt;b&gt;Local disk&lt;/b&gt; (dev fallback) — writes under {@code ./uploads} and exposes the file
+ *       through {@code /api/v1/files/{filename}} like before.&lt;/li&gt;
+ * &lt;/ul&gt;
+ */
+@Service
+public class FileStorageService {
+
+<span class="fc" id="L44">    private static final Logger log = LoggerFactory.getLogger(FileStorageService.class);</span>
+
+    private final Path uploadDir;
+    private final TriageAttachmentRepository attachmentRepository;
+    private final Optional&lt;Cloudinary&gt; cloudinary;
+    private final String cloudinaryFolder;
+
+    public FileStorageService(
+            @Value(&quot;${app.upload.dir:uploads}&quot;) String uploadPath,
+            @Value(&quot;${app.cloudinary.folder:pulsecare}&quot;) String cloudinaryFolder,
+            TriageAttachmentRepository attachmentRepository,
+<span class="fc" id="L55">            Optional&lt;Cloudinary&gt; cloudinary) {</span>
+<span class="fc" id="L56">        this.uploadDir = Paths.get(uploadPath).toAbsolutePath().normalize();</span>
+<span class="fc" id="L57">        this.attachmentRepository = attachmentRepository;</span>
+<span class="fc" id="L58">        this.cloudinary = cloudinary;</span>
+<span class="fc" id="L59">        this.cloudinaryFolder = cloudinaryFolder;</span>
+
+        try {
+<span class="fc" id="L62">            Files.createDirectories(this.uploadDir);</span>
+<span class="nc" id="L63">        } catch (IOException e) {</span>
+            // Only fatal when there's no remote backend to fall back on.
+<span class="nc bnc" id="L65" title="All 2 branches missed.">            if (cloudinary.isEmpty()) {</span>
+<span class="nc" id="L66">                throw new RuntimeException(&quot;Could not initialize upload directory: &quot; + this.uploadDir, e);</span>
+            }
+<span class="nc" id="L68">            log.warn(&quot;Could not initialize local upload dir ({}); continuing with Cloudinary only.&quot;,</span>
+<span class="nc" id="L69">                    e.getMessage());</span>
+<span class="fc" id="L70">        }</span>
+
+<span class="pc bpc" id="L72" title="1 of 2 branches missed.">        if (cloudinary.isPresent()) {</span>
+<span class="nc" id="L73">            log.info(&quot;FileStorageService: Cloudinary storage ENABLED (folder: {}).&quot;, cloudinaryFolder);</span>
+        } else {
+<span class="fc" id="L75">            log.info(&quot;FileStorageService: Cloudinary not configured, falling back to local disk at {}.&quot;,</span>
+                    this.uploadDir);
+        }
+<span class="fc" id="L78">    }</span>
+
+    @Transactional
+    public AttachmentResponse storeFile(
+            UUID patientId,
+            MultipartFile file,
+            String category,
+            UUID assessmentId,
+            UUID appointmentId) {
+<span class="pc bpc" id="L87" title="1 of 2 branches missed.">        if (file.isEmpty()) {</span>
+<span class="nc" id="L88">            throw new IllegalArgumentException(&quot;Cannot upload an empty file&quot;);</span>
+        }
+
+<span class="fc" id="L91">        String originalFilename = file.getOriginalFilename();</span>
+<span class="pc bpc" id="L92" title="2 of 4 branches missed.">        if (originalFilename == null || originalFilename.isBlank()) {</span>
+<span class="nc" id="L93">            originalFilename = &quot;attachment_&quot; + System.currentTimeMillis();</span>
+        }
+
+        String storedFileName;
+        String fileUrl;
+<span class="pc bpc" id="L98" title="1 of 2 branches missed.">        if (cloudinary.isPresent()) {</span>
+<span class="nc" id="L99">            storedFileName = UUID.randomUUID().toString();</span>
+<span class="nc" id="L100">            fileUrl = uploadToCloudinary(file, storedFileName);</span>
+        } else {
+            // Keep extension locally so content-type sniffing / direct download keeps working.
+<span class="fc" id="L103">            String extension = &quot;&quot;;</span>
+<span class="fc" id="L104">            int dotIdx = originalFilename.lastIndexOf('.');</span>
+<span class="pc bpc" id="L105" title="1 of 2 branches missed.">            if (dotIdx &gt;= 0) extension = originalFilename.substring(dotIdx).toLowerCase();</span>
+<span class="fc" id="L106">            storedFileName = UUID.randomUUID() + extension;</span>
+<span class="fc" id="L107">            fileUrl = uploadToLocalDisk(file, storedFileName);</span>
+        }
+
+<span class="pc bpc" id="L110" title="1 of 2 branches missed.">        String mimeType = file.getContentType() != null ? file.getContentType() : &quot;application/octet-stream&quot;;</span>
+<span class="pc bpc" id="L111" title="2 of 4 branches missed.">        String normalizedCategory = (category != null &amp;&amp; !category.isBlank())</span>
+<span class="pc" id="L112">                ? category.toUpperCase() : &quot;SYMPTOM_IMAGE&quot;;</span>
+
+<span class="fc" id="L114">        TriageAttachment attachment = TriageAttachment.builder()</span>
+<span class="fc" id="L115">                .patientId(patientId)</span>
+<span class="fc" id="L116">                .assessmentId(assessmentId)</span>
+<span class="fc" id="L117">                .appointmentId(appointmentId)</span>
+<span class="fc" id="L118">                .fileName(originalFilename)</span>
+<span class="fc" id="L119">                .storedFileName(storedFileName)</span>
+<span class="fc" id="L120">                .fileUrl(fileUrl)</span>
+<span class="fc" id="L121">                .fileCategory(normalizedCategory)</span>
+<span class="fc" id="L122">                .mimeType(mimeType)</span>
+<span class="fc" id="L123">                .fileSizeBytes(file.getSize())</span>
+<span class="fc" id="L124">                .build();</span>
+
+<span class="fc" id="L126">        return toResponse(attachmentRepository.save(attachment));</span>
+    }
+
+    public Resource loadAsResource(String filename) {
+        try {
+<span class="nc" id="L131">            Path file = this.uploadDir.resolve(filename).normalize();</span>
+<span class="nc bnc" id="L132" title="All 2 branches missed.">            if (!file.startsWith(this.uploadDir)) {</span>
+<span class="nc" id="L133">                throw new IllegalArgumentException(&quot;Access to path outside upload directory is forbidden&quot;);</span>
+            }
+<span class="nc" id="L135">            Resource resource = new UrlResource(file.toUri());</span>
+<span class="nc bnc" id="L136" title="All 4 branches missed.">            if (resource.exists() &amp;&amp; resource.isReadable()) {</span>
+<span class="nc" id="L137">                return resource;</span>
+            } else {
+<span class="nc" id="L139">                throw new ResourceNotFoundException(&quot;File&quot;, filename);</span>
+            }
+<span class="nc" id="L141">        } catch (MalformedURLException e) {</span>
+<span class="nc" id="L142">            throw new ResourceNotFoundException(&quot;File&quot;, filename);</span>
+        }
+    }
+
+    public List&lt;AttachmentResponse&gt; getAttachmentsForAppointment(UUID appointmentId) {
+<span class="fc" id="L147">        return attachmentRepository.findByAppointmentId(appointmentId).stream()</span>
+<span class="fc" id="L148">                .map(this::toResponse)</span>
+<span class="fc" id="L149">                .toList();</span>
+    }
+
+    public List&lt;AttachmentResponse&gt; getAttachmentsForAssessment(UUID assessmentId) {
+<span class="nc" id="L153">        return attachmentRepository.findByAssessmentId(assessmentId).stream()</span>
+<span class="nc" id="L154">                .map(this::toResponse)</span>
+<span class="nc" id="L155">                .toList();</span>
+    }
+
+    public List&lt;AttachmentResponse&gt; getAttachmentsForPatient(UUID patientId) {
+<span class="fc" id="L159">        return attachmentRepository.findByPatientIdOrderByCreatedAtDesc(patientId).stream()</span>
+<span class="fc" id="L160">                .map(this::toResponse)</span>
+<span class="fc" id="L161">                .toList();</span>
+    }
+
+    @Transactional
+    public void linkAttachmentsToAppointment(List&lt;UUID&gt; attachmentIds, UUID appointmentId) {
+<span class="nc bnc" id="L166" title="All 4 branches missed.">        if (attachmentIds == null || attachmentIds.isEmpty()) return;</span>
+<span class="nc" id="L167">        List&lt;TriageAttachment&gt; attachments = attachmentRepository.findByIdIn(attachmentIds);</span>
+<span class="nc bnc" id="L168" title="All 2 branches missed.">        for (TriageAttachment a : attachments) {</span>
+<span class="nc" id="L169">            a.setAppointmentId(appointmentId);</span>
+<span class="nc" id="L170">        }</span>
+<span class="nc" id="L171">        attachmentRepository.saveAll(attachments);</span>
+<span class="nc" id="L172">    }</span>
+
+    @Transactional
+    public void deleteAttachment(UUID requesterId, UUID attachmentId, boolean isAdmin) {
+<span class="fc" id="L176">        TriageAttachment attachment = attachmentRepository.findById(attachmentId)</span>
+<span class="pc" id="L177">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Attachment&quot;, attachmentId.toString()));</span>
+
+<span class="pc bpc" id="L179" title="2 of 4 branches missed.">        if (!isAdmin &amp;&amp; !attachment.getPatientId().equals(requesterId)) {</span>
+<span class="nc" id="L180">            throw new org.springframework.security.access.AccessDeniedException(&quot;Cannot delete attachments belonging to another patient&quot;);</span>
+        }
+
+<span class="pc bpc" id="L183" title="2 of 4 branches missed.">        if (attachment.getStoredFileName() != null &amp;&amp; cloudinary.isEmpty()) {</span>
+            try {
+<span class="fc" id="L185">                Path file = this.uploadDir.resolve(attachment.getStoredFileName()).normalize();</span>
+<span class="pc bpc" id="L186" title="1 of 2 branches missed.">                if (file.startsWith(this.uploadDir)) {</span>
+<span class="fc" id="L187">                    Files.deleteIfExists(file);</span>
+                }
+<span class="nc" id="L189">            } catch (IOException e) {</span>
+<span class="nc" id="L190">                log.warn(&quot;Failed to delete local file for attachment {}: {}&quot;, attachmentId, e.getMessage());</span>
+<span class="fc" id="L191">            }</span>
+        }
+
+<span class="fc" id="L194">        attachmentRepository.delete(attachment);</span>
+<span class="fc" id="L195">    }</span>
+
+    // ---------- private helpers ----------
+
+    @SuppressWarnings(&quot;unchecked&quot;)
+    private String uploadToCloudinary(MultipartFile file, String publicId) {
+        try {
+<span class="nc" id="L202">            Map&lt;String, Object&gt; result = cloudinary.get().uploader().upload(</span>
+<span class="nc" id="L203">                    file.getBytes(),</span>
+<span class="nc" id="L204">                    ObjectUtils.asMap(</span>
+                            &quot;public_id&quot;,        cloudinaryFolder + &quot;/&quot; + publicId,
+                            &quot;resource_type&quot;,    &quot;auto&quot;,       // handles images, PDFs, videos
+<span class="nc" id="L207">                            &quot;use_filename&quot;,     false,</span>
+<span class="nc" id="L208">                            &quot;unique_filename&quot;,  false,</span>
+<span class="nc" id="L209">                            &quot;overwrite&quot;,        false</span>
+                    ));
+<span class="nc" id="L211">            Object secureUrl = result.get(&quot;secure_url&quot;);</span>
+<span class="nc bnc" id="L212" title="All 2 branches missed.">            if (secureUrl == null) {</span>
+<span class="nc" id="L213">                throw new RuntimeException(&quot;Cloudinary upload returned no secure_url: &quot; + result);</span>
+            }
+<span class="nc" id="L215">            return secureUrl.toString();</span>
+<span class="nc" id="L216">        } catch (IOException e) {</span>
+<span class="nc" id="L217">            throw new RuntimeException(&quot;Cloudinary upload failed&quot;, e);</span>
+        }
+    }
+
+    private String uploadToLocalDisk(MultipartFile file, String storedFileName) {
+<span class="fc" id="L222">        Path targetPath = this.uploadDir.resolve(storedFileName);</span>
+        try {
+<span class="fc" id="L224">            Files.copy(file.getInputStream(), targetPath, StandardCopyOption.REPLACE_EXISTING);</span>
+<span class="nc" id="L225">        } catch (IOException e) {</span>
+<span class="nc" id="L226">            throw new RuntimeException(&quot;Failed to store uploaded file &quot; + storedFileName, e);</span>
+<span class="fc" id="L227">        }</span>
+<span class="fc" id="L228">        return &quot;/api/v1/files/&quot; + storedFileName;</span>
+    }
+
+    private AttachmentResponse toResponse(TriageAttachment a) {
+<span class="fc" id="L232">        return new AttachmentResponse(</span>
+<span class="fc" id="L233">                a.getId(),</span>
+<span class="fc" id="L234">                a.getPatientId(),</span>
+<span class="fc" id="L235">                a.getAssessmentId(),</span>
+<span class="fc" id="L236">                a.getAppointmentId(),</span>
+<span class="fc" id="L237">                a.getFileName(),</span>
+<span class="fc" id="L238">                a.getFileUrl(),</span>
+<span class="fc" id="L239">                a.getFileCategory(),</span>
+<span class="fc" id="L240">                a.getMimeType(),</span>
+<span class="fc" id="L241">                a.getFileSizeBytes(),</span>
+<span class="fc" id="L242">                a.getCreatedAt()</span>
+        );
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

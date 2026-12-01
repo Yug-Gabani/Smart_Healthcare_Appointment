@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PrescriptionController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">healthcare-backend</a> &gt; <a href="index.source.html" class="el_package">com.group6.healthcare.clinic.controller</a> &gt; <span class="el_source">PrescriptionController.java</span></div><h1>PrescriptionController.java</h1><pre class="source lang-java linenums">package com.group6.healthcare.clinic.controller;
+
+import com.group6.healthcare.auth.service.AppUserPrincipal;
+import com.group6.healthcare.clinic.dto.CreatePrescriptionRequest;
+import com.group6.healthcare.clinic.dto.PrescriptionResponse;
+import com.group6.healthcare.clinic.dto.UpdatePrescriptionRequest;
+import com.group6.healthcare.clinic.dto.VoidPrescriptionRequest;
+import com.group6.healthcare.clinic.service.PrescriptionPdfService;
+import com.group6.healthcare.clinic.service.PrescriptionService;
+import com.group6.healthcare.common.dto.ApiResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+import java.util.UUID;
+
+@RestController
+@RequestMapping(&quot;/api/v1/prescriptions&quot;)
+@Tag(name = &quot;Prescriptions&quot;, description = &quot;Draft/sign/void prescription lifecycle (FR-16, DR-03)&quot;)
+@SecurityRequirement(name = &quot;bearerAuth&quot;)
+public class PrescriptionController {
+
+    private final PrescriptionService prescriptionService;
+    private final PrescriptionPdfService pdfService;
+
+    public PrescriptionController(PrescriptionService prescriptionService,
+<span class="fc" id="L44">                                  PrescriptionPdfService pdfService) {</span>
+<span class="fc" id="L45">        this.prescriptionService = prescriptionService;</span>
+<span class="fc" id="L46">        this.pdfService = pdfService;</span>
+<span class="fc" id="L47">    }</span>
+
+    @PostMapping
+    @PreAuthorize(&quot;hasRole('DOCTOR')&quot;)
+    @Operation(summary = &quot;Create a DRAFT prescription for an appointment&quot;)
+    public ResponseEntity&lt;ApiResponse&lt;PrescriptionResponse&gt;&gt; create(
+            @AuthenticationPrincipal AppUserPrincipal principal,
+            @Valid @RequestBody CreatePrescriptionRequest req) {
+<span class="nc" id="L55">        PrescriptionResponse resp = prescriptionService.createDraft(principal.getId(), req);</span>
+<span class="nc" id="L56">        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(resp, &quot;Draft created&quot;));</span>
+    }
+
+    @PutMapping(&quot;/{id}&quot;)
+    @PreAuthorize(&quot;hasRole('DOCTOR')&quot;)
+    @Operation(summary = &quot;Edit a DRAFT prescription (items are replaced wholesale)&quot;)
+    public ApiResponse&lt;PrescriptionResponse&gt; update(
+            @AuthenticationPrincipal AppUserPrincipal principal,
+            @PathVariable UUID id,
+            @Valid @RequestBody UpdatePrescriptionRequest req) {
+<span class="nc" id="L66">        return ApiResponse.ok(prescriptionService.updateDraft(principal.getId(), id, req), &quot;Draft updated&quot;);</span>
+    }
+
+    @PostMapping(&quot;/{id}/sign&quot;)
+    @PreAuthorize(&quot;hasRole('DOCTOR')&quot;)
+    @Operation(summary = &quot;Sign a DRAFT prescription — becomes immutable (DR-03) and visible to the patient&quot;)
+    public ApiResponse&lt;PrescriptionResponse&gt; sign(
+            @AuthenticationPrincipal AppUserPrincipal principal,
+            @PathVariable UUID id) {
+<span class="nc" id="L75">        return ApiResponse.ok(prescriptionService.sign(principal.getId(), id), &quot;Prescription signed&quot;);</span>
+    }
+
+    @PostMapping(&quot;/{id}/void&quot;)
+    @PreAuthorize(&quot;hasRole('DOCTOR')&quot;)
+    @Operation(summary = &quot;Void a SIGNED prescription (creates a new VOIDED record; original stays untouched)&quot;)
+    public ApiResponse&lt;PrescriptionResponse&gt; voidRx(
+            @AuthenticationPrincipal AppUserPrincipal principal,
+            @PathVariable UUID id,
+            @Valid @RequestBody VoidPrescriptionRequest req) {
+<span class="nc" id="L85">        return ApiResponse.ok(prescriptionService.voidSigned(principal.getId(), id, req), &quot;Prescription voided&quot;);</span>
+    }
+
+    @DeleteMapping(&quot;/{id}&quot;)
+    @PreAuthorize(&quot;hasRole('DOCTOR')&quot;)
+    @Operation(summary = &quot;Delete a DRAFT prescription (SIGNED/VOIDED cannot be deleted)&quot;)
+    public ApiResponse&lt;PrescriptionResponse&gt; delete(
+            @AuthenticationPrincipal AppUserPrincipal principal,
+            @PathVariable UUID id) {
+<span class="nc" id="L94">        return ApiResponse.ok(prescriptionService.delete(principal.getId(), id), &quot;Draft deleted&quot;);</span>
+    }
+
+    @GetMapping(&quot;/me&quot;)
+    @PreAuthorize(&quot;hasRole('PATIENT')&quot;)
+    @Operation(summary = &quot;List this patient's signed + voided prescriptions, most recent first&quot;)
+    public ApiResponse&lt;List&lt;PrescriptionResponse&gt;&gt; mine(
+            @AuthenticationPrincipal AppUserPrincipal principal) {
+<span class="nc" id="L102">        return ApiResponse.ok(prescriptionService.listForPatient(principal.getId()));</span>
+    }
+
+    @GetMapping
+    @Operation(summary = &quot;List prescriptions for an appointment (doctor: all; patient: signed/voided only)&quot;)
+    public ApiResponse&lt;List&lt;PrescriptionResponse&gt;&gt; listForAppointment(
+            @AuthenticationPrincipal AppUserPrincipal principal,
+            @RequestParam(&quot;appointmentId&quot;) UUID appointmentId) {
+<span class="nc" id="L110">        boolean isPatient = &quot;PATIENT&quot;.equals(principal.getRole());</span>
+<span class="nc" id="L111">        return ApiResponse.ok(prescriptionService.listForAppointment(</span>
+                appointmentId,
+<span class="nc bnc" id="L113" title="All 2 branches missed.">                isPatient ? principal.getId() : null,</span>
+<span class="nc bnc" id="L114" title="All 2 branches missed.">                isPatient ? null : principal.getId()));</span>
+    }
+
+    @GetMapping(&quot;/{id}&quot;)
+    @Operation(summary = &quot;Fetch a single prescription (patients see their own non-DRAFT records)&quot;)
+    public ApiResponse&lt;PrescriptionResponse&gt; get(
+            @AuthenticationPrincipal AppUserPrincipal principal,
+            @PathVariable UUID id) {
+<span class="nc" id="L122">        boolean isPatient = &quot;PATIENT&quot;.equals(principal.getRole());</span>
+<span class="nc" id="L123">        return ApiResponse.ok(prescriptionService.get(</span>
+                id,
+<span class="nc bnc" id="L125" title="All 2 branches missed.">                isPatient ? principal.getId() : null,</span>
+<span class="nc bnc" id="L126" title="All 2 branches missed.">                isPatient ? null : principal.getId()));</span>
+    }
+
+    @GetMapping(value = &quot;/{id}/pdf&quot;, produces = MediaType.APPLICATION_PDF_VALUE)
+    @Operation(summary = &quot;Download prescription as PDF&quot;)
+    public ResponseEntity&lt;byte[]&gt; pdf(
+            @AuthenticationPrincipal AppUserPrincipal principal,
+            @PathVariable UUID id) {
+<span class="nc" id="L134">        boolean isPatient = &quot;PATIENT&quot;.equals(principal.getRole());</span>
+<span class="nc" id="L135">        PrescriptionResponse rx = prescriptionService.get(</span>
+                id,
+<span class="nc bnc" id="L137" title="All 2 branches missed.">                isPatient ? principal.getId() : null,</span>
+<span class="nc bnc" id="L138" title="All 2 branches missed.">                isPatient ? null : principal.getId());</span>
+<span class="nc" id="L139">        byte[] bytes = pdfService.render(rx);</span>
+<span class="nc" id="L140">        return ResponseEntity.ok()</span>
+<span class="nc" id="L141">                .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_PDF_VALUE)</span>
+<span class="nc" id="L142">                .header(HttpHeaders.CONTENT_DISPOSITION,</span>
+                        &quot;attachment; filename=\&quot;prescription-&quot; + id + &quot;.pdf\&quot;&quot;)
+<span class="nc" id="L144">                .body(bytes);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

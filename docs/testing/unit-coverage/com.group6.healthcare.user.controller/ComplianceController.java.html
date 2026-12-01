@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ComplianceController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">healthcare-backend</a> &gt; <a href="index.source.html" class="el_package">com.group6.healthcare.user.controller</a> &gt; <span class="el_source">ComplianceController.java</span></div><h1>ComplianceController.java</h1><pre class="source lang-java linenums">package com.group6.healthcare.user.controller;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.group6.healthcare.auth.service.AppUserPrincipal;
+import com.group6.healthcare.common.dto.ApiResponse;
+import com.group6.healthcare.user.dto.DataExportResponse;
+import com.group6.healthcare.user.service.ComplianceService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.nio.charset.StandardCharsets;
+
+@RestController
+@RequestMapping(&quot;/api/v1/compliance&quot;)
+@Tag(name = &quot;Compliance &amp; Privacy&quot;, description = &quot;GDPR / HIPAA data export and account deletion compliance&quot;)
+@SecurityRequirement(name = &quot;bearerAuth&quot;)
+public class ComplianceController {
+
+    private final ComplianceService complianceService;
+    private final ObjectMapper objectMapper;
+
+<span class="fc" id="L36">    public ComplianceController(ComplianceService complianceService) {</span>
+<span class="fc" id="L37">        this.complianceService = complianceService;</span>
+<span class="fc" id="L38">        this.objectMapper = new ObjectMapper();</span>
+<span class="fc" id="L39">        this.objectMapper.registerModule(new JavaTimeModule());</span>
+<span class="fc" id="L40">        this.objectMapper.enable(SerializationFeature.INDENT_OUTPUT);</span>
+<span class="fc" id="L41">    }</span>
+
+    @GetMapping(&quot;/export&quot;)
+    @PreAuthorize(&quot;hasRole('PATIENT') or hasRole('DOCTOR')&quot;)
+    @Operation(summary = &quot;Export all user health, consultation, and profile records (GDPR Art. 20)&quot;)
+    public ResponseEntity&lt;Resource&gt; exportMyData(@AuthenticationPrincipal AppUserPrincipal principal) throws Exception {
+<span class="fc" id="L47">        DataExportResponse export = complianceService.exportUserData(principal.getId());</span>
+<span class="fc" id="L48">        byte[] jsonBytes = objectMapper.writeValueAsString(export).getBytes(StandardCharsets.UTF_8);</span>
+
+<span class="fc" id="L50">        ByteArrayResource resource = new ByteArrayResource(jsonBytes);</span>
+<span class="fc" id="L51">        String filename = &quot;pulsecare-data-export-&quot; + System.currentTimeMillis() + &quot;.json&quot;;</span>
+
+<span class="fc" id="L53">        return ResponseEntity.ok()</span>
+<span class="fc" id="L54">                .header(HttpHeaders.CONTENT_DISPOSITION, &quot;attachment; filename=\&quot;&quot; + filename + &quot;\&quot;&quot;)</span>
+<span class="fc" id="L55">                .contentType(MediaType.APPLICATION_JSON)</span>
+<span class="fc" id="L56">                .contentLength(jsonBytes.length)</span>
+<span class="fc" id="L57">                .body(resource);</span>
+    }
+
+    @DeleteMapping(&quot;/account&quot;)
+    @PreAuthorize(&quot;hasRole('PATIENT') or hasRole('DOCTOR')&quot;)
+    @Operation(summary = &quot;Delete user account &amp; credentials while preserving hospital clinical records&quot;)
+    public ApiResponse&lt;String&gt; deleteMyAccount(@AuthenticationPrincipal AppUserPrincipal principal) {
+<span class="nc" id="L64">        complianceService.deleteAccount(principal.getId());</span>
+<span class="nc" id="L65">        return ApiResponse.ok(&quot;Account deleted successfully. All credentials and personal PII have been erased.&quot;);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

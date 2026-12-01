@@ -1,0 +1,469 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PatientHistorySummaryService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">healthcare-backend</a> &gt; <a href="index.source.html" class="el_package">com.group6.healthcare.clinic.service</a> &gt; <span class="el_source">PatientHistorySummaryService.java</span></div><h1>PatientHistorySummaryService.java</h1><pre class="source lang-java linenums">package com.group6.healthcare.clinic.service;
+
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.group6.healthcare.clinic.dto.PatientHistorySummaryResponse;
+import com.group6.healthcare.clinic.dto.PatientHistorySummaryResponse.PastVisitDto;
+import com.group6.healthcare.clinic.dto.PatientHistorySummaryResponse.QuestionnaireResponseDto;
+import com.group6.healthcare.clinic.entity.Appointment;
+import com.group6.healthcare.clinic.entity.AppointmentStatus;
+import com.group6.healthcare.clinic.entity.ConsultationSession;
+import com.group6.healthcare.clinic.entity.Doctor;
+import com.group6.healthcare.clinic.entity.DoctorSlot;
+import com.group6.healthcare.clinic.entity.Prescription;
+import com.group6.healthcare.clinic.entity.PrescriptionItem;
+import com.group6.healthcare.clinic.entity.PrescriptionStatus;
+import com.group6.healthcare.clinic.entity.TriageAssessment;
+import com.group6.healthcare.clinic.repository.AppointmentRepository;
+import com.group6.healthcare.clinic.repository.ConsultationSessionRepository;
+import com.group6.healthcare.clinic.repository.DoctorRepository;
+import com.group6.healthcare.clinic.repository.DoctorSlotRepository;
+import com.group6.healthcare.clinic.repository.PrescriptionItemRepository;
+import com.group6.healthcare.clinic.repository.PrescriptionRepository;
+import com.group6.healthcare.clinic.repository.TriageAssessmentRepository;
+import com.group6.healthcare.common.exception.BusinessRuleException;
+import com.group6.healthcare.common.exception.ResourceNotFoundException;
+import com.group6.healthcare.user.entity.User;
+import com.group6.healthcare.user.repository.UserRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.RestClient;
+
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.Period;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+/**
+ * Compiles a patient's historical visits, prescriptions, and pre-visit triage
+ * questionnaires and produces a plain-language clinician briefing (FR-07 / FR-15).
+ */
+@Service
+@Transactional(readOnly = true)
+public class PatientHistorySummaryService {
+
+<span class="fc" id="L57">    private static final Logger log = LoggerFactory.getLogger(PatientHistorySummaryService.class);</span>
+    private static final String ADVISORY_DISCLAIMER =
+            &quot;Advisory AI summary of historical records for clinician review only — never a diagnosis.&quot;;
+<span class="fc" id="L60">    private static final DateTimeFormatter SHORT_DATE_FMT =</span>
+<span class="fc" id="L61">            DateTimeFormatter.ofPattern(&quot;dd MMM yyyy&quot;, Locale.ENGLISH);</span>
+
+    private final AppointmentRepository appointmentRepository;
+    private final DoctorRepository doctorRepository;
+    private final DoctorSlotRepository slotRepository;
+    private final UserRepository userRepository;
+    private final TriageAssessmentRepository triageRepository;
+    private final ConsultationSessionRepository consultationSessionRepository;
+    private final PrescriptionRepository prescriptionRepository;
+    private final PrescriptionItemRepository prescriptionItemRepository;
+    private final ObjectMapper objectMapper;
+    private final RestClient restClient;
+
+    @Value(&quot;${app.ai.service-url:http://localhost:8001}&quot;)
+    private String aiServiceUrl;
+
+    public PatientHistorySummaryService(
+            AppointmentRepository appointmentRepository,
+            DoctorRepository doctorRepository,
+            DoctorSlotRepository slotRepository,
+            UserRepository userRepository,
+            TriageAssessmentRepository triageRepository,
+            ConsultationSessionRepository consultationSessionRepository,
+            PrescriptionRepository prescriptionRepository,
+            PrescriptionItemRepository prescriptionItemRepository,
+<span class="fc" id="L86">            ObjectMapper objectMapper) {</span>
+<span class="fc" id="L87">        this.appointmentRepository = appointmentRepository;</span>
+<span class="fc" id="L88">        this.doctorRepository = doctorRepository;</span>
+<span class="fc" id="L89">        this.slotRepository = slotRepository;</span>
+<span class="fc" id="L90">        this.userRepository = userRepository;</span>
+<span class="fc" id="L91">        this.triageRepository = triageRepository;</span>
+<span class="fc" id="L92">        this.consultationSessionRepository = consultationSessionRepository;</span>
+<span class="fc" id="L93">        this.prescriptionRepository = prescriptionRepository;</span>
+<span class="fc" id="L94">        this.prescriptionItemRepository = prescriptionItemRepository;</span>
+<span class="fc" id="L95">        this.objectMapper = objectMapper;</span>
+<span class="fc" id="L96">        this.restClient = RestClient.builder().build();</span>
+<span class="fc" id="L97">    }</span>
+
+    public PatientHistorySummaryResponse getPreVisitSummary(UUID doctorUserId, UUID appointmentId) {
+<span class="fc" id="L100">        Appointment currentAppt = appointmentRepository.findById(appointmentId)</span>
+<span class="pc" id="L101">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Appointment&quot;, appointmentId));</span>
+
+<span class="fc" id="L103">        Doctor assignedDoctor = doctorRepository.findById(currentAppt.getDoctorId())</span>
+<span class="pc" id="L104">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Doctor&quot;, currentAppt.getDoctorId()));</span>
+
+<span class="fc bfc" id="L106" title="All 2 branches covered.">        if (!assignedDoctor.getUserId().equals(doctorUserId)) {</span>
+<span class="fc" id="L107">            throw new BusinessRuleException(&quot;You are not authorized to view this patient's history for this appointment.&quot;);</span>
+        }
+
+<span class="fc" id="L110">        UUID patientId = currentAppt.getPatientId();</span>
+<span class="fc" id="L111">        User patient = userRepository.findById(patientId).orElse(null);</span>
+
+<span class="pc bpc" id="L113" title="1 of 2 branches missed.">        String patientName = patient != null ? patient.getFullName() : &quot;Patient&quot;;</span>
+<span class="pc bpc" id="L114" title="2 of 4 branches missed.">        Integer age = (patient != null &amp;&amp; patient.getDateOfBirth() != null)</span>
+<span class="fc" id="L115">                ? Math.max(0, Period.between(patient.getDateOfBirth(), LocalDate.now()).getYears())</span>
+<span class="pc" id="L116">                : null;</span>
+<span class="pc bpc" id="L117" title="1 of 2 branches missed.">        String gender = patient != null ? patient.getGender() : null;</span>
+<span class="pc bpc" id="L118" title="1 of 2 branches missed.">        String bloodGroup = patient != null ? patient.getBloodGroup() : null;</span>
+<span class="pc bpc" id="L119" title="1 of 2 branches missed.">        String allergies = patient != null ? patient.getAllergies() : null;</span>
+<span class="pc bpc" id="L120" title="1 of 2 branches missed.">        String conditions = patient != null ? patient.getConditions() : null;</span>
+
+        // 1. Load past visits (other appointments for this patient, newest first, limit 10)
+<span class="fc" id="L123">        List&lt;Appointment&gt; priorAppointments = appointmentRepository.findByPatientIdOrderByCreatedAtDesc(patientId)</span>
+<span class="fc" id="L124">                .stream()</span>
+<span class="fc bfc" id="L125" title="All 2 branches covered.">                .filter(a -&gt; !a.getId().equals(appointmentId))</span>
+<span class="fc" id="L126">                .limit(10)</span>
+<span class="fc" id="L127">                .toList();</span>
+
+<span class="fc" id="L129">        Set&lt;UUID&gt; priorApptIds = priorAppointments.stream().map(Appointment::getId).collect(Collectors.toSet());</span>
+<span class="fc" id="L130">        Set&lt;UUID&gt; priorDocIds = priorAppointments.stream().map(Appointment::getDoctorId).collect(Collectors.toSet());</span>
+<span class="fc" id="L131">        Set&lt;UUID&gt; priorSlotIds = priorAppointments.stream().map(Appointment::getSlotId).collect(Collectors.toSet());</span>
+
+<span class="pc bpc" id="L133" title="1 of 2 branches missed.">        Map&lt;UUID, Doctor&gt; doctorMap = priorDocIds.isEmpty()</span>
+<span class="nc" id="L134">                ? Map.of()</span>
+<span class="fc" id="L135">                : doctorRepository.findAllById(priorDocIds).stream()</span>
+<span class="fc" id="L136">                        .collect(Collectors.toMap(Doctor::getId, Function.identity()));</span>
+<span class="pc bpc" id="L137" title="1 of 2 branches missed.">        Map&lt;UUID, DoctorSlot&gt; slotMap = priorSlotIds.isEmpty()</span>
+<span class="nc" id="L138">                ? Map.of()</span>
+<span class="fc" id="L139">                : slotRepository.findAllById(priorSlotIds).stream()</span>
+<span class="fc" id="L140">                        .collect(Collectors.toMap(DoctorSlot::getId, Function.identity()));</span>
+<span class="pc bpc" id="L141" title="1 of 2 branches missed.">        Map&lt;UUID, ConsultationSession&gt; sessionMap = priorApptIds.isEmpty()</span>
+<span class="nc" id="L142">                ? Map.of()</span>
+<span class="fc" id="L143">                : consultationSessionRepository.findByAppointmentIdIn(priorApptIds).stream()</span>
+<span class="pc" id="L144">                        .collect(Collectors.toMap(ConsultationSession::getAppointmentId, Function.identity(), (a, b) -&gt; a));</span>
+
+<span class="fc" id="L146">        Map&lt;UUID, List&lt;Prescription&gt;&gt; rxByAppt = prescriptionRepository.findByPatientIdOrderByCreatedAtDesc(patientId)</span>
+<span class="fc" id="L147">                .stream()</span>
+<span class="pc bpc" id="L148" title="1 of 2 branches missed.">                .filter(rx -&gt; rx.getStatus() != PrescriptionStatus.VOIDED)</span>
+<span class="fc" id="L149">                .collect(Collectors.groupingBy(Prescription::getAppointmentId));</span>
+
+<span class="fc" id="L151">        List&lt;PastVisitDto&gt; pastVisits = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L152" title="All 2 branches covered.">        for (Appointment prev : priorAppointments) {</span>
+<span class="fc" id="L153">            Doctor doc = doctorMap.get(prev.getDoctorId());</span>
+<span class="fc" id="L154">            DoctorSlot slot = slotMap.get(prev.getSlotId());</span>
+<span class="fc" id="L155">            ConsultationSession sess = sessionMap.get(prev.getId());</span>
+
+<span class="fc" id="L157">            List&lt;String&gt; meds = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L158" title="All 2 branches covered.">            for (Prescription rx : rxByAppt.getOrDefault(prev.getId(), List.of())) {</span>
+<span class="fc bfc" id="L159" title="All 2 branches covered.">                for (PrescriptionItem item : prescriptionItemRepository.findByPrescriptionIdOrderByPositionAsc(rx.getId())) {</span>
+<span class="fc" id="L160">                    String desc = item.getDrugName()</span>
+<span class="pc bpc" id="L161" title="2 of 4 branches missed.">                            + (item.getDose() != null &amp;&amp; !item.getDose().isBlank() ? &quot; &quot; + item.getDose() : &quot;&quot;);</span>
+<span class="fc" id="L162">                    meds.add(desc.trim());</span>
+<span class="fc" id="L163">                }</span>
+<span class="fc" id="L164">            }</span>
+
+<span class="pc bpc" id="L166" title="2 of 4 branches missed.">            OffsetDateTime visitedAt = (slot != null &amp;&amp; slot.getSlotAt() != null)</span>
+<span class="fc" id="L167">                    ? slot.getSlotAt()</span>
+<span class="pc" id="L168">                    : prev.getCreatedAt();</span>
+<span class="pc bpc" id="L169" title="3 of 6 branches missed.">            String advice = (sess != null &amp;&amp; sess.getSummaryDoctorAdvice() != null &amp;&amp; !sess.getSummaryDoctorAdvice().isBlank())</span>
+<span class="fc" id="L170">                    ? sess.getSummaryDoctorAdvice()</span>
+<span class="pc" id="L171">                    : null;</span>
+
+<span class="fc" id="L173">            pastVisits.add(new PastVisitDto(</span>
+<span class="fc" id="L174">                    prev.getId(),</span>
+                    visitedAt,
+<span class="pc bpc" id="L176" title="1 of 2 branches missed.">                    doc != null ? doc.getFullName() : &quot;Doctor&quot;,</span>
+<span class="pc bpc" id="L177" title="2 of 4 branches missed.">                    doc != null &amp;&amp; doc.getSpecialty() != null ? doc.getSpecialty() : &quot;General&quot;,</span>
+<span class="pc bpc" id="L178" title="1 of 2 branches missed.">                    prev.getConsultationType() != null ? prev.getConsultationType().name() : &quot;IN_PERSON&quot;,</span>
+<span class="pc bpc" id="L179" title="1 of 2 branches missed.">                    prev.getStatus() != null ? prev.getStatus().name() : &quot;BOOKED&quot;,</span>
+<span class="fc" id="L180">                    prev.getChiefComplaint(),</span>
+<span class="fc" id="L181">                    prev.getNotes(),</span>
+                    advice,
+                    meds
+            ));
+<span class="fc" id="L185">        }</span>
+
+        // 2. Load patient triage questionnaires (newest first, limit 10, prioritizing linked assessment)
+<span class="fc" id="L188">        List&lt;TriageAssessment&gt; rawAssessments = triageRepository.findByPatientIdOrderByCreatedAtDesc(patientId);</span>
+<span class="fc" id="L189">        List&lt;TriageAssessment&gt; orderedAssessments = new ArrayList&lt;&gt;();</span>
+<span class="pc bpc" id="L190" title="1 of 2 branches missed.">        if (currentAppt.getAssessmentId() != null) {</span>
+<span class="fc" id="L191">            rawAssessments.stream()</span>
+<span class="fc" id="L192">                    .filter(t -&gt; t.getId().equals(currentAppt.getAssessmentId()))</span>
+<span class="fc" id="L193">                    .findFirst()</span>
+<span class="fc" id="L194">                    .ifPresent(orderedAssessments::add);</span>
+        }
+<span class="fc bfc" id="L196" title="All 2 branches covered.">        for (TriageAssessment t : rawAssessments) {</span>
+<span class="pc bpc" id="L197" title="1 of 2 branches missed.">            if (orderedAssessments.size() &gt;= 10) break;</span>
+<span class="fc bfc" id="L198" title="All 2 branches covered.">            if (orderedAssessments.stream().noneMatch(existing -&gt; existing.getId().equals(t.getId()))) {</span>
+<span class="fc" id="L199">                orderedAssessments.add(t);</span>
+            }
+<span class="fc" id="L201">        }</span>
+
+<span class="fc" id="L203">        List&lt;QuestionnaireResponseDto&gt; questionnaires = orderedAssessments.stream()</span>
+<span class="fc" id="L204">                .map(t -&gt; new QuestionnaireResponseDto(</span>
+<span class="fc" id="L205">                        t.getId(),</span>
+<span class="fc" id="L206">                        t.getCreatedAt(),</span>
+<span class="fc" id="L207">                        t.getChiefComplaint(),</span>
+<span class="fc" id="L208">                        parseSymptoms(t.getSymptomsJson()),</span>
+<span class="fc" id="L209">                        t.getDurationDays(),</span>
+<span class="fc" id="L210">                        t.getPainLevel(),</span>
+<span class="fc" id="L211">                        t.isFever(),</span>
+<span class="fc" id="L212">                        t.isChestPain(),</span>
+<span class="fc" id="L213">                        t.isShortnessOfBreath(),</span>
+<span class="pc bpc" id="L214" title="1 of 2 branches missed.">                        t.getUrgency() != null ? t.getUrgency().name() : &quot;ROUTINE&quot;,</span>
+<span class="fc" id="L215">                        t.getRationale()</span>
+                ))
+<span class="fc" id="L217">                .toList();</span>
+
+        // 3. Request AI plain-language summary (with deterministic fallback)
+<span class="fc" id="L220">        AiSummaryResult ai = tryAiHistorySummary(</span>
+                patientName, age, gender, bloodGroup, allergies, conditions,
+<span class="fc" id="L222">                currentAppt.getChiefComplaint(), pastVisits, questionnaires</span>
+        );
+<span class="pc bpc" id="L224" title="1 of 2 branches missed.">        if (ai == null) {</span>
+<span class="fc" id="L225">            ai = buildDeterministicSummary(</span>
+                    patientName, age, gender, allergies, conditions, pastVisits, questionnaires
+            );
+        }
+
+<span class="fc" id="L230">        return new PatientHistorySummaryResponse(</span>
+                appointmentId,
+                patientId,
+                patientName,
+                age,
+                gender,
+                bloodGroup,
+                allergies,
+                conditions,
+<span class="fc" id="L239">                ai.plainLanguageSummary(),</span>
+<span class="fc" id="L240">                ai.keyHighlights(),</span>
+<span class="fc" id="L241">                ai.aiPowered(),</span>
+<span class="fc" id="L242">                ai.disclaimer(),</span>
+                pastVisits,
+                questionnaires
+        );
+    }
+
+    private List&lt;String&gt; parseSymptoms(String json) {
+<span class="pc bpc" id="L249" title="2 of 4 branches missed.">        if (json == null || json.isBlank()) return List.of();</span>
+        try {
+<span class="fc" id="L251">            return objectMapper.readValue(json, new TypeReference&lt;&gt;() {});</span>
+<span class="nc" id="L252">        } catch (Exception e) {</span>
+<span class="nc" id="L253">            return List.of();</span>
+        }
+    }
+
+    private AiSummaryResult tryAiHistorySummary(
+            String patientName,
+            Integer age,
+            String gender,
+            String bloodGroup,
+            String allergies,
+            String conditions,
+            String currentComplaint,
+            List&lt;PastVisitDto&gt; pastVisits,
+            List&lt;QuestionnaireResponseDto&gt; questionnaires) {
+<span class="pc bpc" id="L267" title="2 of 4 branches missed.">        if (aiServiceUrl == null || aiServiceUrl.isBlank()) {</span>
+<span class="nc" id="L268">            return null;</span>
+        }
+        try {
+<span class="fc" id="L271">            List&lt;AiPastVisitPayload&gt; visitPayloads = pastVisits.stream()</span>
+<span class="fc" id="L272">                    .map(v -&gt; new AiPastVisitPayload(</span>
+<span class="pc bpc" id="L273" title="1 of 2 branches missed.">                            v.visitedAt() != null ? v.visitedAt().format(SHORT_DATE_FMT) : &quot;&quot;,</span>
+<span class="fc" id="L274">                            v.doctorName(),</span>
+<span class="fc" id="L275">                            v.specialty(),</span>
+<span class="fc" id="L276">                            v.consultationType(),</span>
+<span class="fc" id="L277">                            v.status(),</span>
+<span class="pc bpc" id="L278" title="1 of 2 branches missed.">                            v.chiefComplaint() != null ? v.chiefComplaint() : &quot;&quot;,</span>
+<span class="pc bpc" id="L279" title="1 of 2 branches missed.">                            v.notes() != null ? v.notes() : &quot;&quot;,</span>
+<span class="pc bpc" id="L280" title="1 of 2 branches missed.">                            v.summaryAdvice() != null ? v.summaryAdvice() : &quot;&quot;,</span>
+<span class="fc" id="L281">                            v.prescribedMedications()</span>
+                    ))
+<span class="fc" id="L283">                    .toList();</span>
+
+<span class="fc" id="L285">            List&lt;AiQuestionnairePayload&gt; questPayloads = questionnaires.stream()</span>
+<span class="fc" id="L286">                    .map(q -&gt; new AiQuestionnairePayload(</span>
+<span class="pc bpc" id="L287" title="1 of 2 branches missed.">                            q.submittedAt() != null ? q.submittedAt().format(SHORT_DATE_FMT) : &quot;&quot;,</span>
+<span class="fc" id="L288">                            q.chiefComplaint(),</span>
+<span class="fc" id="L289">                            q.symptoms(),</span>
+<span class="fc" id="L290">                            q.durationDays(),</span>
+<span class="fc" id="L291">                            q.painLevel(),</span>
+<span class="fc" id="L292">                            q.fever(),</span>
+<span class="fc" id="L293">                            q.chestPain(),</span>
+<span class="fc" id="L294">                            q.shortnessOfBreath(),</span>
+<span class="fc" id="L295">                            q.urgency(),</span>
+<span class="fc" id="L296">                            q.rationale()</span>
+                    ))
+<span class="fc" id="L298">                    .toList();</span>
+
+<span class="fc" id="L300">            String uri = aiServiceUrl.replaceAll(&quot;/$&quot;, &quot;&quot;) + &quot;/summarize-patient-history&quot;;</span>
+<span class="fc" id="L301">            AiHistoryResponsePayload resp = restClient.post()</span>
+<span class="fc" id="L302">                    .uri(uri)</span>
+<span class="fc" id="L303">                    .body(new AiHistoryRequestPayload(</span>
+                            patientName, age, gender, bloodGroup, allergies, conditions,
+                            currentComplaint, visitPayloads, questPayloads
+                    ))
+<span class="nc" id="L307">                    .retrieve()</span>
+<span class="nc" id="L308">                    .body(AiHistoryResponsePayload.class);</span>
+
+<span class="nc bnc" id="L310" title="All 6 branches missed.">            if (resp != null &amp;&amp; resp.plain_language_summary() != null &amp;&amp; !resp.plain_language_summary().isBlank()) {</span>
+<span class="nc" id="L311">                return new AiSummaryResult(</span>
+<span class="nc" id="L312">                        resp.plain_language_summary(),</span>
+<span class="nc bnc" id="L313" title="All 2 branches missed.">                        resp.key_highlights() != null ? resp.key_highlights() : List.of(),</span>
+<span class="nc" id="L314">                        Boolean.TRUE.equals(resp.ai_powered()),</span>
+<span class="nc bnc" id="L315" title="All 4 branches missed.">                        resp.disclaimer() != null &amp;&amp; !resp.disclaimer().isBlank() ? resp.disclaimer() : ADVISORY_DISCLAIMER</span>
+                );
+            }
+<span class="fc" id="L318">        } catch (Exception ex) {</span>
+<span class="fc" id="L319">            log.warn(&quot;AI patient history summary unavailable ({}); falling back to deterministic summary&quot;,</span>
+<span class="fc" id="L320">                    ex.getClass().getSimpleName());</span>
+<span class="nc" id="L321">        }</span>
+<span class="fc" id="L322">        return null;</span>
+    }
+
+    private AiSummaryResult buildDeterministicSummary(
+            String patientName,
+            Integer age,
+            String gender,
+            String allergies,
+            String conditions,
+            List&lt;PastVisitDto&gt; pastVisits,
+            List&lt;QuestionnaireResponseDto&gt; questionnaires) {
+<span class="fc" id="L333">        List&lt;String&gt; sentences = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L334">        Set&lt;String&gt; highlights = new LinkedHashSet&lt;&gt;();</span>
+
+<span class="fc" id="L336">        StringBuilder demo = new StringBuilder();</span>
+<span class="pc bpc" id="L337" title="1 of 2 branches missed.">        if (age != null) demo.append(age).append(&quot;-year-old &quot;);</span>
+<span class="pc bpc" id="L338" title="3 of 6 branches missed.">        if (gender != null &amp;&amp; !gender.isBlank() &amp;&amp; !&quot;PREFER_NOT_TO_SAY&quot;.equalsIgnoreCase(gender)) {</span>
+<span class="fc" id="L339">            demo.append(gender.toLowerCase(Locale.ENGLISH).replace('_', ' '));</span>
+        }
+<span class="fc" id="L341">        String demoDesc = demo.toString().trim();</span>
+<span class="pc bpc" id="L342" title="1 of 2 branches missed.">        String subject = demoDesc.isEmpty() ? patientName : patientName + &quot; (&quot; + demoDesc + &quot;)&quot;;</span>
+
+<span class="pc bpc" id="L344" title="1 of 2 branches missed.">        if (!pastVisits.isEmpty()) {</span>
+<span class="fc" id="L345">            long completedCount = pastVisits.stream()</span>
+<span class="fc" id="L346">                    .filter(v -&gt; AppointmentStatus.COMPLETED.name().equalsIgnoreCase(v.status()))</span>
+<span class="fc" id="L347">                    .count();</span>
+<span class="fc" id="L348">            PastVisitDto latest = pastVisits.get(0);</span>
+<span class="pc bpc" id="L349" title="1 of 2 branches missed.">            String latestDate = latest.visitedAt() != null ? latest.visitedAt().format(SHORT_DATE_FMT) : &quot;an earlier date&quot;;</span>
+<span class="pc bpc" id="L350" title="2 of 4 branches missed.">            String complaintText = (latest.chiefComplaint() != null &amp;&amp; !latest.chiefComplaint().isBlank())</span>
+<span class="fc" id="L351">                    ? latest.chiefComplaint()</span>
+<span class="pc" id="L352">                    : &quot;follow-up care&quot;;</span>
+<span class="fc" id="L353">            sentences.add(String.format(</span>
+                    &quot;%s has %d recorded prior visit(s) (%d completed), most recently on %s with %s (%s) for %s.&quot;,
+<span class="fc" id="L355">                    subject, pastVisits.size(), completedCount, latestDate,</span>
+<span class="fc" id="L356">                    latest.doctorName(), latest.specialty(), complaintText));</span>
+
+<span class="fc" id="L358">            Set&lt;String&gt; meds = new LinkedHashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L359" title="All 2 branches covered.">            for (int i = 0; i &lt; Math.min(3, pastVisits.size()); i++) {</span>
+<span class="fc" id="L360">                meds.addAll(pastVisits.get(i).prescribedMedications());</span>
+            }
+<span class="pc bpc" id="L362" title="1 of 2 branches missed.">            if (!meds.isEmpty()) {</span>
+<span class="fc" id="L363">                List&lt;String&gt; medList = meds.stream().limit(5).toList();</span>
+<span class="fc" id="L364">                sentences.add(&quot;Previously prescribed medications include &quot; + String.join(&quot;, &quot;, medList) + &quot;.&quot;);</span>
+<span class="fc" id="L365">                highlights.add(&quot;Recent medications: &quot; + String.join(&quot;, &quot;, medList));</span>
+            }
+<span class="fc" id="L367">        } else {</span>
+<span class="nc" id="L368">            sentences.add(subject + &quot; has no prior visits recorded on PulseCare.&quot;);</span>
+<span class="nc" id="L369">            highlights.add(&quot;First recorded visit on platform (no prior visit history).&quot;);</span>
+        }
+
+<span class="pc bpc" id="L372" title="1 of 2 branches missed.">        if (!questionnaires.isEmpty()) {</span>
+<span class="fc" id="L373">            QuestionnaireResponseDto latestQ = questionnaires.get(0);</span>
+<span class="fc" id="L374">            List&lt;String&gt; flags = new ArrayList&lt;&gt;();</span>
+<span class="pc bpc" id="L375" title="1 of 2 branches missed.">            if (latestQ.fever()) flags.add(&quot;fever&quot;);</span>
+<span class="pc bpc" id="L376" title="1 of 2 branches missed.">            if (latestQ.chestPain()) flags.add(&quot;chest pain&quot;);</span>
+<span class="pc bpc" id="L377" title="1 of 2 branches missed.">            if (latestQ.shortnessOfBreath()) flags.add(&quot;shortness of breath&quot;);</span>
+
+<span class="pc bpc" id="L379" title="1 of 2 branches missed.">            String flagSentence = flags.isEmpty() ? &quot;&quot; : &quot; Flagged symptoms: &quot; + String.join(&quot;, &quot;, flags) + &quot;.&quot;;</span>
+<span class="fc" id="L380">            sentences.add(String.format(</span>
+                    &quot;Across %d pre-visit questionnaire(s), the latest intake reports '%s' lasting %d day(s) with pain %d/10 (triage urgency: %s).%s&quot;,
+<span class="fc" id="L382">                    questionnaires.size(),</span>
+<span class="pc bpc" id="L383" title="1 of 2 branches missed.">                    latestQ.chiefComplaint() != null ? latestQ.chiefComplaint() : &quot;symptoms&quot;,</span>
+<span class="fc" id="L384">                    latestQ.durationDays(),</span>
+<span class="fc" id="L385">                    latestQ.painLevel(),</span>
+<span class="fc" id="L386">                    latestQ.urgency(),</span>
+                    flagSentence));
+
+<span class="fc" id="L389">            highlights.add(String.format(</span>
+                    &quot;Latest questionnaire: %s — %dd, pain %d/10 (%s)&quot;,
+<span class="pc bpc" id="L391" title="1 of 2 branches missed.">                    latestQ.chiefComplaint() != null ? latestQ.chiefComplaint() : &quot;N/A&quot;,</span>
+<span class="fc" id="L392">                    latestQ.durationDays(),</span>
+<span class="fc" id="L393">                    latestQ.painLevel(),</span>
+<span class="fc" id="L394">                    latestQ.urgency()));</span>
+<span class="pc bpc" id="L395" title="1 of 2 branches missed.">            if (!flags.isEmpty()) {</span>
+<span class="fc" id="L396">                highlights.add(&quot;Reported warning symptoms: &quot; + String.join(&quot;, &quot;, flags));</span>
+            }
+        }
+
+<span class="pc bpc" id="L400" title="2 of 4 branches missed.">        if (allergies != null &amp;&amp; !allergies.isBlank()) {</span>
+<span class="fc" id="L401">            sentences.add(&quot;Known allergies: &quot; + allergies.trim() + &quot;.&quot;);</span>
+<span class="fc" id="L402">            highlights.add(&quot;Allergies: &quot; + allergies.trim());</span>
+        }
+<span class="pc bpc" id="L404" title="2 of 4 branches missed.">        if (conditions != null &amp;&amp; !conditions.isBlank()) {</span>
+<span class="fc" id="L405">            sentences.add(&quot;Reported chronic conditions: &quot; + conditions.trim() + &quot;.&quot;);</span>
+<span class="fc" id="L406">            highlights.add(&quot;Conditions: &quot; + conditions.trim());</span>
+        }
+
+<span class="fc" id="L409">        return new AiSummaryResult(</span>
+<span class="fc" id="L410">                String.join(&quot; &quot;, sentences),</span>
+<span class="fc" id="L411">                highlights.stream().limit(5).toList(),</span>
+                false,
+                ADVISORY_DISCLAIMER
+        );
+    }
+
+<span class="fc" id="L417">    private record AiSummaryResult(</span>
+            String plainLanguageSummary,
+            List&lt;String&gt; keyHighlights,
+            boolean aiPowered,
+            String disclaimer
+    ) {}
+
+<span class="fc" id="L424">    private record AiPastVisitPayload(</span>
+            String date,
+            String doctor_name,
+            String specialty,
+            String consultation_type,
+            String status,
+            String chief_complaint,
+            String notes,
+            String summary_advice,
+            List&lt;String&gt; prescribed_medications
+    ) {}
+
+<span class="fc" id="L436">    private record AiQuestionnairePayload(</span>
+            String date,
+            String chief_complaint,
+            List&lt;String&gt; symptoms,
+            int duration_days,
+            int pain_level,
+            boolean fever,
+            boolean chest_pain,
+            boolean shortness_of_breath,
+            String urgency,
+            String rationale
+    ) {}
+
+<span class="fc" id="L449">    private record AiHistoryRequestPayload(</span>
+            String patient_name,
+            Integer patient_age,
+            String patient_gender,
+            String blood_group,
+            String allergies,
+            String conditions,
+            String current_complaint,
+            List&lt;AiPastVisitPayload&gt; past_visits,
+            List&lt;AiQuestionnairePayload&gt; questionnaires
+    ) {}
+
+<span class="nc" id="L461">    private record AiHistoryResponsePayload(</span>
+            String plain_language_summary,
+            List&lt;String&gt; key_highlights,
+            Boolean ai_powered,
+            String disclaimer
+    ) {}
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

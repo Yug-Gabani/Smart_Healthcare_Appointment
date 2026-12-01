@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AuthController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">healthcare-backend</a> &gt; <a href="index.source.html" class="el_package">com.group6.healthcare.auth.controller</a> &gt; <span class="el_source">AuthController.java</span></div><h1>AuthController.java</h1><pre class="source lang-java linenums">package com.group6.healthcare.auth.controller;
+
+import com.group6.healthcare.auth.dto.ConfirmPasswordResetRequest;
+import com.group6.healthcare.auth.dto.LoginRequest;
+import com.group6.healthcare.auth.dto.MeResponse;
+import com.group6.healthcare.auth.dto.RefreshRequest;
+import com.group6.healthcare.auth.dto.RegisterRequest;
+import com.group6.healthcare.auth.dto.RequestPasswordResetRequest;
+import com.group6.healthcare.auth.dto.TokenResponse;
+import com.group6.healthcare.auth.service.AppUserPrincipal;
+import com.group6.healthcare.auth.service.AuthService;
+import com.group6.healthcare.auth.service.PasswordResetService;
+import com.group6.healthcare.common.dto.ApiResponse;
+import com.group6.healthcare.common.exception.ResourceNotFoundException;
+import com.group6.healthcare.user.repository.UserRepository;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping(&quot;/api/auth&quot;)
+@Tag(name = &quot;Auth&quot;, description = &quot;Registration, login, refresh, logout&quot;)
+public class AuthController {
+
+    private final AuthService authService;
+    private final PasswordResetService passwordResetService;
+    private final UserRepository userRepository;
+
+    public AuthController(AuthService authService,
+                          PasswordResetService passwordResetService,
+<span class="fc" id="L40">                          UserRepository userRepository) {</span>
+<span class="fc" id="L41">        this.authService = authService;</span>
+<span class="fc" id="L42">        this.passwordResetService = passwordResetService;</span>
+<span class="fc" id="L43">        this.userRepository = userRepository;</span>
+<span class="fc" id="L44">    }</span>
+
+    @PostMapping(&quot;/register&quot;)
+    @Operation(summary = &quot;Create a new account (FR-01)&quot;)
+    public ResponseEntity&lt;ApiResponse&lt;TokenResponse&gt;&gt; register(@Valid @RequestBody RegisterRequest req) {
+<span class="fc" id="L49">        TokenResponse tokens = authService.register(req);</span>
+<span class="fc" id="L50">        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(tokens, &quot;Account created&quot;));</span>
+    }
+
+    @PostMapping(&quot;/login&quot;)
+    @Operation(summary = &quot;Authenticate and receive JWT + refresh token (FR-01)&quot;)
+    public ApiResponse&lt;TokenResponse&gt; login(@Valid @RequestBody LoginRequest req) {
+<span class="fc" id="L56">        return ApiResponse.ok(authService.login(req));</span>
+    }
+
+    @PostMapping(&quot;/refresh&quot;)
+    @Operation(summary = &quot;Exchange a refresh token for a new access token&quot;)
+    public ApiResponse&lt;TokenResponse&gt; refresh(@Valid @RequestBody RefreshRequest req) {
+<span class="fc" id="L62">        return ApiResponse.ok(authService.refresh(req.refreshToken()));</span>
+    }
+
+    @PostMapping(&quot;/logout&quot;)
+    @Operation(summary = &quot;Revoke all refresh tokens for the current user (FR-01)&quot;)
+    @SecurityRequirement(name = &quot;bearerAuth&quot;)
+    public ResponseEntity&lt;Void&gt; logout(@AuthenticationPrincipal AppUserPrincipal principal) {
+<span class="fc" id="L69">        authService.logout(principal.getId());</span>
+<span class="fc" id="L70">        return ResponseEntity.noContent().build();</span>
+    }
+
+    @PostMapping(&quot;/password-reset/request&quot;)
+    @Operation(summary = &quot;Request a password reset email (FR-01). &quot; +
+            &quot;Always returns 200 OK — the response body never reveals whether the email &quot; +
+            &quot;exists, to prevent account enumeration.&quot;)
+    public ApiResponse&lt;Void&gt; requestPasswordReset(@Valid @RequestBody RequestPasswordResetRequest req) {
+<span class="fc" id="L78">        passwordResetService.requestReset(req.email());</span>
+<span class="fc" id="L79">        return ApiResponse.ok(null, &quot;If that email is registered, a reset link has been sent.&quot;);</span>
+    }
+
+    @PostMapping(&quot;/password-reset/confirm&quot;)
+    @Operation(summary = &quot;Complete a password reset using a token from email (FR-01). &quot; +
+            &quot;On success all other sessions for this user are revoked.&quot;)
+    public ApiResponse&lt;Void&gt; confirmPasswordReset(@Valid @RequestBody ConfirmPasswordResetRequest req) {
+<span class="fc" id="L86">        passwordResetService.confirmReset(req.token(), req.newPassword());</span>
+<span class="fc" id="L87">        return ApiResponse.ok(null, &quot;Password updated. You can now log in with the new password.&quot;);</span>
+    }
+
+    @GetMapping(&quot;/me&quot;)
+    @Operation(summary = &quot;Return the authenticated user's profile&quot;)
+    @SecurityRequirement(name = &quot;bearerAuth&quot;)
+    public ApiResponse&lt;MeResponse&gt; me(@AuthenticationPrincipal AppUserPrincipal principal) {
+<span class="fc" id="L94">        var user = userRepository.findById(principal.getId())</span>
+<span class="pc" id="L95">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;User&quot;, principal.getId()));</span>
+<span class="fc" id="L96">        return ApiResponse.ok(new MeResponse(</span>
+<span class="fc" id="L97">                user.getId(), user.getEmail(), user.getFullName(), user.getPhone(), user.getRole()));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

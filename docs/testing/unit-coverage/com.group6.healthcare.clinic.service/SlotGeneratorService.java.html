@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SlotGeneratorService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">healthcare-backend</a> &gt; <a href="index.source.html" class="el_package">com.group6.healthcare.clinic.service</a> &gt; <span class="el_source">SlotGeneratorService.java</span></div><h1>SlotGeneratorService.java</h1><pre class="source lang-java linenums">package com.group6.healthcare.clinic.service;
+
+import com.group6.healthcare.clinic.entity.DoctorLeave;
+import com.group6.healthcare.clinic.entity.DoctorScheduleTemplate;
+import com.group6.healthcare.clinic.entity.DoctorSlot;
+import com.group6.healthcare.clinic.repository.DoctorLeaveRepository;
+import com.group6.healthcare.clinic.repository.DoctorScheduleTemplateRepository;
+import com.group6.healthcare.clinic.repository.DoctorSlotRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Materialises a doctor's weekly recurring schedule into concrete {@link DoctorSlot} rows.
+ *
+ * &lt;p&gt;Called whenever the doctor saves their weekly template or marks a leave. Slots are
+ * automatically generated for the forward horizon (14 days). All &lt;em&gt;unbooked&lt;/em&gt; future slots
+ * are dropped first, then regenerated. Booked slots are never touched. Dates on which the doctor
+ * has marked leave or vacation are suppressed from slot creation.
+ */
+@Service
+public class SlotGeneratorService {
+
+    public static final int DEFAULT_HORIZON_DAYS = 14;
+
+    private final DoctorScheduleTemplateRepository templateRepository;
+    private final DoctorSlotRepository slotRepository;
+    private final DoctorLeaveRepository leaveRepository;
+
+    public SlotGeneratorService(DoctorScheduleTemplateRepository templateRepository,
+                                DoctorSlotRepository slotRepository,
+<span class="fc" id="L40">                                DoctorLeaveRepository leaveRepository) {</span>
+<span class="fc" id="L41">        this.templateRepository = templateRepository;</span>
+<span class="fc" id="L42">        this.slotRepository = slotRepository;</span>
+<span class="fc" id="L43">        this.leaveRepository = leaveRepository;</span>
+<span class="fc" id="L44">    }</span>
+
+    @Transactional
+    public int regenerate(UUID doctorId) {
+<span class="nc" id="L48">        return regenerate(doctorId, DEFAULT_HORIZON_DAYS);</span>
+    }
+
+    @Transactional
+    public int regenerate(UUID doctorId, int horizonDays) {
+<span class="fc" id="L53">        OffsetDateTime now = OffsetDateTime.now();</span>
+
+        // Drop all unbooked future slots so stale template rows or newly marked leave dates don't linger.
+<span class="fc" id="L56">        slotRepository.deleteUnbookedFutureSlots(doctorId, now);</span>
+
+<span class="fc" id="L58">        List&lt;DoctorScheduleTemplate&gt; templates =</span>
+<span class="fc" id="L59">                templateRepository.findByDoctorIdOrderByDayOfWeekAscStartTimeAsc(doctorId);</span>
+<span class="fc bfc" id="L60" title="All 2 branches covered.">        if (templates.isEmpty()) return 0;</span>
+
+<span class="fc" id="L62">        ZoneOffset offset = now.getOffset();</span>
+<span class="fc" id="L63">        LocalDate today = now.toLocalDate();</span>
+<span class="fc" id="L64">        LocalDate horizonEnd = today.plusDays(horizonDays);</span>
+
+        // Fetch leaves active during the generation horizon
+<span class="fc" id="L67">        List&lt;DoctorLeave&gt; leaves = leaveRepository.findOverlappingLeaves(doctorId, today, horizonEnd);</span>
+<span class="fc" id="L68">        Set&lt;LocalDate&gt; leaveDates = new HashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L69" title="All 2 branches covered.">        for (DoctorLeave l : leaves) {</span>
+<span class="fc" id="L70">            LocalDate cur = l.getStartDate();</span>
+<span class="fc bfc" id="L71" title="All 2 branches covered.">            while (!cur.isAfter(l.getEndDate())) {</span>
+<span class="fc" id="L72">                leaveDates.add(cur);</span>
+<span class="fc" id="L73">                cur = cur.plusDays(1);</span>
+            }
+<span class="fc" id="L75">        }</span>
+
+<span class="fc" id="L77">        int inserted = 0;</span>
+
+<span class="fc bfc" id="L79" title="All 2 branches covered.">        for (int dayOffset = 0; dayOffset &lt; horizonDays; dayOffset++) {</span>
+<span class="fc" id="L80">            LocalDate date = today.plusDays(dayOffset);</span>
+            // Suppress slot creation on doctor vacation/leave days
+<span class="fc bfc" id="L82" title="All 2 branches covered.">            if (leaveDates.contains(date)) {</span>
+<span class="fc" id="L83">                continue;</span>
+            }
+
+<span class="fc" id="L86">            int isoDow = date.getDayOfWeek().getValue();  // 1..7 (1=Monday)</span>
+<span class="fc bfc" id="L87" title="All 2 branches covered.">            for (DoctorScheduleTemplate t : templates) {</span>
+<span class="fc bfc" id="L88" title="All 2 branches covered.">                if (t.getDayOfWeek() != isoDow) continue;</span>
+<span class="fc" id="L89">                LocalDateTime cursor = LocalDateTime.of(date, t.getStartTime());</span>
+<span class="fc" id="L90">                LocalDateTime cutoff = LocalDateTime.of(date, t.getEndTime());</span>
+<span class="fc bfc" id="L91" title="All 2 branches covered.">                while (!cursor.plusMinutes(t.getSlotDurationMinutes()).isAfter(cutoff)) {</span>
+<span class="fc" id="L92">                    OffsetDateTime slotAt = cursor.atOffset(offset);</span>
+<span class="pc bpc" id="L93" title="1 of 2 branches missed.">                    if (slotAt.isAfter(now)) {</span>
+<span class="pc bpc" id="L94" title="1 of 2 branches missed.">                        if (!slotRepository.existsByDoctorIdAndSlotAt(doctorId, slotAt)) {</span>
+<span class="fc" id="L95">                            slotRepository.save(DoctorSlot.builder()</span>
+<span class="fc" id="L96">                                    .doctorId(doctorId)</span>
+<span class="fc" id="L97">                                    .slotAt(slotAt)</span>
+<span class="fc" id="L98">                                    .booked(false)</span>
+<span class="fc" id="L99">                                    .build());</span>
+<span class="fc" id="L100">                            inserted++;</span>
+                        }
+                    }
+<span class="fc" id="L103">                    cursor = cursor.plusMinutes(t.getSlotDurationMinutes());</span>
+<span class="fc" id="L104">                }</span>
+<span class="fc" id="L105">            }</span>
+        }
+<span class="fc" id="L107">        return inserted;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

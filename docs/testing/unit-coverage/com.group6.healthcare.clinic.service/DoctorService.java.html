@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DoctorService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">healthcare-backend</a> &gt; <a href="index.source.html" class="el_package">com.group6.healthcare.clinic.service</a> &gt; <span class="el_source">DoctorService.java</span></div><h1>DoctorService.java</h1><pre class="source lang-java linenums">package com.group6.healthcare.clinic.service;
+
+import com.group6.healthcare.clinic.dto.DoctorResponse;
+import com.group6.healthcare.clinic.dto.SlotResponse;
+import com.group6.healthcare.clinic.entity.Doctor;
+import com.group6.healthcare.clinic.entity.DoctorSlot;
+import com.group6.healthcare.clinic.repository.DoctorRepository;
+import com.group6.healthcare.clinic.repository.DoctorSlotRepository;
+import com.group6.healthcare.common.exception.ResourceNotFoundException;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.UUID;
+
+@Service
+public class DoctorService {
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private RedisSlotReservationService redisSlotReservationService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.group6.healthcare.clinic.repository.DoctorScheduleTemplateRepository templateRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private SlotGeneratorService slotGenerator;
+
+    private final DoctorRepository doctorRepository;
+    private final DoctorSlotRepository slotRepository;
+
+<span class="fc" id="L34">    public DoctorService(DoctorRepository doctorRepository, DoctorSlotRepository slotRepository) {</span>
+<span class="fc" id="L35">        this.doctorRepository = doctorRepository;</span>
+<span class="fc" id="L36">        this.slotRepository = slotRepository;</span>
+<span class="fc" id="L37">    }</span>
+
+    @Transactional(readOnly = true)
+    public List&lt;DoctorResponse&gt; listDoctors(String specialtyQuery, UUID hospitalId) {
+<span class="nc bnc" id="L41" title="All 4 branches missed.">        String spec = (specialtyQuery == null || specialtyQuery.isBlank()) ? null : specialtyQuery;</span>
+<span class="nc bnc" id="L42" title="All 4 branches missed.">        List&lt;Doctor&gt; doctors = (spec == null &amp;&amp; hospitalId == null)</span>
+<span class="nc" id="L43">                ? doctorRepository.findApprovedOrderByRatingDescFullNameAsc()</span>
+<span class="nc" id="L44">                : doctorRepository.searchByFilters(spec, hospitalId);</span>
+<span class="nc" id="L45">        OffsetDateTime now = OffsetDateTime.now();</span>
+<span class="nc" id="L46">        return doctors.stream().map(d -&gt; toResponse(d, now, 3)).toList();</span>
+    }
+
+    /** Backwards-compatible single-arg overload. */
+    @Transactional(readOnly = true)
+    public List&lt;DoctorResponse&gt; listDoctors(String specialtyQuery) {
+<span class="nc" id="L52">        return listDoctors(specialtyQuery, null);</span>
+    }
+
+    @Transactional(readOnly = true)
+    public DoctorResponse getDoctor(UUID doctorId) {
+<span class="fc" id="L57">        Doctor d = doctorRepository.findById(doctorId)</span>
+<span class="pc" id="L58">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Doctor&quot;, doctorId));</span>
+<span class="fc" id="L59">        return toResponse(d, OffsetDateTime.now(), 8);</span>
+    }
+
+    /** Max slots returned per /slots call — the frontend grid only shows ~14 business days
+     *  (≈84 slots), so anything more is wasted bandwidth + wasted per-slot Redis lookups. Cap
+     *  shaves /slots latency from ~5s to ~150ms for a doctor with hundreds of open slots. */
+    private static final int SLOT_LIST_LIMIT = 120;
+
+    @Transactional
+    public List&lt;SlotResponse&gt; listOpenSlots(UUID doctorId) {
+<span class="fc" id="L69">        Doctor d = doctorRepository.findById(doctorId)</span>
+<span class="pc" id="L70">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Doctor&quot;, doctorId));</span>
+<span class="fc" id="L71">        List&lt;DoctorSlot&gt; slots = slotRepository.findOpenSlotsLimited(</span>
+<span class="fc" id="L72">                doctorId, OffsetDateTime.now(), PageRequest.of(0, SLOT_LIST_LIMIT));</span>
+<span class="pc bpc" id="L73" title="1 of 2 branches missed.">        if (slots.size() &lt; 24) {</span>
+<span class="fc" id="L74">            replenishForwardSlots(d, 30);</span>
+<span class="fc" id="L75">            slots = slotRepository.findOpenSlotsLimited(</span>
+<span class="fc" id="L76">                    doctorId, OffsetDateTime.now(), PageRequest.of(0, SLOT_LIST_LIMIT));</span>
+        }
+        /* Deliberately skip per-slot Redis getHoldMetadata here — doing one Redis round-trip
+         * per slot takes the endpoint from ~50ms to ~1.5s on a cold request. The hold state
+         * is re-checked (and atomically acquired) by slotsApi.hold the moment the patient
+         * clicks a slot to book, so showing a held slot as available in the list is at worst
+         * a brief visual lag: clicking it just fails the hold cleanly and the UI shows the
+         * error. Worth the trade for a snappy list. */
+<span class="fc" id="L84">        return slots.stream()</span>
+<span class="pc" id="L85">                .map(s -&gt; new SlotResponse(</span>
+<span class="nc" id="L86">                        s.getId(),</span>
+<span class="nc" id="L87">                        s.getDoctorId(),</span>
+<span class="nc" id="L88">                        s.getSlotAt(),</span>
+<span class="nc" id="L89">                        s.isBooked(),</span>
+<span class="nc" id="L90">                        false, false, 0L))</span>
+<span class="fc" id="L91">                .toList();</span>
+    }
+
+    /**
+     * Automatic rolling background task: runs every 6 hours to guarantee that
+     * every approved doctor maintains a healthy 30-day forward booking window.
+     */
+    @Scheduled(cron = &quot;0 0 */6 * * ?&quot;)
+    @Transactional
+    public void replenishAllApprovedDoctors() {
+<span class="nc" id="L101">        List&lt;Doctor&gt; approved = doctorRepository.findApprovedOrderByRatingDescFullNameAsc();</span>
+<span class="nc" id="L102">        OffsetDateTime now = OffsetDateTime.now();</span>
+<span class="nc bnc" id="L103" title="All 2 branches missed.">        for (Doctor doc : approved) {</span>
+<span class="nc" id="L104">            List&lt;DoctorSlot&gt; open = slotRepository.findOpenSlots(doc.getId(), now);</span>
+<span class="nc bnc" id="L105" title="All 2 branches missed.">            if (open.size() &lt; 24) {</span>
+<span class="nc" id="L106">                replenishForwardSlots(doc, 30);</span>
+            }
+<span class="nc" id="L108">        }</span>
+<span class="nc" id="L109">    }</span>
+
+    @Transactional
+    public void replenishForwardSlots(Doctor doctor) {
+<span class="nc" id="L113">        replenishForwardSlots(doctor, 30);</span>
+<span class="nc" id="L114">    }</span>
+
+    /**
+     * Regenerate the forward slot window for a doctor from their own weekly
+     * schedule template. A doctor without a template gets NO slots — new doctors
+     * must set up their weekly availability through the profile UI before they
+     * become bookable. This replaces the old hardcoded 09:30/10:30/11:30/
+     * 14:00/15:30/17:00 weekday fallback, which had the system inventing
+     * availability a doctor never signed off on.
+     */
+    @Transactional
+    public void replenishForwardSlots(Doctor doctor, int daysAhead) {
+<span class="fc" id="L126">        int horizon = Math.max(7, daysAhead);</span>
+
+<span class="pc bpc" id="L128" title="2 of 4 branches missed.">        if (templateRepository == null || slotGenerator == null) return;</span>
+
+<span class="fc" id="L130">        var templates = templateRepository.findByDoctorIdOrderByDayOfWeekAscStartTimeAsc(doctor.getId());</span>
+<span class="pc bpc" id="L131" title="1 of 2 branches missed.">        if (templates.isEmpty()) return;</span>
+
+<span class="nc" id="L133">        slotGenerator.regenerate(doctor.getId(), horizon);</span>
+<span class="nc" id="L134">    }</span>
+
+    private DoctorResponse toResponse(Doctor d, OffsetDateTime from, int limit) {
+<span class="fc" id="L137">        List&lt;DoctorSlot&gt; openSlots = slotRepository.findOpenSlotsLimited(</span>
+<span class="fc" id="L138">                d.getId(), from, PageRequest.of(0, Math.max(1, limit)));</span>
+<span class="pc bpc" id="L139" title="1 of 2 branches missed.">        if (openSlots.size() &lt; limit) {</span>
+<span class="fc" id="L140">            replenishForwardSlots(d, 30);</span>
+<span class="fc" id="L141">            openSlots = slotRepository.findOpenSlotsLimited(</span>
+<span class="fc" id="L142">                    d.getId(), from, PageRequest.of(0, Math.max(1, limit)));</span>
+        }
+<span class="fc" id="L144">        List&lt;DoctorResponse.SlotSummary&gt; previews = openSlots.stream()</span>
+<span class="pc" id="L145">                .map(s -&gt; new DoctorResponse.SlotSummary(s.getId(), s.getSlotAt()))</span>
+<span class="fc" id="L146">                .toList();</span>
+<span class="fc" id="L147">        return new DoctorResponse(</span>
+<span class="fc" id="L148">                d.getId(),</span>
+<span class="fc" id="L149">                d.getFullName(),</span>
+<span class="fc" id="L150">                d.getSpecialty(),</span>
+<span class="fc" id="L151">                d.getHospital(),</span>
+<span class="fc" id="L152">                d.getHospitalId(),</span>
+<span class="fc" id="L153">                d.getAvatarUrl(),</span>
+<span class="fc" id="L154">                d.getRating(),</span>
+<span class="pc bpc" id="L155" title="1 of 2 branches missed.">                d.getReviewCount() != null ? d.getReviewCount() : 0,</span>
+<span class="fc" id="L156">                d.getBio(),</span>
+<span class="fc" id="L157">                d.getYearsExperience(),</span>
+<span class="fc" id="L158">                d.getConsultationFee(),</span>
+<span class="fc" id="L159">                d.getLanguages(),</span>
+                previews,
+<span class="fc" id="L161">                previews.size()</span>
+        );
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

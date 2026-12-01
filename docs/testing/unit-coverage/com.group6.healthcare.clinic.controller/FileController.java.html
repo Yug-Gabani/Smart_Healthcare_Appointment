@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>FileController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">healthcare-backend</a> &gt; <a href="index.source.html" class="el_package">com.group6.healthcare.clinic.controller</a> &gt; <span class="el_source">FileController.java</span></div><h1>FileController.java</h1><pre class="source lang-java linenums">package com.group6.healthcare.clinic.controller;
+
+import com.group6.healthcare.auth.service.AppUserPrincipal;
+import com.group6.healthcare.clinic.dto.AttachmentResponse;
+import com.group6.healthcare.clinic.entity.Doctor;
+import com.group6.healthcare.clinic.repository.AppointmentRepository;
+import com.group6.healthcare.clinic.repository.DoctorRepository;
+import com.group6.healthcare.clinic.service.FileStorageService;
+import com.group6.healthcare.common.dto.ApiResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.util.List;
+import java.util.UUID;
+
+@RestController
+@RequestMapping(&quot;/api/v1/files&quot;)
+@Tag(name = &quot;Files &amp; Attachments&quot;, description = &quot;File upload for symptom images, prior prescriptions, and medical records&quot;)
+public class FileController {
+
+    private final FileStorageService fileStorageService;
+    private final DoctorRepository doctorRepository;
+    private final AppointmentRepository appointmentRepository;
+
+    public FileController(FileStorageService fileStorageService,
+            DoctorRepository doctorRepository,
+<span class="fc" id="L40">            AppointmentRepository appointmentRepository) {</span>
+<span class="fc" id="L41">        this.fileStorageService = fileStorageService;</span>
+<span class="fc" id="L42">        this.doctorRepository = doctorRepository;</span>
+<span class="fc" id="L43">        this.appointmentRepository = appointmentRepository;</span>
+<span class="fc" id="L44">    }</span>
+
+    @PostMapping(value = &quot;/upload&quot;, consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize(&quot;hasRole('PATIENT')&quot;)
+    @SecurityRequirement(name = &quot;bearerAuth&quot;)
+    @Operation(summary = &quot;Upload a triage symptom photo, prior prescription, or lab report&quot;)
+    public ResponseEntity&lt;ApiResponse&lt;AttachmentResponse&gt;&gt; upload(
+            @AuthenticationPrincipal AppUserPrincipal principal,
+            @RequestParam(&quot;file&quot;) MultipartFile file,
+            @RequestParam(value = &quot;category&quot;, required = false, defaultValue = &quot;SYMPTOM_IMAGE&quot;) String category,
+            @RequestParam(value = &quot;assessmentId&quot;, required = false) UUID assessmentId,
+            @RequestParam(value = &quot;appointmentId&quot;, required = false) UUID appointmentId) {
+
+<span class="fc" id="L57">        AttachmentResponse response = fileStorageService.storeFile(</span>
+<span class="fc" id="L58">                principal.getId(),</span>
+                file,
+                category,
+                assessmentId,
+                appointmentId);
+<span class="fc" id="L63">        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(response, &quot;File uploaded successfully&quot;));</span>
+    }
+
+    @GetMapping(&quot;/{filename:.+}&quot;)
+    @Operation(summary = &quot;Download or view an uploaded medical attachment by filename&quot;)
+    public ResponseEntity&lt;Resource&gt; getFile(@PathVariable String filename) {
+<span class="nc" id="L69">        Resource file = fileStorageService.loadAsResource(filename);</span>
+<span class="nc" id="L70">        String contentType = null;</span>
+        try {
+<span class="nc" id="L72">            contentType = Files.probeContentType(file.getFile().toPath());</span>
+<span class="nc" id="L73">        } catch (IOException ignored) {</span>
+<span class="nc" id="L74">        }</span>
+
+<span class="nc bnc" id="L76" title="All 2 branches missed.">        if (contentType == null) {</span>
+<span class="nc" id="L77">            contentType = &quot;application/octet-stream&quot;;</span>
+        }
+
+<span class="nc" id="L80">        return ResponseEntity.ok()</span>
+<span class="nc" id="L81">                .contentType(MediaType.parseMediaType(contentType))</span>
+<span class="nc" id="L82">                .header(HttpHeaders.CONTENT_DISPOSITION, &quot;inline; filename=\&quot;&quot; + file.getFilename() + &quot;\&quot;&quot;)</span>
+<span class="nc" id="L83">                .body(file);</span>
+    }
+
+    @GetMapping(&quot;/my&quot;)
+    @PreAuthorize(&quot;hasRole('PATIENT')&quot;)
+    @SecurityRequirement(name = &quot;bearerAuth&quot;)
+    @Operation(summary = &quot;List all attachments uploaded by the authenticated patient&quot;)
+    public ApiResponse&lt;List&lt;AttachmentResponse&gt;&gt; myAttachments(
+            @AuthenticationPrincipal AppUserPrincipal principal) {
+<span class="fc" id="L92">        return ApiResponse.ok(fileStorageService.getAttachmentsForPatient(principal.getId()));</span>
+    }
+
+    @GetMapping(&quot;/patient/{patientId}&quot;)
+    @PreAuthorize(&quot;hasRole('PATIENT') or hasRole('DOCTOR') or hasRole('ADMIN')&quot;)
+    @SecurityRequirement(name = &quot;bearerAuth&quot;)
+    @Operation(summary = &quot;List all historical attachments of a patient. Patients can view own, doctors can view their patients', admins can view all.&quot;)
+    public ApiResponse&lt;List&lt;AttachmentResponse&gt;&gt; getPatientAttachments(
+            @AuthenticationPrincipal AppUserPrincipal principal,
+            @PathVariable UUID patientId) {
+
+<span class="fc" id="L103">        String role = principal.getRole();</span>
+<span class="fc bfc" id="L104" title="All 2 branches covered.">        if (&quot;PATIENT&quot;.equals(role)) {</span>
+<span class="pc bpc" id="L105" title="1 of 2 branches missed.">            if (!principal.getId().equals(patientId)) {</span>
+<span class="fc" id="L106">                throw new AccessDeniedException(&quot;Patients can only view their own medical records&quot;);</span>
+            }
+<span class="pc bpc" id="L108" title="1 of 2 branches missed.">        } else if (&quot;DOCTOR&quot;.equals(role)) {</span>
+<span class="fc" id="L109">            Doctor doctor = doctorRepository.findByUserId(principal.getId())</span>
+<span class="pc" id="L110">                    .orElseThrow(() -&gt; new AccessDeniedException(&quot;Signed in user is not linked to a doctor profile&quot;));</span>
+<span class="fc" id="L111">            boolean hasRelationship = appointmentRepository.existsByDoctorIdAndPatientId(doctor.getId(), patientId);</span>
+<span class="fc bfc" id="L112" title="All 2 branches covered.">            if (!hasRelationship) {</span>
+<span class="fc" id="L113">                throw new AccessDeniedException(&quot;Doctor is not authorized to view records for this patient&quot;);</span>
+            }
+        }
+        // ADMIN is permitted
+
+<span class="fc" id="L118">        return ApiResponse.ok(fileStorageService.getAttachmentsForPatient(patientId));</span>
+    }
+
+    @DeleteMapping(&quot;/{id}&quot;)
+    @PreAuthorize(&quot;hasRole('PATIENT') or hasRole('ADMIN')&quot;)
+    @SecurityRequirement(name = &quot;bearerAuth&quot;)
+    @Operation(summary = &quot;Delete an attachment uploaded by the patient&quot;)
+    public ApiResponse&lt;Void&gt; deleteAttachment(
+            @AuthenticationPrincipal AppUserPrincipal principal,
+            @PathVariable UUID id) {
+<span class="fc" id="L128">        boolean isAdmin = &quot;ADMIN&quot;.equals(principal.getRole());</span>
+<span class="fc" id="L129">        fileStorageService.deleteAttachment(principal.getId(), id, isAdmin);</span>
+<span class="fc" id="L130">        return ApiResponse.ok(null, &quot;Attachment deleted successfully&quot;);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

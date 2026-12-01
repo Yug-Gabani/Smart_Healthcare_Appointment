@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>HospitalService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">healthcare-backend</a> &gt; <a href="index.source.html" class="el_package">com.group6.healthcare.clinic.service</a> &gt; <span class="el_source">HospitalService.java</span></div><h1>HospitalService.java</h1><pre class="source lang-java linenums">package com.group6.healthcare.clinic.service;
+
+import com.group6.healthcare.clinic.dto.HospitalResponse;
+import com.group6.healthcare.clinic.entity.Hospital;
+import com.group6.healthcare.clinic.repository.HospitalRepository;
+import com.group6.healthcare.common.exception.ResourceNotFoundException;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.UUID;
+
+@Service
+public class HospitalService {
+
+    private final HospitalRepository hospitalRepository;
+
+<span class="fc" id="L20">    public HospitalService(HospitalRepository hospitalRepository) {</span>
+<span class="fc" id="L21">        this.hospitalRepository = hospitalRepository;</span>
+<span class="fc" id="L22">    }</span>
+
+    @Transactional(readOnly = true)
+    public List&lt;HospitalResponse&gt; search(String q, String state, String city, String specialty, int limit) {
+        // Empty strings instead of null so Postgres can bind VARCHAR parameters.
+<span class="nc bnc" id="L27" title="All 2 branches missed.">        String qN = (q == null) ? &quot;&quot; : q.trim();</span>
+<span class="nc bnc" id="L28" title="All 2 branches missed.">        String stateN = (state == null) ? &quot;&quot; : state.trim();</span>
+<span class="nc bnc" id="L29" title="All 2 branches missed.">        String cityN = (city == null) ? &quot;&quot; : city.trim();</span>
+<span class="nc bnc" id="L30" title="All 2 branches missed.">        String specN = (specialty == null) ? &quot;&quot; : specialty.trim();</span>
+<span class="nc" id="L31">        int bounded = Math.max(1, Math.min(limit, 100));</span>
+<span class="nc" id="L32">        return hospitalRepository.search(qN, stateN, cityN, specN, PageRequest.of(0, bounded))</span>
+<span class="nc" id="L33">                .getContent().stream()</span>
+<span class="nc" id="L34">                .map(HospitalService::toResponse)</span>
+<span class="nc" id="L35">                .toList();</span>
+    }
+
+    @Transactional(readOnly = true)
+    public HospitalResponse get(UUID id) {
+<span class="nc" id="L40">        Hospital h = hospitalRepository.findById(id)</span>
+<span class="nc" id="L41">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Hospital&quot;, id));</span>
+<span class="nc" id="L42">        return toResponse(h);</span>
+    }
+
+    @Transactional(readOnly = true)
+    public List&lt;String&gt; distinctStates() {
+<span class="nc" id="L47">        return hospitalRepository.distinctStates();</span>
+    }
+
+    @Transactional(readOnly = true)
+    public List&lt;String&gt; distinctCities(String state) {
+<span class="nc bnc" id="L52" title="All 2 branches missed.">        return hospitalRepository.distinctCities(state == null ? &quot;&quot; : state.trim());</span>
+    }
+
+    private static HospitalResponse toResponse(Hospital h) {
+<span class="nc bnc" id="L56" title="All 2 branches missed.">        List&lt;String&gt; specs = h.getSpecialties() == null</span>
+<span class="nc" id="L57">                ? List.of()</span>
+<span class="nc" id="L58">                : Arrays.stream(h.getSpecialties().split(&quot;,&quot;))</span>
+<span class="nc" id="L59">                        .map(String::trim)</span>
+<span class="nc bnc" id="L60" title="All 4 branches missed.">                        .filter(s -&gt; !s.isEmpty() &amp;&amp; !&quot;0&quot;.equals(s))</span>
+<span class="nc" id="L61">                        .distinct()</span>
+<span class="nc" id="L62">                        .limit(20)</span>
+<span class="nc" id="L63">                        .toList();</span>
+<span class="nc" id="L64">        return new HospitalResponse(</span>
+<span class="nc" id="L65">                h.getId(), h.getName(), h.getAddress(), h.getCity(), h.getState(),</span>
+<span class="nc" id="L66">                h.getPincode(), h.getPhone(), specs, h.getLogoUrl()</span>
+        );
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

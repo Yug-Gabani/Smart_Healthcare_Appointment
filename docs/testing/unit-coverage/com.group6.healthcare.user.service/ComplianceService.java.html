@@ -1,0 +1,264 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ComplianceService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">healthcare-backend</a> &gt; <a href="index.source.html" class="el_package">com.group6.healthcare.user.service</a> &gt; <span class="el_source">ComplianceService.java</span></div><h1>ComplianceService.java</h1><pre class="source lang-java linenums">package com.group6.healthcare.user.service;
+
+import com.group6.healthcare.auth.repository.RefreshTokenRepository;
+import com.group6.healthcare.clinic.entity.Appointment;
+import com.group6.healthcare.clinic.entity.AppointmentStatus;
+import com.group6.healthcare.clinic.entity.ConsultationSession;
+import com.group6.healthcare.clinic.entity.Doctor;
+import com.group6.healthcare.clinic.entity.DoctorReview;
+import com.group6.healthcare.clinic.entity.DoctorSlot;
+import com.group6.healthcare.clinic.entity.Prescription;
+import com.group6.healthcare.clinic.entity.TriageAssessment;
+import com.group6.healthcare.clinic.entity.TriageAttachment;
+import com.group6.healthcare.clinic.repository.AppointmentRepository;
+import com.group6.healthcare.clinic.repository.ConsultationSessionRepository;
+import com.group6.healthcare.clinic.repository.DoctorRepository;
+import com.group6.healthcare.clinic.repository.DoctorReviewRepository;
+import com.group6.healthcare.clinic.repository.DoctorSlotRepository;
+import com.group6.healthcare.clinic.repository.PrescriptionRepository;
+import com.group6.healthcare.clinic.repository.TriageAssessmentRepository;
+import com.group6.healthcare.clinic.repository.TriageAttachmentRepository;
+import com.group6.healthcare.common.exception.ResourceNotFoundException;
+import com.group6.healthcare.user.dto.DataExportResponse;
+import com.group6.healthcare.user.entity.User;
+import com.group6.healthcare.user.repository.UserRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.OffsetDateTime;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+@Service
+public class ComplianceService {
+
+    private final UserRepository userRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
+    private final AppointmentRepository appointmentRepository;
+    private final ConsultationSessionRepository consultationSessionRepository;
+    private final DoctorSlotRepository slotRepository;
+    private final DoctorRepository doctorRepository;
+    private final PrescriptionRepository prescriptionRepository;
+    private final TriageAssessmentRepository triageAssessmentRepository;
+    private final TriageAttachmentRepository triageAttachmentRepository;
+    private final DoctorReviewRepository doctorReviewRepository;
+
+    public ComplianceService(
+            UserRepository userRepository,
+            RefreshTokenRepository refreshTokenRepository,
+            AppointmentRepository appointmentRepository,
+            ConsultationSessionRepository consultationSessionRepository,
+            DoctorSlotRepository slotRepository,
+            DoctorRepository doctorRepository,
+            PrescriptionRepository prescriptionRepository,
+            TriageAssessmentRepository triageAssessmentRepository,
+            TriageAttachmentRepository triageAttachmentRepository,
+<span class="fc" id="L59">            DoctorReviewRepository doctorReviewRepository) {</span>
+<span class="fc" id="L60">        this.userRepository = userRepository;</span>
+<span class="fc" id="L61">        this.refreshTokenRepository = refreshTokenRepository;</span>
+<span class="fc" id="L62">        this.appointmentRepository = appointmentRepository;</span>
+<span class="fc" id="L63">        this.consultationSessionRepository = consultationSessionRepository;</span>
+<span class="fc" id="L64">        this.slotRepository = slotRepository;</span>
+<span class="fc" id="L65">        this.doctorRepository = doctorRepository;</span>
+<span class="fc" id="L66">        this.prescriptionRepository = prescriptionRepository;</span>
+<span class="fc" id="L67">        this.triageAssessmentRepository = triageAssessmentRepository;</span>
+<span class="fc" id="L68">        this.triageAttachmentRepository = triageAttachmentRepository;</span>
+<span class="fc" id="L69">        this.doctorReviewRepository = doctorReviewRepository;</span>
+<span class="fc" id="L70">    }</span>
+
+    @Transactional(readOnly = true)
+    public DataExportResponse exportUserData(UUID userId) {
+<span class="fc" id="L74">        User user = userRepository.findById(userId)</span>
+<span class="pc" id="L75">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;User&quot;, userId));</span>
+
+        // Appointments
+<span class="fc" id="L78">        List&lt;Appointment&gt; appts = appointmentRepository.findByPatientIdOrderByCreatedAtDesc(userId);</span>
+<span class="fc" id="L79">        List&lt;UUID&gt; docIds = appts.stream().map(Appointment::getDoctorId).distinct().toList();</span>
+<span class="fc" id="L80">        Map&lt;UUID, Doctor&gt; docsById = doctorRepository.findAllById(docIds).stream()</span>
+<span class="fc" id="L81">                .collect(Collectors.toMap(Doctor::getId, d -&gt; d));</span>
+
+<span class="fc" id="L83">        List&lt;Map&lt;String, Object&gt;&gt; apptData = appts.stream().map(a -&gt; {</span>
+<span class="fc" id="L84">            Doctor doc = docsById.get(a.getDoctorId());</span>
+<span class="fc" id="L85">            Map&lt;String, Object&gt; map = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L86">            map.put(&quot;appointmentId&quot;, a.getId());</span>
+<span class="fc" id="L87">            map.put(&quot;status&quot;, a.getStatus().name());</span>
+<span class="fc" id="L88">            map.put(&quot;consultationType&quot;, a.getConsultationType().name());</span>
+<span class="fc" id="L89">            map.put(&quot;urgency&quot;, a.getUrgency().name());</span>
+<span class="fc" id="L90">            map.put(&quot;chiefComplaint&quot;, a.getChiefComplaint());</span>
+<span class="pc bpc" id="L91" title="1 of 2 branches missed.">            map.put(&quot;doctorName&quot;, doc != null ? doc.getFullName() : null);</span>
+<span class="pc bpc" id="L92" title="1 of 2 branches missed.">            map.put(&quot;doctorSpecialty&quot;, doc != null ? doc.getSpecialty() : null);</span>
+<span class="pc bpc" id="L93" title="1 of 2 branches missed.">            map.put(&quot;hospital&quot;, doc != null ? doc.getHospital() : null);</span>
+<span class="fc" id="L94">            map.put(&quot;notes&quot;, a.getNotes());</span>
+<span class="fc" id="L95">            map.put(&quot;createdAt&quot;, a.getCreatedAt());</span>
+<span class="fc" id="L96">            return map;</span>
+<span class="fc" id="L97">        }).toList();</span>
+
+        // Video Consultation Sessions (transcripts &amp; clinical summaries)
+<span class="fc" id="L100">        List&lt;UUID&gt; apptIds = appts.stream().map(Appointment::getId).toList();</span>
+<span class="pc bpc" id="L101" title="1 of 2 branches missed.">        List&lt;ConsultationSession&gt; sessions = apptIds.isEmpty()</span>
+<span class="nc" id="L102">                ? List.of()</span>
+<span class="fc" id="L103">                : consultationSessionRepository.findByAppointmentIdIn(apptIds);</span>
+<span class="fc" id="L104">        List&lt;Map&lt;String, Object&gt;&gt; consultationData = sessions.stream().map(s -&gt; {</span>
+<span class="fc" id="L105">            Map&lt;String, Object&gt; map = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L106">            map.put(&quot;sessionId&quot;, s.getId());</span>
+<span class="fc" id="L107">            map.put(&quot;appointmentId&quot;, s.getAppointmentId());</span>
+<span class="fc" id="L108">            map.put(&quot;roomId&quot;, s.getRoomId());</span>
+<span class="pc bpc" id="L109" title="1 of 2 branches missed.">            map.put(&quot;status&quot;, s.getStatus() != null ? s.getStatus().name() : null);</span>
+<span class="fc" id="L110">            map.put(&quot;startedAt&quot;, s.getStartedAt());</span>
+<span class="fc" id="L111">            map.put(&quot;endedAt&quot;, s.getEndedAt());</span>
+<span class="fc" id="L112">            map.put(&quot;transcript&quot;, s.getTranscript());</span>
+<span class="fc" id="L113">            map.put(&quot;summaryChiefComplaint&quot;, s.getSummaryChiefComplaint());</span>
+<span class="fc" id="L114">            map.put(&quot;summaryCommunication&quot;, s.getSummaryCommunication());</span>
+<span class="fc" id="L115">            map.put(&quot;summaryObservations&quot;, s.getSummaryObservations());</span>
+<span class="fc" id="L116">            map.put(&quot;summaryDoctorAdvice&quot;, s.getSummaryDoctorAdvice());</span>
+<span class="fc" id="L117">            map.put(&quot;summaryPrescribedActions&quot;, s.getSummaryPrescribedActions());</span>
+<span class="fc" id="L118">            map.put(&quot;summaryFollowUp&quot;, s.getSummaryFollowUp());</span>
+<span class="fc" id="L119">            map.put(&quot;createdAt&quot;, s.getCreatedAt());</span>
+<span class="fc" id="L120">            return map;</span>
+<span class="fc" id="L121">        }).toList();</span>
+
+        // Prescriptions
+<span class="fc" id="L124">        List&lt;Prescription&gt; rxList = prescriptionRepository.findByPatientIdOrderByCreatedAtDesc(userId);</span>
+<span class="fc" id="L125">        List&lt;Map&lt;String, Object&gt;&gt; rxData = rxList.stream().map(p -&gt; {</span>
+<span class="nc" id="L126">            Map&lt;String, Object&gt; map = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L127">            map.put(&quot;prescriptionId&quot;, p.getId());</span>
+<span class="nc" id="L128">            map.put(&quot;appointmentId&quot;, p.getAppointmentId());</span>
+<span class="nc" id="L129">            map.put(&quot;status&quot;, p.getStatus().name());</span>
+            // TODO: diagnosis is not a field on Prescription in the current schema;
+            // medications live in prescription_items. Export left as null here until the
+            // compliance export is wired to prescription_items via PrescriptionItemRepository.
+<span class="nc" id="L133">            map.put(&quot;diagnosis&quot;, null);</span>
+<span class="nc" id="L134">            map.put(&quot;notes&quot;, p.getNotes());</span>
+<span class="nc" id="L135">            map.put(&quot;medicationsJson&quot;, null);</span>
+<span class="nc" id="L136">            map.put(&quot;createdAt&quot;, p.getCreatedAt());</span>
+<span class="nc" id="L137">            return map;</span>
+<span class="fc" id="L138">        }).toList();</span>
+
+        // Triage Assessments
+<span class="fc" id="L141">        List&lt;TriageAssessment&gt; assessments = triageAssessmentRepository.findByPatientIdOrderByCreatedAtDesc(userId);</span>
+<span class="fc" id="L142">        List&lt;Map&lt;String, Object&gt;&gt; triageData = assessments.stream().map(t -&gt; {</span>
+<span class="nc" id="L143">            Map&lt;String, Object&gt; map = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L144">            map.put(&quot;assessmentId&quot;, t.getId());</span>
+<span class="nc" id="L145">            map.put(&quot;chiefComplaint&quot;, t.getChiefComplaint());</span>
+<span class="nc" id="L146">            map.put(&quot;urgency&quot;, t.getUrgency().name());</span>
+<span class="nc" id="L147">            map.put(&quot;suggestedSpecialty&quot;, t.getSuggestedSpecialty());</span>
+<span class="nc" id="L148">            map.put(&quot;rationale&quot;, t.getRationale());</span>
+<span class="nc" id="L149">            map.put(&quot;durationDays&quot;, t.getDurationDays());</span>
+<span class="nc" id="L150">            map.put(&quot;painLevel&quot;, t.getPainLevel());</span>
+<span class="nc" id="L151">            map.put(&quot;symptomsJson&quot;, t.getSymptomsJson());</span>
+<span class="nc" id="L152">            map.put(&quot;createdAt&quot;, t.getCreatedAt());</span>
+<span class="nc" id="L153">            return map;</span>
+<span class="fc" id="L154">        }).toList();</span>
+
+        // Attachments
+<span class="fc" id="L157">        List&lt;TriageAttachment&gt; attachments = triageAttachmentRepository.findByPatientIdOrderByCreatedAtDesc(userId);</span>
+<span class="fc" id="L158">        List&lt;Map&lt;String, Object&gt;&gt; attachmentData = attachments.stream().map(f -&gt; {</span>
+<span class="nc" id="L159">            Map&lt;String, Object&gt; map = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L160">            map.put(&quot;attachmentId&quot;, f.getId());</span>
+<span class="nc" id="L161">            map.put(&quot;fileName&quot;, f.getFileName());</span>
+<span class="nc" id="L162">            map.put(&quot;fileCategory&quot;, f.getFileCategory());</span>
+<span class="nc" id="L163">            map.put(&quot;fileUrl&quot;, f.getFileUrl());</span>
+<span class="nc" id="L164">            map.put(&quot;fileSizeBytes&quot;, f.getFileSizeBytes());</span>
+<span class="nc" id="L165">            map.put(&quot;createdAt&quot;, f.getCreatedAt());</span>
+<span class="nc" id="L166">            return map;</span>
+<span class="fc" id="L167">        }).toList();</span>
+
+        // Reviews
+<span class="fc" id="L170">        List&lt;DoctorReview&gt; reviews = doctorReviewRepository.findByPatientIdOrderByCreatedAtDesc(userId);</span>
+<span class="fc" id="L171">        List&lt;Map&lt;String, Object&gt;&gt; reviewData = reviews.stream().map(r -&gt; {</span>
+<span class="nc" id="L172">            Map&lt;String, Object&gt; map = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L173">            map.put(&quot;reviewId&quot;, r.getId());</span>
+<span class="nc" id="L174">            map.put(&quot;doctorId&quot;, r.getDoctorId());</span>
+<span class="nc" id="L175">            map.put(&quot;rating&quot;, r.getRating());</span>
+<span class="nc" id="L176">            map.put(&quot;comment&quot;, r.getComment());</span>
+<span class="nc" id="L177">            map.put(&quot;tags&quot;, r.getTags());</span>
+<span class="nc" id="L178">            map.put(&quot;isAnonymous&quot;, r.isAnonymous());</span>
+<span class="nc" id="L179">            map.put(&quot;createdAt&quot;, r.getCreatedAt());</span>
+<span class="nc" id="L180">            return map;</span>
+<span class="fc" id="L181">        }).toList();</span>
+
+<span class="fc" id="L183">        Map&lt;String, String&gt; address = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L184">        address.put(&quot;street&quot;, user.getAddressStreet());</span>
+<span class="fc" id="L185">        address.put(&quot;city&quot;, user.getAddressCity());</span>
+<span class="fc" id="L186">        address.put(&quot;state&quot;, user.getAddressState());</span>
+<span class="fc" id="L187">        address.put(&quot;pincode&quot;, user.getAddressPincode());</span>
+
+<span class="fc" id="L189">        Map&lt;String, String&gt; emergency = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L190">        emergency.put(&quot;name&quot;, user.getEmergencyContactName());</span>
+<span class="fc" id="L191">        emergency.put(&quot;phone&quot;, user.getEmergencyContactPhone());</span>
+
+<span class="fc" id="L193">        return new DataExportResponse(</span>
+<span class="fc" id="L194">                user.getId(),</span>
+<span class="fc" id="L195">                user.getEmail(),</span>
+<span class="fc" id="L196">                user.getFullName(),</span>
+<span class="fc" id="L197">                user.getPhone(),</span>
+<span class="fc" id="L198">                user.getGender(),</span>
+<span class="pc bpc" id="L199" title="1 of 2 branches missed.">                user.getDateOfBirth() != null ? user.getDateOfBirth().toString() : null,</span>
+                address,
+                emergency,
+<span class="fc" id="L202">                user.getCreatedAt(),</span>
+<span class="fc" id="L203">                OffsetDateTime.now(),</span>
+                apptData,
+                consultationData,
+                rxData,
+                triageData,
+                attachmentData,
+                reviewData
+        );
+    }
+
+    /**
+     * Account Deletion per Healthcare Compliance:
+     * - The user account and login credentials are permanently destroyed.
+     * - Personal PII (phone, address, emergency contact) is scrubbed.
+     * - Upcoming open appointments are cancelled and the doctor slots are freed.
+     * - Refresh tokens and active sessions are revoked.
+     * - In hospital records: Historical consultation and prescription logs remain intact
+     *   for clinical record retention requirements.
+     */
+    @Transactional
+    public void deleteAccount(UUID userId) {
+<span class="nc" id="L224">        User user = userRepository.findById(userId)</span>
+<span class="nc" id="L225">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;User&quot;, userId));</span>
+
+        // 1. Cancel upcoming appointments and free slots
+<span class="nc" id="L228">        List&lt;Appointment&gt; upcoming = appointmentRepository.findByPatientIdOrderByCreatedAtDesc(userId).stream()</span>
+<span class="nc bnc" id="L229" title="All 4 branches missed.">                .filter(a -&gt; a.getStatus() == AppointmentStatus.BOOKED || a.getStatus() == AppointmentStatus.CONFIRMED)</span>
+<span class="nc" id="L230">                .toList();</span>
+
+<span class="nc bnc" id="L232" title="All 2 branches missed.">        for (Appointment a : upcoming) {</span>
+<span class="nc" id="L233">            a.setStatus(AppointmentStatus.CANCELLED);</span>
+<span class="nc" id="L234">            a.setNotes(&quot;Cancelled automatically due to patient account closure&quot;);</span>
+<span class="nc" id="L235">            slotRepository.findById(a.getSlotId()).ifPresent(slot -&gt; {</span>
+<span class="nc" id="L236">                slot.setBooked(false);</span>
+<span class="nc" id="L237">                slotRepository.save(slot);</span>
+<span class="nc" id="L238">            });</span>
+<span class="nc" id="L239">        }</span>
+<span class="nc" id="L240">        appointmentRepository.saveAll(upcoming);</span>
+
+        // 2. Revoke all refresh tokens
+<span class="nc" id="L243">        refreshTokenRepository.revokeAllForUser(userId);</span>
+
+        // 3. Scrub auth credentials and contact PII while retaining hospital clinical archive
+<span class="nc" id="L246">        user.setEnabled(false);</span>
+<span class="nc" id="L247">        user.setDeleted(true);</span>
+<span class="nc" id="L248">        user.setDeletedAt(OffsetDateTime.now());</span>
+<span class="nc" id="L249">        user.setEmail(&quot;deleted_&quot; + user.getId() + &quot;@anonymized.pulsecare.local&quot;);</span>
+<span class="nc" id="L250">        user.setPasswordHash(&quot;ACCOUNT_DELETED_&quot; + UUID.randomUUID());</span>
+<span class="nc" id="L251">        user.setPhone(null);</span>
+<span class="nc" id="L252">        user.setAddressStreet(null);</span>
+<span class="nc" id="L253">        user.setAddressCity(null);</span>
+<span class="nc" id="L254">        user.setAddressState(null);</span>
+<span class="nc" id="L255">        user.setAddressPincode(null);</span>
+<span class="nc" id="L256">        user.setEmergencyContactName(null);</span>
+<span class="nc" id="L257">        user.setEmergencyContactPhone(null);</span>
+        // Retain patient clinical name in hospital medical record per compliance requirement
+        // (Do not erase so hospital &amp; doctor records show the patient's medical history)
+
+<span class="nc" id="L261">        userRepository.save(user);</span>
+<span class="nc" id="L262">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

@@ -1,0 +1,231 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RedisSlotReservationService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">healthcare-backend</a> &gt; <a href="index.source.html" class="el_package">com.group6.healthcare.clinic.service</a> &gt; <span class="el_source">RedisSlotReservationService.java</span></div><h1>RedisSlotReservationService.java</h1><pre class="source lang-java linenums">package com.group6.healthcare.clinic.service;
+
+import com.group6.healthcare.clinic.dto.SlotHoldResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.script.DefaultRedisScript;
+import org.springframework.stereotype.Service;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Collections;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Enterprise Redis 2-Phase Slot Reservation Service.
+ *
+ * Phase 1 (Soft Hold):
+ * Atomically executes 'SET slot:hold:{slotId} {patientId} NX EX 600' (10-minute hold).
+ * Eliminates database row-lock contention and protects against race conditions before payment.
+ *
+ * Phase 2 (Hard Commit):
+ * When payment verification succeeds, hard commits 'DoctorSlot.booked = true' in PostgreSQL
+ * and releases the Redis lock.
+ */
+@Service
+<span class="fc" id="L30">public class RedisSlotReservationService {</span>
+
+<span class="fc" id="L32">    private static final Logger log = LoggerFactory.getLogger(RedisSlotReservationService.class);</span>
+    private static final long DEFAULT_HOLD_TTL_SECONDS = 600L; // 10 minutes
+    private static final String KEY_PREFIX = &quot;slot:hold:&quot;;
+
+    @Autowired(required = false)
+    private StringRedisTemplate redisTemplate;
+
+    // Resilient local fallback in case Redis cluster is offline or in mock test profile
+<span class="nc" id="L40">    private record LocalHold(UUID patientId, Instant expiresAt) {}</span>
+<span class="fc" id="L41">    private final Map&lt;UUID, LocalHold&gt; localHoldMap = new ConcurrentHashMap&lt;&gt;();</span>
+
+    private static final String RELEASE_LUA_SCRIPT =
+            &quot;if redis.call('get', KEYS[1]) == ARGV[1] then &quot; +
+            &quot;    return redis.call('del', KEYS[1]) &quot; +
+            &quot;else &quot; +
+            &quot;    return 0 &quot; +
+            &quot;end&quot;;
+
+    /**
+     * Phase 1: Soft Hold.
+     * Attempts to acquire an exclusive temporary hold for this patient on the selected slot.
+     */
+    public SlotHoldResponse acquireHold(UUID slotId, UUID patientId, Long requestedTtlSeconds) {
+<span class="nc bnc" id="L55" title="All 4 branches missed.">        if (slotId == null || patientId == null) {</span>
+<span class="nc" id="L56">            return new SlotHoldResponse(slotId, false, false, 0L, &quot;Slot ID and Patient ID are required&quot;);</span>
+        }
+
+<span class="nc bnc" id="L59" title="All 4 branches missed.">        long ttl = (requestedTtlSeconds != null &amp;&amp; requestedTtlSeconds &gt; 0)</span>
+<span class="nc" id="L60">                ? requestedTtlSeconds : DEFAULT_HOLD_TTL_SECONDS;</span>
+
+<span class="nc" id="L62">        String key = KEY_PREFIX + slotId;</span>
+<span class="nc" id="L63">        String patientIdStr = patientId.toString();</span>
+
+<span class="nc bnc" id="L65" title="All 2 branches missed.">        if (redisTemplate != null) {</span>
+            try {
+                // Atomic SET key value NX EX ttl
+<span class="nc" id="L68">                Boolean acquired = redisTemplate.opsForValue().setIfAbsent(key, patientIdStr, Duration.ofSeconds(ttl));</span>
+
+<span class="nc bnc" id="L70" title="All 2 branches missed.">                if (Boolean.TRUE.equals(acquired)) {</span>
+<span class="nc" id="L71">                    log.info(&quot;[REDIS 2-PHASE HOLD] Patient {} acquired hold on slot {} for {}s&quot;, patientId, slotId, ttl);</span>
+<span class="nc" id="L72">                    return new SlotHoldResponse(slotId, true, true, ttl,</span>
+                            &quot;Slot reserved exclusively for &quot; + (ttl / 60) + &quot; minutes while you complete payment.&quot;);
+                }
+
+                // If not acquired, check if already held by THIS same patient (extend TTL)
+<span class="nc" id="L77">                String currentHolder = redisTemplate.opsForValue().get(key);</span>
+<span class="nc bnc" id="L78" title="All 2 branches missed.">                if (patientIdStr.equals(currentHolder)) {</span>
+<span class="nc" id="L79">                    redisTemplate.expire(key, Duration.ofSeconds(ttl));</span>
+<span class="nc" id="L80">                    log.info(&quot;[REDIS 2-PHASE HOLD] Patient {} renewed existing hold on slot {} for {}s&quot;, patientId, slotId, ttl);</span>
+<span class="nc" id="L81">                    return new SlotHoldResponse(slotId, true, true, ttl,</span>
+                            &quot;Reservation refreshed. You have &quot; + (ttl / 60) + &quot; minutes remaining.&quot;);
+                }
+
+                // Held by someone else
+<span class="nc" id="L86">                Long remainingTtl = redisTemplate.getExpire(key);</span>
+<span class="nc bnc" id="L87" title="All 4 branches missed.">                long secondsLeft = (remainingTtl != null &amp;&amp; remainingTtl &gt; 0) ? remainingTtl : 0L;</span>
+<span class="nc" id="L88">                log.warn(&quot;[REDIS 2-PHASE HOLD] Slot {} collision: Patient {} tried holding, but held by {} ({}s left)&quot;,</span>
+<span class="nc" id="L89">                        slotId, patientId, currentHolder, secondsLeft);</span>
+
+<span class="nc" id="L91">                return new SlotHoldResponse(slotId, false, false, secondsLeft,</span>
+                        &quot;Slot is currently on hold by another patient for checkout. Please select another slot.&quot;);
+<span class="nc" id="L93">            } catch (Exception ex) {</span>
+<span class="nc" id="L94">                log.warn(&quot;[REDIS 2-PHASE HOLD] Redis cluster unreachable: {}. Falling back to local concurrency manager.&quot;, ex.getMessage());</span>
+            }
+        }
+
+        // In-memory fallback
+<span class="nc" id="L99">        Instant now = Instant.now();</span>
+<span class="nc" id="L100">        LocalHold existing = localHoldMap.get(slotId);</span>
+<span class="nc bnc" id="L101" title="All 4 branches missed.">        if (existing == null || existing.expiresAt().isBefore(now)) {</span>
+<span class="nc" id="L102">            localHoldMap.put(slotId, new LocalHold(patientId, now.plusSeconds(ttl)));</span>
+<span class="nc" id="L103">            return new SlotHoldResponse(slotId, true, true, ttl,</span>
+                    &quot;Slot reserved exclusively for &quot; + (ttl / 60) + &quot; minutes.&quot;);
+<span class="nc bnc" id="L105" title="All 2 branches missed.">        } else if (existing.patientId().equals(patientId)) {</span>
+<span class="nc" id="L106">            localHoldMap.put(slotId, new LocalHold(patientId, now.plusSeconds(ttl)));</span>
+<span class="nc" id="L107">            return new SlotHoldResponse(slotId, true, true, ttl, &quot;Reservation refreshed.&quot;);</span>
+        } else {
+<span class="nc" id="L109">            long remaining = Duration.between(now, existing.expiresAt()).toSeconds();</span>
+<span class="nc" id="L110">            return new SlotHoldResponse(slotId, false, false, Math.max(0, remaining),</span>
+                    &quot;Slot is currently on hold by another patient.&quot;);
+        }
+    }
+
+    /**
+     * Checks if a slot is currently available to be booked by this patient.
+     * Returns true if the slot has NO hold, OR if the hold belongs to this patient.
+     */
+    public boolean isSlotAvailableForPatient(UUID slotId, UUID patientId) {
+<span class="pc bpc" id="L120" title="1 of 2 branches missed.">        if (slotId == null) return false;</span>
+<span class="fc" id="L121">        String key = KEY_PREFIX + slotId;</span>
+
+<span class="pc bpc" id="L123" title="1 of 2 branches missed.">        if (redisTemplate != null) {</span>
+            try {
+<span class="fc" id="L125">                String currentHolder = redisTemplate.opsForValue().get(key);</span>
+<span class="pc bpc" id="L126" title="3 of 4 branches missed.">                if (currentHolder == null || currentHolder.isBlank()) {</span>
+<span class="fc" id="L127">                    return true; // No active hold</span>
+                }
+<span class="nc bnc" id="L129" title="All 4 branches missed.">                return patientId != null &amp;&amp; currentHolder.equals(patientId.toString());</span>
+<span class="nc" id="L130">            } catch (Exception ex) {</span>
+<span class="nc" id="L131">                log.warn(&quot;[REDIS CHECK] Redis error, falling back to local check: {}&quot;, ex.getMessage());</span>
+            }
+        }
+
+<span class="nc" id="L135">        LocalHold hold = localHoldMap.get(slotId);</span>
+<span class="nc bnc" id="L136" title="All 4 branches missed.">        if (hold == null || hold.expiresAt().isBefore(Instant.now())) {</span>
+<span class="nc" id="L137">            return true;</span>
+        }
+<span class="nc bnc" id="L139" title="All 4 branches missed.">        return patientId != null &amp;&amp; hold.patientId().equals(patientId);</span>
+    }
+
+    /**
+     * Inspects hold metadata for slot listing responses.
+     */
+    public HoldMetadata getHoldMetadata(UUID slotId, UUID currentPatientId) {
+<span class="nc bnc" id="L146" title="All 2 branches missed.">        if (slotId == null) return new HoldMetadata(false, false, 0L);</span>
+<span class="nc" id="L147">        String key = KEY_PREFIX + slotId;</span>
+
+<span class="nc bnc" id="L149" title="All 2 branches missed.">        if (redisTemplate != null) {</span>
+            try {
+<span class="nc" id="L151">                String holder = redisTemplate.opsForValue().get(key);</span>
+<span class="nc bnc" id="L152" title="All 4 branches missed.">                if (holder != null &amp;&amp; !holder.isBlank()) {</span>
+<span class="nc" id="L153">                    Long ttl = redisTemplate.getExpire(key);</span>
+<span class="nc bnc" id="L154" title="All 4 branches missed.">                    long seconds = (ttl != null &amp;&amp; ttl &gt; 0) ? ttl : 0L;</span>
+<span class="nc bnc" id="L155" title="All 4 branches missed.">                    boolean heldByMe = currentPatientId != null &amp;&amp; holder.equals(currentPatientId.toString());</span>
+<span class="nc" id="L156">                    return new HoldMetadata(true, heldByMe, seconds);</span>
+                }
+<span class="nc" id="L158">            } catch (Exception ex) {</span>
+                // ignore and check local
+<span class="nc" id="L160">            }</span>
+        }
+
+<span class="nc" id="L163">        LocalHold hold = localHoldMap.get(slotId);</span>
+<span class="nc bnc" id="L164" title="All 4 branches missed.">        if (hold != null &amp;&amp; hold.expiresAt().isAfter(Instant.now())) {</span>
+<span class="nc" id="L165">            long seconds = Duration.between(Instant.now(), hold.expiresAt()).toSeconds();</span>
+<span class="nc bnc" id="L166" title="All 4 branches missed.">            boolean heldByMe = currentPatientId != null &amp;&amp; hold.patientId().equals(currentPatientId);</span>
+<span class="nc" id="L167">            return new HoldMetadata(true, heldByMe, Math.max(0, seconds));</span>
+        }
+
+<span class="nc" id="L170">        return new HoldMetadata(false, false, 0L);</span>
+    }
+
+<span class="nc" id="L173">    public record HoldMetadata(boolean onHold, boolean heldByYou, long remainingSeconds) {}</span>
+
+    /**
+     * Removes the hold on a slot regardless of which patient placed it. Only
+     * for callers that own the slot itself — currently the doctor deleting
+     * one of their own slots. A patient-side release must use {@link #releaseHold}
+     * so a hostile client can't drop someone else's reservation.
+     */
+    public boolean purgeAnyHold(UUID slotId) {
+<span class="pc bpc" id="L182" title="1 of 2 branches missed.">        if (slotId == null) return false;</span>
+<span class="fc" id="L183">        String key = KEY_PREFIX + slotId;</span>
+
+<span class="pc bpc" id="L185" title="1 of 2 branches missed.">        if (redisTemplate != null) {</span>
+            try {
+<span class="fc" id="L187">                Boolean deleted = redisTemplate.delete(key);</span>
+<span class="pc bpc" id="L188" title="1 of 2 branches missed.">                if (Boolean.TRUE.equals(deleted)) {</span>
+<span class="nc" id="L189">                    log.info(&quot;[REDIS 2-PHASE PURGE] Dropped hold on slot {} (owner-side)&quot;, slotId);</span>
+                }
+<span class="fc" id="L191">                return Boolean.TRUE.equals(deleted);</span>
+<span class="nc" id="L192">            } catch (Exception ex) {</span>
+<span class="nc" id="L193">                log.warn(&quot;[REDIS 2-PHASE PURGE] Redis error: {}&quot;, ex.getMessage());</span>
+            }
+        }
+
+<span class="nc bnc" id="L197" title="All 2 branches missed.">        return localHoldMap.remove(slotId) != null;</span>
+    }
+
+    /**
+     * Phase 2: Releases the soft hold after a hard commit or cancellation.
+     * Uses atomic Lua comparison to guarantee a patient only releases their own hold.
+     */
+    public boolean releaseHold(UUID slotId, UUID patientId) {
+<span class="pc bpc" id="L205" title="2 of 4 branches missed.">        if (slotId == null || patientId == null) return false;</span>
+<span class="fc" id="L206">        String key = KEY_PREFIX + slotId;</span>
+
+<span class="pc bpc" id="L208" title="1 of 2 branches missed.">        if (redisTemplate != null) {</span>
+            try {
+<span class="fc" id="L210">                DefaultRedisScript&lt;Long&gt; script = new DefaultRedisScript&lt;&gt;(RELEASE_LUA_SCRIPT, Long.class);</span>
+<span class="fc" id="L211">                Long result = redisTemplate.execute(script, Collections.singletonList(key), patientId.toString());</span>
+<span class="pc bpc" id="L212" title="2 of 4 branches missed.">                boolean released = result != null &amp;&amp; result &gt; 0;</span>
+<span class="pc bpc" id="L213" title="1 of 2 branches missed.">                if (released) {</span>
+<span class="nc" id="L214">                    log.info(&quot;[REDIS 2-PHASE RELEASE] Released hold on slot {} for patient {}&quot;, slotId, patientId);</span>
+                }
+<span class="fc" id="L216">                return released;</span>
+<span class="nc" id="L217">            } catch (Exception ex) {</span>
+<span class="nc" id="L218">                log.warn(&quot;[REDIS 2-PHASE RELEASE] Error executing Lua release: {}&quot;, ex.getMessage());</span>
+            }
+        }
+
+<span class="nc" id="L222">        LocalHold hold = localHoldMap.get(slotId);</span>
+<span class="nc bnc" id="L223" title="All 4 branches missed.">        if (hold != null &amp;&amp; hold.patientId().equals(patientId)) {</span>
+<span class="nc" id="L224">            localHoldMap.remove(slotId);</span>
+<span class="nc" id="L225">            return true;</span>
+        }
+<span class="nc" id="L227">        return false;</span>
+    }
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

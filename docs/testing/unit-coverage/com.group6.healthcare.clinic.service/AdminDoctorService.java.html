@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AdminDoctorService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">healthcare-backend</a> &gt; <a href="index.source.html" class="el_package">com.group6.healthcare.clinic.service</a> &gt; <span class="el_source">AdminDoctorService.java</span></div><h1>AdminDoctorService.java</h1><pre class="source lang-java linenums">package com.group6.healthcare.clinic.service;
+
+import com.group6.healthcare.clinic.dto.DoctorMeResponse;
+import com.group6.healthcare.clinic.dto.ScheduleTemplateDto;
+import com.group6.healthcare.clinic.entity.AppointmentStatus;
+import com.group6.healthcare.clinic.entity.Doctor;
+import com.group6.healthcare.clinic.entity.DoctorStatus;
+import com.group6.healthcare.clinic.repository.AppointmentRepository;
+import com.group6.healthcare.clinic.repository.DoctorRepository;
+import com.group6.healthcare.clinic.repository.DoctorScheduleTemplateRepository;
+import com.group6.healthcare.common.exception.BusinessRuleException;
+import com.group6.healthcare.common.exception.ResourceNotFoundException;
+import com.group6.healthcare.user.entity.User;
+import com.group6.healthcare.user.repository.UserRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.UUID;
+
+@Service
+public class AdminDoctorService {
+
+    private final DoctorRepository doctorRepository;
+    private final DoctorScheduleTemplateRepository templateRepository;
+    private final UserRepository userRepository;
+    private final AppointmentRepository appointmentRepository;
+
+    public AdminDoctorService(DoctorRepository doctorRepository,
+                              DoctorScheduleTemplateRepository templateRepository,
+                              UserRepository userRepository,
+<span class="fc" id="L33">                              AppointmentRepository appointmentRepository) {</span>
+<span class="fc" id="L34">        this.doctorRepository = doctorRepository;</span>
+<span class="fc" id="L35">        this.templateRepository = templateRepository;</span>
+<span class="fc" id="L36">        this.userRepository = userRepository;</span>
+<span class="fc" id="L37">        this.appointmentRepository = appointmentRepository;</span>
+<span class="fc" id="L38">    }</span>
+
+    @Transactional(readOnly = true)
+    public List&lt;DoctorMeResponse&gt; listByStatus(DoctorStatus status) {
+<span class="nc bnc" id="L42" title="All 2 branches missed.">        if (status == null) {</span>
+<span class="nc" id="L43">            return doctorRepository.findAllByOrderByCreatedAtDesc().stream().map(this::toResponse).toList();</span>
+        }
+<span class="nc" id="L45">        return doctorRepository.findByStatus(status).stream().map(this::toResponse).toList();</span>
+    }
+
+    @Transactional
+    public DoctorMeResponse approve(UUID doctorId, UUID adminUserId) {
+<span class="nc" id="L50">        Doctor d = findById(doctorId);</span>
+<span class="nc bnc" id="L51" title="All 2 branches missed.">        if (d.getStatus() == DoctorStatus.APPROVED) {</span>
+<span class="nc" id="L52">            throw new BusinessRuleException(&quot;Doctor is already approved&quot;);</span>
+        }
+<span class="nc" id="L54">        d.setStatus(DoctorStatus.APPROVED);</span>
+<span class="nc" id="L55">        d.setRejectionReason(null);</span>
+<span class="nc" id="L56">        d.setReviewedAt(OffsetDateTime.now());</span>
+<span class="nc" id="L57">        d.setReviewedBy(adminUserId);</span>
+<span class="nc" id="L58">        doctorRepository.save(d);</span>
+<span class="nc" id="L59">        return toResponse(d);</span>
+    }
+
+    @Transactional
+    public DoctorMeResponse reject(UUID doctorId, UUID adminUserId, String reason) {
+<span class="nc" id="L64">        Doctor d = findById(doctorId);</span>
+<span class="nc bnc" id="L65" title="All 2 branches missed.">        if (d.getStatus() == DoctorStatus.REJECTED) {</span>
+<span class="nc" id="L66">            throw new BusinessRuleException(&quot;Doctor is already rejected&quot;);</span>
+        }
+<span class="nc" id="L68">        d.setStatus(DoctorStatus.REJECTED);</span>
+<span class="nc" id="L69">        d.setRejectionReason(reason);</span>
+<span class="nc" id="L70">        d.setReviewedAt(OffsetDateTime.now());</span>
+<span class="nc" id="L71">        d.setReviewedBy(adminUserId);</span>
+<span class="nc" id="L72">        doctorRepository.save(d);</span>
+<span class="nc" id="L73">        return toResponse(d);</span>
+    }
+
+    @Transactional
+    public DoctorMeResponse suspend(UUID doctorId, UUID adminUserId, String reason) {
+<span class="nc" id="L78">        Doctor d = findById(doctorId);</span>
+<span class="nc bnc" id="L79" title="All 2 branches missed.">        if (d.getStatus() == DoctorStatus.SUSPENDED) {</span>
+<span class="nc" id="L80">            throw new BusinessRuleException(&quot;Doctor is already suspended&quot;);</span>
+        }
+<span class="nc" id="L82">        d.setStatus(DoctorStatus.SUSPENDED);</span>
+<span class="nc" id="L83">        d.setRejectionReason(reason);</span>
+<span class="nc" id="L84">        d.setReviewedAt(OffsetDateTime.now());</span>
+<span class="nc" id="L85">        d.setReviewedBy(adminUserId);</span>
+<span class="nc" id="L86">        doctorRepository.save(d);</span>
+<span class="nc" id="L87">        return toResponse(d);</span>
+    }
+
+    @Transactional
+    public DoctorMeResponse reinstate(UUID doctorId, UUID adminUserId) {
+<span class="nc" id="L92">        Doctor d = findById(doctorId);</span>
+<span class="nc bnc" id="L93" title="All 2 branches missed.">        if (d.getStatus() == DoctorStatus.APPROVED) {</span>
+<span class="nc" id="L94">            throw new BusinessRuleException(&quot;Doctor is already active and approved&quot;);</span>
+        }
+<span class="nc" id="L96">        d.setStatus(DoctorStatus.APPROVED);</span>
+<span class="nc" id="L97">        d.setRejectionReason(null);</span>
+<span class="nc" id="L98">        d.setReviewedAt(OffsetDateTime.now());</span>
+<span class="nc" id="L99">        d.setReviewedBy(adminUserId);</span>
+<span class="nc" id="L100">        doctorRepository.save(d);</span>
+<span class="nc" id="L101">        return toResponse(d);</span>
+    }
+
+    private Doctor findById(UUID doctorId) {
+<span class="nc" id="L105">        return doctorRepository.findById(doctorId)</span>
+<span class="nc" id="L106">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Doctor&quot;, doctorId));</span>
+    }
+
+    private DoctorMeResponse toResponse(Doctor d) {
+<span class="nc" id="L110">        List&lt;ScheduleTemplateDto&gt; templates = templateRepository</span>
+<span class="nc" id="L111">                .findByDoctorIdOrderByDayOfWeekAscStartTimeAsc(d.getId())</span>
+<span class="nc" id="L112">                .stream()</span>
+<span class="nc" id="L113">                .map(t -&gt; new ScheduleTemplateDto(</span>
+<span class="nc" id="L114">                        t.getId(), t.getDayOfWeek(), t.getStartTime(), t.getEndTime(),</span>
+<span class="nc" id="L115">                        t.getSlotDurationMinutes()))</span>
+<span class="nc" id="L116">                .toList();</span>
+
+<span class="nc" id="L118">        String email = null;</span>
+<span class="nc" id="L119">        String phone = null;</span>
+<span class="nc bnc" id="L120" title="All 2 branches missed.">        if (d.getUserId() != null) {</span>
+<span class="nc" id="L121">            User user = userRepository.findById(d.getUserId()).orElse(null);</span>
+<span class="nc bnc" id="L122" title="All 2 branches missed.">            if (user != null) {</span>
+<span class="nc" id="L123">                email = user.getEmail();</span>
+<span class="nc" id="L124">                phone = user.getPhone();</span>
+            }
+        }
+
+<span class="nc" id="L128">        long totalAppointments = appointmentRepository.countByDoctorId(d.getId());</span>
+<span class="nc" id="L129">        long completedConsultations = appointmentRepository.countByDoctorIdAndStatus(d.getId(), AppointmentStatus.COMPLETED);</span>
+
+<span class="nc" id="L131">        return new DoctorMeResponse(</span>
+<span class="nc" id="L132">                d.getId(), d.getUserId(), d.getFullName(), d.getSpecialty(), d.getHospital(),</span>
+<span class="nc" id="L133">                d.getHospitalId(), d.getAvatarUrl(), d.getRating(),</span>
+<span class="nc bnc" id="L134" title="All 2 branches missed.">                d.getReviewCount() != null ? d.getReviewCount() : 0,</span>
+<span class="nc" id="L135">                d.getBio(), d.getStatus(),</span>
+<span class="nc" id="L136">                d.getRegistrationNumber(), d.getYearsExperience(), d.getConsultationFee(),</span>
+<span class="nc" id="L137">                d.getLanguages(), d.getRejectionReason(), d.getSubmittedAt(), d.getReviewedAt(),</span>
+<span class="nc" id="L138">                templates, email, phone, totalAppointments, completedConsultations);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

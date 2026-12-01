@@ -1,0 +1,957 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ConsultationService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">healthcare-backend</a> &gt; <a href="index.source.html" class="el_package">com.group6.healthcare.clinic.service</a> &gt; <span class="el_source">ConsultationService.java</span></div><h1>ConsultationService.java</h1><pre class="source lang-java linenums">package com.group6.healthcare.clinic.service;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.group6.healthcare.clinic.dto.ConsultationEndRequest;
+import com.group6.healthcare.clinic.dto.ConsultationSessionResponse;
+import com.group6.healthcare.clinic.dto.ConsultationSignalMessage;
+import com.group6.healthcare.clinic.entity.Appointment;
+import com.group6.healthcare.clinic.entity.AppointmentStatus;
+import com.group6.healthcare.clinic.entity.ConsultationSession;
+import com.group6.healthcare.clinic.entity.ConsultationSessionStatus;
+import com.group6.healthcare.clinic.entity.ConsultationType;
+import com.group6.healthcare.clinic.entity.Doctor;
+import com.group6.healthcare.clinic.entity.DoctorSlot;
+import com.group6.healthcare.clinic.repository.AppointmentRepository;
+import com.group6.healthcare.clinic.repository.ConsultationSessionRepository;
+import com.group6.healthcare.clinic.repository.DoctorRepository;
+import com.group6.healthcare.clinic.repository.DoctorSlotRepository;
+import com.group6.healthcare.common.exception.BusinessRuleException;
+import com.group6.healthcare.common.exception.ResourceNotFoundException;
+import com.group6.healthcare.user.entity.User;
+import com.group6.healthcare.user.repository.UserRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.ZSetOperations;
+import org.springframework.data.redis.core.script.DefaultRedisScript;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.client.RestClient;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+@Service
+public class ConsultationService {
+
+<span class="fc" id="L60">    private static final Logger log = LoggerFactory.getLogger(ConsultationService.class);</span>
+    private static final int MAX_SIGNAL_PAYLOAD_CHARS = 65_536;
+    private static final long SIGNAL_RETENTION_MS = 120_000L;
+    private static final long SIGNAL_TTL_SECONDS = 180L;
+    private static final long DIALOGUE_TTL_HOURS = 24L;
+    private static final long JOIN_WINDOW_BEFORE_MINUTES = 15L;
+    private static final long JOIN_WINDOW_AFTER_MINUTES = 45L;
+    private static final String SIGNAL_KEY_PREFIX = &quot;consultation:signals:&quot;;
+    private static final String SIGNAL_TS_KEY_PREFIX = &quot;consultation:signals:ts:&quot;;
+    private static final String DIALOGUE_KEY_PREFIX = &quot;consultation:dialogue:&quot;;
+    private static final String NEXT_SIGNAL_TS_LUA =
+            &quot;local now = tonumber(ARGV[1]) &quot; +
+            &quot;local last = tonumber(redis.call('get', KEYS[1]) or '0') &quot; +
+            &quot;local ts = math.max(now, last + 1) &quot; +
+            &quot;redis.call('set', KEYS[1], tostring(ts), 'EX', tonumber(ARGV[2])) &quot; +
+            &quot;return ts&quot;;
+<span class="fc" id="L76">    private static final Set&lt;String&gt; ALLOWED_CLIENT_SIGNAL_TYPES = Set.of(</span>
+            &quot;PEER_READY&quot;,
+            &quot;SDP_OFFER&quot;,
+            &quot;SDP_ANSWER&quot;,
+            &quot;OFFER&quot;,
+            &quot;ANSWER&quot;,
+            &quot;ICE_CANDIDATE&quot;,
+            &quot;MEDIA_STATE&quot;,
+            &quot;CHAT&quot;,
+            &quot;TRANSCRIPT_CHUNK&quot;
+    );
+<span class="fc" id="L87">    private static final Set&lt;String&gt; DURABLE_DIALOGUE_TYPES = Set.of(&quot;CHAT&quot;, &quot;TRANSCRIPT_CHUNK&quot;);</span>
+
+    private final ConsultationSessionRepository sessionRepository;
+    private final AppointmentRepository appointmentRepository;
+    private final DoctorRepository doctorRepository;
+    private final DoctorSlotRepository slotRepository;
+    private final UserRepository userRepository;
+    private RestClient restClient;
+<span class="fc" id="L95">    private final ObjectMapper signalObjectMapper = new ObjectMapper();</span>
+
+    @Autowired(required = false)
+    private StringRedisTemplate redisTemplate;
+
+    @Autowired(required = false)
+    private PlatformTransactionManager transactionManager;
+
+    @Value(&quot;${app.ai.service-url:http://localhost:8001}&quot;)
+    private String aiServiceUrl;
+
+    // Resilient local fallback signaling bus when Redis is offline or unconfigured (e.g. test profile).
+    // Empty/expired appointment rooms are automatically evicted so long-running processes do not leak memory.
+<span class="fc" id="L108">    private final Map&lt;UUID, List&lt;ConsultationSignalMessage&gt;&gt; signalQueues = new ConcurrentHashMap&lt;&gt;();</span>
+<span class="fc" id="L109">    private final Map&lt;UUID, List&lt;ConsultationSignalMessage&gt;&gt; dialogueQueues = new ConcurrentHashMap&lt;&gt;();</span>
+<span class="fc" id="L110">    private final ConcurrentHashMap&lt;UUID, Object&gt; sessionCreationLocks = new ConcurrentHashMap&lt;&gt;();</span>
+<span class="fc" id="L111">    private final AtomicLong lastSignalTimestamp = new AtomicLong(0);</span>
+
+    public ConsultationService(
+            ConsultationSessionRepository sessionRepository,
+            AppointmentRepository appointmentRepository,
+            DoctorRepository doctorRepository,
+            DoctorSlotRepository slotRepository,
+<span class="fc" id="L118">            UserRepository userRepository) {</span>
+<span class="fc" id="L119">        this.sessionRepository = sessionRepository;</span>
+<span class="fc" id="L120">        this.appointmentRepository = appointmentRepository;</span>
+<span class="fc" id="L121">        this.doctorRepository = doctorRepository;</span>
+<span class="fc" id="L122">        this.slotRepository = slotRepository;</span>
+<span class="fc" id="L123">        this.userRepository = userRepository;</span>
+<span class="fc" id="L124">        this.restClient = RestClient.builder().build();</span>
+<span class="fc" id="L125">    }</span>
+
+    void setRestClient(RestClient restClient) {
+<span class="fc" id="L128">        this.restClient = restClient;</span>
+<span class="fc" id="L129">    }</span>
+
+<span class="fc" id="L131">    private record ParticipantContext(Appointment appointment, Doctor doctor, boolean isDoctor, boolean isPatient) {}</span>
+
+    /**
+     * Verifies that the appointment exists, is a VIDEO consultation, and that the
+     * caller is either the assigned patient or the assigned doctor.
+     */
+    private ParticipantContext authorizeParticipant(UUID appointmentId, UUID requesterId) {
+<span class="fc" id="L138">        Appointment appt = appointmentRepository.findById(appointmentId)</span>
+<span class="pc" id="L139">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Appointment&quot;, appointmentId));</span>
+
+<span class="fc bfc" id="L141" title="All 2 branches covered.">        if (appt.getConsultationType() != ConsultationType.VIDEO) {</span>
+<span class="fc" id="L142">            throw new BusinessRuleException(&quot;Appointment &quot; + appointmentId + &quot; is an in-person clinic visit, not a video consultation.&quot;);</span>
+        }
+
+<span class="fc" id="L145">        Doctor doctor = doctorRepository.findById(appt.getDoctorId())</span>
+<span class="pc" id="L146">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Doctor&quot;, appt.getDoctorId()));</span>
+<span class="pc bpc" id="L147" title="2 of 6 branches missed.">        boolean isDoctor = requesterId != null &amp;&amp; doctor.getUserId() != null &amp;&amp; doctor.getUserId().equals(requesterId);</span>
+<span class="pc bpc" id="L148" title="1 of 4 branches missed.">        boolean isPatient = requesterId != null &amp;&amp; appt.getPatientId().equals(requesterId);</span>
+
+<span class="fc bfc" id="L150" title="All 4 branches covered.">        if (!isDoctor &amp;&amp; !isPatient) {</span>
+<span class="fc" id="L151">            throw new BusinessRuleException(&quot;You are not an authorized participant in this consultation.&quot;);</span>
+        }
+<span class="fc" id="L153">        return new ParticipantContext(appt, doctor, isDoctor, isPatient);</span>
+    }
+
+    /**
+     * Rejects room initialization, signaling, and completion for cancelled, expired, or no-show appointments,
+     * as well as appointments whose scheduled slot + 45 minute window has elapsed.
+     */
+    private void ensureNotTerminatedOrCancelled(Appointment appt) {
+<span class="fc bfc" id="L161" title="All 2 branches covered.">        if (appt.getStatus() == AppointmentStatus.CANCELLED</span>
+<span class="fc bfc" id="L162" title="All 2 branches covered.">                || appt.getStatus() == AppointmentStatus.EXPIRED</span>
+<span class="fc bfc" id="L163" title="All 2 branches covered.">                || appt.getStatus() == AppointmentStatus.NO_SHOW) {</span>
+<span class="fc" id="L164">            throw new BusinessRuleException(</span>
+                    &quot;Consultation room is unavailable because this appointment is &quot;
+<span class="fc" id="L166">                            + appt.getStatus().name().toLowerCase().replace('_', '-') + &quot;.&quot;</span>
+            );
+        }
+<span class="fc bfc" id="L169" title="All 4 branches covered.">        if ((appt.getStatus() == AppointmentStatus.BOOKED || appt.getStatus() == AppointmentStatus.CONFIRMED)</span>
+<span class="pc bpc" id="L170" title="1 of 2 branches missed.">                &amp;&amp; appt.getSlotId() != null) {</span>
+<span class="fc" id="L171">            DoctorSlot slot = slotRepository.findById(appt.getSlotId()).orElse(null);</span>
+<span class="pc bpc" id="L172" title="1 of 4 branches missed.">            if (slot != null &amp;&amp; isSlotElapsed(slot.getSlotAt())) {</span>
+<span class="nc" id="L173">                throw new BusinessRuleException(</span>
+                        &quot;Consultation room is unavailable because this appointment is expired.&quot;
+                );
+            }
+        }
+<span class="fc" id="L178">    }</span>
+
+    private static boolean isSlotElapsed(OffsetDateTime slotAt) {
+<span class="pc bpc" id="L181" title="1 of 4 branches missed.">        return slotAt != null &amp;&amp; slotAt.plusMinutes(JOIN_WINDOW_AFTER_MINUTES).isBefore(OffsetDateTime.now());</span>
+    }
+
+    private void expireAppointmentIfElapsed(Appointment appt, OffsetDateTime slotAt) {
+<span class="fc bfc" id="L185" title="All 4 branches covered.">        if ((appt.getStatus() == AppointmentStatus.BOOKED || appt.getStatus() == AppointmentStatus.CONFIRMED)</span>
+<span class="fc bfc" id="L186" title="All 2 branches covered.">                &amp;&amp; isSlotElapsed(slotAt)) {</span>
+<span class="fc" id="L187">            appt.setStatus(AppointmentStatus.EXPIRED);</span>
+<span class="pc bpc" id="L188" title="1 of 2 branches missed.">            if (transactionManager != null) {</span>
+<span class="fc" id="L189">                TransactionTemplate tx = new TransactionTemplate(transactionManager);</span>
+<span class="fc" id="L190">                tx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);</span>
+<span class="fc" id="L191">                tx.executeWithoutResult(status -&gt; appointmentRepository.saveAndFlush(appt));</span>
+<span class="fc" id="L192">            } else {</span>
+<span class="nc" id="L193">                appointmentRepository.save(appt);</span>
+            }
+        }
+<span class="fc" id="L196">    }</span>
+
+    private ConsultationSession findOrCreateSession(UUID appointmentId) {
+<span class="fc" id="L199">        return sessionRepository.findByAppointmentId(appointmentId)</span>
+<span class="fc" id="L200">                .orElseGet(() -&gt; {</span>
+<span class="fc" id="L201">                    Object lock = sessionCreationLocks.computeIfAbsent(appointmentId, id -&gt; new Object());</span>
+                    try {
+<span class="fc" id="L203">                        synchronized (lock) {</span>
+<span class="fc" id="L204">                            return sessionRepository.findByAppointmentId(appointmentId)</span>
+<span class="fc" id="L205">                                    .orElseGet(() -&gt; createSessionSafely(appointmentId));</span>
+                        }
+                    } finally {
+<span class="fc" id="L208">                        sessionCreationLocks.remove(appointmentId, lock);</span>
+                    }
+                });
+    }
+
+    private ConsultationSession createSessionSafely(UUID appointmentId) {
+<span class="fc" id="L214">        String roomId = &quot;pc-room-&quot; + appointmentId;</span>
+<span class="fc" id="L215">        ConsultationSession created = null;</span>
+<span class="pc bpc" id="L216" title="1 of 2 branches missed.">        if (transactionManager != null) {</span>
+<span class="fc" id="L217">            TransactionTemplate tx = new TransactionTemplate(transactionManager);</span>
+<span class="fc" id="L218">            tx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);</span>
+            try {
+<span class="fc" id="L220">                created = tx.execute(status -&gt; sessionRepository.saveAndFlush(</span>
+<span class="fc" id="L221">                        ConsultationSession.builder()</span>
+<span class="fc" id="L222">                                .appointmentId(appointmentId)</span>
+<span class="fc" id="L223">                                .roomId(roomId)</span>
+<span class="fc" id="L224">                                .status(ConsultationSessionStatus.SCHEDULED)</span>
+<span class="fc" id="L225">                                .build()</span>
+                ));
+<span class="nc" id="L227">            } catch (DataIntegrityViolationException ex) {</span>
+<span class="nc" id="L228">                log.debug(&quot;Concurrent session creation race resolved for appointment {}&quot;, appointmentId);</span>
+<span class="fc" id="L229">            }</span>
+<span class="fc" id="L230">        } else {</span>
+            try {
+<span class="nc" id="L232">                created = sessionRepository.saveAndFlush(</span>
+<span class="nc" id="L233">                        ConsultationSession.builder()</span>
+<span class="nc" id="L234">                                .appointmentId(appointmentId)</span>
+<span class="nc" id="L235">                                .roomId(roomId)</span>
+<span class="nc" id="L236">                                .status(ConsultationSessionStatus.SCHEDULED)</span>
+<span class="nc" id="L237">                                .build()</span>
+                );
+<span class="nc" id="L239">            } catch (DataIntegrityViolationException ex) {</span>
+<span class="nc" id="L240">                log.debug(&quot;Concurrent session creation race resolved for appointment {}&quot;, appointmentId);</span>
+<span class="nc" id="L241">            }</span>
+        }
+<span class="pc bpc" id="L243" title="1 of 2 branches missed.">        return (created != null)</span>
+<span class="fc" id="L244">                ? created</span>
+<span class="nc" id="L245">                : sessionRepository.findByAppointmentId(appointmentId)</span>
+<span class="nc" id="L246">                        .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;ConsultationSession&quot;, appointmentId));</span>
+    }
+
+    @Transactional
+    public ConsultationSessionResponse getOrCreateSession(UUID appointmentId, UUID requesterId) {
+<span class="fc" id="L251">        ParticipantContext ctx = authorizeParticipant(appointmentId, requesterId);</span>
+<span class="fc" id="L252">        Appointment appt = ctx.appointment();</span>
+<span class="fc" id="L253">        Doctor doctor = ctx.doctor();</span>
+
+<span class="fc" id="L255">        DoctorSlot slot = slotRepository.findById(appt.getSlotId())</span>
+<span class="pc" id="L256">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Slot&quot;, appt.getSlotId()));</span>
+<span class="fc" id="L257">        OffsetDateTime slotAt = slot.getSlotAt();</span>
+
+<span class="fc" id="L259">        expireAppointmentIfElapsed(appt, slotAt);</span>
+<span class="fc" id="L260">        ensureNotTerminatedOrCancelled(appt);</span>
+
+<span class="fc" id="L262">        User patientUser = userRepository.findById(appt.getPatientId()).orElse(null);</span>
+<span class="fc" id="L263">        User doctorUser = userRepository.findById(doctor.getUserId()).orElse(null);</span>
+
+<span class="pc bpc" id="L265" title="1 of 2 branches missed.">        String patientName = patientUser != null ? patientUser.getFullName() : &quot;Patient&quot;;</span>
+<span class="pc bpc" id="L266" title="1 of 2 branches missed.">        String doctorName = doctorUser != null ? &quot;Dr. &quot; + doctorUser.getFullName() : &quot;Doctor&quot;;</span>
+
+        // If the appointment was already completed (e.g. via dashboard &quot;Mark complete&quot;), do not create
+        // a new joinable SCHEDULED session; return a read-only completed view instead.
+<span class="fc bfc" id="L270" title="All 2 branches covered.">        if (appt.getStatus() == AppointmentStatus.COMPLETED) {</span>
+<span class="fc" id="L271">            ConsultationSession existing = sessionRepository.findByAppointmentId(appointmentId).orElse(null);</span>
+<span class="pc bpc" id="L272" title="1 of 2 branches missed.">            if (existing == null) {</span>
+<span class="nc" id="L273">                return new ConsultationSessionResponse(</span>
+                        null,
+                        appointmentId,
+                        &quot;pc-room-&quot; + appointmentId,
+                        ConsultationSessionStatus.COMPLETED,
+                        false,
+                        &quot;This consultation has concluded. The clinical summary is saved below.&quot;,
+                        slotAt,
+                        doctorName,
+                        patientName,
+                        null,
+<span class="nc" id="L284">                        appt.getUpdatedAt(),</span>
+                        null,
+<span class="nc" id="L286">                        appt.getChiefComplaint(),</span>
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+<span class="nc" id="L292">                        appt.getCreatedAt()</span>
+                );
+            }
+<span class="fc" id="L295">            return toResponse(</span>
+                    existing,
+                    slotAt,
+                    doctorName,
+                    patientName,
+                    false,
+                    &quot;This consultation has concluded. The clinical summary is saved below.&quot;
+            );
+        }
+
+<span class="fc" id="L305">        ConsultationSession session = findOrCreateSession(appointmentId);</span>
+
+<span class="fc" id="L307">        OffsetDateTime now = OffsetDateTime.now();</span>
+
+        // Unified activation window across backend &amp; frontend:
+        // Room opens 15 mins before slotAt until slotAt + 45 mins, and requires clinician confirmation (CONFIRMED)
+        // unless the doctor explicitly opened/started the room early.
+<span class="fc bfc" id="L312" title="All 2 branches covered.">        boolean inWindow = !now.isBefore(slotAt.minusMinutes(JOIN_WINDOW_BEFORE_MINUTES))</span>
+<span class="pc bpc" id="L313" title="1 of 2 branches missed.">                &amp;&amp; !now.isAfter(slotAt.plusMinutes(JOIN_WINDOW_AFTER_MINUTES));</span>
+<span class="fc bfc" id="L314" title="All 2 branches covered.">        boolean roomAlreadyStarted = session.getStatus() == ConsultationSessionStatus.WAITING</span>
+<span class="pc bpc" id="L315" title="1 of 2 branches missed.">                || session.getStatus() == ConsultationSessionStatus.IN_PROGRESS;</span>
+<span class="fc bfc" id="L316" title="All 2 branches covered.">        boolean isConfirmed = appt.getStatus() == AppointmentStatus.CONFIRMED;</span>
+<span class="pc bpc" id="L317" title="1 of 2 branches missed.">        boolean isNotCompleted = session.getStatus() != ConsultationSessionStatus.COMPLETED;</span>
+<span class="pc bpc" id="L318" title="1 of 8 branches missed.">        boolean canJoin = isNotCompleted &amp;&amp; (roomAlreadyStarted || (isConfirmed &amp;&amp; inWindow));</span>
+
+        String joinMessage;
+<span class="pc bpc" id="L321" title="1 of 2 branches missed.">        if (!isNotCompleted) {</span>
+<span class="nc" id="L322">            joinMessage = &quot;This consultation has concluded. The clinical summary is saved below.&quot;;</span>
+<span class="fc bfc" id="L323" title="All 2 branches covered.">        } else if (canJoin) {</span>
+<span class="fc" id="L324">            joinMessage = &quot;Consultation room is active. Click to join the video session.&quot;;</span>
+<span class="pc bpc" id="L325" title="1 of 4 branches missed.">        } else if (!isConfirmed &amp;&amp; !inWindow) {</span>
+<span class="fc" id="L326">            DateTimeFormatter formatter = DateTimeFormatter.ofPattern(&quot;h:mm a&quot;);</span>
+<span class="fc" id="L327">            joinMessage = &quot;Waiting for clinician confirmation. Room unlocks 15 minutes before your scheduled slot (&quot;</span>
+<span class="fc" id="L328">                    + slotAt.format(formatter) + &quot;).&quot;;</span>
+<span class="pc bpc" id="L329" title="1 of 2 branches missed.">        } else if (!isConfirmed) {</span>
+<span class="nc" id="L330">            joinMessage = &quot;Waiting for clinician confirmation before the video consultation can begin.&quot;;</span>
+        } else {
+<span class="fc" id="L332">            DateTimeFormatter formatter = DateTimeFormatter.ofPattern(&quot;h:mm a&quot;);</span>
+<span class="fc" id="L333">            joinMessage = &quot;Room unlocks 15 minutes before your scheduled slot (&quot; + slotAt.format(formatter) + &quot;).&quot;;</span>
+        }
+
+<span class="fc" id="L336">        return toResponse(session, slotAt, doctorName, patientName, canJoin, joinMessage);</span>
+    }
+
+    @Transactional
+    public ConsultationSessionResponse startConsultation(UUID appointmentId, UUID requesterId) {
+<span class="fc" id="L341">        ParticipantContext ctx = authorizeParticipant(appointmentId, requesterId);</span>
+<span class="fc" id="L342">        ConsultationSessionResponse current = getOrCreateSession(appointmentId, requesterId);</span>
+<span class="fc bfc" id="L343" title="All 2 branches covered.">        if (current.status() == ConsultationSessionStatus.COMPLETED) {</span>
+<span class="fc" id="L344">            throw new BusinessRuleException(&quot;Consultation has already been completed.&quot;);</span>
+        }
+
+<span class="fc" id="L347">        Appointment appt = ctx.appointment();</span>
+<span class="fc bfc" id="L348" title="All 2 branches covered.">        if (ctx.isPatient()) {</span>
+<span class="fc bfc" id="L349" title="All 2 branches covered.">            if (appt.getStatus() == AppointmentStatus.BOOKED) {</span>
+<span class="fc" id="L350">                throw new BusinessRuleException(</span>
+                        &quot;Waiting for the doctor to confirm this appointment before starting the consultation.&quot;
+                );
+            }
+<span class="pc bpc" id="L354" title="1 of 2 branches missed.">            if (!current.canJoin()) {</span>
+<span class="fc" id="L355">                throw new BusinessRuleException(current.joinMessage());</span>
+            }
+<span class="fc bfc" id="L357" title="All 2 branches covered.">        } else if (appt.getStatus() == AppointmentStatus.BOOKED) {</span>
+            // Only the assigned clinician may confirm a BOOKED appointment when starting early
+<span class="fc" id="L359">            appt.setStatus(AppointmentStatus.CONFIRMED);</span>
+<span class="fc" id="L360">            appointmentRepository.save(appt);</span>
+        }
+
+<span class="fc" id="L363">        ConsultationSession session = sessionRepository.findByAppointmentId(appointmentId)</span>
+<span class="pc" id="L364">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;ConsultationSession&quot;, appointmentId));</span>
+
+<span class="pc bpc" id="L366" title="1 of 2 branches missed.">        if (session.getStatus() == ConsultationSessionStatus.SCHEDULED) {</span>
+<span class="fc" id="L367">            session.setStatus(ConsultationSessionStatus.WAITING);</span>
+<span class="nc bnc" id="L368" title="All 2 branches missed.">        } else if (session.getStatus() == ConsultationSessionStatus.WAITING) {</span>
+<span class="nc" id="L369">            session.setStatus(ConsultationSessionStatus.IN_PROGRESS);</span>
+        }
+
+<span class="pc bpc" id="L372" title="1 of 2 branches missed.">        if (session.getStartedAt() == null) {</span>
+<span class="fc" id="L373">            session.setStartedAt(OffsetDateTime.now());</span>
+        }
+
+<span class="fc" id="L376">        sessionRepository.save(session);</span>
+<span class="fc" id="L377">        return getOrCreateSession(appointmentId, requesterId);</span>
+    }
+
+    @Transactional
+    public ConsultationSessionResponse endConsultation(UUID appointmentId, UUID requesterId, ConsultationEndRequest req) {
+<span class="fc" id="L382">        ParticipantContext ctx = authorizeParticipant(appointmentId, requesterId);</span>
+<span class="fc bfc" id="L383" title="All 2 branches covered.">        if (!ctx.isDoctor()) {</span>
+<span class="fc" id="L384">            throw new BusinessRuleException(&quot;Only the assigned clinician can conclude this consultation and generate the clinical summary.&quot;);</span>
+        }
+
+<span class="fc" id="L387">        Appointment appt = ctx.appointment();</span>
+<span class="fc" id="L388">        ensureNotTerminatedOrCancelled(appt);</span>
+<span class="fc bfc" id="L389" title="All 2 branches covered.">        if (appt.getStatus() == AppointmentStatus.COMPLETED) {</span>
+<span class="fc" id="L390">            throw new BusinessRuleException(&quot;Consultation has already been completed.&quot;);</span>
+        }
+
+<span class="fc" id="L393">        ConsultationSession session = sessionRepository.findByAppointmentId(appointmentId)</span>
+<span class="pc" id="L394">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;ConsultationSession&quot;, appointmentId));</span>
+<span class="pc bpc" id="L395" title="1 of 2 branches missed.">        if (session.getStatus() == ConsultationSessionStatus.COMPLETED) {</span>
+<span class="nc" id="L396">            throw new BusinessRuleException(&quot;Consultation session has already concluded.&quot;);</span>
+        }
+
+<span class="fc" id="L399">        Doctor doctor = ctx.doctor();</span>
+<span class="fc" id="L400">        User patient = userRepository.findById(appt.getPatientId()).orElse(null);</span>
+
+        // Build structured clinical summary
+<span class="fc" id="L403">        String chiefComplaint = appt.getChiefComplaint();</span>
+<span class="pc bpc" id="L404" title="2 of 4 branches missed.">        if (chiefComplaint == null || chiefComplaint.isBlank()) {</span>
+<span class="nc" id="L405">            chiefComplaint = &quot;Routine medical teleconsultation follow-up.&quot;;</span>
+        }
+
+<span class="pc bpc" id="L408" title="2 of 4 branches missed.">        String rawTranscript = (req != null &amp;&amp; req.transcript() != null) ? req.transcript().trim() : &quot;&quot;;</span>
+<span class="pc bpc" id="L409" title="2 of 4 branches missed.">        String doctorNotes = (req != null &amp;&amp; req.doctorNotes() != null) ? req.doctorNotes().trim() : &quot;&quot;;</span>
+<span class="pc bpc" id="L410" title="1 of 4 branches missed.">        String clinicianObservations = (req != null &amp;&amp; req.observations() != null) ? req.observations().trim() : &quot;&quot;;</span>
+<span class="pc bpc" id="L411" title="1 of 4 branches missed.">        String clinicianPrescribedActions = (req != null &amp;&amp; req.prescribedActions() != null) ? req.prescribedActions().trim() : &quot;&quot;;</span>
+<span class="pc bpc" id="L412" title="1 of 4 branches missed.">        String clinicianFollowUp = (req != null &amp;&amp; req.followUp() != null) ? req.followUp().trim() : &quot;&quot;;</span>
+
+<span class="pc bpc" id="L414" title="1 of 2 branches missed.">        String patientName = patient != null ? patient.getFullName() : &quot;Patient&quot;;</span>
+<span class="pc bpc" id="L415" title="1 of 2 branches missed.">        String doctorName = doctor != null ? &quot;Dr. &quot; + doctor.getFullName() : &quot;Doctor&quot;;</span>
+
+<span class="fc bfc" id="L417" title="All 2 branches covered.">        String transcript = !rawTranscript.isBlank()</span>
+<span class="fc" id="L418">                ? rawTranscript</span>
+<span class="fc" id="L419">                : buildTranscriptFromDialogue(appointmentId, patientName, doctorName);</span>
+
+        // Attempt LangChain + LangGraph AI Meeting Summarization (passes all clinician inputs so AI preserves them)
+<span class="fc" id="L422">        AiSummaryResponse aiSummary = tryGenerateAiSummary(</span>
+                patientName,
+                doctorName,
+                chiefComplaint,
+                transcript,
+                doctorNotes,
+                clinicianObservations,
+                clinicianPrescribedActions,
+                clinicianFollowUp
+        );
+
+        // Strict clinician-first precedence: clinician-entered vitals, advice, actions, and follow-up are never overwritten
+<span class="fc" id="L434">        String observations = firstNonBlank(</span>
+                clinicianObservations,
+<span class="fc bfc" id="L436" title="All 2 branches covered.">                aiSummary != null ? aiSummary.observations() : null,</span>
+                &quot;No additional clinical observations recorded.&quot;
+        );
+
+<span class="fc" id="L440">        String advice = firstNonBlank(</span>
+                doctorNotes,
+<span class="fc bfc" id="L442" title="All 2 branches covered.">                aiSummary != null ? aiSummary.doctor_advice() : null,</span>
+                &quot;Follow guidance discussed during the consultation.&quot;
+        );
+
+<span class="fc" id="L446">        String actions = firstNonBlank(</span>
+                clinicianPrescribedActions,
+<span class="fc bfc" id="L448" title="All 2 branches covered.">                aiSummary != null ? aiSummary.prescribed_actions() : null,</span>
+                &quot;No specific post-visit actions recorded.&quot;
+        );
+
+<span class="fc" id="L452">        String followUp = firstNonBlank(</span>
+                clinicianFollowUp,
+<span class="fc bfc" id="L454" title="All 2 branches covered.">                aiSummary != null ? aiSummary.follow_up() : null,</span>
+                &quot;Schedule follow-up if symptoms persist; seek immediate emergency care for urgent warning signs.&quot;
+        );
+
+<span class="fc" id="L458">        String fallbackComm = buildDeterministicCommunicationSummary(</span>
+                patientName,
+                doctorName,
+                chiefComplaint,
+                clinicianObservations,
+                doctorNotes,
+                clinicianPrescribedActions,
+                clinicianFollowUp,
+                transcript
+        );
+
+<span class="fc" id="L469">        String aiCommunication = null;</span>
+<span class="fc bfc" id="L470" title="All 2 branches covered.">        if (aiSummary != null) {</span>
+<span class="fc" id="L471">            aiCommunication = firstNonBlank(</span>
+<span class="fc" id="L472">                    aiSummary.communication_summary(),</span>
+<span class="fc" id="L473">                    aiSummary.condensed_transcript()</span>
+            );
+        }
+
+<span class="fc" id="L477">        String communicationSummary = firstNonBlank(</span>
+                aiCommunication,
+                fallbackComm
+        );
+
+<span class="fc" id="L482">        session.setStatus(ConsultationSessionStatus.COMPLETED);</span>
+<span class="fc" id="L483">        session.setEndedAt(OffsetDateTime.now());</span>
+<span class="fc" id="L484">        session.setTranscript(transcript);</span>
+<span class="fc" id="L485">        session.setSummaryChiefComplaint(chiefComplaint);</span>
+<span class="fc" id="L486">        session.setSummaryCommunication(communicationSummary);</span>
+<span class="fc" id="L487">        session.setSummaryObservations(observations);</span>
+<span class="fc" id="L488">        session.setSummaryDoctorAdvice(advice);</span>
+<span class="fc" id="L489">        session.setSummaryPrescribedActions(actions);</span>
+<span class="fc" id="L490">        session.setSummaryFollowUp(followUp);</span>
+
+<span class="fc" id="L492">        sessionRepository.save(session);</span>
+
+        // Advance appointment status while preserving any existing [OVERRIDE ...] / [ACCEPT] audit notes
+<span class="fc" id="L495">        appt.setStatus(AppointmentStatus.COMPLETED);</span>
+<span class="fc" id="L496">        appointmentRepository.save(appt);</span>
+
+        // Broadcast END_CALL so connected peers immediately transition to summary screen
+<span class="fc" id="L499">        enqueueSignal(appointmentId, new ConsultationSignalMessage(</span>
+                &quot;END_CALL&quot;,
+                requesterId,
+                &quot;DOCTOR&quot;,
+                &quot;Consultation completed by clinician&quot;,
+<span class="fc" id="L504">                System.currentTimeMillis()</span>
+        ));
+<span class="fc" id="L506">        clearDialogueHistory(appointmentId);</span>
+
+<span class="fc" id="L508">        return getOrCreateSession(appointmentId, requesterId);</span>
+    }
+
+    @Transactional(readOnly = true)
+    public void pushSignal(UUID appointmentId, ConsultationSignalMessage message) {
+<span class="pc bpc" id="L513" title="2 of 4 branches missed.">        if (message == null || message.senderId() == null) {</span>
+<span class="nc" id="L514">            throw new BusinessRuleException(&quot;Signal sender is required.&quot;);</span>
+        }
+<span class="pc bpc" id="L516" title="2 of 4 branches missed.">        if (message.type() == null || message.type().isBlank()) {</span>
+<span class="nc" id="L517">            throw new BusinessRuleException(&quot;Signal type is required.&quot;);</span>
+        }
+<span class="fc" id="L519">        String normalizedType = message.type().trim().toUpperCase();</span>
+<span class="fc bfc" id="L520" title="All 2 branches covered.">        if (!ALLOWED_CLIENT_SIGNAL_TYPES.contains(normalizedType)) {</span>
+<span class="fc" id="L521">            throw new BusinessRuleException(&quot;Unsupported or restricted signal type: &quot; + message.type());</span>
+        }
+<span class="pc bpc" id="L523" title="1 of 2 branches missed.">        if (message.payload() == null) {</span>
+<span class="nc" id="L524">            throw new BusinessRuleException(&quot;Signal payload is required.&quot;);</span>
+        }
+<span class="pc bpc" id="L526" title="1 of 2 branches missed.">        if (message.payload().length() &gt; MAX_SIGNAL_PAYLOAD_CHARS) {</span>
+<span class="nc" id="L527">            throw new BusinessRuleException(&quot;Signal payload exceeds maximum allowed size.&quot;);</span>
+        }
+
+<span class="fc" id="L530">        ParticipantContext ctx = authorizeParticipant(appointmentId, message.senderId());</span>
+<span class="fc" id="L531">        Appointment appt = ctx.appointment();</span>
+<span class="fc" id="L532">        ensureNotTerminatedOrCancelled(appt);</span>
+<span class="fc bfc" id="L533" title="All 2 branches covered.">        if (appt.getStatus() == AppointmentStatus.COMPLETED) {</span>
+<span class="fc" id="L534">            throw new BusinessRuleException(&quot;Cannot send signals to a completed consultation.&quot;);</span>
+        }
+
+<span class="fc bfc" id="L537" title="All 2 branches covered.">        String canonicalRole = ctx.isDoctor() ? &quot;DOCTOR&quot; : &quot;PATIENT&quot;;</span>
+<span class="fc" id="L538">        ConsultationSignalMessage stamped = enqueueSignal(appointmentId, new ConsultationSignalMessage(</span>
+                normalizedType,
+<span class="fc" id="L540">                message.senderId(),</span>
+                canonicalRole,
+<span class="fc" id="L542">                message.payload(),</span>
+<span class="fc" id="L543">                message.timestamp()</span>
+        ));
+<span class="fc bfc" id="L545" title="All 2 branches covered.">        if (DURABLE_DIALOGUE_TYPES.contains(normalizedType)) {</span>
+<span class="fc" id="L546">            appendDialogueMessage(appointmentId, stamped);</span>
+        }
+<span class="fc" id="L548">    }</span>
+
+    private ConsultationSignalMessage enqueueSignal(UUID appointmentId, ConsultationSignalMessage message) {
+<span class="fc" id="L551">        long now = System.currentTimeMillis();</span>
+<span class="pc bpc" id="L552" title="1 of 2 branches missed.">        if (redisTemplate != null) {</span>
+            try {
+<span class="fc" id="L554">                String signalKey = SIGNAL_KEY_PREFIX + appointmentId;</span>
+<span class="fc" id="L555">                String tsKey = SIGNAL_TS_KEY_PREFIX + appointmentId;</span>
+<span class="fc" id="L556">                DefaultRedisScript&lt;Long&gt; tsScript = new DefaultRedisScript&lt;&gt;(NEXT_SIGNAL_TS_LUA, Long.class);</span>
+<span class="fc" id="L557">                Long monotonicTs = redisTemplate.execute(</span>
+                        tsScript,
+<span class="fc" id="L559">                        Collections.singletonList(tsKey),</span>
+<span class="fc" id="L560">                        String.valueOf(now),</span>
+<span class="fc" id="L561">                        String.valueOf(SIGNAL_TTL_SECONDS)</span>
+                );
+<span class="fc" id="L563">                ZSetOperations&lt;String, String&gt; zSet = redisTemplate.opsForZSet();</span>
+<span class="pc bpc" id="L564" title="2 of 4 branches missed.">                if (monotonicTs != null &amp;&amp; zSet != null) {</span>
+<span class="fc" id="L565">                    ConsultationSignalMessage stamped = new ConsultationSignalMessage(</span>
+<span class="fc" id="L566">                            message.type(),</span>
+<span class="fc" id="L567">                            message.senderId(),</span>
+<span class="fc" id="L568">                            message.senderRole(),</span>
+<span class="fc" id="L569">                            message.payload(),</span>
+<span class="fc" id="L570">                            monotonicTs</span>
+                    );
+<span class="fc" id="L572">                    String serialized = signalObjectMapper.writeValueAsString(stamped);</span>
+<span class="fc" id="L573">                    long cutoff = monotonicTs - SIGNAL_RETENTION_MS;</span>
+<span class="fc" id="L574">                    zSet.removeRangeByScore(signalKey, Double.NEGATIVE_INFINITY, cutoff - 1);</span>
+<span class="fc" id="L575">                    zSet.add(signalKey, serialized, monotonicTs);</span>
+<span class="fc" id="L576">                    redisTemplate.expire(signalKey, Duration.ofSeconds(SIGNAL_TTL_SECONDS));</span>
+<span class="fc" id="L577">                    return stamped;</span>
+                }
+<span class="fc" id="L579">            } catch (Exception ex) {</span>
+<span class="fc" id="L580">                log.debug(&quot;[SIGNAL REDIS] Redis signaling push unavailable ({}); falling back to local signal queue.&quot;, ex.getMessage());</span>
+<span class="nc" id="L581">            }</span>
+        }
+<span class="fc" id="L583">        return enqueueSignalLocal(appointmentId, message, now);</span>
+    }
+
+    private ConsultationSignalMessage enqueueSignalLocal(UUID appointmentId, ConsultationSignalMessage message, long now) {
+<span class="fc" id="L587">        long monotonicTs = lastSignalTimestamp.updateAndGet(prev -&gt; Math.max(now, prev + 1));</span>
+<span class="fc" id="L588">        ConsultationSignalMessage stamped = new ConsultationSignalMessage(</span>
+<span class="fc" id="L589">                message.type(),</span>
+<span class="fc" id="L590">                message.senderId(),</span>
+<span class="fc" id="L591">                message.senderRole(),</span>
+<span class="fc" id="L592">                message.payload(),</span>
+                monotonicTs
+        );
+<span class="fc" id="L595">        long cutoff = monotonicTs - SIGNAL_RETENTION_MS;</span>
+<span class="fc" id="L596">        signalQueues.compute(appointmentId, (k, list) -&gt; {</span>
+<span class="fc bfc" id="L597" title="All 2 branches covered.">            List&lt;ConsultationSignalMessage&gt; q = (list == null) ? Collections.synchronizedList(new ArrayList&lt;&gt;()) : list;</span>
+<span class="fc" id="L598">            synchronized (q) {</span>
+<span class="pc bpc" id="L599" title="1 of 2 branches missed.">                q.removeIf(m -&gt; m.timestamp() &lt; cutoff);</span>
+<span class="fc" id="L600">                q.add(stamped);</span>
+<span class="fc" id="L601">            }</span>
+<span class="fc" id="L602">            return q;</span>
+        });
+<span class="fc" id="L604">        purgeExpiredLocalQueues(cutoff);</span>
+<span class="fc" id="L605">        return stamped;</span>
+    }
+
+    private void purgeExpiredLocalQueues(long cutoff) {
+<span class="fc" id="L609">        signalQueues.keySet().forEach(roomId -&gt;</span>
+<span class="fc" id="L610">                signalQueues.computeIfPresent(roomId, (k, list) -&gt; {</span>
+<span class="fc" id="L611">                    synchronized (list) {</span>
+<span class="fc bfc" id="L612" title="All 2 branches covered.">                        list.removeIf(m -&gt; m.timestamp() &lt; cutoff);</span>
+<span class="fc bfc" id="L613" title="All 2 branches covered.">                        return list.isEmpty() ? null : list;</span>
+                    }
+                }));
+<span class="fc" id="L616">    }</span>
+
+    private void appendDialogueMessage(UUID appointmentId, ConsultationSignalMessage stamped) {
+<span class="pc bpc" id="L619" title="1 of 2 branches missed.">        if (redisTemplate != null) {</span>
+            try {
+<span class="fc" id="L621">                ZSetOperations&lt;String, String&gt; zSet = redisTemplate.opsForZSet();</span>
+<span class="pc bpc" id="L622" title="1 of 2 branches missed.">                if (zSet != null) {</span>
+<span class="fc" id="L623">                    String dialogueKey = DIALOGUE_KEY_PREFIX + appointmentId;</span>
+<span class="fc" id="L624">                    String serialized = signalObjectMapper.writeValueAsString(stamped);</span>
+<span class="fc" id="L625">                    zSet.add(dialogueKey, serialized, stamped.timestamp());</span>
+<span class="fc" id="L626">                    redisTemplate.expire(dialogueKey, Duration.ofHours(DIALOGUE_TTL_HOURS));</span>
+<span class="fc" id="L627">                    return;</span>
+                }
+<span class="nc" id="L629">            } catch (Exception ex) {</span>
+<span class="nc" id="L630">                log.debug(&quot;[DIALOGUE REDIS] Redis dialogue write unavailable ({}); using local dialogue history.&quot;, ex.getMessage());</span>
+<span class="nc" id="L631">            }</span>
+        }
+<span class="nc" id="L633">        dialogueQueues.compute(appointmentId, (k, list) -&gt; {</span>
+<span class="nc bnc" id="L634" title="All 2 branches missed.">            List&lt;ConsultationSignalMessage&gt; q = (list == null) ? Collections.synchronizedList(new ArrayList&lt;&gt;()) : list;</span>
+<span class="nc" id="L635">            synchronized (q) {</span>
+<span class="nc" id="L636">                q.add(stamped);</span>
+<span class="nc" id="L637">            }</span>
+<span class="nc" id="L638">            return q;</span>
+        });
+<span class="nc" id="L640">    }</span>
+
+    @Transactional(readOnly = true)
+    public List&lt;ConsultationSignalMessage&gt; getDialogueHistory(UUID appointmentId, UUID requesterId) {
+<span class="fc" id="L644">        ParticipantContext ctx = authorizeParticipant(appointmentId, requesterId);</span>
+<span class="fc" id="L645">        ensureNotTerminatedOrCancelled(ctx.appointment());</span>
+<span class="fc" id="L646">        return readDurableDialogue(appointmentId);</span>
+    }
+
+    private List&lt;ConsultationSignalMessage&gt; readDurableDialogue(UUID appointmentId) {
+<span class="pc bpc" id="L650" title="1 of 2 branches missed.">        if (redisTemplate != null) {</span>
+            try {
+<span class="fc" id="L652">                ZSetOperations&lt;String, String&gt; zSet = redisTemplate.opsForZSet();</span>
+<span class="pc bpc" id="L653" title="1 of 2 branches missed.">                if (zSet != null) {</span>
+<span class="fc" id="L654">                    String dialogueKey = DIALOGUE_KEY_PREFIX + appointmentId;</span>
+<span class="fc" id="L655">                    Set&lt;String&gt; raw = zSet.rangeByScore(dialogueKey, 0.0, Double.POSITIVE_INFINITY);</span>
+<span class="pc bpc" id="L656" title="1 of 2 branches missed.">                    if (raw != null) {</span>
+<span class="fc" id="L657">                        List&lt;ConsultationSignalMessage&gt; items = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L658" title="All 2 branches covered.">                        for (String entry : raw) {</span>
+<span class="fc" id="L659">                            items.add(signalObjectMapper.readValue(entry, ConsultationSignalMessage.class));</span>
+<span class="fc" id="L660">                        }</span>
+<span class="fc" id="L661">                        items.sort(Comparator.comparingLong(ConsultationSignalMessage::timestamp));</span>
+<span class="fc" id="L662">                        return items;</span>
+                    }
+                }
+<span class="nc" id="L665">            } catch (Exception ex) {</span>
+<span class="nc" id="L666">                log.debug(&quot;[DIALOGUE REDIS] Redis dialogue read unavailable ({}); checking local dialogue history.&quot;, ex.getMessage());</span>
+<span class="nc" id="L667">            }</span>
+        }
+<span class="nc" id="L669">        List&lt;ConsultationSignalMessage&gt; q = dialogueQueues.get(appointmentId);</span>
+<span class="nc bnc" id="L670" title="All 2 branches missed.">        if (q == null) {</span>
+<span class="nc" id="L671">            return List.of();</span>
+        }
+<span class="nc" id="L673">        synchronized (q) {</span>
+<span class="nc" id="L674">            return q.stream()</span>
+<span class="nc" id="L675">                    .sorted(Comparator.comparingLong(ConsultationSignalMessage::timestamp))</span>
+<span class="nc" id="L676">                    .toList();</span>
+        }
+    }
+
+    private void clearDialogueHistory(UUID appointmentId) {
+<span class="fc" id="L681">        dialogueQueues.remove(appointmentId);</span>
+<span class="pc bpc" id="L682" title="1 of 2 branches missed.">        if (redisTemplate != null) {</span>
+            try {
+<span class="fc" id="L684">                redisTemplate.delete(DIALOGUE_KEY_PREFIX + appointmentId);</span>
+<span class="nc" id="L685">            } catch (Exception ex) {</span>
+<span class="nc" id="L686">                log.debug(&quot;[DIALOGUE REDIS] Unable to delete dialogue key on completion: {}&quot;, ex.getMessage());</span>
+<span class="fc" id="L687">            }</span>
+        }
+<span class="fc" id="L689">    }</span>
+
+    private String buildTranscriptFromDialogue(UUID appointmentId, String patientName, String doctorName) {
+<span class="fc" id="L692">        List&lt;ConsultationSignalMessage&gt; entries = readDurableDialogue(appointmentId);</span>
+<span class="fc bfc" id="L693" title="All 2 branches covered.">        if (entries.isEmpty()) {</span>
+<span class="fc" id="L694">            return &quot;&quot;;</span>
+        }
+<span class="fc" id="L696">        DateTimeFormatter timeFmt = DateTimeFormatter.ofPattern(&quot;HH:mm&quot;);</span>
+<span class="fc" id="L697">        List&lt;String&gt; lines = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L698" title="All 2 branches covered.">        for (ConsultationSignalMessage m : entries) {</span>
+<span class="fc bfc" id="L699" title="All 2 branches covered.">            String role = &quot;DOCTOR&quot;.equalsIgnoreCase(m.senderRole()) ? &quot;DOCTOR&quot; : &quot;PATIENT&quot;;</span>
+<span class="fc bfc" id="L700" title="All 2 branches covered.">            String defaultSpeaker = &quot;DOCTOR&quot;.equals(role) ? doctorName : patientName;</span>
+<span class="fc" id="L701">            String timeStr = Instant.ofEpochMilli(m.timestamp())</span>
+<span class="fc" id="L702">                    .atZone(ZoneId.systemDefault())</span>
+<span class="fc" id="L703">                    .format(timeFmt);</span>
+<span class="fc" id="L704">            String speaker = defaultSpeaker;</span>
+<span class="fc" id="L705">            String text = &quot;&quot;;</span>
+            try {
+<span class="fc" id="L707">                JsonNode node = signalObjectMapper.readTree(m.payload());</span>
+<span class="fc bfc" id="L708" title="All 2 branches covered.">                if (&quot;TRANSCRIPT_CHUNK&quot;.equalsIgnoreCase(m.type())) {</span>
+<span class="pc bpc" id="L709" title="1 of 2 branches missed.">                    if (node.hasNonNull(&quot;text&quot;)) text = node.get(&quot;text&quot;).asText(&quot;&quot;).trim();</span>
+<span class="pc bpc" id="L710" title="2 of 4 branches missed.">                    if (node.hasNonNull(&quot;speaker&quot;) &amp;&amp; !node.get(&quot;speaker&quot;).asText(&quot;&quot;).isBlank()) {</span>
+<span class="fc" id="L711">                        speaker = node.get(&quot;speaker&quot;).asText();</span>
+                    }
+<span class="pc bpc" id="L713" title="2 of 4 branches missed.">                    if (node.hasNonNull(&quot;time&quot;) &amp;&amp; !node.get(&quot;time&quot;).asText(&quot;&quot;).isBlank()) {</span>
+<span class="fc" id="L714">                        timeStr = node.get(&quot;time&quot;).asText();</span>
+                    }
+                } else {
+<span class="pc bpc" id="L717" title="1 of 2 branches missed.">                    if (node.hasNonNull(&quot;text&quot;)) text = node.get(&quot;text&quot;).asText(&quot;&quot;).trim();</span>
+<span class="pc bpc" id="L718" title="2 of 4 branches missed.">                    if (node.hasNonNull(&quot;sender&quot;) &amp;&amp; !node.get(&quot;sender&quot;).asText(&quot;&quot;).isBlank()) {</span>
+<span class="fc" id="L719">                        speaker = node.get(&quot;sender&quot;).asText();</span>
+                    }
+                }
+<span class="nc" id="L722">            } catch (Exception ex) {</span>
+<span class="nc bnc" id="L723" title="All 2 branches missed.">                text = m.payload() != null ? m.payload().trim() : &quot;&quot;;</span>
+<span class="fc" id="L724">            }</span>
+<span class="pc bpc" id="L725" title="1 of 2 branches missed.">            if (!text.isBlank()) {</span>
+<span class="fc" id="L726">                lines.add(&quot;[&quot; + timeStr + &quot;] &quot; + speaker + &quot; (&quot; + role + &quot;): &quot; + text);</span>
+            }
+<span class="fc" id="L728">        }</span>
+<span class="fc" id="L729">        return String.join(&quot;\n&quot;, lines);</span>
+    }
+
+    private static String firstNonBlank(String... candidates) {
+<span class="pc bpc" id="L733" title="1 of 2 branches missed.">        for (String candidate : candidates) {</span>
+<span class="fc bfc" id="L734" title="All 4 branches covered.">            if (candidate != null &amp;&amp; !candidate.isBlank()) {</span>
+<span class="fc" id="L735">                return candidate.trim();</span>
+            }
+        }
+<span class="nc" id="L738">        return null;</span>
+    }
+
+<span class="fc" id="L741">    private static final Pattern DIALOGUE_LINE_PATTERN =</span>
+<span class="fc" id="L742">            Pattern.compile(&quot;^\\s*(?:\\[\\d{1,2}:\\d{2}(?::\\d{2})?]\\s*)?(?:([^:()\\n]+?)\\s*\\((DOCTOR|PATIENT)\\)\\s*:\\s*)?(.+)$&quot;, Pattern.CASE_INSENSITIVE);</span>
+<span class="fc" id="L743">    private static final Set&lt;String&gt; DIALOGUE_FILLER_PHRASES = Set.of(</span>
+            &quot;um&quot;, &quot;uh&quot;, &quot;hmm&quot;, &quot;hm&quot;, &quot;ok&quot;, &quot;okay&quot;, &quot;hello&quot;, &quot;hi&quot;, &quot;hey&quot;,
+            &quot;hello doctor&quot;, &quot;hi doctor&quot;, &quot;can you hear me&quot;, &quot;am i audible&quot;,
+            &quot;you are muted&quot;, &quot;youre muted&quot;, &quot;one second&quot;, &quot;one moment&quot;, &quot;testing&quot;, &quot;test&quot;
+    );
+
+    private static List&lt;String&gt; condenseDialoguePoints(String transcript) {
+<span class="pc bpc" id="L750" title="1 of 4 branches missed.">        if (transcript == null || transcript.isBlank()) {</span>
+<span class="fc" id="L751">            return List.of();</span>
+        }
+<span class="fc" id="L753">        Set&lt;String&gt; seenNormalized = new LinkedHashSet&lt;&gt;();</span>
+<span class="fc" id="L754">        List&lt;String&gt; points = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L755" title="All 2 branches covered.">        for (String rawLine : transcript.replace(&quot;\r\n&quot;, &quot;\n&quot;).split(&quot;\n&quot;)) {</span>
+<span class="fc" id="L756">            String trimmed = rawLine.trim();</span>
+<span class="pc bpc" id="L757" title="1 of 2 branches missed.">            if (trimmed.isBlank()) continue;</span>
+<span class="fc" id="L758">            Matcher m = DIALOGUE_LINE_PATTERN.matcher(trimmed);</span>
+<span class="pc bpc" id="L759" title="1 of 2 branches missed.">            if (!m.matches()) continue;</span>
+<span class="fc bfc" id="L760" title="All 2 branches covered.">            String speaker = m.group(1) != null ? m.group(1).trim() : &quot;&quot;;</span>
+<span class="fc bfc" id="L761" title="All 2 branches covered.">            String role = m.group(2) != null ? m.group(2).trim().toUpperCase(Locale.ENGLISH) : &quot;&quot;;</span>
+<span class="pc bpc" id="L762" title="1 of 2 branches missed.">            String utterance = m.group(3) != null ? m.group(3).trim() : &quot;&quot;;</span>
+<span class="pc bpc" id="L763" title="1 of 2 branches missed.">            if (utterance.isBlank()) continue;</span>
+
+<span class="fc" id="L765">            String normalized = utterance.toLowerCase(Locale.ENGLISH).replaceAll(&quot;[^\\w\\s]&quot;, &quot;&quot;).trim();</span>
+<span class="pc bpc" id="L766" title="1 of 4 branches missed.">            if (normalized.isBlank() || DIALOGUE_FILLER_PHRASES.contains(normalized)) continue;</span>
+<span class="fc bfc" id="L767" title="All 2 branches covered.">            if (!seenNormalized.add(normalized)) continue;</span>
+
+<span class="pc bpc" id="L769" title="1 of 2 branches missed.">            String compact = utterance.length() &gt; 140 ? utterance.substring(0, 137) + &quot;...&quot; : utterance;</span>
+<span class="pc bpc" id="L770" title="1 of 4 branches missed.">            String formatted = (!speaker.isBlank() &amp;&amp; !role.isBlank())</span>
+<span class="fc" id="L771">                    ? speaker + &quot; (&quot; + role + &quot;): &quot; + compact</span>
+<span class="fc" id="L772">                    : compact;</span>
+<span class="fc" id="L773">            points.add(formatted);</span>
+<span class="pc bpc" id="L774" title="1 of 2 branches missed.">            if (points.size() &gt;= 4) break;</span>
+        }
+<span class="fc" id="L776">        return points;</span>
+    }
+
+    private static String buildDeterministicCommunicationSummary(
+            String patientName,
+            String doctorName,
+            String chiefComplaint,
+            String observations,
+            String doctorNotes,
+            String prescribedActions,
+            String followUp,
+            String transcript) {
+<span class="fc" id="L788">        StringBuilder sb = new StringBuilder();</span>
+<span class="fc" id="L789">        sb.append(&quot;Video telehealth consultation conducted between &quot;)</span>
+<span class="fc" id="L790">                .append(patientName)</span>
+<span class="fc" id="L791">                .append(&quot; and &quot;)</span>
+<span class="fc" id="L792">                .append(doctorName)</span>
+<span class="fc" id="L793">                .append(&quot; regarding '&quot;)</span>
+<span class="fc" id="L794">                .append(chiefComplaint)</span>
+<span class="fc" id="L795">                .append(&quot;'.&quot;);</span>
+<span class="pc bpc" id="L796" title="1 of 4 branches missed.">        if (observations != null &amp;&amp; !observations.isBlank()) {</span>
+<span class="fc" id="L797">            sb.append(&quot; Recorded observations: &quot;).append(observations);</span>
+        }
+<span class="pc bpc" id="L799" title="2 of 4 branches missed.">        if (doctorNotes != null &amp;&amp; !doctorNotes.isBlank()) {</span>
+<span class="fc" id="L800">            sb.append(&quot; Clinician advice: &quot;).append(doctorNotes);</span>
+        }
+<span class="pc bpc" id="L802" title="1 of 4 branches missed.">        if (prescribedActions != null &amp;&amp; !prescribedActions.isBlank()) {</span>
+<span class="fc" id="L803">            sb.append(&quot; Prescribed actions: &quot;).append(prescribedActions);</span>
+        }
+<span class="pc bpc" id="L805" title="1 of 4 branches missed.">        if (followUp != null &amp;&amp; !followUp.isBlank()) {</span>
+<span class="fc" id="L806">            sb.append(&quot; Follow-up plan: &quot;).append(followUp);</span>
+        }
+<span class="fc" id="L808">        List&lt;String&gt; dialoguePoints = condenseDialoguePoints(transcript);</span>
+<span class="fc bfc" id="L809" title="All 2 branches covered.">        if (!dialoguePoints.isEmpty()) {</span>
+<span class="fc" id="L810">            sb.append(&quot;\n\nKey Takeaways:&quot;);</span>
+<span class="fc bfc" id="L811" title="All 2 branches covered.">            for (String point : dialoguePoints) {</span>
+<span class="fc" id="L812">                sb.append(&quot;\n• &quot;).append(point);</span>
+<span class="fc" id="L813">            }</span>
+        }
+<span class="fc" id="L815">        return sb.toString();</span>
+    }
+
+    @Transactional(readOnly = true)
+    public List&lt;ConsultationSignalMessage&gt; pollSignals(UUID appointmentId, UUID requesterId, long since) {
+<span class="fc" id="L820">        ParticipantContext ctx = authorizeParticipant(appointmentId, requesterId);</span>
+<span class="fc" id="L821">        ensureNotTerminatedOrCancelled(ctx.appointment());</span>
+
+<span class="pc bpc" id="L823" title="1 of 2 branches missed.">        if (redisTemplate != null) {</span>
+            try {
+<span class="fc" id="L825">                ZSetOperations&lt;String, String&gt; zSet = redisTemplate.opsForZSet();</span>
+<span class="pc bpc" id="L826" title="1 of 2 branches missed.">                if (zSet != null) {</span>
+<span class="fc" id="L827">                    String signalKey = SIGNAL_KEY_PREFIX + appointmentId;</span>
+<span class="fc" id="L828">                    double minScore = Math.max(0L, since) + 1.0;</span>
+<span class="fc" id="L829">                    Set&lt;String&gt; raw = zSet.rangeByScore(signalKey, minScore, Double.POSITIVE_INFINITY);</span>
+<span class="pc bpc" id="L830" title="1 of 2 branches missed.">                    if (raw != null) {</span>
+<span class="fc" id="L831">                        List&lt;ConsultationSignalMessage&gt; messages = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L832" title="All 2 branches covered.">                        for (String entry : raw) {</span>
+<span class="fc" id="L833">                            ConsultationSignalMessage msg = signalObjectMapper.readValue(entry, ConsultationSignalMessage.class);</span>
+<span class="pc bpc" id="L834" title="1 of 4 branches missed.">                            if (msg.timestamp() &gt; since &amp;&amp; !requesterId.equals(msg.senderId())) {</span>
+<span class="fc" id="L835">                                messages.add(msg);</span>
+                            }
+<span class="fc" id="L837">                        }</span>
+<span class="fc" id="L838">                        return messages;</span>
+                    }
+                }
+<span class="fc" id="L841">            } catch (Exception ex) {</span>
+<span class="fc" id="L842">                log.debug(&quot;[SIGNAL REDIS] Redis signaling poll unavailable ({}); falling back to local signal queue.&quot;, ex.getMessage());</span>
+<span class="nc" id="L843">            }</span>
+        }
+
+<span class="fc" id="L846">        return pollSignalsLocal(appointmentId, requesterId, since);</span>
+    }
+
+    private List&lt;ConsultationSignalMessage&gt; pollSignalsLocal(UUID appointmentId, UUID requesterId, long since) {
+<span class="fc" id="L850">        long cutoff = System.currentTimeMillis() - SIGNAL_RETENTION_MS;</span>
+<span class="fc" id="L851">        List&lt;ConsultationSignalMessage&gt; matches = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L852">        signalQueues.computeIfPresent(appointmentId, (k, q) -&gt; {</span>
+<span class="fc" id="L853">            synchronized (q) {</span>
+<span class="fc bfc" id="L854" title="All 2 branches covered.">                q.removeIf(m -&gt; m.timestamp() &lt; cutoff);</span>
+<span class="fc bfc" id="L855" title="All 2 branches covered.">                if (q.isEmpty()) {</span>
+<span class="fc" id="L856">                    return null;</span>
+                }
+<span class="fc bfc" id="L858" title="All 2 branches covered.">                for (ConsultationSignalMessage m : q) {</span>
+<span class="pc bpc" id="L859" title="2 of 4 branches missed.">                    if (m.timestamp() &gt; since &amp;&amp; !requesterId.equals(m.senderId())) {</span>
+<span class="fc" id="L860">                        matches.add(m);</span>
+                    }
+<span class="fc" id="L862">                }</span>
+<span class="fc" id="L863">                return q;</span>
+            }
+        });
+<span class="fc" id="L866">        return matches;</span>
+    }
+
+    private ConsultationSessionResponse toResponse(
+            ConsultationSession s,
+            OffsetDateTime slotAt,
+            String doctorName,
+            String patientName,
+            boolean canJoin,
+            String joinMessage) {
+<span class="fc" id="L876">        return new ConsultationSessionResponse(</span>
+<span class="fc" id="L877">                s.getId(),</span>
+<span class="fc" id="L878">                s.getAppointmentId(),</span>
+<span class="fc" id="L879">                s.getRoomId(),</span>
+<span class="fc" id="L880">                s.getStatus(),</span>
+                canJoin,
+                joinMessage,
+                slotAt,
+                doctorName,
+                patientName,
+<span class="fc" id="L886">                s.getStartedAt(),</span>
+<span class="fc" id="L887">                s.getEndedAt(),</span>
+<span class="fc" id="L888">                s.getTranscript(),</span>
+<span class="fc" id="L889">                s.getSummaryChiefComplaint(),</span>
+<span class="fc" id="L890">                s.getSummaryCommunication(),</span>
+<span class="fc" id="L891">                s.getSummaryObservations(),</span>
+<span class="fc" id="L892">                s.getSummaryDoctorAdvice(),</span>
+<span class="fc" id="L893">                s.getSummaryPrescribedActions(),</span>
+<span class="fc" id="L894">                s.getSummaryFollowUp(),</span>
+<span class="fc" id="L895">                s.getCreatedAt()</span>
+        );
+    }
+
+<span class="fc" id="L899">    private record AiSummaryPayload(</span>
+            String patient_name,
+            String doctor_name,
+            String chief_complaint,
+            String transcript,
+            String doctor_notes,
+            String observations,
+            String prescribed_actions,
+            String follow_up
+    ) {}
+
+<span class="fc" id="L910">    public record AiSummaryResponse(</span>
+            String chief_complaint,
+            String communication_summary,
+            String observations,
+            String doctor_advice,
+            String prescribed_actions,
+            String follow_up,
+            String safety_disclaimer,
+            String condensed_transcript,
+            List&lt;String&gt; key_points
+    ) {}
+
+    private AiSummaryResponse tryGenerateAiSummary(
+            String patientName,
+            String doctorName,
+            String chiefComplaint,
+            String transcript,
+            String doctorNotes,
+            String observations,
+            String prescribedActions,
+            String followUp) {
+<span class="pc bpc" id="L931" title="1 of 4 branches missed.">        if (aiServiceUrl == null || aiServiceUrl.isBlank()) {</span>
+<span class="fc" id="L932">            return null;</span>
+        }
+        try {
+<span class="fc" id="L935">            String targetUri = aiServiceUrl.replaceAll(&quot;/$&quot;, &quot;&quot;) + &quot;/summarize-consultation&quot;;</span>
+<span class="fc" id="L936">            log.info(&quot;Requesting LangGraph consultation summary from: {}&quot;, targetUri);</span>
+<span class="fc" id="L937">            return restClient.post()</span>
+<span class="fc" id="L938">                    .uri(targetUri)</span>
+<span class="fc" id="L939">                    .body(new AiSummaryPayload(</span>
+                            patientName,
+                            doctorName,
+                            chiefComplaint,
+                            transcript,
+                            doctorNotes,
+                            observations,
+                            prescribedActions,
+                            followUp
+                    ))
+<span class="fc" id="L949">                    .retrieve()</span>
+<span class="fc" id="L950">                    .body(AiSummaryResponse.class);</span>
+<span class="fc" id="L951">        } catch (Exception ex) {</span>
+<span class="fc" id="L952">            log.warn(&quot;AI meeting summarization fallback invoked ({}: {})&quot;, ex.getClass().getSimpleName(), ex.getMessage());</span>
+<span class="fc" id="L953">            return null;</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

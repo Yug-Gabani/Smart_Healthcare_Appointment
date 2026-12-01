@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AuthService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">healthcare-backend</a> &gt; <a href="index.source.html" class="el_package">com.group6.healthcare.auth.service</a> &gt; <span class="el_source">AuthService.java</span></div><h1>AuthService.java</h1><pre class="source lang-java linenums">package com.group6.healthcare.auth.service;
+
+import com.group6.healthcare.auth.dto.LoginRequest;
+import com.group6.healthcare.auth.dto.RegisterRequest;
+import com.group6.healthcare.auth.dto.TokenResponse;
+import com.group6.healthcare.auth.entity.RefreshToken;
+import com.group6.healthcare.auth.repository.RefreshTokenRepository;
+import com.group6.healthcare.clinic.entity.Doctor;
+import com.group6.healthcare.clinic.entity.DoctorStatus;
+import com.group6.healthcare.clinic.repository.DoctorRepository;
+import com.group6.healthcare.common.exception.BusinessRuleException;
+import com.group6.healthcare.common.exception.ConflictException;
+import com.group6.healthcare.common.exception.ResourceNotFoundException;
+import com.group6.healthcare.user.entity.Role;
+import com.group6.healthcare.user.entity.User;
+import com.group6.healthcare.user.repository.UserRepository;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.time.OffsetDateTime;
+import java.util.HexFormat;
+import java.util.UUID;
+
+@Service
+public class AuthService {
+
+    private final UserRepository userRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
+    private final DoctorRepository doctorRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
+<span class="fc" id="L39">    private final SecureRandom random = new SecureRandom();</span>
+
+    public AuthService(UserRepository userRepository,
+                       RefreshTokenRepository refreshTokenRepository,
+                       DoctorRepository doctorRepository,
+                       PasswordEncoder passwordEncoder,
+<span class="fc" id="L45">                       JwtService jwtService) {</span>
+<span class="fc" id="L46">        this.userRepository = userRepository;</span>
+<span class="fc" id="L47">        this.refreshTokenRepository = refreshTokenRepository;</span>
+<span class="fc" id="L48">        this.doctorRepository = doctorRepository;</span>
+<span class="fc" id="L49">        this.passwordEncoder = passwordEncoder;</span>
+<span class="fc" id="L50">        this.jwtService = jwtService;</span>
+<span class="fc" id="L51">    }</span>
+
+    @Transactional
+    public TokenResponse register(RegisterRequest req) {
+<span class="fc bfc" id="L55" title="All 2 branches covered.">        if (userRepository.existsByEmailIgnoreCase(req.email())) {</span>
+<span class="fc" id="L56">            throw new ConflictException(&quot;Email already registered: &quot; + req.email());</span>
+        }
+        // Admin and pharmacist self-signup is not allowed from the public endpoint.
+<span class="fc bfc" id="L59" title="All 2 branches covered.">        if (req.role() == Role.ADMIN) {</span>
+<span class="fc" id="L60">            throw new BusinessRuleException(&quot;Admin accounts cannot self-register&quot;);</span>
+        }
+<span class="fc bfc" id="L62" title="All 2 branches covered.">        if (req.role() == Role.DOCTOR) {</span>
+<span class="fc bfc" id="L63" title="All 2 branches covered.">            if (isBlank(req.specialty())) {</span>
+<span class="fc" id="L64">                throw new BusinessRuleException(&quot;Specialty is required for doctor sign-up&quot;);</span>
+            }
+<span class="fc bfc" id="L66" title="All 2 branches covered.">            if (isBlank(req.registrationNumber())) {</span>
+<span class="fc" id="L67">                throw new BusinessRuleException(&quot;Medical registration number is required for doctor sign-up&quot;);</span>
+            }
+        }
+
+<span class="fc" id="L71">        User user = User.builder()</span>
+<span class="fc" id="L72">                .email(req.email())</span>
+<span class="fc" id="L73">                .passwordHash(passwordEncoder.encode(req.password()))</span>
+<span class="fc" id="L74">                .fullName(req.fullName())</span>
+<span class="fc" id="L75">                .phone(req.phone())</span>
+<span class="fc" id="L76">                .role(req.role())</span>
+<span class="fc" id="L77">                .enabled(true)</span>
+<span class="fc" id="L78">                .build();</span>
+<span class="fc" id="L79">        user = userRepository.save(user);</span>
+
+<span class="fc bfc" id="L81" title="All 2 branches covered.">        if (req.role() == Role.DOCTOR) {</span>
+<span class="fc" id="L82">            Doctor d = Doctor.builder()</span>
+<span class="fc" id="L83">                    .userId(user.getId())</span>
+<span class="fc" id="L84">                    .fullName(req.fullName())</span>
+<span class="fc" id="L85">                    .specialty(req.specialty().trim())</span>
+<span class="pc bpc" id="L86" title="1 of 2 branches missed.">                    .hospital(req.hospitalName() == null ? &quot;&quot; : req.hospitalName().trim())</span>
+<span class="fc" id="L87">                    .hospitalId(req.hospitalId())</span>
+<span class="fc" id="L88">                    .registrationNumber(req.registrationNumber().trim())</span>
+<span class="fc" id="L89">                    .status(DoctorStatus.PENDING)</span>
+<span class="fc" id="L90">                    .submittedAt(OffsetDateTime.now())</span>
+<span class="fc" id="L91">                    .rating(new BigDecimal(&quot;0.00&quot;))</span>
+<span class="fc" id="L92">                    .reviewCount(0)</span>
+<span class="fc" id="L93">                    .build();</span>
+<span class="fc" id="L94">            doctorRepository.save(d);</span>
+        }
+
+<span class="fc" id="L97">        return issueTokens(user);</span>
+    }
+
+    @Transactional
+    public TokenResponse login(LoginRequest req) {
+<span class="fc" id="L102">        User user = userRepository.findByEmailIgnoreCase(req.email())</span>
+<span class="fc" id="L103">                .orElseThrow(() -&gt; new BadCredentialsException(&quot;Invalid email or password&quot;));</span>
+<span class="pc bpc" id="L104" title="1 of 4 branches missed.">        if (!user.isEnabled() || user.isDeleted()) {</span>
+<span class="fc" id="L105">            throw new BadCredentialsException(&quot;Account is deactivated or deleted&quot;);</span>
+        }
+<span class="fc bfc" id="L107" title="All 2 branches covered.">        if (!passwordEncoder.matches(req.password(), user.getPasswordHash())) {</span>
+<span class="fc" id="L108">            throw new BadCredentialsException(&quot;Invalid email or password&quot;);</span>
+        }
+<span class="fc" id="L110">        return issueTokens(user);</span>
+    }
+
+    @Transactional
+    public TokenResponse refresh(String rawRefreshToken) {
+<span class="fc" id="L115">        String hash = sha256(rawRefreshToken);</span>
+<span class="fc" id="L116">        RefreshToken rt = refreshTokenRepository.findByTokenHash(hash)</span>
+<span class="pc" id="L117">                .orElseThrow(() -&gt; new BadCredentialsException(&quot;Invalid refresh token&quot;));</span>
+<span class="fc bfc" id="L118" title="All 2 branches covered.">        if (!rt.isActive()) {</span>
+<span class="fc" id="L119">            throw new BadCredentialsException(&quot;Refresh token expired or revoked&quot;);</span>
+        }
+<span class="fc" id="L121">        User user = userRepository.findById(rt.getUserId())</span>
+<span class="pc" id="L122">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;User&quot;, rt.getUserId()));</span>
+
+<span class="fc" id="L124">        rt.setRevoked(true);</span>
+<span class="fc" id="L125">        refreshTokenRepository.save(rt);</span>
+<span class="fc" id="L126">        return issueTokens(user);</span>
+    }
+
+    @Transactional
+    public void logout(UUID userId) {
+<span class="fc" id="L131">        refreshTokenRepository.revokeAllForUser(userId);</span>
+<span class="fc" id="L132">    }</span>
+
+    // ---------- helpers ----------
+
+    private boolean isBlank(String s) {
+<span class="pc bpc" id="L137" title="1 of 4 branches missed.">        return s == null || s.trim().isEmpty();</span>
+    }
+
+    private TokenResponse issueTokens(User user) {
+<span class="fc" id="L141">        String access = jwtService.generateAccessToken(user);</span>
+<span class="fc" id="L142">        String refresh = newOpaqueRefreshToken();</span>
+
+<span class="fc" id="L144">        RefreshToken rt = RefreshToken.builder()</span>
+<span class="fc" id="L145">                .userId(user.getId())</span>
+<span class="fc" id="L146">                .tokenHash(sha256(refresh))</span>
+<span class="fc" id="L147">                .expiresAt(OffsetDateTime.now().plusDays(jwtService.refreshTokenValidityDays()))</span>
+<span class="fc" id="L148">                .revoked(false)</span>
+<span class="fc" id="L149">                .build();</span>
+<span class="fc" id="L150">        refreshTokenRepository.save(rt);</span>
+
+<span class="fc" id="L152">        return new TokenResponse(</span>
+                access,
+                refresh,
+                &quot;Bearer&quot;,
+<span class="fc" id="L156">                jwtService.accessTokenValiditySeconds(),</span>
+                new TokenResponse.UserSummary(
+<span class="fc" id="L158">                        user.getId(), user.getEmail(), user.getFullName(), user.getRole())</span>
+        );
+    }
+
+    private String newOpaqueRefreshToken() {
+<span class="fc" id="L163">        byte[] bytes = new byte[48];</span>
+<span class="fc" id="L164">        random.nextBytes(bytes);</span>
+<span class="fc" id="L165">        return HexFormat.of().formatHex(bytes);</span>
+    }
+
+    private String sha256(String input) {
+        try {
+<span class="fc" id="L170">            MessageDigest md = MessageDigest.getInstance(&quot;SHA-256&quot;);</span>
+<span class="fc" id="L171">            byte[] digest = md.digest(input.getBytes(StandardCharsets.UTF_8));</span>
+<span class="fc" id="L172">            return HexFormat.of().formatHex(digest);</span>
+<span class="nc" id="L173">        } catch (NoSuchAlgorithmException e) {</span>
+<span class="nc" id="L174">            throw new IllegalStateException(&quot;SHA-256 unavailable&quot;, e);</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PharmacyCartService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">healthcare-backend</a> &gt; <a href="index.source.html" class="el_package">com.group6.healthcare.pharmacy.service</a> &gt; <span class="el_source">PharmacyCartService.java</span></div><h1>PharmacyCartService.java</h1><pre class="source lang-java linenums">package com.group6.healthcare.pharmacy.service;
+
+import com.group6.healthcare.common.exception.ResourceNotFoundException;
+import com.group6.healthcare.pharmacy.dto.AddToCartRequest;
+import com.group6.healthcare.pharmacy.dto.CartItemResponse;
+import com.group6.healthcare.pharmacy.dto.CartResponse;
+import com.group6.healthcare.pharmacy.dto.UpdateCartItemRequest;
+import com.group6.healthcare.pharmacy.entity.Medicine;
+import com.group6.healthcare.pharmacy.entity.PharmacyCart;
+import com.group6.healthcare.pharmacy.entity.PharmacyCartItem;
+import com.group6.healthcare.pharmacy.repository.MedicineRepository;
+import com.group6.healthcare.pharmacy.repository.PharmacyCartItemRepository;
+import com.group6.healthcare.pharmacy.repository.PharmacyCartRepository;
+import com.group6.healthcare.user.entity.User;
+import com.group6.healthcare.user.repository.UserRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+@Service
+@Transactional
+public class PharmacyCartService {
+
+    public static final long FREE_DELIVERY_THRESHOLD_PAISE = 50000L; // ₹500
+    public static final long STANDARD_DELIVERY_FEE_PAISE = 5000L;    // ₹50
+
+    private final PharmacyCartRepository cartRepository;
+    private final PharmacyCartItemRepository cartItemRepository;
+    private final MedicineRepository medicineRepository;
+    private final UserRepository userRepository;
+
+    public PharmacyCartService(
+            PharmacyCartRepository cartRepository,
+            PharmacyCartItemRepository cartItemRepository,
+            MedicineRepository medicineRepository,
+            UserRepository userRepository
+<span class="fc" id="L40">    ) {</span>
+<span class="fc" id="L41">        this.cartRepository = cartRepository;</span>
+<span class="fc" id="L42">        this.cartItemRepository = cartItemRepository;</span>
+<span class="fc" id="L43">        this.medicineRepository = medicineRepository;</span>
+<span class="fc" id="L44">        this.userRepository = userRepository;</span>
+<span class="fc" id="L45">    }</span>
+
+    public PharmacyCart getOrCreateCart(UUID userId) {
+<span class="fc" id="L48">        return cartRepository.findByUserId(userId).orElseGet(() -&gt; {</span>
+<span class="fc" id="L49">            userRepository.findById(userId)</span>
+<span class="pc" id="L50">                    .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;User&quot;, userId));</span>
+<span class="fc" id="L51">            PharmacyCart newCart = PharmacyCart.builder()</span>
+<span class="fc" id="L52">                    .userId(userId)</span>
+<span class="fc" id="L53">                    .items(new ArrayList&lt;&gt;())</span>
+<span class="fc" id="L54">                    .build();</span>
+<span class="fc" id="L55">            return cartRepository.save(newCart);</span>
+        });
+    }
+
+    @Transactional(readOnly = true)
+    public CartResponse getCartResponse(UUID userId) {
+<span class="fc" id="L61">        PharmacyCart cart = getOrCreateCart(userId);</span>
+<span class="fc" id="L62">        return buildCartResponse(cart);</span>
+    }
+
+    public CartResponse addToCart(UUID userId, AddToCartRequest req) {
+<span class="fc" id="L66">        PharmacyCart cart = getOrCreateCart(userId);</span>
+<span class="fc" id="L67">        Medicine medicine = medicineRepository.findById(req.medicineId())</span>
+<span class="pc" id="L68">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Medicine&quot;, req.medicineId()));</span>
+
+<span class="pc bpc" id="L70" title="1 of 2 branches missed.">        if (!medicine.isActive()) {</span>
+<span class="nc" id="L71">            throw new IllegalArgumentException(&quot;Medicine is currently unavailable&quot;);</span>
+        }
+
+<span class="fc" id="L74">        PharmacyCartItem existingItem = cartItemRepository.findByCartIdAndMedicineId(cart.getId(), medicine.getId())</span>
+<span class="fc" id="L75">                .orElse(null);</span>
+
+<span class="fc bfc" id="L77" title="All 2 branches covered.">        int currentQtyInCart = existingItem != null ? existingItem.getQuantity() : 0;</span>
+<span class="fc" id="L78">        int requestedTotalQty = currentQtyInCart + req.quantity();</span>
+
+<span class="fc bfc" id="L80" title="All 2 branches covered.">        if (requestedTotalQty &gt; medicine.getStockQuantity()) {</span>
+<span class="fc" id="L81">            throw new IllegalArgumentException(String.format(</span>
+                    &quot;Cannot add %d units. Only %d units available in stock (%d already in cart).&quot;,
+<span class="fc" id="L83">                    req.quantity(), medicine.getStockQuantity(), currentQtyInCart));</span>
+        }
+
+<span class="pc bpc" id="L86" title="1 of 2 branches missed.">        if (existingItem != null) {</span>
+<span class="nc" id="L87">            existingItem.setQuantity(requestedTotalQty);</span>
+<span class="nc" id="L88">            cartItemRepository.save(existingItem);</span>
+        } else {
+<span class="fc" id="L90">            PharmacyCartItem newItem = PharmacyCartItem.builder()</span>
+<span class="fc" id="L91">                    .cart(cart)</span>
+<span class="fc" id="L92">                    .medicine(medicine)</span>
+<span class="fc" id="L93">                    .quantity(req.quantity())</span>
+<span class="fc" id="L94">                    .build();</span>
+<span class="fc" id="L95">            cart.getItems().add(newItem);</span>
+<span class="fc" id="L96">            cartItemRepository.save(newItem);</span>
+        }
+
+<span class="fc" id="L99">        return buildCartResponse(cartRepository.findById(cart.getId()).orElse(cart));</span>
+    }
+
+    public CartResponse updateItemQuantity(UUID userId, UUID cartItemId, UpdateCartItemRequest req) {
+<span class="fc" id="L103">        PharmacyCart cart = getOrCreateCart(userId);</span>
+<span class="fc" id="L104">        PharmacyCartItem item = cartItemRepository.findById(cartItemId)</span>
+<span class="pc" id="L105">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Cart item&quot;, cartItemId));</span>
+
+<span class="pc bpc" id="L107" title="1 of 2 branches missed.">        if (!item.getCart().getId().equals(cart.getId())) {</span>
+<span class="nc" id="L108">            throw new IllegalArgumentException(&quot;Cart item does not belong to user cart&quot;);</span>
+        }
+
+<span class="pc bpc" id="L111" title="1 of 2 branches missed.">        if (req.quantity() &lt;= 0) {</span>
+<span class="nc" id="L112">            cart.getItems().remove(item);</span>
+<span class="nc" id="L113">            cartItemRepository.delete(item);</span>
+        } else {
+<span class="fc" id="L115">            Medicine medicine = item.getMedicine();</span>
+<span class="pc bpc" id="L116" title="1 of 2 branches missed.">            if (req.quantity() &gt; medicine.getStockQuantity()) {</span>
+<span class="nc" id="L117">                throw new IllegalArgumentException(String.format(</span>
+                        &quot;Cannot set quantity to %d. Only %d units available in stock.&quot;,
+<span class="nc" id="L119">                        req.quantity(), medicine.getStockQuantity()));</span>
+            }
+<span class="fc" id="L121">            item.setQuantity(req.quantity());</span>
+<span class="fc" id="L122">            cartItemRepository.save(item);</span>
+        }
+
+<span class="fc" id="L125">        return buildCartResponse(cartRepository.findById(cart.getId()).orElse(cart));</span>
+    }
+
+    public CartResponse removeItem(UUID userId, UUID cartItemId) {
+<span class="fc" id="L129">        PharmacyCart cart = getOrCreateCart(userId);</span>
+<span class="fc" id="L130">        PharmacyCartItem item = cartItemRepository.findById(cartItemId)</span>
+<span class="pc" id="L131">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Cart item&quot;, cartItemId));</span>
+
+<span class="pc bpc" id="L133" title="1 of 2 branches missed.">        if (!item.getCart().getId().equals(cart.getId())) {</span>
+<span class="nc" id="L134">            throw new IllegalArgumentException(&quot;Cart item does not belong to user cart&quot;);</span>
+        }
+
+<span class="fc" id="L137">        cart.getItems().remove(item);</span>
+<span class="fc" id="L138">        cartItemRepository.delete(item);</span>
+
+<span class="fc" id="L140">        return buildCartResponse(cartRepository.findById(cart.getId()).orElse(cart));</span>
+    }
+
+    public CartResponse clearCart(UUID userId) {
+<span class="nc" id="L144">        PharmacyCart cart = getOrCreateCart(userId);</span>
+<span class="nc" id="L145">        cart.getItems().clear();</span>
+<span class="nc" id="L146">        cartItemRepository.deleteByCartId(cart.getId());</span>
+<span class="nc" id="L147">        return buildCartResponse(cart);</span>
+    }
+
+    public CartResponse buildCartResponse(PharmacyCart cart) {
+<span class="pc bpc" id="L151" title="1 of 2 branches missed.">        List&lt;PharmacyCartItem&gt; items = cart.getItems() != null ? cart.getItems() : List.of();</span>
+<span class="fc" id="L152">        List&lt;CartItemResponse&gt; itemDtos = items.stream().map(CartItemResponse::from).toList();</span>
+
+<span class="fc" id="L154">        int totalCount = 0;</span>
+<span class="fc" id="L155">        long subtotalPaise = 0L;</span>
+<span class="fc" id="L156">        long totalDiscountPaise = 0L;</span>
+<span class="fc" id="L157">        boolean hasRx = false;</span>
+
+<span class="fc bfc" id="L159" title="All 2 branches covered.">        for (CartItemResponse dto : itemDtos) {</span>
+<span class="fc" id="L160">            totalCount += dto.quantity();</span>
+<span class="fc" id="L161">            subtotalPaise += dto.itemTotalPaise();</span>
+<span class="pc bpc" id="L162" title="2 of 4 branches missed.">            if (dto.discountedPricePaise() != null &amp;&amp; dto.pricePaise() &gt; dto.discountedPricePaise()) {</span>
+<span class="fc" id="L163">                totalDiscountPaise += (dto.pricePaise() - dto.discountedPricePaise()) * dto.quantity();</span>
+            }
+<span class="fc bfc" id="L165" title="All 2 branches covered.">            if (dto.requiresPrescription()) {</span>
+<span class="fc" id="L166">                hasRx = true;</span>
+            }
+<span class="fc" id="L168">        }</span>
+
+<span class="pc bpc" id="L170" title="1 of 4 branches missed.">        long deliveryFeePaise = (subtotalPaise &gt; 0 &amp;&amp; subtotalPaise &lt; FREE_DELIVERY_THRESHOLD_PAISE)</span>
+<span class="fc" id="L171">                ? STANDARD_DELIVERY_FEE_PAISE</span>
+<span class="fc" id="L172">                : 0L;</span>
+
+<span class="fc" id="L174">        long finalTotalPaise = subtotalPaise + deliveryFeePaise;</span>
+
+<span class="fc" id="L176">        return new CartResponse(</span>
+<span class="fc" id="L177">                cart.getId(),</span>
+                itemDtos,
+                totalCount,
+                subtotalPaise,
+                totalDiscountPaise,
+                deliveryFeePaise,
+                finalTotalPaise,
+                hasRx
+        );
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PatientProfileController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">healthcare-backend</a> &gt; <a href="index.source.html" class="el_package">com.group6.healthcare.user.controller</a> &gt; <span class="el_source">PatientProfileController.java</span></div><h1>PatientProfileController.java</h1><pre class="source lang-java linenums">package com.group6.healthcare.user.controller;
+
+import com.group6.healthcare.auth.service.AppUserPrincipal;
+import com.group6.healthcare.common.dto.ApiResponse;
+import com.group6.healthcare.common.exception.ResourceNotFoundException;
+import com.group6.healthcare.user.dto.PatientProfileResponse;
+import com.group6.healthcare.user.dto.UpdatePatientProfileRequest;
+import com.group6.healthcare.user.entity.User;
+import com.group6.healthcare.user.repository.UserRepository;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping(&quot;/api/v1/users/me/profile&quot;)
+@Tag(name = &quot;Patient Profile&quot;, description = &quot;Patient-editable profile fields (FR-02)&quot;)
+@SecurityRequirement(name = &quot;bearerAuth&quot;)
+public class PatientProfileController {
+
+    private final UserRepository userRepository;
+
+<span class="fc" id="L30">    public PatientProfileController(UserRepository userRepository) {</span>
+<span class="fc" id="L31">        this.userRepository = userRepository;</span>
+<span class="fc" id="L32">    }</span>
+
+    @GetMapping
+    @Operation(summary = &quot;Fetch the authenticated user's profile&quot;)
+    public ApiResponse&lt;PatientProfileResponse&gt; get(@AuthenticationPrincipal AppUserPrincipal principal) {
+<span class="nc" id="L37">        User u = userRepository.findById(principal.getId())</span>
+<span class="nc" id="L38">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;User&quot;, principal.getId()));</span>
+<span class="nc" id="L39">        return ApiResponse.ok(toResponse(u));</span>
+    }
+
+    @PutMapping
+    @Transactional
+    @Operation(summary = &quot;Update the authenticated user's profile&quot;)
+    public ApiResponse&lt;PatientProfileResponse&gt; update(
+            @AuthenticationPrincipal AppUserPrincipal principal,
+            @Valid @RequestBody UpdatePatientProfileRequest req) {
+<span class="nc" id="L48">        User u = userRepository.findById(principal.getId())</span>
+<span class="nc" id="L49">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;User&quot;, principal.getId()));</span>
+<span class="nc bnc" id="L50" title="All 2 branches missed.">        if (req.fullName() != null)             u.setFullName(req.fullName());</span>
+<span class="nc bnc" id="L51" title="All 2 branches missed.">        if (req.phone() != null)                u.setPhone(nullIfBlank(req.phone()));</span>
+<span class="nc bnc" id="L52" title="All 2 branches missed.">        if (req.dateOfBirth() != null)          u.setDateOfBirth(req.dateOfBirth());</span>
+<span class="nc bnc" id="L53" title="All 2 branches missed.">        if (req.gender() != null)               u.setGender(nullIfBlank(req.gender()));</span>
+<span class="nc bnc" id="L54" title="All 2 branches missed.">        if (req.addressStreet() != null)        u.setAddressStreet(nullIfBlank(req.addressStreet()));</span>
+<span class="nc bnc" id="L55" title="All 2 branches missed.">        if (req.addressCity() != null)          u.setAddressCity(nullIfBlank(req.addressCity()));</span>
+<span class="nc bnc" id="L56" title="All 2 branches missed.">        if (req.addressState() != null)         u.setAddressState(nullIfBlank(req.addressState()));</span>
+<span class="nc bnc" id="L57" title="All 2 branches missed.">        if (req.addressPincode() != null)       u.setAddressPincode(nullIfBlank(req.addressPincode()));</span>
+<span class="nc bnc" id="L58" title="All 2 branches missed.">        if (req.emergencyContactName() != null) u.setEmergencyContactName(nullIfBlank(req.emergencyContactName()));</span>
+<span class="nc bnc" id="L59" title="All 2 branches missed.">        if (req.emergencyContactPhone() != null)u.setEmergencyContactPhone(nullIfBlank(req.emergencyContactPhone()));</span>
+<span class="nc bnc" id="L60" title="All 2 branches missed.">        if (req.bloodGroup() != null)           u.setBloodGroup(nullIfBlank(req.bloodGroup()));</span>
+<span class="nc bnc" id="L61" title="All 2 branches missed.">        if (req.allergies() != null)            u.setAllergies(nullIfBlank(req.allergies()));</span>
+<span class="nc bnc" id="L62" title="All 2 branches missed.">        if (req.conditions() != null)           u.setConditions(nullIfBlank(req.conditions()));</span>
+<span class="nc" id="L63">        return ApiResponse.ok(toResponse(userRepository.save(u)), &quot;Profile updated&quot;);</span>
+    }
+
+    private static String nullIfBlank(String s) {
+<span class="nc bnc" id="L67" title="All 4 branches missed.">        return (s == null || s.isBlank()) ? null : s;</span>
+    }
+
+    private static PatientProfileResponse toResponse(User u) {
+<span class="nc" id="L71">        return new PatientProfileResponse(</span>
+<span class="nc" id="L72">                u.getId(), u.getEmail(), u.getFullName(), u.getPhone(),</span>
+<span class="nc" id="L73">                u.getDateOfBirth(), u.getGender(),</span>
+<span class="nc" id="L74">                u.getAddressStreet(), u.getAddressCity(), u.getAddressState(), u.getAddressPincode(),</span>
+<span class="nc" id="L75">                u.getEmergencyContactName(), u.getEmergencyContactPhone(),</span>
+<span class="nc" id="L76">                u.getBloodGroup(), u.getAllergies(), u.getConditions()</span>
+        );
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

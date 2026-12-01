@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AdminDoctorController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">healthcare-backend</a> &gt; <a href="index.source.html" class="el_package">com.group6.healthcare.clinic.controller</a> &gt; <span class="el_source">AdminDoctorController.java</span></div><h1>AdminDoctorController.java</h1><pre class="source lang-java linenums">package com.group6.healthcare.clinic.controller;
+
+import com.group6.healthcare.auth.service.AppUserPrincipal;
+import com.group6.healthcare.clinic.dto.DoctorMeResponse;
+import com.group6.healthcare.clinic.dto.RejectDoctorRequest;
+import com.group6.healthcare.clinic.entity.DoctorStatus;
+import com.group6.healthcare.clinic.service.AdminDoctorService;
+import com.group6.healthcare.common.dto.ApiResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+import java.util.UUID;
+
+@RestController
+@RequestMapping(&quot;/api/v1/admin/doctors&quot;)
+@PreAuthorize(&quot;hasRole('ADMIN')&quot;)
+@SecurityRequirement(name = &quot;bearerAuth&quot;)
+@Tag(name = &quot;Admin — Doctor verification&quot;, description = &quot;Approve or reject doctor sign-ups&quot;)
+public class AdminDoctorController {
+
+    private final AdminDoctorService adminDoctorService;
+
+<span class="fc" id="L35">    public AdminDoctorController(AdminDoctorService adminDoctorService) {</span>
+<span class="fc" id="L36">        this.adminDoctorService = adminDoctorService;</span>
+<span class="fc" id="L37">    }</span>
+
+    @GetMapping
+    @Operation(summary = &quot;List doctors by status (or all doctors if status is omitted)&quot;)
+    public ApiResponse&lt;List&lt;DoctorMeResponse&gt;&gt; list(
+            @RequestParam(name = &quot;status&quot;, required = false) DoctorStatus status) {
+<span class="nc" id="L43">        return ApiResponse.ok(adminDoctorService.listByStatus(status));</span>
+    }
+
+    @PostMapping(&quot;/{doctorId}/approve&quot;)
+    @Operation(summary = &quot;Approve a doctor's profile — they become visible to patients&quot;)
+    public ApiResponse&lt;DoctorMeResponse&gt; approve(@AuthenticationPrincipal AppUserPrincipal principal,
+                                                  @PathVariable UUID doctorId) {
+<span class="nc" id="L50">        return ApiResponse.ok(adminDoctorService.approve(doctorId, principal.getId()));</span>
+    }
+
+    @PostMapping(&quot;/{doctorId}/reject&quot;)
+    @Operation(summary = &quot;Reject a doctor with a reason — they can edit and resubmit&quot;)
+    public ApiResponse&lt;DoctorMeResponse&gt; reject(@AuthenticationPrincipal AppUserPrincipal principal,
+                                                 @PathVariable UUID doctorId,
+                                                 @Valid @RequestBody RejectDoctorRequest req) {
+<span class="nc" id="L58">        return ApiResponse.ok(adminDoctorService.reject(doctorId, principal.getId(), req.reason()));</span>
+    }
+
+    @PostMapping(&quot;/{doctorId}/suspend&quot;)
+    @Operation(summary = &quot;Suspend a doctor with a reason — temporarily hides them from search and booking&quot;)
+    public ApiResponse&lt;DoctorMeResponse&gt; suspend(@AuthenticationPrincipal AppUserPrincipal principal,
+                                                  @PathVariable UUID doctorId,
+                                                  @Valid @RequestBody RejectDoctorRequest req) {
+<span class="nc" id="L66">        return ApiResponse.ok(adminDoctorService.suspend(doctorId, principal.getId(), req.reason()));</span>
+    }
+
+    @PostMapping(&quot;/{doctorId}/reinstate&quot;)
+    @Operation(summary = &quot;Reinstate a suspended or rejected doctor back to active duty&quot;)
+    public ApiResponse&lt;DoctorMeResponse&gt; reinstate(@AuthenticationPrincipal AppUserPrincipal principal,
+                                                    @PathVariable UUID doctorId) {
+<span class="nc" id="L73">        return ApiResponse.ok(adminDoctorService.reinstate(doctorId, principal.getId()));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

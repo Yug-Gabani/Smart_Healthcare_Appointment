@@ -1,0 +1,356 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PharmacyInvoicePdfService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">healthcare-backend</a> &gt; <a href="index.source.html" class="el_package">com.group6.healthcare.pharmacy.service</a> &gt; <span class="el_source">PharmacyInvoicePdfService.java</span></div><h1>PharmacyInvoicePdfService.java</h1><pre class="source lang-java linenums">package com.group6.healthcare.pharmacy.service;
+
+import com.group6.healthcare.pharmacy.entity.PharmacyCommerceOrder;
+import com.group6.healthcare.pharmacy.entity.PharmacyCommerceOrderItem;
+import com.lowagie.text.Document;
+import com.lowagie.text.Element;
+import com.lowagie.text.Font;
+import com.lowagie.text.FontFactory;
+import com.lowagie.text.PageSize;
+import com.lowagie.text.Paragraph;
+import com.lowagie.text.Phrase;
+import com.lowagie.text.pdf.PdfPCell;
+import com.lowagie.text.pdf.PdfPTable;
+import com.lowagie.text.pdf.PdfWriter;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+
+import java.awt.Color;
+import java.io.ByteArrayOutputStream;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+
+/**
+ * Generates official Pharmacy Tax Invoices &amp; Medical Insurance Receipts using OpenPDF.
+ * Reflects itemized pharmaceutical purchases (HSN 3004), GST tax breakdown,
+ * drug license credentials, and insurance reimbursement declarations.
+ */
+@Service
+<span class="fc" id="L31">public class PharmacyInvoicePdfService {</span>
+
+<span class="fc" id="L33">    private static final Logger log = LoggerFactory.getLogger(PharmacyInvoicePdfService.class);</span>
+
+<span class="fc" id="L35">    private static final Color CYAN_BANNER     = new Color(14, 116, 144);  // #0E7490</span>
+<span class="fc" id="L36">    private static final Color DARK_SLATE      = new Color(30, 41, 59);    // #1E293B</span>
+<span class="fc" id="L37">    private static final Color MUTED_TEXT      = new Color(100, 116, 139); // #64748B</span>
+<span class="fc" id="L38">    private static final Color LIGHT_BG        = new Color(248, 250, 252); // #F8FAFC</span>
+<span class="fc" id="L39">    private static final Color BORDER_COLOR    = new Color(226, 232, 240); // #E2E8F0</span>
+<span class="fc" id="L40">    private static final Color GREEN_BADGE_BG  = new Color(220, 252, 231); // #DCFCE7</span>
+<span class="fc" id="L41">    private static final Color GREEN_BADGE_TXT = new Color(22, 101, 52);   // #166534</span>
+
+<span class="fc" id="L43">    private static final DateTimeFormatter DATE_FORMATTER =</span>
+<span class="fc" id="L44">            DateTimeFormatter.ofPattern(&quot;dd MMMM yyyy, hh:mm a z&quot;).withZone(ZoneId.of(&quot;Asia/Kolkata&quot;));</span>
+
+    public byte[] generateInvoicePdf(PharmacyCommerceOrder order) {
+<span class="fc" id="L47">        try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {</span>
+            // Standard A4 with 36pt margins for desktop and mobile reading fidelity
+<span class="fc" id="L49">            Document document = new Document(PageSize.A4, 36, 36, 36, 36);</span>
+<span class="fc" id="L50">            PdfWriter.getInstance(document, out);</span>
+<span class="fc" id="L51">            document.open();</span>
+
+            // Font hierarchy
+<span class="fc" id="L54">            Font headerTitleFont  = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 17, Color.WHITE);</span>
+<span class="fc" id="L55">            Font headerSubFont    = FontFactory.getFont(FontFactory.HELVETICA, 8, new Color(224, 242, 254));</span>
+<span class="fc" id="L56">            Font headerInvFont    = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 11, Color.WHITE);</span>
+
+<span class="fc" id="L58">            Font sectionHeaderFont= FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, CYAN_BANNER);</span>
+<span class="fc" id="L59">            Font boldText         = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, DARK_SLATE);</span>
+<span class="fc" id="L60">            Font regularText      = FontFactory.getFont(FontFactory.HELVETICA, 9, DARK_SLATE);</span>
+<span class="fc" id="L61">            Font mutedTextFont    = FontFactory.getFont(FontFactory.HELVETICA, 8, MUTED_TEXT);</span>
+<span class="fc" id="L62">            Font statusBadgeFont  = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, GREEN_BADGE_TXT);</span>
+
+            // 1. PHARMACY BANNER &amp; HEADER
+<span class="fc" id="L65">            PdfPTable headerTable = new PdfPTable(2);</span>
+<span class="fc" id="L66">            headerTable.setWidthPercentage(100);</span>
+<span class="fc" id="L67">            headerTable.setWidths(new float[]{65f, 35f});</span>
+
+<span class="fc" id="L69">            PdfPCell bannerLeft = new PdfPCell();</span>
+<span class="fc" id="L70">            bannerLeft.setBackgroundColor(CYAN_BANNER);</span>
+<span class="fc" id="L71">            bannerLeft.setPadding(14);</span>
+<span class="fc" id="L72">            bannerLeft.setBorder(0);</span>
+<span class="fc" id="L73">            Paragraph title = new Paragraph(&quot;🏥 PulseCare Pharmacy &amp; Healthcare Supplies&quot;, headerTitleFont);</span>
+<span class="fc" id="L74">            Paragraph subTitle = new Paragraph(&quot;Official Outpatient Pharmacy Tax Invoice &amp; Mediclaim Receipt&quot;, headerSubFont);</span>
+<span class="fc" id="L75">            subTitle.setSpacingBefore(2);</span>
+<span class="fc" id="L76">            Paragraph credentials = new Paragraph(&quot;Drug License: 20B/21B-MH-10294 • GSTIN: 27AABCP1234F1Z8&quot;, headerSubFont);</span>
+<span class="fc" id="L77">            credentials.setSpacingBefore(3);</span>
+
+<span class="fc" id="L79">            bannerLeft.addElement(title);</span>
+<span class="fc" id="L80">            bannerLeft.addElement(subTitle);</span>
+<span class="fc" id="L81">            bannerLeft.addElement(credentials);</span>
+<span class="fc" id="L82">            headerTable.addCell(bannerLeft);</span>
+
+<span class="fc" id="L84">            PdfPCell bannerRight = new PdfPCell();</span>
+<span class="fc" id="L85">            bannerRight.setBackgroundColor(CYAN_BANNER);</span>
+<span class="fc" id="L86">            bannerRight.setPadding(14);</span>
+<span class="fc" id="L87">            bannerRight.setBorder(0);</span>
+<span class="fc" id="L88">            bannerRight.setHorizontalAlignment(Element.ALIGN_RIGHT);</span>
+
+<span class="pc bpc" id="L90" title="1 of 2 branches missed.">            String invNumber = &quot;INV-PHARM-&quot; + (order.getOrderNumber() != null ? order.getOrderNumber() : &quot;GEN&quot;);</span>
+<span class="fc" id="L91">            Paragraph invNum = new Paragraph(invNumber, headerInvFont);</span>
+<span class="fc" id="L92">            invNum.setAlignment(Element.ALIGN_RIGHT);</span>
+<span class="fc" id="L93">            Paragraph regInfo = new Paragraph(&quot;Central Registered Pharmacy\nRegistered under D&amp;C Act 1940&quot;, headerSubFont);</span>
+<span class="fc" id="L94">            regInfo.setAlignment(Element.ALIGN_RIGHT);</span>
+<span class="fc" id="L95">            regInfo.setSpacingBefore(3);</span>
+
+<span class="fc" id="L97">            bannerRight.addElement(invNum);</span>
+<span class="fc" id="L98">            bannerRight.addElement(regInfo);</span>
+<span class="fc" id="L99">            headerTable.addCell(bannerRight);</span>
+
+<span class="fc" id="L101">            document.add(headerTable);</span>
+<span class="fc" id="L102">            document.add(spacer(8));</span>
+
+            // 2. STATUS &amp; SUMMARY STRIP
+<span class="fc" id="L105">            PdfPTable statusBar = new PdfPTable(3);</span>
+<span class="fc" id="L106">            statusBar.setWidthPercentage(100);</span>
+<span class="fc" id="L107">            statusBar.setWidths(new float[]{36f, 34f, 30f});</span>
+
+<span class="fc" id="L109">            PdfPCell statusCell = new PdfPCell();</span>
+<span class="fc" id="L110">            statusCell.setBackgroundColor(GREEN_BADGE_BG);</span>
+<span class="fc" id="L111">            statusCell.setPadding(7);</span>
+<span class="fc" id="L112">            statusCell.setBorderColor(new Color(187, 247, 208));</span>
+<span class="pc bpc" id="L113" title="1 of 2 branches missed.">            String payStatus = order.getPaymentStatus() != null ? order.getPaymentStatus().name() : &quot;PAID&quot;;</span>
+<span class="fc" id="L114">            Paragraph badge = new Paragraph(&quot;● PAYMENT: &quot; + payStatus + &quot; / CONFIRMED&quot;, statusBadgeFont);</span>
+<span class="fc" id="L115">            statusCell.addElement(badge);</span>
+<span class="fc" id="L116">            statusBar.addCell(statusCell);</span>
+
+<span class="fc" id="L118">            PdfPCell dateCell = new PdfPCell();</span>
+<span class="fc" id="L119">            dateCell.setBackgroundColor(LIGHT_BG);</span>
+<span class="fc" id="L120">            dateCell.setPadding(7);</span>
+<span class="fc" id="L121">            dateCell.setBorderColor(BORDER_COLOR);</span>
+<span class="pc bpc" id="L122" title="1 of 2 branches missed.">            String formattedDate = order.getCreatedAt() != null</span>
+<span class="fc" id="L123">                    ? DATE_FORMATTER.format(order.getCreatedAt().atZoneSameInstant(ZoneId.of(&quot;Asia/Kolkata&quot;)))</span>
+<span class="pc" id="L124">                    : &quot;Confirmed&quot;;</span>
+<span class="fc" id="L125">            Paragraph dtText = new Paragraph(&quot;Date: &quot; + formattedDate, regularText);</span>
+<span class="fc" id="L126">            dateCell.addElement(dtText);</span>
+<span class="fc" id="L127">            statusBar.addCell(dateCell);</span>
+
+<span class="fc" id="L129">            PdfPCell amountCell = new PdfPCell();</span>
+<span class="fc" id="L130">            amountCell.setBackgroundColor(LIGHT_BG);</span>
+<span class="fc" id="L131">            amountCell.setPadding(7);</span>
+<span class="fc" id="L132">            amountCell.setBorderColor(BORDER_COLOR);</span>
+<span class="pc bpc" id="L133" title="1 of 2 branches missed.">            double totalRupees = (order.getTotalPaise() != null ? order.getTotalPaise() : 0L) / 100.0;</span>
+<span class="fc" id="L134">            String formattedTotal = String.format(&quot;Rs. %,.2f&quot;, totalRupees);</span>
+<span class="fc" id="L135">            Paragraph amtText = new Paragraph(&quot;Net Paid: &quot; + formattedTotal, boldText);</span>
+<span class="fc" id="L136">            amtText.setAlignment(Element.ALIGN_RIGHT);</span>
+<span class="fc" id="L137">            amountCell.addElement(amtText);</span>
+<span class="fc" id="L138">            statusBar.addCell(amountCell);</span>
+
+<span class="fc" id="L140">            document.add(statusBar);</span>
+<span class="fc" id="L141">            document.add(spacer(10));</span>
+
+            // 3. TWO-COLUMN DELIVERY &amp; DISPENSARY GRID
+<span class="fc" id="L144">            PdfPTable gridTable = new PdfPTable(2);</span>
+<span class="fc" id="L145">            gridTable.setWidthPercentage(100);</span>
+<span class="fc" id="L146">            gridTable.setWidths(new float[]{50f, 50f});</span>
+
+            // Delivery Details
+<span class="fc" id="L149">            PdfPCell deliveryCell = new PdfPCell();</span>
+<span class="fc" id="L150">            deliveryCell.setPadding(10);</span>
+<span class="fc" id="L151">            deliveryCell.setBackgroundColor(LIGHT_BG);</span>
+<span class="fc" id="L152">            deliveryCell.setBorderColor(BORDER_COLOR);</span>
+
+<span class="fc" id="L154">            Paragraph delHeader = new Paragraph(&quot;CUSTOMER &amp; DELIVERY DESTINATION&quot;, sectionHeaderFont);</span>
+<span class="fc" id="L155">            delHeader.setSpacingAfter(4);</span>
+<span class="fc" id="L156">            deliveryCell.addElement(delHeader);</span>
+
+<span class="fc" id="L158">            deliveryCell.addElement(new Paragraph(&quot;Patient Name: &quot; + nullSafe(order.getDeliveryName()), boldText));</span>
+<span class="fc" id="L159">            deliveryCell.addElement(new Paragraph(&quot;Phone: &quot; + nullSafe(order.getDeliveryPhone()), regularText));</span>
+<span class="fc" id="L160">            String fullAddress = nullSafe(order.getDeliveryStreet()) + &quot;, &quot; + nullSafe(order.getDeliveryCity())</span>
+<span class="fc" id="L161">                    + &quot;, &quot; + nullSafe(order.getDeliveryState()) + &quot; - &quot; + nullSafe(order.getDeliveryPincode());</span>
+<span class="fc" id="L162">            deliveryCell.addElement(new Paragraph(&quot;Address: &quot; + fullAddress, regularText));</span>
+<span class="fc" id="L163">            gridTable.addCell(deliveryCell);</span>
+
+            // Dispensary &amp; Rx details
+<span class="fc" id="L166">            PdfPCell dispensaryCell = new PdfPCell();</span>
+<span class="fc" id="L167">            dispensaryCell.setPadding(10);</span>
+<span class="fc" id="L168">            dispensaryCell.setBackgroundColor(LIGHT_BG);</span>
+<span class="fc" id="L169">            dispensaryCell.setBorderColor(BORDER_COLOR);</span>
+
+<span class="fc" id="L171">            Paragraph dispHeader = new Paragraph(&quot;DISPENSARY &amp; PRESCRIPTION DETAILS&quot;, sectionHeaderFont);</span>
+<span class="fc" id="L172">            dispHeader.setSpacingAfter(4);</span>
+<span class="fc" id="L173">            dispensaryCell.addElement(dispHeader);</span>
+
+<span class="fc" id="L175">            dispensaryCell.addElement(new Paragraph(&quot;Fulfillment: PulseCare Central Outpatient Dispensary&quot;, boldText));</span>
+<span class="pc bpc" id="L176" title="1 of 2 branches missed.">            String rxInfo = order.getPrescriptionId() != null</span>
+<span class="fc" id="L177">                    ? &quot;Prescription Ref: &quot; + order.getPrescriptionId().toString()</span>
+<span class="pc" id="L178">                    : &quot;Prescription: Validated Outpatient Medication&quot;;</span>
+<span class="fc" id="L179">            dispensaryCell.addElement(new Paragraph(rxInfo, regularText));</span>
+<span class="pc bpc" id="L180" title="1 of 2 branches missed.">            dispensaryCell.addElement(new Paragraph(&quot;Order Lifecycle: &quot; + (order.getOrderStatus() != null ? order.getOrderStatus().name() : &quot;PROCESSING&quot;), regularText));</span>
+<span class="fc" id="L181">            gridTable.addCell(dispensaryCell);</span>
+
+<span class="fc" id="L183">            document.add(gridTable);</span>
+<span class="fc" id="L184">            document.add(spacer(10));</span>
+
+            // 4. ITEMIZED MEDICINE TABLE
+<span class="fc" id="L187">            Paragraph itemHeading = new Paragraph(&quot;ITEMIZED MEDICINES &amp; PHARMACEUTICAL CHARGES&quot;, sectionHeaderFont);</span>
+<span class="fc" id="L188">            document.add(itemHeading);</span>
+<span class="fc" id="L189">            document.add(spacer(4));</span>
+
+<span class="fc" id="L191">            PdfPTable itemTable = new PdfPTable(6);</span>
+<span class="fc" id="L192">            itemTable.setWidthPercentage(100);</span>
+<span class="fc" id="L193">            itemTable.setWidths(new float[]{6f, 44f, 14f, 10f, 13f, 13f});</span>
+
+<span class="fc" id="L195">            String[] headers = {&quot;#&quot;, &quot;Medicine / Drug Description&quot;, &quot;HSN Code&quot;, &quot;Qty&quot;, &quot;Rate (INR)&quot;, &quot;Total (INR)&quot;};</span>
+<span class="fc bfc" id="L196" title="All 2 branches covered.">            for (int i = 0; i &lt; headers.length; i++) {</span>
+<span class="fc" id="L197">                PdfPCell hc = new PdfPCell(new Phrase(headers[i], FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8, Color.WHITE)));</span>
+<span class="fc" id="L198">                hc.setBackgroundColor(CYAN_BANNER);</span>
+<span class="fc" id="L199">                hc.setPadding(6);</span>
+<span class="fc" id="L200">                hc.setBorderColor(BORDER_COLOR);</span>
+<span class="fc bfc" id="L201" title="All 4 branches covered.">                if (i == 0 || i == 3) hc.setHorizontalAlignment(Element.ALIGN_CENTER);</span>
+<span class="fc bfc" id="L202" title="All 2 branches covered.">                if (i &gt;= 4) hc.setHorizontalAlignment(Element.ALIGN_RIGHT);</span>
+<span class="fc" id="L203">                itemTable.addCell(hc);</span>
+            }
+
+<span class="fc" id="L206">            List&lt;PharmacyCommerceOrderItem&gt; items = order.getItems();</span>
+<span class="pc bpc" id="L207" title="1 of 2 branches missed.">            if (items != null) {</span>
+<span class="fc" id="L208">                int index = 1;</span>
+<span class="fc bfc" id="L209" title="All 2 branches covered.">                for (PharmacyCommerceOrderItem item : items) {</span>
+<span class="fc bfc" id="L210" title="All 2 branches covered.">                    Color bg = (index % 2 == 0) ? new Color(241, 245, 249) : Color.WHITE;</span>
+
+                    // #
+<span class="fc" id="L213">                    PdfPCell cIdx = new PdfPCell(new Phrase(String.valueOf(index++), regularText));</span>
+<span class="fc" id="L214">                    cIdx.setBackgroundColor(bg);</span>
+<span class="fc" id="L215">                    cIdx.setPadding(6);</span>
+<span class="fc" id="L216">                    cIdx.setBorderColor(BORDER_COLOR);</span>
+<span class="fc" id="L217">                    cIdx.setHorizontalAlignment(Element.ALIGN_CENTER);</span>
+<span class="fc" id="L218">                    itemTable.addCell(cIdx);</span>
+
+                    // Name
+<span class="fc" id="L221">                    PdfPCell cName = new PdfPCell(new Phrase(item.getMedicineName(), boldText));</span>
+<span class="fc" id="L222">                    cName.setBackgroundColor(bg);</span>
+<span class="fc" id="L223">                    cName.setPadding(6);</span>
+<span class="fc" id="L224">                    cName.setBorderColor(BORDER_COLOR);</span>
+<span class="fc" id="L225">                    itemTable.addCell(cName);</span>
+
+                    // HSN Code
+<span class="fc" id="L228">                    PdfPCell cHsn = new PdfPCell(new Phrase(&quot;3004&quot;, regularText));</span>
+<span class="fc" id="L229">                    cHsn.setBackgroundColor(bg);</span>
+<span class="fc" id="L230">                    cHsn.setPadding(6);</span>
+<span class="fc" id="L231">                    cHsn.setBorderColor(BORDER_COLOR);</span>
+<span class="fc" id="L232">                    itemTable.addCell(cHsn);</span>
+
+                    // Qty
+<span class="fc" id="L235">                    PdfPCell cQty = new PdfPCell(new Phrase(String.valueOf(item.getQuantity()), regularText));</span>
+<span class="fc" id="L236">                    cQty.setBackgroundColor(bg);</span>
+<span class="fc" id="L237">                    cQty.setPadding(6);</span>
+<span class="fc" id="L238">                    cQty.setBorderColor(BORDER_COLOR);</span>
+<span class="fc" id="L239">                    cQty.setHorizontalAlignment(Element.ALIGN_CENTER);</span>
+<span class="fc" id="L240">                    itemTable.addCell(cQty);</span>
+
+                    // Rate
+<span class="pc bpc" id="L243" title="1 of 2 branches missed.">                    String rate = String.format(&quot;Rs. %,.2f&quot;, (item.getUnitPricePaise() != null ? item.getUnitPricePaise() : 0L) / 100.0);</span>
+<span class="fc" id="L244">                    PdfPCell cRate = new PdfPCell(new Phrase(rate, regularText));</span>
+<span class="fc" id="L245">                    cRate.setBackgroundColor(bg);</span>
+<span class="fc" id="L246">                    cRate.setPadding(6);</span>
+<span class="fc" id="L247">                    cRate.setBorderColor(BORDER_COLOR);</span>
+<span class="fc" id="L248">                    cRate.setHorizontalAlignment(Element.ALIGN_RIGHT);</span>
+<span class="fc" id="L249">                    itemTable.addCell(cRate);</span>
+
+                    // Total
+<span class="pc bpc" id="L252" title="2 of 4 branches missed.">                    long itemTotalPaise = (item.getUnitPricePaise() != null ? item.getUnitPricePaise() : 0L) * (item.getQuantity() != null ? item.getQuantity() : 1);</span>
+<span class="fc" id="L253">                    String total = String.format(&quot;Rs. %,.2f&quot;, itemTotalPaise / 100.0);</span>
+<span class="fc" id="L254">                    PdfPCell cTotal = new PdfPCell(new Phrase(total, boldText));</span>
+<span class="fc" id="L255">                    cTotal.setBackgroundColor(bg);</span>
+<span class="fc" id="L256">                    cTotal.setPadding(6);</span>
+<span class="fc" id="L257">                    cTotal.setBorderColor(BORDER_COLOR);</span>
+<span class="fc" id="L258">                    cTotal.setHorizontalAlignment(Element.ALIGN_RIGHT);</span>
+<span class="fc" id="L259">                    itemTable.addCell(cTotal);</span>
+<span class="fc" id="L260">                }</span>
+            }
+
+<span class="fc" id="L263">            document.add(itemTable);</span>
+<span class="fc" id="L264">            document.add(spacer(8));</span>
+
+            // 5. FINANCIAL &amp; TAX / GST BREAKDOWN TABLE
+<span class="fc" id="L267">            PdfPTable finTable = new PdfPTable(2);</span>
+<span class="fc" id="L268">            finTable.setWidthPercentage(50);</span>
+<span class="fc" id="L269">            finTable.setHorizontalAlignment(Element.ALIGN_RIGHT);</span>
+<span class="fc" id="L270">            finTable.setWidths(new float[]{60f, 40f});</span>
+
+<span class="pc bpc" id="L272" title="1 of 2 branches missed.">            double subtotal = (order.getSubtotalPaise() != null ? order.getSubtotalPaise() : 0L) / 100.0;</span>
+<span class="pc bpc" id="L273" title="1 of 2 branches missed.">            double discount = (order.getDiscountPaise() != null ? order.getDiscountPaise() : 0L) / 100.0;</span>
+<span class="pc bpc" id="L274" title="1 of 2 branches missed.">            double delivery = (order.getDeliveryFeePaise() != null ? order.getDeliveryFeePaise() : 0L) / 100.0;</span>
+<span class="fc" id="L275">            double taxable = Math.max(0, subtotal - discount);</span>
+            // GST 5% inclusive on pharmaceuticals: CGST 2.5%, SGST 2.5%
+<span class="fc" id="L277">            double cgst = (taxable * 0.025);</span>
+<span class="fc" id="L278">            double sgst = (taxable * 0.025);</span>
+
+<span class="fc" id="L280">            addFinancialRow(finTable, &quot;Subtotal (MRP)&quot;, String.format(&quot;Rs. %,.2f&quot;, subtotal), false, regularText, boldText);</span>
+<span class="pc bpc" id="L281" title="1 of 2 branches missed.">            if (discount &gt; 0) {</span>
+<span class="fc" id="L282">                addFinancialRow(finTable, &quot;Discounts &amp; Savings&quot;, String.format(&quot;-Rs. %,.2f&quot;, discount), false, regularText, boldText);</span>
+            }
+<span class="pc bpc" id="L284" title="1 of 2 branches missed.">            addFinancialRow(finTable, &quot;Delivery Charges&quot;, delivery == 0 ? &quot;FREE&quot; : String.format(&quot;Rs. %,.2f&quot;, delivery), false, regularText, boldText);</span>
+<span class="fc" id="L285">            addFinancialRow(finTable, &quot;CGST (2.50% on Medicines)&quot;, String.format(&quot;Rs. %,.2f&quot;, cgst), false, mutedTextFont, mutedTextFont);</span>
+<span class="fc" id="L286">            addFinancialRow(finTable, &quot;SGST (2.50% on Medicines)&quot;, String.format(&quot;Rs. %,.2f&quot;, sgst), false, mutedTextFont, mutedTextFont);</span>
+<span class="fc" id="L287">            addFinancialRow(finTable, &quot;TOTAL AMOUNT PAID&quot;, formattedTotal, true, boldText, boldText);</span>
+
+<span class="fc" id="L289">            document.add(finTable);</span>
+<span class="fc" id="L290">            document.add(spacer(10));</span>
+
+            // 6. AUDIT PROVENANCE &amp; MEDICLAIM INSURANCE REIMBURSEMENT
+<span class="fc" id="L293">            PdfPTable auditTable = new PdfPTable(1);</span>
+<span class="fc" id="L294">            auditTable.setWidthPercentage(100);</span>
+
+<span class="fc" id="L296">            PdfPCell auditCell = new PdfPCell();</span>
+<span class="fc" id="L297">            auditCell.setPadding(10);</span>
+<span class="fc" id="L298">            auditCell.setBackgroundColor(LIGHT_BG);</span>
+<span class="fc" id="L299">            auditCell.setBorderColor(BORDER_COLOR);</span>
+
+<span class="fc" id="L301">            Paragraph auditHeader = new Paragraph(&quot;TAX INVOICE AUDIT PROVENANCE &amp; INSURANCE REIMBURSEMENT&quot;, sectionHeaderFont);</span>
+<span class="fc" id="L302">            auditHeader.setSpacingAfter(4);</span>
+<span class="fc" id="L303">            auditCell.addElement(auditHeader);</span>
+
+<span class="fc" id="L305">            Paragraph txRef = new Paragraph(String.format(&quot;• Payment Ref: %s    • Gateway Order: %s&quot;,</span>
+<span class="pc bpc" id="L306" title="1 of 2 branches missed.">                    order.getRazorpayPaymentId() != null ? order.getRazorpayPaymentId() : &quot;pay_prepaid_gateway&quot;,</span>
+<span class="pc bpc" id="L307" title="1 of 2 branches missed.">                    order.getRazorpayOrderId() != null ? order.getRazorpayOrderId() : &quot;N/A&quot;), regularText);</span>
+<span class="fc" id="L308">            Paragraph insuranceText = new Paragraph(&quot;• Insurance Reimbursement: This official tax invoice is valid for outpatient pharmacy claim reimbursement under corporate, group, and individual health insurance policies.&quot;, boldText);</span>
+<span class="fc" id="L309">            insuranceText.setSpacingBefore(2);</span>
+<span class="fc" id="L310">            Paragraph disclaimer = new Paragraph(&quot;Issued under Section 31 of the CGST Act 2017 &amp; Information Technology Act 2000. Electronically generated valid medical invoice.&quot;, mutedTextFont);</span>
+<span class="fc" id="L311">            disclaimer.setSpacingBefore(4);</span>
+
+<span class="fc" id="L313">            auditCell.addElement(txRef);</span>
+<span class="fc" id="L314">            auditCell.addElement(insuranceText);</span>
+<span class="fc" id="L315">            auditCell.addElement(disclaimer);</span>
+<span class="fc" id="L316">            auditTable.addCell(auditCell);</span>
+
+<span class="fc" id="L318">            document.add(auditTable);</span>
+
+<span class="fc" id="L320">            document.close();</span>
+<span class="fc" id="L321">            log.info(&quot;Successfully generated pharmacy PDF tax invoice for order {}&quot;, order.getOrderNumber());</span>
+<span class="fc" id="L322">            return out.toByteArray();</span>
+<span class="nc" id="L323">        } catch (Exception ex) {</span>
+<span class="nc" id="L324">            log.error(&quot;Failed to generate pharmacy invoice PDF for order {}: {}&quot;, order.getOrderNumber(), ex.getMessage(), ex);</span>
+<span class="nc" id="L325">            throw new RuntimeException(&quot;Error generating pharmacy invoice PDF&quot;, ex);</span>
+        }
+    }
+
+    private void addFinancialRow(PdfPTable table, String label, String value, boolean isTotal, Font fLabel, Font fValue) {
+<span class="fc bfc" id="L330" title="All 2 branches covered.">        Color bg = isTotal ? new Color(241, 245, 249) : Color.WHITE;</span>
+
+<span class="fc" id="L332">        PdfPCell c1 = new PdfPCell(new Phrase(label, fLabel));</span>
+<span class="fc" id="L333">        c1.setBackgroundColor(bg);</span>
+<span class="fc" id="L334">        c1.setPadding(5);</span>
+<span class="fc" id="L335">        c1.setBorderColor(BORDER_COLOR);</span>
+<span class="fc" id="L336">        table.addCell(c1);</span>
+
+<span class="fc" id="L338">        PdfPCell c2 = new PdfPCell(new Phrase(value, fValue));</span>
+<span class="fc" id="L339">        c2.setBackgroundColor(bg);</span>
+<span class="fc" id="L340">        c2.setPadding(5);</span>
+<span class="fc" id="L341">        c2.setBorderColor(BORDER_COLOR);</span>
+<span class="fc" id="L342">        c2.setHorizontalAlignment(Element.ALIGN_RIGHT);</span>
+<span class="fc" id="L343">        table.addCell(c2);</span>
+<span class="fc" id="L344">    }</span>
+
+    private Paragraph spacer(float height) {
+<span class="fc" id="L347">        Paragraph p = new Paragraph(&quot; &quot;);</span>
+<span class="fc" id="L348">        p.setLeading(height);</span>
+<span class="fc" id="L349">        return p;</span>
+    }
+
+    private String nullSafe(String s) {
+<span class="pc bpc" id="L353" title="1 of 2 branches missed.">        return s == null ? &quot;&quot; : s;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

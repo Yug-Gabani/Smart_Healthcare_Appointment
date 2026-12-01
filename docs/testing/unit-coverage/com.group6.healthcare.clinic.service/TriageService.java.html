@@ -1,0 +1,334 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TriageService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">healthcare-backend</a> &gt; <a href="index.source.html" class="el_package">com.group6.healthcare.clinic.service</a> &gt; <span class="el_source">TriageService.java</span></div><h1>TriageService.java</h1><pre class="source lang-java linenums">package com.group6.healthcare.clinic.service;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.group6.healthcare.clinic.dto.TriageRequest;
+import com.group6.healthcare.clinic.dto.TriageResponse;
+import com.group6.healthcare.clinic.entity.TriageAssessment;
+import com.group6.healthcare.clinic.entity.Urgency;
+import com.group6.healthcare.clinic.repository.TriageAssessmentRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.RestClient;
+
+import java.math.BigDecimal;
+import java.util.Collections;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Advisory pre-visit triage.
+ *
+ * &lt;p&gt;Primary path: call the ai-service /triage-assess endpoint which routes to
+ * Claude via OpenRouter and returns an advisory urgency, specialty, rationale,
+ * red flags and recommended actions.&lt;/p&gt;
+ *
+ * &lt;p&gt;Fallback path: a deterministic rule-based classifier (same rules the
+ * original hand-written triage used). Runs whenever the AI call fails for any
+ * reason — ai-service unreachable, no API key, model errored, timeout.&lt;/p&gt;
+ *
+ * &lt;p&gt;&lt;strong&gt;Safety floor&lt;/strong&gt;: regardless of which path produced the
+ * assessment, a deterministic red-flag check runs over the raw intake. It can
+ * only UPGRADE urgency, never downgrade. So if the LLM ever misclassifies a
+ * chest-pain presentation as ROUTINE, the patient will still be flagged as
+ * EMERGENCY. This is DR-15 in practice: AI is advisory, never load-bearing for
+ * patient safety.&lt;/p&gt;
+ */
+@Service
+public class TriageService {
+
+<span class="fc" id="L44">    private static final Logger log = LoggerFactory.getLogger(TriageService.class);</span>
+
+    private final TriageAssessmentRepository repository;
+    private final ObjectMapper objectMapper;
+    private final RestClient restClient;
+
+    @Value(&quot;${app.ai.service-url:http://localhost:8001}&quot;)
+    private String aiServiceUrl;
+
+<span class="fc" id="L53">    public TriageService(TriageAssessmentRepository repository, ObjectMapper objectMapper) {</span>
+<span class="fc" id="L54">        this.repository = repository;</span>
+<span class="fc" id="L55">        this.objectMapper = objectMapper;</span>
+<span class="fc" id="L56">        this.restClient = RestClient.builder().build();</span>
+<span class="fc" id="L57">    }</span>
+
+    @Transactional
+    public TriageResponse assess(UUID patientId, TriageRequest req) {
+<span class="nc bnc" id="L61" title="All 2 branches missed.">        List&lt;String&gt; symptoms = req.symptoms() == null ? List.of() : req.symptoms();</span>
+
+        // 1. Ask the AI service for the full advisory assessment.
+<span class="nc" id="L64">        AiTriageResult ai = tryAiAssessment(req, symptoms);</span>
+
+        // 2. If the AI service was unreachable, fall back to the rule engine.
+        //    (The rule engine ALSO runs as a safety floor in step 3 even when AI succeeded.)
+<span class="nc bnc" id="L68" title="All 2 branches missed.">        if (ai == null) {</span>
+<span class="nc" id="L69">            Classification rule = classifyWithRules(req, symptoms);</span>
+<span class="nc" id="L70">            ai = new AiTriageResult(</span>
+                    rule.urgency,
+                    rule.rationale,
+<span class="nc" id="L73">                    suggestSpecialty(symptoms, rule.urgency),</span>
+                    rule.redFlags,
+                    rule.recommendedActions,
+<span class="nc" id="L76">                    BigDecimal.valueOf(0.70),</span>
+                    false
+            );
+        }
+
+        // 3. Deterministic safety floor. Compute the minimum acceptable urgency
+        //    from the raw intake; if AI's answer is below that, upgrade. Never
+        //    downgrade. This is the non-negotiable patient-safety rail.
+<span class="nc" id="L84">        Urgency safetyFloor = computeSafetyFloor(req, symptoms);</span>
+<span class="nc" id="L85">        Urgency finalUrgency = max(ai.urgency(), safetyFloor);</span>
+<span class="nc" id="L86">        String rationale = ai.rationale();</span>
+<span class="nc bnc" id="L87" title="All 2 branches missed.">        if (finalUrgency != ai.urgency()) {</span>
+<span class="nc" id="L88">            rationale = &quot;[Safety upgrade from &quot; + ai.urgency() + &quot; to &quot; + finalUrgency</span>
+                    + &quot; — red flag detected in intake]. &quot; + rationale;
+<span class="nc" id="L90">            log.info(&quot;Triage safety floor upgraded urgency from {} to {} for patient {}&quot;,</span>
+<span class="nc" id="L91">                    ai.urgency(), finalUrgency, patientId);</span>
+        }
+
+<span class="nc" id="L94">        TriageAssessment entity = TriageAssessment.builder()</span>
+<span class="nc" id="L95">                .patientId(patientId)</span>
+<span class="nc" id="L96">                .chiefComplaint(req.chiefComplaint())</span>
+<span class="nc" id="L97">                .symptomsJson(writeJson(symptoms))</span>
+<span class="nc" id="L98">                .durationDays(req.durationDays())</span>
+<span class="nc" id="L99">                .painLevel(req.painLevel())</span>
+<span class="nc" id="L100">                .fever(req.fever())</span>
+<span class="nc" id="L101">                .chestPain(req.chestPain())</span>
+<span class="nc" id="L102">                .shortnessOfBreath(req.shortnessOfBreath())</span>
+<span class="nc" id="L103">                .urgency(finalUrgency)</span>
+<span class="nc" id="L104">                .rationale(rationale)</span>
+<span class="nc" id="L105">                .suggestedSpecialty(ai.suggestedSpecialty())</span>
+<span class="nc" id="L106">                .aiPowered(ai.aiPowered())</span>
+<span class="nc" id="L107">                .confidence(ai.confidence())</span>
+<span class="nc" id="L108">                .redFlagsJson(writeJson(ai.redFlags()))</span>
+<span class="nc" id="L109">                .recommendedActionsJson(writeJson(ai.recommendedActions()))</span>
+<span class="nc" id="L110">                .build();</span>
+
+<span class="nc" id="L112">        entity = repository.save(entity);</span>
+<span class="nc" id="L113">        return toResponse(entity, symptoms);</span>
+    }
+
+    public TriageResponse toResponse(TriageAssessment e) {
+<span class="nc" id="L117">        return toResponse(e, readStringList(e.getSymptomsJson()));</span>
+    }
+
+    private TriageResponse toResponse(TriageAssessment e, List&lt;String&gt; symptoms) {
+<span class="nc" id="L121">        return new TriageResponse(</span>
+<span class="nc" id="L122">                e.getId(),</span>
+<span class="nc" id="L123">                e.getPatientId(),</span>
+<span class="nc" id="L124">                e.getChiefComplaint(),</span>
+                symptoms,
+<span class="nc" id="L126">                e.getDurationDays(),</span>
+<span class="nc" id="L127">                e.getPainLevel(),</span>
+<span class="nc" id="L128">                e.isFever(),</span>
+<span class="nc" id="L129">                e.isChestPain(),</span>
+<span class="nc" id="L130">                e.isShortnessOfBreath(),</span>
+<span class="nc" id="L131">                e.getUrgency(),</span>
+<span class="nc" id="L132">                e.getRationale(),</span>
+<span class="nc" id="L133">                e.getSuggestedSpecialty(),</span>
+<span class="nc" id="L134">                e.isAiPowered(),</span>
+<span class="nc" id="L135">                e.getConfidence(),</span>
+<span class="nc" id="L136">                readStringList(e.getRedFlagsJson()),</span>
+<span class="nc" id="L137">                readStringList(e.getRecommendedActionsJson()),</span>
+<span class="nc" id="L138">                e.getCreatedAt()</span>
+        );
+    }
+
+    // -------------------------------------------------------------------------
+    // AI client
+    // -------------------------------------------------------------------------
+
+<span class="nc" id="L146">    private record AiTriageResult(</span>
+            Urgency urgency,
+            String rationale,
+            String suggestedSpecialty,
+            List&lt;String&gt; redFlags,
+            List&lt;String&gt; recommendedActions,
+            BigDecimal confidence,
+            boolean aiPowered
+    ) {}
+
+    /** Payload the ai-service /triage-assess endpoint expects (snake_case). */
+<span class="nc" id="L157">    private record AiTriagePayload(</span>
+            String chief_complaint,
+            List&lt;String&gt; symptoms,
+            int duration_days,
+            int pain_level,
+            boolean fever,
+            boolean chest_pain,
+            boolean shortness_of_breath
+    ) {}
+
+    /** Response from ai-service (snake_case). */
+<span class="nc" id="L168">    private record AiTriageResponsePayload(</span>
+            String urgency,
+            String rationale,
+            String suggested_specialty,
+            List&lt;String&gt; red_flags,
+            List&lt;String&gt; recommended_actions,
+            Double confidence,
+            Boolean ai_powered
+    ) {}
+
+    private AiTriageResult tryAiAssessment(TriageRequest req, List&lt;String&gt; symptoms) {
+<span class="nc bnc" id="L179" title="All 4 branches missed.">        if (aiServiceUrl == null || aiServiceUrl.isBlank()) {</span>
+<span class="nc" id="L180">            return null;</span>
+        }
+<span class="nc" id="L182">        String target = aiServiceUrl.replaceAll(&quot;/$&quot;, &quot;&quot;) + &quot;/triage-assess&quot;;</span>
+        try {
+<span class="nc" id="L184">            AiTriageResponsePayload resp = restClient.post()</span>
+<span class="nc" id="L185">                    .uri(target)</span>
+<span class="nc" id="L186">                    .body(new AiTriagePayload(</span>
+<span class="nc" id="L187">                            req.chiefComplaint(),</span>
+                            symptoms,
+<span class="nc" id="L189">                            req.durationDays(),</span>
+<span class="nc" id="L190">                            req.painLevel(),</span>
+<span class="nc" id="L191">                            req.fever(),</span>
+<span class="nc" id="L192">                            req.chestPain(),</span>
+<span class="nc" id="L193">                            req.shortnessOfBreath()</span>
+                    ))
+<span class="nc" id="L195">                    .retrieve()</span>
+<span class="nc" id="L196">                    .body(AiTriageResponsePayload.class);</span>
+<span class="nc bnc" id="L197" title="All 2 branches missed.">            if (resp == null) {</span>
+<span class="nc" id="L198">                return null;</span>
+            }
+            Urgency urgency;
+            try {
+<span class="nc" id="L202">                urgency = Urgency.valueOf(String.valueOf(resp.urgency()).toUpperCase());</span>
+<span class="nc" id="L203">            } catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L204">                urgency = Urgency.ROUTINE;</span>
+<span class="nc" id="L205">            }</span>
+<span class="nc" id="L206">            return new AiTriageResult(</span>
+                    urgency,
+<span class="nc bnc" id="L208" title="All 2 branches missed.">                    resp.rationale() == null ? &quot;&quot; : resp.rationale(),</span>
+<span class="nc bnc" id="L209" title="All 2 branches missed.">                    resp.suggested_specialty() == null ? &quot;General Medicine&quot; : resp.suggested_specialty(),</span>
+<span class="nc bnc" id="L210" title="All 2 branches missed.">                    resp.red_flags() == null ? List.of() : resp.red_flags(),</span>
+<span class="nc bnc" id="L211" title="All 2 branches missed.">                    resp.recommended_actions() == null ? List.of() : resp.recommended_actions(),</span>
+<span class="nc bnc" id="L212" title="All 2 branches missed.">                    resp.confidence() == null ? null : BigDecimal.valueOf(resp.confidence()).setScale(2, java.math.RoundingMode.HALF_UP),</span>
+<span class="nc bnc" id="L213" title="All 4 branches missed.">                    resp.ai_powered() != null &amp;&amp; resp.ai_powered()</span>
+            );
+<span class="nc" id="L215">        } catch (Exception ex) {</span>
+<span class="nc" id="L216">            log.warn(&quot;AI triage fallback invoked ({}: {})&quot;, ex.getClass().getSimpleName(), ex.getMessage());</span>
+<span class="nc" id="L217">            return null;</span>
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // Deterministic rule engine (fallback + safety floor)
+    // -------------------------------------------------------------------------
+
+<span class="nc" id="L225">    private record Classification(</span>
+            Urgency urgency,
+            String rationale,
+            List&lt;String&gt; redFlags,
+            List&lt;String&gt; recommendedActions
+    ) {}
+
+    /**
+     * The minimum urgency this intake can be classified as, based on hard rules.
+     * Used only to raise the AI's output — never to lower it.
+     */
+    private Urgency computeSafetyFloor(TriageRequest req, List&lt;String&gt; symptoms) {
+<span class="nc bnc" id="L237" title="All 2 branches missed.">        if (req.chestPain()</span>
+<span class="nc bnc" id="L238" title="All 2 branches missed.">                || req.shortnessOfBreath()</span>
+<span class="nc bnc" id="L239" title="All 2 branches missed.">                || req.painLevel() &gt;= 8</span>
+<span class="nc bnc" id="L240" title="All 2 branches missed.">                || containsAny(symptoms, &quot;chest pain&quot;, &quot;chest tightness&quot;,</span>
+                        &quot;shortness of breath&quot;, &quot;severe bleeding&quot;, &quot;unconscious&quot;)) {
+<span class="nc" id="L242">            return Urgency.EMERGENCY;</span>
+        }
+<span class="nc bnc" id="L244" title="All 6 branches missed.">        if (req.fever() || req.painLevel() &gt;= 5 || req.durationDays() &gt;= 3) {</span>
+<span class="nc" id="L245">            return Urgency.URGENT;</span>
+        }
+<span class="nc" id="L247">        return Urgency.ROUTINE;</span>
+    }
+
+    private Classification classifyWithRules(TriageRequest req, List&lt;String&gt; symptoms) {
+<span class="nc" id="L251">        Urgency urgency = computeSafetyFloor(req, symptoms);</span>
+<span class="nc" id="L252">        List&lt;String&gt; redFlags = new java.util.ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L253" title="All 2 branches missed.">        if (req.chestPain()) redFlags.add(&quot;Chest pain reported&quot;);</span>
+<span class="nc bnc" id="L254" title="All 2 branches missed.">        if (req.shortnessOfBreath()) redFlags.add(&quot;Shortness of breath reported&quot;);</span>
+<span class="nc bnc" id="L255" title="All 2 branches missed.">        if (req.painLevel() &gt;= 8) redFlags.add(&quot;Severe pain (&quot; + req.painLevel() + &quot;/10)&quot;);</span>
+
+        String rationale;
+        List&lt;String&gt; actions;
+<span class="nc bnc" id="L259" title="All 3 branches missed.">        switch (urgency) {</span>
+            case EMERGENCY -&gt; {
+<span class="nc" id="L261">                rationale = &quot;Critical red-flag indicators detected. Emergency department care &quot;</span>
+                        + &quot;strongly advised; do not wait for a scheduled appointment.&quot;;
+<span class="nc" id="L263">                actions = List.of(</span>
+                        &quot;Go to the nearest emergency department or call an ambulance now.&quot;,
+                        &quot;Do not drive yourself if symptoms are severe.&quot;
+                );
+<span class="nc" id="L267">            }</span>
+            case URGENT -&gt; {
+<span class="nc" id="L269">                rationale = &quot;Elevated symptom burden with ongoing systemic indicators. &quot;</span>
+                        + &quot;A same-day clinical assessment is recommended.&quot;;
+<span class="nc" id="L271">                actions = List.of(</span>
+                        &quot;Book a same-day appointment with a doctor.&quot;,
+                        &quot;Monitor for new red-flag symptoms (chest pain, breathing difficulty).&quot;
+                );
+<span class="nc" id="L275">            }</span>
+            default -&gt; {
+<span class="nc" id="L277">                rationale = &quot;Stable clinical parameters. Standard scheduled clinic or video &quot;</span>
+                        + &quot;telehealth consultation is appropriate.&quot;;
+<span class="nc" id="L279">                actions = List.of(</span>
+                        &quot;Book a routine appointment at your convenience within the next few days.&quot;,
+                        &quot;Rest, hydrate, and monitor symptoms.&quot;
+                );
+            }
+        }
+<span class="nc" id="L285">        return new Classification(urgency, rationale, redFlags, actions);</span>
+    }
+
+    private String suggestSpecialty(List&lt;String&gt; symptoms, Urgency urgency) {
+<span class="nc bnc" id="L289" title="All 2 branches missed.">        if (containsAny(symptoms, &quot;chest&quot;, &quot;heart&quot;, &quot;cardiac&quot;, &quot;palpitation&quot;)) return &quot;Cardiology&quot;;</span>
+<span class="nc bnc" id="L290" title="All 2 branches missed.">        if (containsAny(symptoms, &quot;rash&quot;, &quot;skin&quot;, &quot;allergic&quot;)) return &quot;Dermatology&quot;;</span>
+<span class="nc bnc" id="L291" title="All 2 branches missed.">        if (containsAny(symptoms, &quot;headache&quot;, &quot;migraine&quot;, &quot;numbness&quot;, &quot;seizure&quot;)) return &quot;Neurology&quot;;</span>
+<span class="nc bnc" id="L292" title="All 2 branches missed.">        if (containsAny(symptoms, &quot;pregnancy&quot;, &quot;obstetric&quot;)) return &quot;Obstetrics &amp; Gynaecology&quot;;</span>
+<span class="nc bnc" id="L293" title="All 2 branches missed.">        if (containsAny(symptoms, &quot;child&quot;, &quot;pediatric&quot;)) return &quot;Pediatrics&quot;;</span>
+<span class="nc bnc" id="L294" title="All 2 branches missed.">        return urgency == Urgency.EMERGENCY ? &quot;Emergency &amp; Internal Medicine&quot; : &quot;General Medicine&quot;;</span>
+    }
+
+    private boolean containsAny(List&lt;String&gt; symptoms, String... needles) {
+<span class="nc bnc" id="L298" title="All 2 branches missed.">        for (String s : symptoms) {</span>
+<span class="nc" id="L299">            String lower = s.toLowerCase();</span>
+<span class="nc bnc" id="L300" title="All 2 branches missed.">            for (String n : needles) {</span>
+<span class="nc bnc" id="L301" title="All 2 branches missed.">                if (lower.contains(n)) return true;</span>
+            }
+<span class="nc" id="L303">        }</span>
+<span class="nc" id="L304">        return false;</span>
+    }
+
+    // -------------------------------------------------------------------------
+    // Helpers
+    // -------------------------------------------------------------------------
+
+    /** EMERGENCY &gt; URGENT &gt; ROUTINE. */
+    private Urgency max(Urgency a, Urgency b) {
+<span class="nc bnc" id="L313" title="All 2 branches missed.">        return a.ordinal() &lt; b.ordinal() ? a : b;</span>
+    }
+
+    private String writeJson(List&lt;String&gt; list) {
+<span class="nc bnc" id="L317" title="All 2 branches missed.">        if (list == null) return &quot;[]&quot;;</span>
+        try {
+<span class="nc" id="L319">            return objectMapper.writeValueAsString(list);</span>
+<span class="nc" id="L320">        } catch (JsonProcessingException e) {</span>
+<span class="nc" id="L321">            return &quot;[]&quot;;</span>
+        }
+    }
+
+    private List&lt;String&gt; readStringList(String json) {
+<span class="nc bnc" id="L326" title="All 4 branches missed.">        if (json == null || json.isBlank()) return Collections.emptyList();</span>
+        try {
+<span class="nc" id="L328">            return objectMapper.readValue(json, new TypeReference&lt;List&lt;String&gt;&gt;() {});</span>
+<span class="nc" id="L329">        } catch (JsonProcessingException e) {</span>
+<span class="nc" id="L330">            return Collections.emptyList();</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

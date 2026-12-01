@@ -1,0 +1,619 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AppointmentService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">healthcare-backend</a> &gt; <a href="index.source.html" class="el_package">com.group6.healthcare.clinic.service</a> &gt; <span class="el_source">AppointmentService.java</span></div><h1>AppointmentService.java</h1><pre class="source lang-java linenums">package com.group6.healthcare.clinic.service;
+
+import com.group6.healthcare.clinic.config.BookingProperties;
+import com.group6.healthcare.clinic.dto.AppointmentResponse;
+import com.group6.healthcare.clinic.dto.AttachmentResponse;
+import com.group6.healthcare.clinic.dto.BookAppointmentRequest;
+import com.group6.healthcare.clinic.dto.PatchAppointmentRequest;
+import com.group6.healthcare.clinic.entity.Appointment;
+import com.group6.healthcare.clinic.entity.AppointmentStatus;
+import com.group6.healthcare.clinic.entity.ConsultationSessionStatus;
+import com.group6.healthcare.clinic.entity.ConsultationType;
+import com.group6.healthcare.clinic.entity.Doctor;
+import com.group6.healthcare.clinic.entity.DoctorSlot;
+import com.group6.healthcare.clinic.entity.TriageAssessment;
+import com.group6.healthcare.clinic.entity.Urgency;
+import com.group6.healthcare.clinic.repository.AppointmentRepository;
+import com.group6.healthcare.clinic.repository.ConsultationSessionRepository;
+import com.group6.healthcare.clinic.repository.DoctorRepository;
+import com.group6.healthcare.clinic.repository.DoctorSlotRepository;
+import com.group6.healthcare.clinic.repository.TriageAssessmentRepository;
+import com.group6.healthcare.common.exception.BusinessRuleException;
+import com.group6.healthcare.common.exception.ConflictException;
+import com.group6.healthcare.common.exception.ResourceNotFoundException;
+import com.group6.healthcare.payment.entity.PaymentOrder;
+import com.group6.healthcare.payment.repository.PaymentOrderRepository;
+import com.group6.healthcare.payment.service.RefundService;
+import com.group6.healthcare.user.entity.User;
+import com.group6.healthcare.user.repository.UserRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+@Service
+public class AppointmentService {
+
+    private final AppointmentRepository appointmentRepository;
+    private final DoctorRepository doctorRepository;
+    private final DoctorSlotRepository slotRepository;
+    private final TriageAssessmentRepository triageRepository;
+    private final UserRepository userRepository;
+    private final FileStorageService fileStorageService;
+
+    @Autowired(required = false)
+    private RefundService refundService;
+
+    @Autowired(required = false)
+    private RedisSlotReservationService redisSlotReservationService;
+
+    @Autowired(required = false)
+    private PaymentOrderRepository paymentOrderRepository;
+
+    @Autowired(required = false)
+    private BookingProperties bookingProperties;
+
+    @Autowired(required = false)
+    private ConsultationSessionRepository consultationSessionRepository;
+
+    public AppointmentService(AppointmentRepository appointmentRepository,
+                              DoctorRepository doctorRepository,
+                              DoctorSlotRepository slotRepository,
+                              TriageAssessmentRepository triageRepository,
+                              UserRepository userRepository,
+<span class="fc" id="L67">                              FileStorageService fileStorageService) {</span>
+<span class="fc" id="L68">        this.appointmentRepository = appointmentRepository;</span>
+<span class="fc" id="L69">        this.doctorRepository = doctorRepository;</span>
+<span class="fc" id="L70">        this.slotRepository = slotRepository;</span>
+<span class="fc" id="L71">        this.triageRepository = triageRepository;</span>
+<span class="fc" id="L72">        this.userRepository = userRepository;</span>
+<span class="fc" id="L73">        this.fileStorageService = fileStorageService;</span>
+<span class="fc" id="L74">    }</span>
+
+    @Transactional
+    public AppointmentResponse book(UUID patientId, BookAppointmentRequest req) {
+<span class="fc" id="L78">        Doctor doctor = doctorRepository.findById(req.doctorId())</span>
+<span class="pc" id="L79">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Doctor&quot;, req.doctorId()));</span>
+
+        // Payment gate — verify the booking is backed by a PAID order for this
+        // same patient, not yet linked to another appointment. Off under the
+        // test profile so legacy fixtures that build bookings in-process
+        // without routing through Razorpay still work.
+<span class="fc" id="L85">        PaymentOrder paidOrder = verifyPaymentOrderOrThrow(patientId, req.paymentOrderId());</span>
+
+        // Pessimistic lock prevents two patients racing on the same slot row.
+<span class="fc" id="L88">        DoctorSlot slot = slotRepository.findForUpdate(req.slotId())</span>
+<span class="pc" id="L89">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Slot&quot;, req.slotId()));</span>
+
+<span class="pc bpc" id="L91" title="1 of 2 branches missed.">        if (!slot.getDoctorId().equals(doctor.getId())) {</span>
+<span class="nc" id="L92">            throw new BusinessRuleException(&quot;Slot does not belong to the selected doctor&quot;);</span>
+        }
+<span class="pc bpc" id="L94" title="1 of 2 branches missed.">        if (slot.isBooked()) {</span>
+<span class="nc" id="L95">            throw new ConflictException(&quot;Slot already booked&quot;);</span>
+        }
+
+        // Redis 2-Phase Concurrency Guard: Check if slot has an active soft hold by another patient
+<span class="pc bpc" id="L99" title="2 of 4 branches missed.">        if (redisSlotReservationService != null &amp;&amp; !redisSlotReservationService.isSlotAvailableForPatient(req.slotId(), patientId)) {</span>
+<span class="nc" id="L100">            RedisSlotReservationService.HoldMetadata holdMeta = redisSlotReservationService.getHoldMetadata(req.slotId(), patientId);</span>
+<span class="nc" id="L101">            throw new ConflictException(String.format(</span>
+                    &quot;Slot is currently reserved by another patient (expires in %ds). Please choose another slot.&quot;,
+<span class="nc" id="L103">                    holdMeta.remainingSeconds()));</span>
+        }
+
+<span class="fc" id="L106">        TriageAssessment assessment = null;</span>
+<span class="pc bpc" id="L107" title="1 of 2 branches missed.">        if (req.assessmentId() != null) {</span>
+<span class="nc" id="L108">            assessment = triageRepository.findById(req.assessmentId())</span>
+<span class="nc" id="L109">                    .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;TriageAssessment&quot;, req.assessmentId()));</span>
+<span class="nc bnc" id="L110" title="All 2 branches missed.">            if (!assessment.getPatientId().equals(patientId)) {</span>
+<span class="nc" id="L111">                throw new BusinessRuleException(&quot;Triage assessment belongs to a different patient&quot;);</span>
+            }
+        }
+
+<span class="fc" id="L115">        slot.setBooked(true);</span>
+<span class="fc" id="L116">        slotRepository.save(slot);</span>
+
+<span class="pc bpc" id="L118" title="1 of 2 branches missed.">        Urgency urgency = assessment != null ? assessment.getUrgency() : Urgency.ROUTINE;</span>
+<span class="pc bpc" id="L119" title="1 of 2 branches missed.">        String complaint = assessment != null ? assessment.getChiefComplaint() : null;</span>
+
+<span class="fc" id="L121">        Appointment appt = Appointment.builder()</span>
+<span class="fc" id="L122">                .patientId(patientId)</span>
+<span class="fc" id="L123">                .doctorId(doctor.getId())</span>
+<span class="fc" id="L124">                .slotId(slot.getId())</span>
+<span class="pc bpc" id="L125" title="1 of 2 branches missed.">                .assessmentId(assessment != null ? assessment.getId() : null)</span>
+<span class="fc" id="L126">                .consultationType(req.consultationType())</span>
+<span class="fc" id="L127">                .urgency(urgency)</span>
+<span class="fc" id="L128">                .status(AppointmentStatus.BOOKED)</span>
+<span class="fc" id="L129">                .chiefComplaint(complaint)</span>
+<span class="fc bfc" id="L130" title="All 2 branches covered.">                .paymentOrderId(paidOrder != null ? paidOrder.getId() : null)</span>
+<span class="fc" id="L131">                .build();</span>
+<span class="fc" id="L132">        appt = appointmentRepository.save(appt);</span>
+
+        // Write the appointment id back on the payment order so refund lookups,
+        // receipt generation, and the Kafka receipt event all resolve from
+        // either side. Same transaction → either both land or neither does.
+<span class="fc bfc" id="L137" title="All 2 branches covered.">        if (paidOrder != null) {</span>
+<span class="fc" id="L138">            paidOrder.setAppointmentId(appt.getId());</span>
+<span class="fc" id="L139">            paymentOrderRepository.save(paidOrder);</span>
+        }
+
+        // Phase 2: Hard Commit completed — release Redis soft reservation
+<span class="pc bpc" id="L143" title="1 of 2 branches missed.">        if (redisSlotReservationService != null) {</span>
+<span class="fc" id="L144">            redisSlotReservationService.releaseHold(slot.getId(), patientId);</span>
+        }
+
+<span class="pc bpc" id="L147" title="3 of 4 branches missed.">        if (req.attachmentIds() != null &amp;&amp; !req.attachmentIds().isEmpty()) {</span>
+<span class="nc" id="L148">            fileStorageService.linkAttachmentsToAppointment(req.attachmentIds(), appt.getId());</span>
+        }
+
+<span class="fc" id="L151">        User patient = userRepository.findById(patientId).orElse(null);</span>
+<span class="fc" id="L152">        return toResponse(appt, doctor, slot, patient);</span>
+    }
+
+    /**
+     * Validates the payment gate and returns the paid order (or null when the
+     * gate is disabled and no order id was supplied). Throws a user-facing
+     * exception whenever the gate is on but the order is missing, not paid,
+     * owned by someone else, or already attached to another appointment.
+     */
+    private PaymentOrder verifyPaymentOrderOrThrow(UUID patientId, UUID paymentOrderId) {
+<span class="pc bpc" id="L162" title="1 of 4 branches missed.">        boolean required = bookingProperties != null &amp;&amp; bookingProperties.isRequirePaidOrder();</span>
+
+<span class="fc bfc" id="L164" title="All 2 branches covered.">        if (!required) {</span>
+<span class="pc bpc" id="L165" title="3 of 4 branches missed.">            if (paymentOrderId == null || paymentOrderRepository == null) return null;</span>
+            // Gate off, but an id was provided — honour the link if we can resolve it.
+<span class="nc" id="L167">            return paymentOrderRepository.findById(paymentOrderId).orElse(null);</span>
+        }
+
+<span class="fc bfc" id="L170" title="All 2 branches covered.">        if (paymentOrderId == null) {</span>
+<span class="fc" id="L171">            throw new BusinessRuleException(&quot;paymentOrderId is required — complete payment before booking&quot;);</span>
+        }
+<span class="pc bpc" id="L173" title="1 of 2 branches missed.">        if (paymentOrderRepository == null) {</span>
+            // Defensive: payment module should always be present when gate is on.
+<span class="nc" id="L175">            throw new BusinessRuleException(&quot;Payment module unavailable; cannot verify booking&quot;);</span>
+        }
+
+<span class="fc" id="L178">        PaymentOrder po = paymentOrderRepository.findById(paymentOrderId)</span>
+<span class="pc" id="L179">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;PaymentOrder&quot;, paymentOrderId));</span>
+
+<span class="fc bfc" id="L181" title="All 2 branches covered.">        if (po.getStatus() != PaymentOrder.Status.PAID) {</span>
+<span class="fc" id="L182">            throw new BusinessRuleException(&quot;Payment is not completed (status: &quot; + po.getStatus() + &quot;)&quot;);</span>
+        }
+<span class="pc bpc" id="L184" title="1 of 4 branches missed.">        if (po.getPatientId() != null &amp;&amp; !po.getPatientId().equals(patientId)) {</span>
+<span class="fc" id="L185">            throw new BusinessRuleException(&quot;Payment order belongs to a different patient&quot;);</span>
+        }
+<span class="fc bfc" id="L187" title="All 2 branches covered.">        if (po.getAppointmentId() != null) {</span>
+<span class="fc" id="L188">            throw new ConflictException(&quot;Payment order is already linked to another appointment&quot;);</span>
+        }
+<span class="fc" id="L190">        return po;</span>
+    }
+
+    @Transactional
+    public List&lt;AppointmentResponse&gt; listForPatient(UUID patientId) {
+<span class="nc" id="L195">        List&lt;Appointment&gt; appointments = appointmentRepository.findByPatientIdOrderByCreatedAtDesc(patientId);</span>
+<span class="nc" id="L196">        return hydrate(appointments, patientId, null);</span>
+    }
+
+<span class="nc" id="L199">    public enum DoctorQueueScope { ACTIVE, PAST, ALL }</span>
+
+    @Transactional
+    public List&lt;AppointmentResponse&gt; listForDoctor(UUID doctorUserId, DoctorQueueScope scope) {
+<span class="nc" id="L203">        return doctorRepository.findByUserId(doctorUserId)</span>
+<span class="nc" id="L204">                .map(doctor -&gt; {</span>
+<span class="nc bnc" id="L205" title="All 3 branches missed.">                    List&lt;AppointmentStatus&gt; statuses = switch (scope) {</span>
+<span class="nc" id="L206">                        case ACTIVE -&gt; List.of(AppointmentStatus.BOOKED, AppointmentStatus.CONFIRMED);</span>
+<span class="nc" id="L207">                        case PAST   -&gt; List.of(AppointmentStatus.COMPLETED, AppointmentStatus.NO_SHOW,</span>
+                                               AppointmentStatus.CANCELLED, AppointmentStatus.EXPIRED);
+<span class="nc" id="L209">                        case ALL    -&gt; List.of(AppointmentStatus.BOOKED, AppointmentStatus.CONFIRMED,</span>
+                                               AppointmentStatus.COMPLETED, AppointmentStatus.NO_SHOW,
+                                               AppointmentStatus.CANCELLED, AppointmentStatus.EXPIRED);
+                    };
+<span class="nc" id="L213">                    List&lt;Appointment&gt; appointments = appointmentRepository</span>
+<span class="nc" id="L214">                            .findByDoctorIdAndStatusInOrderByCreatedAtDesc(doctor.getId(), statuses);</span>
+<span class="nc" id="L215">                    return hydrate(appointments, null, doctor.getId());</span>
+                })
+<span class="nc" id="L217">                .orElseGet(List::of);</span>
+    }
+
+    /** Backwards-compatible overload — defaults to the active queue. */
+    @Transactional(readOnly = true)
+    public List&lt;AppointmentResponse&gt; listForDoctor(UUID doctorUserId) {
+<span class="nc" id="L223">        return listForDoctor(doctorUserId, DoctorQueueScope.ACTIVE);</span>
+    }
+
+    /**
+     * Doctor-side action on their own appointment. Fails fast on illegal transitions and
+     * on cross-doctor access. OVERRIDE_URGENCY records the clinician's reason in `notes`
+     * (prepended) so DR-16 traceability is preserved without a separate audit column.
+     */
+    @Transactional
+    public AppointmentResponse doctorAction(UUID doctorUserId,
+                                            UUID appointmentId,
+                                            PatchAppointmentRequest req) {
+<span class="fc" id="L235">        Doctor doctor = doctorRepository.findByUserId(doctorUserId)</span>
+<span class="fc" id="L236">                .orElseThrow(() -&gt; new BusinessRuleException(&quot;Signed-in user is not linked to a doctor profile&quot;));</span>
+
+<span class="fc" id="L238">        Appointment appt = appointmentRepository.findById(appointmentId)</span>
+<span class="fc" id="L239">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Appointment&quot;, appointmentId));</span>
+<span class="fc bfc" id="L240" title="All 2 branches covered.">        if (!appt.getDoctorId().equals(doctor.getId())) {</span>
+<span class="fc" id="L241">            throw new BusinessRuleException(&quot;Appointment belongs to a different doctor&quot;);</span>
+        }
+<span class="pc bpc" id="L243" title="1 of 2 branches missed.">        if (appt.getStatus() == AppointmentStatus.CANCELLED) {</span>
+<span class="nc" id="L244">            throw new BusinessRuleException(&quot;Cannot act on a cancelled appointment&quot;);</span>
+        }
+
+<span class="pc bpc" id="L247" title="2 of 6 branches missed.">        switch (req.action()) {</span>
+            case ACCEPT -&gt; {
+<span class="fc bfc" id="L249" title="All 2 branches covered.">                if (appt.getStatus() != AppointmentStatus.BOOKED) {</span>
+<span class="fc" id="L250">                    throw new BusinessRuleException(&quot;Only BOOKED appointments can be accepted (was &quot;</span>
+<span class="fc" id="L251">                            + appt.getStatus() + &quot;)&quot;);</span>
+                }
+<span class="fc" id="L253">                appt.setStatus(AppointmentStatus.CONFIRMED);</span>
+<span class="fc" id="L254">            }</span>
+            case START -&gt; {
+<span class="nc bnc" id="L256" title="All 2 branches missed.">                if (appt.getStatus() == AppointmentStatus.COMPLETED</span>
+<span class="nc bnc" id="L257" title="All 2 branches missed.">                        || appt.getStatus() == AppointmentStatus.NO_SHOW</span>
+<span class="nc bnc" id="L258" title="All 2 branches missed.">                        || appt.getStatus() == AppointmentStatus.EXPIRED) {</span>
+<span class="nc" id="L259">                    throw new BusinessRuleException(&quot;Appointment is already &quot; + appt.getStatus());</span>
+                }
+<span class="nc" id="L261">                appt.setStatus(AppointmentStatus.CONFIRMED);</span>
+<span class="nc" id="L262">            }</span>
+            case COMPLETE -&gt; {
+<span class="pc bpc" id="L264" title="1 of 2 branches missed.">                if (appt.getStatus() == AppointmentStatus.COMPLETED</span>
+<span class="pc bpc" id="L265" title="1 of 2 branches missed.">                        || appt.getStatus() == AppointmentStatus.NO_SHOW</span>
+<span class="pc bpc" id="L266" title="1 of 2 branches missed.">                        || appt.getStatus() == AppointmentStatus.EXPIRED) {</span>
+<span class="nc" id="L267">                    throw new BusinessRuleException(&quot;Appointment is already &quot; + appt.getStatus());</span>
+                }
+<span class="fc" id="L269">                appt.setStatus(AppointmentStatus.COMPLETED);</span>
+<span class="pc bpc" id="L270" title="2 of 4 branches missed.">                if (appt.getConsultationType() == ConsultationType.VIDEO &amp;&amp; consultationSessionRepository != null) {</span>
+<span class="fc" id="L271">                    consultationSessionRepository.findByAppointmentId(appt.getId()).ifPresent(session -&gt; {</span>
+<span class="pc bpc" id="L272" title="1 of 2 branches missed.">                        if (session.getStatus() != ConsultationSessionStatus.COMPLETED) {</span>
+<span class="fc" id="L273">                            session.setStatus(ConsultationSessionStatus.COMPLETED);</span>
+<span class="pc bpc" id="L274" title="1 of 2 branches missed.">                            if (session.getEndedAt() == null) {</span>
+<span class="fc" id="L275">                                session.setEndedAt(java.time.OffsetDateTime.now());</span>
+                            }
+<span class="pc bpc" id="L277" title="3 of 4 branches missed.">                            if (session.getSummaryChiefComplaint() == null || session.getSummaryChiefComplaint().isBlank()) {</span>
+<span class="fc" id="L278">                                session.setSummaryChiefComplaint(appt.getChiefComplaint());</span>
+                            }
+<span class="pc bpc" id="L280" title="3 of 4 branches missed.">                            if ((session.getSummaryDoctorAdvice() == null || session.getSummaryDoctorAdvice().isBlank())</span>
+<span class="pc bpc" id="L281" title="2 of 4 branches missed.">                                    &amp;&amp; req.notes() != null &amp;&amp; !req.notes().isBlank()) {</span>
+<span class="fc" id="L282">                                session.setSummaryDoctorAdvice(req.notes().trim());</span>
+                            }
+<span class="fc" id="L284">                            consultationSessionRepository.save(session);</span>
+                        }
+<span class="fc" id="L286">                    });</span>
+                }
+            }
+            case NO_SHOW -&gt; {
+<span class="pc bpc" id="L290" title="1 of 2 branches missed.">                if (appt.getStatus() == AppointmentStatus.COMPLETED</span>
+<span class="pc bpc" id="L291" title="1 of 2 branches missed.">                        || appt.getStatus() == AppointmentStatus.NO_SHOW</span>
+<span class="pc bpc" id="L292" title="1 of 2 branches missed.">                        || appt.getStatus() == AppointmentStatus.EXPIRED) {</span>
+<span class="nc" id="L293">                    throw new BusinessRuleException(&quot;Appointment is already &quot; + appt.getStatus());</span>
+                }
+<span class="fc" id="L295">                appt.setStatus(AppointmentStatus.NO_SHOW);</span>
+<span class="fc" id="L296">            }</span>
+            case OVERRIDE_URGENCY -&gt; {
+<span class="pc bpc" id="L298" title="1 of 2 branches missed.">                if (req.urgency() == null) {</span>
+<span class="nc" id="L299">                    throw new BusinessRuleException(&quot;OVERRIDE_URGENCY requires `urgency`&quot;);</span>
+                }
+<span class="pc bpc" id="L301" title="1 of 4 branches missed.">                if (req.reason() == null || req.reason().isBlank()) {</span>
+<span class="fc" id="L302">                    throw new BusinessRuleException(&quot;OVERRIDE_URGENCY requires a `reason`&quot;);</span>
+                }
+<span class="fc" id="L304">                Urgency previous = appt.getUrgency();</span>
+<span class="fc" id="L305">                appt.setUrgency(req.urgency());</span>
+<span class="fc" id="L306">                String displayName = doctor.getFullName();</span>
+<span class="pc bpc" id="L307" title="2 of 4 branches missed.">                if (displayName != null &amp;&amp; displayName.toLowerCase().startsWith(&quot;dr. &quot;)) {</span>
+<span class="fc" id="L308">                    displayName = displayName.substring(4);</span>
+                }
+<span class="fc" id="L310">                String stamp = String.format(&quot;[OVERRIDE %s→%s by Dr. %s] %s&quot;,</span>
+<span class="fc" id="L311">                        previous, req.urgency(), displayName, req.reason());</span>
+<span class="pc bpc" id="L312" title="1 of 2 branches missed.">                appt.setNotes(appt.getNotes() == null ? stamp : stamp + &quot;\n&quot; + appt.getNotes());</span>
+            }
+        }
+
+<span class="pc bpc" id="L316" title="2 of 6 branches missed.">        if (req.notes() != null &amp;&amp; !req.notes().isBlank() &amp;&amp; req.action() != PatchAppointmentRequest.Action.OVERRIDE_URGENCY) {</span>
+<span class="fc" id="L317">            String addition = &quot;[&quot; + req.action() + &quot;] &quot; + req.notes();</span>
+<span class="pc bpc" id="L318" title="1 of 2 branches missed.">            appt.setNotes(appt.getNotes() == null ? addition : appt.getNotes() + &quot;\n&quot; + addition);</span>
+        }
+
+<span class="fc" id="L321">        appointmentRepository.save(appt);</span>
+
+<span class="fc" id="L323">        DoctorSlot slot = slotRepository.findById(appt.getSlotId()).orElse(null);</span>
+<span class="fc" id="L324">        User patient = userRepository.findById(appt.getPatientId()).orElse(null);</span>
+<span class="fc" id="L325">        return toResponse(appt, doctor, slot, patient);</span>
+    }
+
+    @Transactional
+    public AppointmentResponse cancel(UUID patientId, UUID appointmentId) {
+<span class="fc" id="L330">        Appointment appt = appointmentRepository.findById(appointmentId)</span>
+<span class="pc" id="L331">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Appointment&quot;, appointmentId));</span>
+<span class="pc bpc" id="L332" title="1 of 2 branches missed.">        if (!appt.getPatientId().equals(patientId)) {</span>
+<span class="nc" id="L333">            throw new BusinessRuleException(&quot;Appointment belongs to a different patient&quot;);</span>
+        }
+<span class="pc bpc" id="L335" title="1 of 2 branches missed.">        if (appt.getStatus() == AppointmentStatus.CANCELLED</span>
+<span class="pc bpc" id="L336" title="1 of 2 branches missed.">                || appt.getStatus() == AppointmentStatus.COMPLETED</span>
+<span class="pc bpc" id="L337" title="1 of 2 branches missed.">                || appt.getStatus() == AppointmentStatus.NO_SHOW</span>
+<span class="pc bpc" id="L338" title="1 of 2 branches missed.">                || appt.getStatus() == AppointmentStatus.EXPIRED) {</span>
+<span class="nc" id="L339">            throw new BusinessRuleException(&quot;Appointment cannot be cancelled from status &quot; + appt.getStatus());</span>
+        }
+
+<span class="pc bpc" id="L342" title="1 of 2 branches missed.">        if (refundService != null) {</span>
+<span class="fc" id="L343">            refundService.processCancelAndRefund(appointmentId, patientId, null);</span>
+<span class="fc" id="L344">            Appointment updated = appointmentRepository.findById(appointmentId).orElse(appt);</span>
+<span class="fc" id="L345">            Doctor doctor = doctorRepository.findById(updated.getDoctorId()).orElse(null);</span>
+<span class="fc" id="L346">            DoctorSlot slot = slotRepository.findById(updated.getSlotId()).orElse(null);</span>
+<span class="fc" id="L347">            User patient = userRepository.findById(patientId).orElse(null);</span>
+<span class="fc" id="L348">            return toResponse(updated, doctor, slot, patient);</span>
+        }
+
+<span class="nc" id="L351">        appt.setStatus(AppointmentStatus.CANCELLED);</span>
+<span class="nc" id="L352">        appointmentRepository.save(appt);</span>
+
+        // free the slot
+<span class="nc" id="L355">        slotRepository.findById(appt.getSlotId()).ifPresent(s -&gt; {</span>
+<span class="nc" id="L356">            s.setBooked(false);</span>
+<span class="nc" id="L357">            slotRepository.save(s);</span>
+<span class="nc" id="L358">        });</span>
+
+<span class="nc" id="L360">        Doctor doctor = doctorRepository.findById(appt.getDoctorId()).orElse(null);</span>
+<span class="nc" id="L361">        DoctorSlot slot = slotRepository.findById(appt.getSlotId()).orElse(null);</span>
+<span class="nc" id="L362">        User patient = userRepository.findById(patientId).orElse(null);</span>
+<span class="nc" id="L363">        return toResponse(appt, doctor, slot, patient);</span>
+    }
+
+    /**
+     * Patient-initiated reschedule: same appointment, new slot on the same doctor.
+     * Pessimistically locks BOTH slot rows (old and new) and swaps atomically.
+     * Fails fast if the new slot belongs to a different doctor, is already booked,
+     * is in the past, or is held by another patient (Redis soft hold).
+     *
+     * &lt;p&gt;The appointment is reset to {@link AppointmentStatus#BOOKED} because
+     * doctor-side confirmation attached to the old time doesn't carry over to the
+     * new time. Cancellation/refund state is left untouched — an already cancelled
+     * appointment cannot be rescheduled.&lt;/p&gt;
+     */
+    @Transactional
+    public AppointmentResponse reschedule(UUID patientId, UUID appointmentId, UUID newSlotId) {
+<span class="nc" id="L379">        Appointment appt = appointmentRepository.findById(appointmentId)</span>
+<span class="nc" id="L380">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Appointment&quot;, appointmentId));</span>
+<span class="nc bnc" id="L381" title="All 2 branches missed.">        if (!appt.getPatientId().equals(patientId)) {</span>
+<span class="nc" id="L382">            throw new BusinessRuleException(&quot;Appointment belongs to a different patient&quot;);</span>
+        }
+<span class="nc bnc" id="L384" title="All 2 branches missed.">        if (appt.getStatus() != AppointmentStatus.BOOKED</span>
+<span class="nc bnc" id="L385" title="All 2 branches missed.">                &amp;&amp; appt.getStatus() != AppointmentStatus.CONFIRMED) {</span>
+<span class="nc" id="L386">            throw new BusinessRuleException(</span>
+                    &quot;Only booked or confirmed appointments can be rescheduled (current status: &quot;
+<span class="nc" id="L388">                            + appt.getStatus() + &quot;)&quot;);</span>
+        }
+<span class="nc bnc" id="L390" title="All 2 branches missed.">        if (newSlotId.equals(appt.getSlotId())) {</span>
+<span class="nc" id="L391">            throw new BusinessRuleException(&quot;New slot must be different from the current slot&quot;);</span>
+        }
+
+<span class="nc" id="L394">        DoctorSlot oldSlot = slotRepository.findForUpdate(appt.getSlotId())</span>
+<span class="nc" id="L395">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Slot&quot;, appt.getSlotId()));</span>
+<span class="nc bnc" id="L396" title="All 2 branches missed.">        if (oldSlot.getSlotAt() != null</span>
+<span class="nc bnc" id="L397" title="All 2 branches missed.">                &amp;&amp; oldSlot.getSlotAt().isBefore(java.time.OffsetDateTime.now())) {</span>
+<span class="nc" id="L398">            throw new BusinessRuleException(&quot;Cannot reschedule — original slot has already started&quot;);</span>
+        }
+
+<span class="nc" id="L401">        DoctorSlot newSlot = slotRepository.findForUpdate(newSlotId)</span>
+<span class="nc" id="L402">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Slot&quot;, newSlotId));</span>
+<span class="nc bnc" id="L403" title="All 2 branches missed.">        if (!newSlot.getDoctorId().equals(appt.getDoctorId())) {</span>
+<span class="nc" id="L404">            throw new BusinessRuleException(</span>
+                    &quot;New slot must belong to the same doctor. Cancel and rebook to switch doctors.&quot;);
+        }
+<span class="nc bnc" id="L407" title="All 2 branches missed.">        if (newSlot.isBooked()) {</span>
+<span class="nc" id="L408">            throw new ConflictException(&quot;New slot is already booked&quot;);</span>
+        }
+<span class="nc bnc" id="L410" title="All 2 branches missed.">        if (newSlot.getSlotAt() != null</span>
+<span class="nc bnc" id="L411" title="All 2 branches missed.">                &amp;&amp; newSlot.getSlotAt().isBefore(java.time.OffsetDateTime.now())) {</span>
+<span class="nc" id="L412">            throw new BusinessRuleException(&quot;New slot is in the past&quot;);</span>
+        }
+
+<span class="nc bnc" id="L415" title="All 2 branches missed.">        if (redisSlotReservationService != null</span>
+<span class="nc bnc" id="L416" title="All 2 branches missed.">                &amp;&amp; !redisSlotReservationService.isSlotAvailableForPatient(newSlotId, patientId)) {</span>
+<span class="nc" id="L417">            RedisSlotReservationService.HoldMetadata holdMeta =</span>
+<span class="nc" id="L418">                    redisSlotReservationService.getHoldMetadata(newSlotId, patientId);</span>
+<span class="nc" id="L419">            throw new ConflictException(String.format(</span>
+                    &quot;New slot is currently reserved by another patient (expires in %ds). &quot; +
+                            &quot;Please choose another slot.&quot;,
+<span class="nc" id="L422">                    holdMeta.remainingSeconds()));</span>
+        }
+
+<span class="nc" id="L425">        oldSlot.setBooked(false);</span>
+<span class="nc" id="L426">        slotRepository.save(oldSlot);</span>
+
+<span class="nc" id="L428">        newSlot.setBooked(true);</span>
+<span class="nc" id="L429">        slotRepository.save(newSlot);</span>
+
+<span class="nc" id="L431">        appt.setSlotId(newSlot.getId());</span>
+<span class="nc" id="L432">        appt.setStatus(AppointmentStatus.BOOKED);</span>
+<span class="nc" id="L433">        appt.setRescheduleCount(appt.getRescheduleCount() + 1);</span>
+<span class="nc" id="L434">        appt.setLastRescheduledAt(java.time.OffsetDateTime.now());</span>
+
+<span class="nc" id="L436">        String stamp = &quot;[RESCHEDULED #&quot; + appt.getRescheduleCount() + &quot; by patient]&quot;;</span>
+<span class="nc bnc" id="L437" title="All 2 branches missed.">        appt.setNotes(appt.getNotes() == null ? stamp : stamp + &quot;\n&quot; + appt.getNotes());</span>
+
+<span class="nc" id="L439">        appointmentRepository.save(appt);</span>
+
+<span class="nc bnc" id="L441" title="All 2 branches missed.">        if (redisSlotReservationService != null) {</span>
+<span class="nc" id="L442">            redisSlotReservationService.releaseHold(newSlotId, patientId);</span>
+        }
+
+<span class="nc" id="L445">        Doctor doctor = doctorRepository.findById(appt.getDoctorId()).orElse(null);</span>
+<span class="nc" id="L446">        User patient = userRepository.findById(patientId).orElse(null);</span>
+<span class="nc" id="L447">        return toResponse(appt, doctor, newSlot, patient);</span>
+    }
+
+    /**
+     * Patient books a doctor-recommended follow-up. The doctor must be the same
+     * one who saw the original appointment; the new row links back to that
+     * original via {@code parent_appointment_id} so clinical continuity is
+     * navigable from either end.
+     */
+    @Transactional
+    public AppointmentResponse bookFollowUp(UUID patientId,
+                                            UUID originalAppointmentId,
+                                            UUID slotId,
+                                            com.group6.healthcare.clinic.entity.ConsultationType consultationType) {
+<span class="nc" id="L461">        Appointment original = appointmentRepository.findById(originalAppointmentId)</span>
+<span class="nc" id="L462">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Appointment&quot;, originalAppointmentId));</span>
+<span class="nc bnc" id="L463" title="All 2 branches missed.">        if (!original.getPatientId().equals(patientId)) {</span>
+<span class="nc" id="L464">            throw new BusinessRuleException(&quot;Original appointment belongs to a different patient&quot;);</span>
+        }
+<span class="nc bnc" id="L466" title="All 2 branches missed.">        if (original.getStatus() != AppointmentStatus.COMPLETED) {</span>
+<span class="nc" id="L467">            throw new BusinessRuleException(</span>
+                    &quot;A follow-up can only be booked from a completed consultation&quot;);
+        }
+
+<span class="nc" id="L471">        Doctor doctor = doctorRepository.findById(original.getDoctorId())</span>
+<span class="nc" id="L472">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Doctor&quot;, original.getDoctorId()));</span>
+
+<span class="nc" id="L474">        DoctorSlot slot = slotRepository.findForUpdate(slotId)</span>
+<span class="nc" id="L475">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Slot&quot;, slotId));</span>
+<span class="nc bnc" id="L476" title="All 2 branches missed.">        if (!slot.getDoctorId().equals(doctor.getId())) {</span>
+<span class="nc" id="L477">            throw new BusinessRuleException(&quot;Slot does not belong to the recommending doctor&quot;);</span>
+        }
+<span class="nc bnc" id="L479" title="All 2 branches missed.">        if (slot.isBooked()) {</span>
+<span class="nc" id="L480">            throw new ConflictException(&quot;Slot already booked&quot;);</span>
+        }
+<span class="nc bnc" id="L482" title="All 2 branches missed.">        if (slot.getSlotAt() != null</span>
+<span class="nc bnc" id="L483" title="All 2 branches missed.">                &amp;&amp; slot.getSlotAt().isBefore(java.time.OffsetDateTime.now())) {</span>
+<span class="nc" id="L484">            throw new BusinessRuleException(&quot;Slot is in the past&quot;);</span>
+        }
+<span class="nc bnc" id="L486" title="All 2 branches missed.">        if (redisSlotReservationService != null</span>
+<span class="nc bnc" id="L487" title="All 2 branches missed.">                &amp;&amp; !redisSlotReservationService.isSlotAvailableForPatient(slotId, patientId)) {</span>
+<span class="nc" id="L488">            RedisSlotReservationService.HoldMetadata holdMeta =</span>
+<span class="nc" id="L489">                    redisSlotReservationService.getHoldMetadata(slotId, patientId);</span>
+<span class="nc" id="L490">            throw new ConflictException(String.format(</span>
+                    &quot;Slot is currently reserved by another patient (expires in %ds).&quot;,
+<span class="nc" id="L492">                    holdMeta.remainingSeconds()));</span>
+        }
+
+<span class="nc" id="L495">        slot.setBooked(true);</span>
+<span class="nc" id="L496">        slotRepository.save(slot);</span>
+
+<span class="nc" id="L498">        Urgency urgency = original.getUrgency();</span>
+<span class="nc bnc" id="L499" title="All 2 branches missed.">        String complaint = original.getChiefComplaint() == null</span>
+<span class="nc" id="L500">                ? &quot;Follow-up visit&quot; : &quot;Follow-up — &quot; + original.getChiefComplaint();</span>
+
+<span class="nc" id="L502">        Appointment followUp = Appointment.builder()</span>
+<span class="nc" id="L503">                .patientId(patientId)</span>
+<span class="nc" id="L504">                .doctorId(doctor.getId())</span>
+<span class="nc" id="L505">                .slotId(slot.getId())</span>
+<span class="nc" id="L506">                .consultationType(consultationType)</span>
+<span class="nc" id="L507">                .urgency(urgency)</span>
+<span class="nc" id="L508">                .status(AppointmentStatus.BOOKED)</span>
+<span class="nc" id="L509">                .chiefComplaint(complaint)</span>
+<span class="nc" id="L510">                .parentAppointmentId(original.getId())</span>
+<span class="nc" id="L511">                .notes(&quot;[FOLLOW-UP of appointment &quot; + original.getId() + &quot;]&quot;)</span>
+<span class="nc" id="L512">                .build();</span>
+<span class="nc" id="L513">        followUp = appointmentRepository.save(followUp);</span>
+
+<span class="nc bnc" id="L515" title="All 2 branches missed.">        if (redisSlotReservationService != null) {</span>
+<span class="nc" id="L516">            redisSlotReservationService.releaseHold(slotId, patientId);</span>
+        }
+
+<span class="nc" id="L519">        User patient = userRepository.findById(patientId).orElse(null);</span>
+<span class="nc" id="L520">        return toResponse(followUp, doctor, slot, patient);</span>
+    }
+
+    @Transactional
+    public AppointmentResponse get(UUID appointmentId, UUID patientId) {
+<span class="nc" id="L525">        Appointment appt = appointmentRepository.findById(appointmentId)</span>
+<span class="nc" id="L526">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Appointment&quot;, appointmentId));</span>
+<span class="nc bnc" id="L527" title="All 4 branches missed.">        if (patientId != null &amp;&amp; !appt.getPatientId().equals(patientId)) {</span>
+<span class="nc" id="L528">            throw new BusinessRuleException(&quot;Appointment belongs to a different patient&quot;);</span>
+        }
+<span class="nc" id="L530">        Doctor doctor = doctorRepository.findById(appt.getDoctorId()).orElse(null);</span>
+<span class="nc" id="L531">        DoctorSlot slot = slotRepository.findById(appt.getSlotId()).orElse(null);</span>
+<span class="nc" id="L532">        User patient = userRepository.findById(appt.getPatientId()).orElse(null);</span>
+
+        // Auto-expire elapsed appointments
+<span class="nc bnc" id="L535" title="All 4 branches missed.">        if (appt.getStatus() == AppointmentStatus.BOOKED || appt.getStatus() == AppointmentStatus.CONFIRMED) {</span>
+<span class="nc bnc" id="L536" title="All 6 branches missed.">            if (slot != null &amp;&amp; slot.getSlotAt() != null &amp;&amp; slot.getSlotAt().plusMinutes(45).isBefore(java.time.OffsetDateTime.now())) {</span>
+<span class="nc" id="L537">                appt.setStatus(AppointmentStatus.EXPIRED);</span>
+<span class="nc" id="L538">                appointmentRepository.save(appt);</span>
+            }
+        }
+
+<span class="nc" id="L542">        return toResponse(appt, doctor, slot, patient);</span>
+    }
+
+    private List&lt;AppointmentResponse&gt; hydrate(List&lt;Appointment&gt; appointments,
+                                              UUID forcedPatientId,
+                                              UUID forcedDoctorId) {
+<span class="nc bnc" id="L548" title="All 2 branches missed.">        if (appointments.isEmpty()) return List.of();</span>
+
+<span class="nc" id="L550">        List&lt;UUID&gt; doctorIds = appointments.stream().map(Appointment::getDoctorId).distinct().toList();</span>
+<span class="nc" id="L551">        Map&lt;UUID, Doctor&gt; doctorsById = doctorRepository.findAllById(doctorIds).stream()</span>
+<span class="nc" id="L552">                .collect(java.util.stream.Collectors.toMap(Doctor::getId, d -&gt; d));</span>
+
+<span class="nc" id="L554">        List&lt;UUID&gt; slotIds = appointments.stream().map(Appointment::getSlotId).distinct().toList();</span>
+<span class="nc" id="L555">        Map&lt;UUID, DoctorSlot&gt; slotsById = slotRepository.findAllById(slotIds).stream()</span>
+<span class="nc" id="L556">                .collect(java.util.stream.Collectors.toMap(DoctorSlot::getId, s -&gt; s));</span>
+
+<span class="nc" id="L558">        List&lt;UUID&gt; patientIds = appointments.stream().map(Appointment::getPatientId).distinct().toList();</span>
+<span class="nc" id="L559">        Map&lt;UUID, User&gt; patientsById = userRepository.findAllById(patientIds).stream()</span>
+<span class="nc" id="L560">                .collect(java.util.stream.Collectors.toMap(User::getId, u -&gt; u));</span>
+
+        // Auto-expire appointments whose scheduled consultation window (+45 mins) has elapsed
+<span class="nc" id="L563">        java.time.OffsetDateTime now = java.time.OffsetDateTime.now();</span>
+<span class="nc" id="L564">        List&lt;Appointment&gt; modified = new java.util.ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L565" title="All 2 branches missed.">        for (Appointment a : appointments) {</span>
+<span class="nc bnc" id="L566" title="All 4 branches missed.">            if (a.getStatus() == AppointmentStatus.BOOKED || a.getStatus() == AppointmentStatus.CONFIRMED) {</span>
+<span class="nc" id="L567">                DoctorSlot s = slotsById.get(a.getSlotId());</span>
+<span class="nc bnc" id="L568" title="All 6 branches missed.">                if (s != null &amp;&amp; s.getSlotAt() != null &amp;&amp; s.getSlotAt().plusMinutes(45).isBefore(now)) {</span>
+<span class="nc" id="L569">                    a.setStatus(AppointmentStatus.EXPIRED);</span>
+<span class="nc" id="L570">                    modified.add(a);</span>
+                }
+            }
+<span class="nc" id="L573">        }</span>
+<span class="nc bnc" id="L574" title="All 2 branches missed.">        if (!modified.isEmpty()) {</span>
+<span class="nc" id="L575">            appointmentRepository.saveAll(modified);</span>
+        }
+
+<span class="nc" id="L578">        return appointments.stream()</span>
+<span class="nc" id="L579">                .map(a -&gt; toResponse(</span>
+                        a,
+<span class="nc" id="L581">                        doctorsById.get(a.getDoctorId()),</span>
+<span class="nc" id="L582">                        slotsById.get(a.getSlotId()),</span>
+<span class="nc" id="L583">                        patientsById.get(a.getPatientId())))</span>
+<span class="nc" id="L584">                .toList();</span>
+    }
+
+    private AppointmentResponse toResponse(Appointment a, Doctor doctor, DoctorSlot slot, User patient) {
+<span class="fc" id="L588">        List&lt;AttachmentResponse&gt; attachments = fileStorageService.getAttachmentsForAppointment(a.getId());</span>
+<span class="fc" id="L589">        return new AppointmentResponse(</span>
+<span class="fc" id="L590">                a.getId(),</span>
+<span class="fc" id="L591">                a.getPatientId(),</span>
+<span class="pc bpc" id="L592" title="1 of 2 branches missed.">                patient != null ? patient.getFullName() : null,</span>
+<span class="fc" id="L593">                a.getDoctorId(),</span>
+<span class="pc bpc" id="L594" title="1 of 2 branches missed.">                doctor != null ? doctor.getFullName() : null,</span>
+<span class="pc bpc" id="L595" title="1 of 2 branches missed.">                doctor != null ? doctor.getSpecialty() : null,</span>
+<span class="pc bpc" id="L596" title="1 of 2 branches missed.">                doctor != null ? doctor.getHospital() : null,</span>
+<span class="pc bpc" id="L597" title="1 of 2 branches missed.">                doctor != null ? doctor.getAvatarUrl() : null,</span>
+<span class="fc" id="L598">                a.getSlotId(),</span>
+<span class="pc bpc" id="L599" title="1 of 2 branches missed.">                slot != null ? slot.getSlotAt() : null,</span>
+<span class="fc" id="L600">                a.getAssessmentId(),</span>
+<span class="fc" id="L601">                a.getConsultationType(),</span>
+<span class="fc" id="L602">                a.getUrgency(),</span>
+<span class="fc" id="L603">                a.getStatus(),</span>
+<span class="fc" id="L604">                a.getChiefComplaint(),</span>
+<span class="fc" id="L605">                a.getNotes(),</span>
+<span class="fc" id="L606">                a.getCreatedAt(),</span>
+<span class="fc" id="L607">                a.getUpdatedAt(),</span>
+                attachments,
+<span class="fc" id="L609">                a.getCancellationReason(),</span>
+<span class="fc" id="L610">                a.getCancelledAt(),</span>
+<span class="fc" id="L611">                a.getRefundPercentage(),</span>
+<span class="fc" id="L612">                a.getRefundAmountPaise(),</span>
+<span class="fc" id="L613">                a.getRescheduleCount(),</span>
+<span class="fc" id="L614">                a.getLastRescheduledAt(),</span>
+<span class="fc" id="L615">                a.getParentAppointmentId()</span>
+        );
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>JwtAuthenticationFilter.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">healthcare-backend</a> &gt; <a href="index.source.html" class="el_package">com.group6.healthcare.auth.filter</a> &gt; <span class="el_source">JwtAuthenticationFilter.java</span></div><h1>JwtAuthenticationFilter.java</h1><pre class="source lang-java linenums">package com.group6.healthcare.auth.filter;
+
+import com.group6.healthcare.auth.service.AppUserPrincipal;
+import com.group6.healthcare.auth.service.JwtService;
+import io.jsonwebtoken.Claims;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.lang.NonNull;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
+import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+import java.io.IOException;
+import java.util.List;
+import java.util.UUID;
+
+@Component
+public class JwtAuthenticationFilter extends OncePerRequestFilter {
+
+<span class="fc" id="L28">    private static final Logger log = LoggerFactory.getLogger(JwtAuthenticationFilter.class);</span>
+    private static final String HEADER = &quot;Authorization&quot;;
+    private static final String PREFIX = &quot;Bearer &quot;;
+
+    private final JwtService jwtService;
+
+<span class="fc" id="L34">    public JwtAuthenticationFilter(JwtService jwtService) {</span>
+<span class="fc" id="L35">        this.jwtService = jwtService;</span>
+<span class="fc" id="L36">    }</span>
+
+    @Override
+    protected void doFilterInternal(@NonNull HttpServletRequest request,
+                                    @NonNull HttpServletResponse response,
+                                    @NonNull FilterChain chain)
+            throws ServletException, IOException {
+
+<span class="fc" id="L44">        String header = request.getHeader(HEADER);</span>
+<span class="pc bpc" id="L45" title="1 of 4 branches missed.">        if (StringUtils.hasText(header) &amp;&amp; header.startsWith(PREFIX)) {</span>
+<span class="fc" id="L46">            String token = header.substring(PREFIX.length());</span>
+            try {
+<span class="fc" id="L48">                Claims claims = jwtService.parseAndValidate(token);</span>
+<span class="fc" id="L49">                UUID userId = jwtService.extractUserId(claims);</span>
+<span class="fc" id="L50">                String role = jwtService.extractRole(claims);</span>
+<span class="fc" id="L51">                String email = claims.get(&quot;email&quot;, String.class);</span>
+
+<span class="fc" id="L53">                AppUserPrincipal principal = new AppUserPrincipal(</span>
+                        userId, email, &quot;&quot;, role, true);
+
+<span class="fc" id="L56">                UsernamePasswordAuthenticationToken auth =</span>
+                        new UsernamePasswordAuthenticationToken(
+                                principal, null,
+<span class="fc" id="L59">                                List.of(new SimpleGrantedAuthority(&quot;ROLE_&quot; + role)));</span>
+<span class="fc" id="L60">                auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));</span>
+<span class="fc" id="L61">                SecurityContextHolder.getContext().setAuthentication(auth);</span>
+<span class="fc" id="L62">            } catch (JwtService.InvalidTokenException ex) {</span>
+<span class="fc" id="L63">                log.debug(&quot;Rejecting request: {}&quot;, ex.getMessage());</span>
+<span class="fc" id="L64">                SecurityContextHolder.clearContext();</span>
+<span class="fc" id="L65">            }</span>
+        }
+<span class="fc" id="L67">        chain.doFilter(request, response);</span>
+<span class="fc" id="L68">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

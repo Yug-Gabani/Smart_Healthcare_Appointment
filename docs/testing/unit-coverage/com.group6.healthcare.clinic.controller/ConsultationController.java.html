@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ConsultationController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">healthcare-backend</a> &gt; <a href="index.source.html" class="el_package">com.group6.healthcare.clinic.controller</a> &gt; <span class="el_source">ConsultationController.java</span></div><h1>ConsultationController.java</h1><pre class="source lang-java linenums">package com.group6.healthcare.clinic.controller;
+
+import com.group6.healthcare.auth.service.AppUserPrincipal;
+import com.group6.healthcare.clinic.dto.ConsultationEndRequest;
+import com.group6.healthcare.clinic.dto.ConsultationSessionResponse;
+import com.group6.healthcare.clinic.dto.ConsultationSignalMessage;
+import com.group6.healthcare.clinic.service.ConsultationService;
+import com.group6.healthcare.common.dto.ApiResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+import java.util.UUID;
+
+@RestController
+@RequestMapping(&quot;/api/v1/consultations&quot;)
+@Tag(name = &quot;Video Consultations&quot;, description = &quot;Live WebRTC video consultations and post-visit clinical summaries&quot;)
+@SecurityRequirement(name = &quot;bearerAuth&quot;)
+public class ConsultationController {
+
+    private final ConsultationService consultationService;
+
+<span class="fc" id="L33">    public ConsultationController(ConsultationService consultationService) {</span>
+<span class="fc" id="L34">        this.consultationService = consultationService;</span>
+<span class="fc" id="L35">    }</span>
+
+    @GetMapping(&quot;/appointments/{appointmentId}&quot;)
+    @PreAuthorize(&quot;hasRole('PATIENT') or hasRole('DOCTOR')&quot;)
+    @Operation(summary = &quot;Get or initialize video consultation room session, activation status, and post-visit summary&quot;)
+    public ApiResponse&lt;ConsultationSessionResponse&gt; getSession(
+            @AuthenticationPrincipal AppUserPrincipal principal,
+            @PathVariable UUID appointmentId) {
+<span class="nc" id="L43">        return ApiResponse.ok(consultationService.getOrCreateSession(appointmentId, principal.getId()));</span>
+    }
+
+    @PostMapping(&quot;/appointments/{appointmentId}/start&quot;)
+    @PreAuthorize(&quot;hasRole('PATIENT') or hasRole('DOCTOR')&quot;)
+    @Operation(summary = &quot;Start or activate the video consultation session&quot;)
+    public ApiResponse&lt;ConsultationSessionResponse&gt; startSession(
+            @AuthenticationPrincipal AppUserPrincipal principal,
+            @PathVariable UUID appointmentId) {
+<span class="fc" id="L52">        return ApiResponse.ok(consultationService.startConsultation(appointmentId, principal.getId()), &quot;Consultation started&quot;);</span>
+    }
+
+    @PostMapping(&quot;/appointments/{appointmentId}/end&quot;)
+    @PreAuthorize(&quot;hasRole('DOCTOR')&quot;)
+    @Operation(summary = &quot;Conclude the video consultation, process transcript, and generate clinical post-visit summary&quot;)
+    public ApiResponse&lt;ConsultationSessionResponse&gt; endSession(
+            @AuthenticationPrincipal AppUserPrincipal principal,
+            @PathVariable UUID appointmentId,
+            @RequestBody(required = false) ConsultationEndRequest req) {
+<span class="fc" id="L62">        return ApiResponse.ok(</span>
+<span class="fc" id="L63">                consultationService.endConsultation(appointmentId, principal.getId(), req),</span>
+                &quot;Consultation completed and clinical summary generated&quot;
+        );
+    }
+
+    @PostMapping(&quot;/appointments/{appointmentId}/signal&quot;)
+    @PreAuthorize(&quot;hasRole('PATIENT') or hasRole('DOCTOR')&quot;)
+    @Operation(summary = &quot;Post a WebRTC signaling message (SDP offer/answer, ICE candidate, or in-call chat)&quot;)
+    public ApiResponse&lt;String&gt; postSignal(
+            @AuthenticationPrincipal AppUserPrincipal principal,
+            @PathVariable UUID appointmentId,
+            @RequestBody(required = false) ConsultationSignalMessage message) {
+<span class="pc bpc" id="L75" title="1 of 2 branches missed.">        String type = message != null ? message.type() : null;</span>
+<span class="pc bpc" id="L76" title="1 of 2 branches missed.">        String payload = message != null ? message.payload() : null;</span>
+        // Enforce the senderId and senderRole to match the authenticated user
+<span class="fc" id="L78">        ConsultationSignalMessage secureMessage = new ConsultationSignalMessage(</span>
+                type,
+<span class="fc" id="L80">                principal.getId(),</span>
+<span class="fc" id="L81">                principal.getRole(),</span>
+                payload,
+<span class="fc" id="L83">                System.currentTimeMillis()</span>
+        );
+<span class="fc" id="L85">        consultationService.pushSignal(appointmentId, secureMessage);</span>
+<span class="fc" id="L86">        return ApiResponse.ok(&quot;Signal dispatched&quot;);</span>
+    }
+
+    @GetMapping(&quot;/appointments/{appointmentId}/signals&quot;)
+    @PreAuthorize(&quot;hasRole('PATIENT') or hasRole('DOCTOR')&quot;)
+    @Operation(summary = &quot;Poll WebRTC signaling messages from the consultation peer&quot;)
+    public ApiResponse&lt;List&lt;ConsultationSignalMessage&gt;&gt; pollSignals(
+            @AuthenticationPrincipal AppUserPrincipal principal,
+            @PathVariable UUID appointmentId,
+            @RequestParam(name = &quot;since&quot;, defaultValue = &quot;0&quot;) long since) {
+<span class="nc" id="L96">        return ApiResponse.ok(consultationService.pollSignals(appointmentId, principal.getId(), since));</span>
+    }
+
+    @GetMapping(&quot;/appointments/{appointmentId}/dialogue&quot;)
+    @PreAuthorize(&quot;hasRole('PATIENT') or hasRole('DOCTOR')&quot;)
+    @Operation(summary = &quot;Retrieve durable chronological chat and live transcript dialogue history for the consultation&quot;)
+    public ApiResponse&lt;List&lt;ConsultationSignalMessage&gt;&gt; getDialogueHistory(
+            @AuthenticationPrincipal AppUserPrincipal principal,
+            @PathVariable UUID appointmentId) {
+<span class="fc" id="L105">        return ApiResponse.ok(consultationService.getDialogueHistory(appointmentId, principal.getId()));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

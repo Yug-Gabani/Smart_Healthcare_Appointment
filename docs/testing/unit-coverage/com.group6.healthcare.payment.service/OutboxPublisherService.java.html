@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>OutboxPublisherService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">healthcare-backend</a> &gt; <a href="index.source.html" class="el_package">com.group6.healthcare.payment.service</a> &gt; <span class="el_source">OutboxPublisherService.java</span></div><h1>OutboxPublisherService.java</h1><pre class="source lang-java linenums">package com.group6.healthcare.payment.service;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.group6.healthcare.payment.config.KafkaPaymentConfig;
+import com.group6.healthcare.payment.entity.NotificationAuditLog;
+import com.group6.healthcare.payment.entity.PaymentOutbox;
+import com.group6.healthcare.payment.event.PaymentSuccessEvent;
+import com.group6.healthcare.payment.repository.PaymentOutboxRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.kafka.support.SendResult;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+
+@Service
+public class OutboxPublisherService {
+
+<span class="fc" id="L26">    private static final Logger log = LoggerFactory.getLogger(OutboxPublisherService.class);</span>
+
+    private final PaymentOutboxRepository outboxRepository;
+    private final ObjectMapper objectMapper;
+    private final NotificationAuditService auditService;
+
+    @Autowired(required = false)
+    private KafkaTemplate&lt;String, PaymentSuccessEvent&gt; kafkaTemplate;
+
+    @Autowired(required = false)
+    private PaymentReceiptEmailService emailService;
+
+    @Value(&quot;${spring.kafka.listener.auto-startup:false}&quot;)
+    private boolean kafkaEnabled;
+
+    public OutboxPublisherService(
+            PaymentOutboxRepository outboxRepository,
+            ObjectMapper objectMapper,
+<span class="fc" id="L44">            NotificationAuditService auditService) {</span>
+<span class="fc" id="L45">        this.outboxRepository = outboxRepository;</span>
+<span class="fc" id="L46">        this.objectMapper = objectMapper;</span>
+<span class="fc" id="L47">        this.auditService = auditService;</span>
+<span class="fc" id="L48">    }</span>
+
+    /**
+     * Poller to relay pending outbox events to Kafka.
+     * Runs every 2 seconds to guarantee At-Least-Once delivery and crash-recovery.
+     */
+    @Scheduled(fixedDelayString = &quot;${app.outbox.poll-interval-ms:2000}&quot;, initialDelay = 4000)
+    public void pollAndPublish() {
+<span class="fc" id="L56">        publishPending();</span>
+<span class="fc" id="L57">    }</span>
+
+    @Transactional
+    public void publishPending() {
+<span class="fc" id="L61">        List&lt;PaymentOutbox&gt; pendingList = outboxRepository.findTop50ByStatusInOrderByCreatedAtAsc(</span>
+<span class="fc" id="L62">                List.of(PaymentOutbox.Status.PENDING, PaymentOutbox.Status.FAILED)</span>
+        );
+
+<span class="fc bfc" id="L65" title="All 2 branches covered.">        if (pendingList.isEmpty()) {</span>
+<span class="fc" id="L66">            return;</span>
+        }
+
+<span class="fc bfc" id="L69" title="All 2 branches covered.">        for (PaymentOutbox record : pendingList) {</span>
+<span class="pc bpc" id="L70" title="1 of 2 branches missed.">            if (record.getRetryCount() &gt;= 5) {</span>
+<span class="nc" id="L71">                continue; // Exhausted retries for this batch</span>
+            }
+<span class="fc" id="L73">            processOutboxRecord(record);</span>
+<span class="fc" id="L74">        }</span>
+<span class="fc" id="L75">    }</span>
+
+    private void processOutboxRecord(PaymentOutbox record) {
+        try {
+<span class="fc" id="L79">            PaymentSuccessEvent event = objectMapper.readValue(record.getPayload(), PaymentSuccessEvent.class);</span>
+
+<span class="pc bpc" id="L81" title="1 of 2 branches missed.">            if (kafkaTemplate != null) {</span>
+<span class="fc" id="L82">                CompletableFuture&lt;SendResult&lt;String, PaymentSuccessEvent&gt;&gt; future = kafkaTemplate.send(</span>
+                        KafkaPaymentConfig.PAYMENT_RECEIPT_TOPIC,
+<span class="fc" id="L84">                        record.getAggregateId(),</span>
+                        event
+                );
+
+<span class="pc bpc" id="L88" title="1 of 2 branches missed.">                if (future != null) {</span>
+<span class="fc" id="L89">                    future.whenComplete((result, ex) -&gt; {</span>
+<span class="nc bnc" id="L90" title="All 4 branches missed.">                        if (ex == null &amp;&amp; result != null) {</span>
+<span class="nc" id="L91">                            record.setStatus(PaymentOutbox.Status.SENT);</span>
+<span class="nc" id="L92">                            record.setSentAt(Instant.now());</span>
+<span class="nc" id="L93">                            record.setErrorMessage(null);</span>
+<span class="nc" id="L94">                            outboxRepository.save(record);</span>
+
+<span class="nc" id="L96">                            String details = String.format(&quot;Topic: %s | Partition: %d | Offset: %d&quot;,</span>
+                                    KafkaPaymentConfig.PAYMENT_RECEIPT_TOPIC,
+<span class="nc bnc" id="L98" title="All 2 branches missed.">                                    result.getRecordMetadata() != null ? result.getRecordMetadata().partition() : 0,</span>
+<span class="nc bnc" id="L99" title="All 2 branches missed.">                                    result.getRecordMetadata() != null ? result.getRecordMetadata().offset() : 0);</span>
+
+<span class="nc" id="L101">                            auditService.recordLog(</span>
+<span class="nc" id="L102">                                    event.razorpayOrderId(),</span>
+<span class="nc" id="L103">                                    event.appointmentId(),</span>
+                                    NotificationAuditLog.Channel.KAFKA,
+                                    &quot;Topic: &quot; + KafkaPaymentConfig.PAYMENT_RECEIPT_TOPIC,
+                                    NotificationAuditLog.Status.QUEUED,
+                                    details
+                            );
+
+<span class="nc" id="L110">                            log.info(&quot;[TRANSACTIONAL OUTBOX] Successfully published order {} to Kafka (Partition: {}, Offset: {})&quot;,</span>
+<span class="nc" id="L111">                                    record.getAggregateId(),</span>
+<span class="nc bnc" id="L112" title="All 2 branches missed.">                                    result.getRecordMetadata() != null ? result.getRecordMetadata().partition() : 0,</span>
+<span class="nc bnc" id="L113" title="All 2 branches missed.">                                    result.getRecordMetadata() != null ? result.getRecordMetadata().offset() : 0);</span>
+<span class="nc" id="L114">                        } else {</span>
+<span class="nc" id="L115">                            handlePublishFailure(record, event, ex);</span>
+                        }
+<span class="nc" id="L117">                    });</span>
+                } else {
+<span class="nc" id="L119">                    handlePublishFailure(record, event, new IllegalStateException(&quot;KafkaTemplate returned null future&quot;));</span>
+                }
+<span class="fc" id="L121">            } else {</span>
+                // If KafkaTemplate is absent in test environment or broker is disabled, invoke direct fallback
+<span class="nc" id="L123">                record.setStatus(PaymentOutbox.Status.SENT);</span>
+<span class="nc" id="L124">                record.setSentAt(Instant.now());</span>
+<span class="nc" id="L125">                outboxRepository.save(record);</span>
+
+<span class="nc" id="L127">                auditService.recordLog(</span>
+<span class="nc" id="L128">                        event.razorpayOrderId(),</span>
+<span class="nc" id="L129">                        event.appointmentId(),</span>
+                        NotificationAuditLog.Channel.KAFKA,
+                        &quot;Direct In-Memory Fallback&quot;,
+                        NotificationAuditLog.Status.QUEUED,
+                        &quot;Kafka broker disabled (KAFKA_AUTO_STARTUP=false). Routed to direct in-memory listener.&quot;
+                );
+
+<span class="nc bnc" id="L136" title="All 2 branches missed.">                if (emailService != null) {</span>
+<span class="nc" id="L137">                    emailService.onPaymentSuccess(event);</span>
+                }
+            }
+<span class="nc" id="L140">        } catch (Exception ex) {</span>
+<span class="nc" id="L141">            log.error(&quot;[TRANSACTIONAL OUTBOX] Deserialization error for outbox record {}: {}&quot;, record.getId(), ex.getMessage());</span>
+<span class="nc" id="L142">            record.setStatus(PaymentOutbox.Status.FAILED);</span>
+<span class="nc" id="L143">            record.setErrorMessage(&quot;Deserialization failure: &quot; + ex.getMessage());</span>
+<span class="nc" id="L144">            record.setRetryCount(record.getRetryCount() + 1);</span>
+<span class="nc" id="L145">            outboxRepository.save(record);</span>
+<span class="fc" id="L146">        }</span>
+<span class="fc" id="L147">    }</span>
+
+    private void handlePublishFailure(PaymentOutbox record, PaymentSuccessEvent event, Throwable ex) {
+<span class="fc" id="L150">        log.warn(&quot;[TRANSACTIONAL OUTBOX] Failed to send order {} to Kafka (attempt {}): {}&quot;,</span>
+<span class="fc" id="L151">                record.getAggregateId(), record.getRetryCount() + 1, ex.getMessage());</span>
+<span class="fc" id="L152">        record.setStatus(PaymentOutbox.Status.FAILED);</span>
+<span class="fc" id="L153">        record.setRetryCount(record.getRetryCount() + 1);</span>
+<span class="pc bpc" id="L154" title="1 of 2 branches missed.">        record.setErrorMessage(ex != null ? ex.getMessage() : &quot;Unknown publish error&quot;);</span>
+<span class="fc" id="L155">        outboxRepository.save(record);</span>
+
+<span class="fc" id="L157">        auditService.recordLog(</span>
+<span class="fc" id="L158">                event.razorpayOrderId(),</span>
+<span class="fc" id="L159">                event.appointmentId(),</span>
+                NotificationAuditLog.Channel.KAFKA,
+                &quot;Topic: &quot; + KafkaPaymentConfig.PAYMENT_RECEIPT_TOPIC,
+                NotificationAuditLog.Status.FAILED,
+<span class="pc bpc" id="L163" title="1 of 2 branches missed.">                &quot;Publish error (attempt &quot; + record.getRetryCount() + &quot;): &quot; + (ex != null ? ex.getMessage() : &quot;broker error&quot;)</span>
+        );
+
+        // Resilient fallback: direct execution so notifications are dispatched even if Kafka is down
+<span class="pc bpc" id="L167" title="1 of 2 branches missed.">        if (emailService != null) {</span>
+<span class="fc" id="L168">            log.info(&quot;[TRANSACTIONAL OUTBOX] Invoking direct notification pipeline fallback for order {}&quot;, record.getAggregateId());</span>
+<span class="nc" id="L169">            emailService.onPaymentSuccess(event);</span>
+        }
+<span class="nc" id="L171">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

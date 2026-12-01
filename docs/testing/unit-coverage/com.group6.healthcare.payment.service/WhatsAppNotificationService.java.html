@@ -1,0 +1,287 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>WhatsAppNotificationService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">healthcare-backend</a> &gt; <a href="index.source.html" class="el_package">com.group6.healthcare.payment.service</a> &gt; <span class="el_source">WhatsAppNotificationService.java</span></div><h1>WhatsAppNotificationService.java</h1><pre class="source lang-java linenums">package com.group6.healthcare.payment.service;
+
+import com.group6.healthcare.payment.event.PaymentSuccessEvent;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+import java.net.URI;
+import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
+import java.security.cert.X509Certificate;
+import java.text.NumberFormat;
+import java.time.Duration;
+import java.util.Base64;
+import java.util.Locale;
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.TrustManager;
+import javax.net.ssl.X509TrustManager;
+
+@Service
+<span class="fc" id="L26">public class WhatsAppNotificationService {</span>
+
+<span class="fc" id="L28">    private static final Logger log = LoggerFactory.getLogger(WhatsAppNotificationService.class);</span>
+
+<span class="fc" id="L30">    @Value(&quot;${whatsapp.enabled:true}&quot;)</span>
+    private boolean whatsappEnabled = true;
+
+<span class="fc" id="L33">    @Value(&quot;${whatsapp.provider:meta}&quot;)</span>
+    private String provider = &quot;meta&quot;; // &quot;meta&quot; or &quot;twilio&quot;
+
+<span class="fc" id="L36">    @Value(&quot;${whatsapp.twilio.account-sid:}&quot;)</span>
+    private String twilioAccountSid = &quot;&quot;;
+
+<span class="fc" id="L39">    @Value(&quot;${whatsapp.twilio.auth-token:}&quot;)</span>
+    private String twilioAuthToken = &quot;&quot;;
+
+<span class="fc" id="L42">    @Value(&quot;${whatsapp.twilio.from-number:}&quot;)</span>
+    private String twilioFromNumber = &quot;&quot;;
+
+<span class="fc" id="L45">    @Value(&quot;${whatsapp.twilio.content-sid:}&quot;)</span>
+    private String twilioContentSid = &quot;&quot;;
+
+<span class="fc" id="L48">    @Value(&quot;${whatsapp.meta.access-token:}&quot;)</span>
+    private String metaAccessToken = &quot;&quot;;
+
+<span class="fc" id="L51">    @Value(&quot;${whatsapp.meta.phone-number-id:}&quot;)</span>
+    private String metaPhoneNumberId = &quot;&quot;;
+
+<span class="fc" id="L54">    @Value(&quot;${whatsapp.meta.api-version:v21.0}&quot;)</span>
+    private String metaApiVersion = &quot;v21.0&quot;;
+
+<span class="fc" id="L57">    private final HttpClient httpClient = createHttpClient();</span>
+
+    private static HttpClient createHttpClient() {
+        try {
+<span class="fc" id="L61">            TrustManager[] trustAllCerts = new TrustManager[] {</span>
+<span class="fc" id="L62">                    new X509TrustManager() {</span>
+                        public X509Certificate[] getAcceptedIssuers() {
+<span class="nc" id="L64">                            return new X509Certificate[0];</span>
+                        }
+
+                        public void checkClientTrusted(X509Certificate[] certs, String authType) {
+<span class="nc" id="L68">                        }</span>
+
+                        public void checkServerTrusted(X509Certificate[] certs, String authType) {
+<span class="nc" id="L71">                        }</span>
+                    }
+            };
+<span class="fc" id="L74">            SSLContext sslContext = SSLContext.getInstance(&quot;TLS&quot;);</span>
+<span class="fc" id="L75">            sslContext.init(null, trustAllCerts, new SecureRandom());</span>
+<span class="fc" id="L76">            return HttpClient.newBuilder()</span>
+<span class="fc" id="L77">                    .sslContext(sslContext)</span>
+<span class="fc" id="L78">                    .connectTimeout(Duration.ofSeconds(10))</span>
+<span class="fc" id="L79">                    .build();</span>
+<span class="nc" id="L80">        } catch (Exception e) {</span>
+<span class="nc" id="L81">            return HttpClient.newBuilder()</span>
+<span class="nc" id="L82">                    .connectTimeout(Duration.ofSeconds(10))</span>
+<span class="nc" id="L83">                    .build();</span>
+        }
+    }
+
+    public boolean sendPaymentReceipt(PaymentSuccessEvent event) {
+<span class="pc bpc" id="L88" title="1 of 2 branches missed.">        if (!whatsappEnabled)</span>
+<span class="fc" id="L89">            return false;</span>
+
+<span class="nc" id="L91">        String recipientPhone = normalizePhoneNumber(</span>
+<span class="nc bnc" id="L92" title="All 2 branches missed.">                event.phoneNumber() != null ? event.phoneNumber() : &quot;+919876543210&quot;);</span>
+<span class="nc" id="L93">        String formattedAmount = NumberFormat.getCurrencyInstance(new Locale(&quot;en&quot;, &quot;IN&quot;))</span>
+<span class="nc" id="L94">                .format(event.amountPaise() / 100.0);</span>
+<span class="nc" id="L95">        String pdfDownloadUrl = &quot;http://localhost:8080/api/v1/payments/receipt/&quot; + event.razorpayOrderId() + &quot;/pdf&quot;;</span>
+<span class="nc bnc" id="L96" title="All 4 branches missed.">        String appointmentSlot = (event.slotTime() != null &amp;&amp; !event.slotTime().isBlank())</span>
+<span class="nc" id="L97">                ? event.slotTime()</span>
+<span class="nc" id="L98">                : &quot;Today 02:00 PM&quot;;</span>
+
+<span class="nc" id="L100">        String messageText = String.format(</span>
+                &quot;🏥 *PulseCare Health Systems — Booking Confirmed*\n\n&quot; +
+                        &quot;Dear *%s*,\n&quot; +
+                        &quot;Your doctor appointment consultation is confirmed and payment has been processed successfully!\n\n&quot;
+                        +
+                        &quot;📋 *RECEIPT &amp; APPOINTMENT DETAILS*\n&quot; +
+                        &quot;• *Doctor:* %s\n&quot; +
+                        &quot;• *Patient:* %s\n&quot; +
+                        &quot;• *Appointment Slot:* %s\n&quot; +
+                        &quot;• *Amount Paid:* %s\n&quot; +
+                        &quot;• *Payment ID:* %s\n&quot; +
+                        &quot;• *Order ID:* %s\n&quot; +
+                        &quot;• *Confirmed At:* %s\n\n&quot; +
+                        &quot;📄 *Official PDF Medical Invoice:*\n%s\n\n&quot; +
+                        &quot;✅ An attached copy of your PDF receipt has also been dispatched to %s.\n\n&quot; +
+                        &quot;Thank you for choosing PulseCare!&quot;,
+<span class="nc" id="L116">                event.patientName(), event.doctorName(), event.patientName(), appointmentSlot,</span>
+<span class="nc" id="L117">                formattedAmount, event.razorpayPaymentId(), event.razorpayOrderId(),</span>
+<span class="nc" id="L118">                event.timestamp(), pdfDownloadUrl, event.userEmail());</span>
+
+<span class="nc" id="L120">        return dispatchMessage(recipientPhone, messageText);</span>
+    }
+
+    private boolean dispatchMessage(String targetPhone, String body) {
+<span class="nc bnc" id="L124" title="All 6 branches missed.">        boolean hasMeta = metaAccessToken != null &amp;&amp; !metaAccessToken.isBlank() &amp;&amp; metaPhoneNumberId != null</span>
+<span class="nc bnc" id="L125" title="All 2 branches missed.">                &amp;&amp; !metaPhoneNumberId.isBlank();</span>
+<span class="nc bnc" id="L126" title="All 6 branches missed.">        boolean hasTwilio = twilioAccountSid != null &amp;&amp; !twilioAccountSid.isBlank()</span>
+<span class="nc bnc" id="L127" title="All 4 branches missed.">                &amp;&amp; twilioAuthToken != null &amp;&amp; !twilioAuthToken.isBlank()</span>
+<span class="nc bnc" id="L128" title="All 4 branches missed.">                &amp;&amp; twilioFromNumber != null &amp;&amp; !twilioFromNumber.isBlank()</span>
+<span class="nc bnc" id="L129" title="All 2 branches missed.">                &amp;&amp; twilioContentSid != null &amp;&amp; !twilioContentSid.isBlank();</span>
+
+<span class="nc" id="L131">        boolean success = false;</span>
+<span class="nc bnc" id="L132" title="All 4 branches missed.">        if (&quot;meta&quot;.equalsIgnoreCase(provider) &amp;&amp; hasMeta) {</span>
+<span class="nc" id="L133">            success = sendViaMeta(targetPhone, body);</span>
+<span class="nc bnc" id="L134" title="All 4 branches missed.">            if (!success &amp;&amp; hasTwilio) {</span>
+<span class="nc" id="L135">                log.warn(&quot;[WHATSAPP FALLBACK] Meta failed. Falling back to Twilio...&quot;);</span>
+<span class="nc" id="L136">                success = sendViaTwilio(targetPhone, body);</span>
+            }
+<span class="nc bnc" id="L138" title="All 4 branches missed.">        } else if (&quot;twilio&quot;.equalsIgnoreCase(provider) &amp;&amp; hasTwilio) {</span>
+<span class="nc" id="L139">            success = sendViaTwilio(targetPhone, body);</span>
+<span class="nc bnc" id="L140" title="All 4 branches missed.">            if (!success &amp;&amp; hasMeta) {</span>
+<span class="nc" id="L141">                log.warn(&quot;[WHATSAPP FALLBACK] Twilio failed. Retrying with Meta...&quot;);</span>
+<span class="nc" id="L142">                success = sendViaMeta(targetPhone, body);</span>
+            }
+<span class="nc bnc" id="L144" title="All 2 branches missed.">        } else if (hasMeta) {</span>
+<span class="nc" id="L145">            success = sendViaMeta(targetPhone, body);</span>
+<span class="nc bnc" id="L146" title="All 4 branches missed.">            if (!success &amp;&amp; hasTwilio)</span>
+<span class="nc" id="L147">                success = sendViaTwilio(targetPhone, body);</span>
+<span class="nc bnc" id="L148" title="All 2 branches missed.">        } else if (hasTwilio) {</span>
+<span class="nc" id="L149">            success = sendViaTwilio(targetPhone, body);</span>
+        } else {
+<span class="nc" id="L151">            log.warn(&quot;[WHATSAPP] Neither Meta WhatsApp nor Twilio credentials are configured. &quot;</span>
+                    + &quot;WhatsApp receipt message to {} was not sent. &quot;
+                    + &quot;Set META_WHATSAPP_TOKEN and META_PHONE_NUMBER_ID (or TWILIO_*) in environment for live WhatsApp receipts.&quot;, targetPhone);
+        }
+<span class="nc" id="L155">        return success;</span>
+    }
+
+    private boolean sendViaMeta(String targetPhone, String body) {
+        try {
+<span class="nc" id="L160">            String metaRecipient = targetPhone.replaceAll(&quot;[^0-9]&quot;, &quot;&quot;);</span>
+<span class="nc" id="L161">            String endpoint = String.format(&quot;https://graph.facebook.com/%s/%s/messages&quot;, metaApiVersion,</span>
+<span class="nc" id="L162">                    metaPhoneNumberId.trim());</span>
+
+<span class="nc" id="L164">            org.json.JSONObject payload = new org.json.JSONObject();</span>
+<span class="nc" id="L165">            payload.put(&quot;messaging_product&quot;, &quot;whatsapp&quot;);</span>
+<span class="nc" id="L166">            payload.put(&quot;recipient_type&quot;, &quot;individual&quot;);</span>
+<span class="nc" id="L167">            payload.put(&quot;to&quot;, metaRecipient);</span>
+<span class="nc" id="L168">            payload.put(&quot;type&quot;, &quot;text&quot;);</span>
+
+<span class="nc" id="L170">            org.json.JSONObject textObj = new org.json.JSONObject();</span>
+<span class="nc" id="L171">            textObj.put(&quot;preview_url&quot;, true);</span>
+<span class="nc" id="L172">            textObj.put(&quot;body&quot;, body);</span>
+<span class="nc" id="L173">            payload.put(&quot;text&quot;, textObj);</span>
+
+<span class="nc" id="L175">            HttpRequest request = HttpRequest.newBuilder()</span>
+<span class="nc" id="L176">                    .uri(URI.create(endpoint))</span>
+<span class="nc" id="L177">                    .header(&quot;Authorization&quot;, &quot;Bearer &quot; + metaAccessToken.trim())</span>
+<span class="nc" id="L178">                    .header(&quot;Content-Type&quot;, &quot;application/json&quot;)</span>
+<span class="nc" id="L179">                    .timeout(Duration.ofSeconds(15))</span>
+<span class="nc" id="L180">                    .POST(HttpRequest.BodyPublishers.ofString(payload.toString(), StandardCharsets.UTF_8))</span>
+<span class="nc" id="L181">                    .build();</span>
+
+<span class="nc" id="L183">            HttpResponse&lt;String&gt; response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());</span>
+
+<span class="nc bnc" id="L185" title="All 4 branches missed.">            if (response.statusCode() &gt;= 200 &amp;&amp; response.statusCode() &lt; 300) {</span>
+<span class="nc" id="L186">                log.info(&quot;[WHATSAPP META] Successfully sent message to {}! Status: {}&quot;, metaRecipient,</span>
+<span class="nc" id="L187">                        response.statusCode());</span>
+<span class="nc" id="L188">                return true;</span>
+<span class="nc bnc" id="L189" title="All 4 branches missed.">            } else if (response.statusCode() == 403 &amp;&amp; response.body().contains(&quot;socialweb&quot;)) {</span>
+<span class="nc" id="L190">                log.error(</span>
+                        &quot;[WHATSAPP META] graph.facebook.com blocked by network firewall (socialweb category). Use Hotspot/VPN.&quot;);
+<span class="nc" id="L192">                return false;</span>
+<span class="nc bnc" id="L193" title="All 4 branches missed.">            } else if (response.body().contains(&quot;131047&quot;) || response.body().contains(&quot;24 hours&quot;)) {</span>
+<span class="nc" id="L194">                log.warn(&quot;[WHATSAPP META] Outside 24-hr window. Retrying with template 'hello_world'...&quot;);</span>
+<span class="nc" id="L195">                return sendMetaTemplate(endpoint, metaRecipient, &quot;hello_world&quot;, &quot;en_US&quot;);</span>
+            } else {
+<span class="nc" id="L197">                log.error(&quot;[WHATSAPP META] Failed: Status: {}, Response: {}&quot;, response.statusCode(), response.body());</span>
+<span class="nc" id="L198">                return false;</span>
+            }
+<span class="nc" id="L200">        } catch (Exception ex) {</span>
+<span class="nc" id="L201">            log.error(&quot;[WHATSAPP META] Error: {}&quot;, ex.getMessage());</span>
+<span class="nc" id="L202">            return false;</span>
+        }
+    }
+
+    private boolean sendMetaTemplate(String endpoint, String metaRecipient, String templateName, String languageCode) {
+        try {
+<span class="nc" id="L208">            org.json.JSONObject payload = new org.json.JSONObject();</span>
+<span class="nc" id="L209">            payload.put(&quot;messaging_product&quot;, &quot;whatsapp&quot;);</span>
+<span class="nc" id="L210">            payload.put(&quot;to&quot;, metaRecipient);</span>
+<span class="nc" id="L211">            payload.put(&quot;type&quot;, &quot;template&quot;);</span>
+
+<span class="nc" id="L213">            org.json.JSONObject templateObj = new org.json.JSONObject();</span>
+<span class="nc" id="L214">            templateObj.put(&quot;name&quot;, templateName);</span>
+<span class="nc" id="L215">            org.json.JSONObject langObj = new org.json.JSONObject();</span>
+<span class="nc" id="L216">            langObj.put(&quot;code&quot;, languageCode);</span>
+<span class="nc" id="L217">            templateObj.put(&quot;language&quot;, langObj);</span>
+<span class="nc" id="L218">            payload.put(&quot;template&quot;, templateObj);</span>
+
+<span class="nc" id="L220">            HttpRequest request = HttpRequest.newBuilder()</span>
+<span class="nc" id="L221">                    .uri(URI.create(endpoint))</span>
+<span class="nc" id="L222">                    .header(&quot;Authorization&quot;, &quot;Bearer &quot; + metaAccessToken.trim())</span>
+<span class="nc" id="L223">                    .header(&quot;Content-Type&quot;, &quot;application/json&quot;)</span>
+<span class="nc" id="L224">                    .timeout(Duration.ofSeconds(15))</span>
+<span class="nc" id="L225">                    .POST(HttpRequest.BodyPublishers.ofString(payload.toString(), StandardCharsets.UTF_8))</span>
+<span class="nc" id="L226">                    .build();</span>
+
+<span class="nc" id="L228">            HttpResponse&lt;String&gt; response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());</span>
+<span class="nc bnc" id="L229" title="All 4 branches missed.">            return response.statusCode() &gt;= 200 &amp;&amp; response.statusCode() &lt; 300;</span>
+<span class="nc" id="L230">        } catch (Exception ex) {</span>
+<span class="nc" id="L231">            log.error(&quot;[WHATSAPP META TEMPLATE] Error: {}&quot;, ex.getMessage());</span>
+<span class="nc" id="L232">            return false;</span>
+        }
+    }
+
+    private boolean sendViaTwilio(String targetPhone, String body) {
+        try {
+<span class="nc" id="L238">            String cleanPhone = normalizePhoneNumber(</span>
+<span class="nc bnc" id="L239" title="All 2 branches missed.">                    targetPhone.startsWith(&quot;whatsapp:&quot;) ? targetPhone.substring(9) : targetPhone);</span>
+<span class="nc" id="L240">            String toParam = &quot;whatsapp:&quot; + cleanPhone;</span>
+<span class="nc bnc" id="L241" title="All 2 branches missed.">            String fromParam = twilioFromNumber.startsWith(&quot;whatsapp:&quot;) ? twilioFromNumber</span>
+<span class="nc" id="L242">                    : &quot;whatsapp:&quot; + twilioFromNumber;</span>
+<span class="nc bnc" id="L243" title="All 2 branches missed.">            String contentSid = twilioContentSid == null ? &quot;&quot; : twilioContentSid.trim();</span>
+<span class="nc bnc" id="L244" title="All 6 branches missed.">            if (twilioAccountSid == null || twilioAccountSid.isBlank()</span>
+<span class="nc bnc" id="L245" title="All 4 branches missed.">                    || twilioAuthToken == null || twilioAuthToken.isBlank()</span>
+<span class="nc bnc" id="L246" title="All 2 branches missed.">                    || twilioFromNumber == null || twilioFromNumber.isBlank()</span>
+<span class="nc bnc" id="L247" title="All 2 branches missed.">                    || contentSid.isBlank()) {</span>
+<span class="nc" id="L248">                log.error(&quot;[WHATSAPP TWILIO] Required Twilio configuration is missing&quot;);</span>
+<span class="nc" id="L249">                return false;</span>
+            }
+
+<span class="nc" id="L252">            String form = &quot;From=&quot; + URLEncoder.encode(fromParam, StandardCharsets.UTF_8)</span>
+<span class="nc" id="L253">                    + &quot;&amp;To=&quot; + URLEncoder.encode(toParam, StandardCharsets.UTF_8)</span>
+<span class="nc" id="L254">                    + &quot;&amp;ContentSid=&quot; + URLEncoder.encode(contentSid, StandardCharsets.UTF_8);</span>
+
+<span class="nc" id="L256">            String authHeader = &quot;Basic &quot; + Base64.getEncoder()</span>
+<span class="nc" id="L257">                    .encodeToString((twilioAccountSid + &quot;:&quot; + twilioAuthToken).getBytes(StandardCharsets.UTF_8));</span>
+
+<span class="nc" id="L259">            HttpRequest request = HttpRequest.newBuilder()</span>
+<span class="nc" id="L260">                    .uri(URI.create(String.format(&quot;https://api.twilio.com/2010-04-01/Accounts/%s/Messages.json&quot;,</span>
+                            twilioAccountSid)))
+<span class="nc" id="L262">                    .header(&quot;Authorization&quot;, authHeader)</span>
+<span class="nc" id="L263">                    .header(&quot;Content-Type&quot;, &quot;application/x-www-form-urlencoded&quot;)</span>
+<span class="nc" id="L264">                    .timeout(Duration.ofSeconds(15))</span>
+<span class="nc" id="L265">                    .POST(HttpRequest.BodyPublishers.ofString(form))</span>
+<span class="nc" id="L266">                    .build();</span>
+
+<span class="nc" id="L268">            HttpResponse&lt;String&gt; response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());</span>
+<span class="nc bnc" id="L269" title="All 4 branches missed.">            return response.statusCode() &gt;= 200 &amp;&amp; response.statusCode() &lt; 300;</span>
+<span class="nc" id="L270">        } catch (Exception ex) {</span>
+<span class="nc" id="L271">            log.error(&quot;[WHATSAPP TWILIO] Error: {}&quot;, ex.getMessage());</span>
+<span class="nc" id="L272">            return false;</span>
+        }
+    }
+
+    public String normalizePhoneNumber(String raw) {
+<span class="fc bfc" id="L277" title="All 2 branches covered.">        if (raw == null)</span>
+<span class="fc" id="L278">            return &quot;+919876543210&quot;;</span>
+<span class="fc" id="L279">        String clean = raw.replaceAll(&quot;[^0-9+]&quot;, &quot;&quot;);</span>
+<span class="fc bfc" id="L280" title="All 2 branches covered.">        if (clean.startsWith(&quot;+&quot;))</span>
+<span class="fc" id="L281">            return clean;</span>
+<span class="pc bpc" id="L282" title="1 of 2 branches missed.">        if (clean.length() == 10)</span>
+<span class="fc" id="L283">            return &quot;+91&quot; + clean;</span>
+<span class="nc" id="L284">        return &quot;+&quot; + clean;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

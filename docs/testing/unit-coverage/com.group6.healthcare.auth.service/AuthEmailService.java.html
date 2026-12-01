@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AuthEmailService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">healthcare-backend</a> &gt; <a href="index.source.html" class="el_package">com.group6.healthcare.auth.service</a> &gt; <span class="el_source">AuthEmailService.java</span></div><h1>AuthEmailService.java</h1><pre class="source lang-java linenums">package com.group6.healthcare.auth.service;
+
+import com.group6.healthcare.user.entity.User;
+import jakarta.mail.internet.MimeMessage;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.stereotype.Service;
+
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+
+/**
+ * Transactional auth emails (password reset today; email verification + welcome
+ * mails tomorrow). Deliberately kept separate from {@code PaymentReceiptEmailService},
+ * which is Kafka-driven and pulls receipts off a topic.
+ *
+ * &lt;p&gt;When SMTP credentials are not configured ({@code spring.mail.username} blank),
+ * the service logs the reset link to the application log instead of attempting a
+ * send. This keeps local dev usable without requiring a Gmail app-password.&lt;/p&gt;
+ */
+@Service
+<span class="fc" id="L26">public class AuthEmailService {</span>
+
+<span class="fc" id="L28">    private static final Logger log = LoggerFactory.getLogger(AuthEmailService.class);</span>
+
+    @Autowired(required = false)
+    private JavaMailSender mailSender;
+
+    @Value(&quot;${spring.mail.username:}&quot;)
+    private String mailUsername;
+
+    @Value(&quot;${spring.mail.from:no-reply@pulsecare.app}&quot;)
+    private String mailFrom;
+
+    @Value(&quot;${app.base-url:http://localhost:5173}&quot;)
+    private String appBaseUrl;
+
+    @Value(&quot;${app.product-name:PulseCare}&quot;)
+    private String productName;
+
+    public void sendPasswordResetEmail(User user, String rawToken, int validityMinutes) {
+<span class="nc" id="L46">        String resetUrl = buildResetUrl(rawToken);</span>
+
+        // Always log the link to the server terminal for instant local dev &amp; debugging
+<span class="nc" id="L49">        log.info(&quot;🔗 [PASSWORD RESET LINK] For {} =&gt; {}&quot;, user.getEmail(), resetUrl);</span>
+
+<span class="nc bnc" id="L51" title="All 6 branches missed.">        if (mailSender == null || mailUsername == null || mailUsername.isBlank()) {</span>
+<span class="nc" id="L52">            log.warn(&quot;SMTP credentials not configured; check the link logged above for testing.&quot;);</span>
+<span class="nc" id="L53">            return;</span>
+        }
+
+        try {
+<span class="nc" id="L57">            MimeMessage message = mailSender.createMimeMessage();</span>
+<span class="nc" id="L58">            MimeMessageHelper helper = new MimeMessageHelper(message, false, &quot;UTF-8&quot;);</span>
+<span class="nc bnc" id="L59" title="All 6 branches missed.">            String sender = (mailFrom != null &amp;&amp; !mailFrom.isBlank() &amp;&amp; !mailFrom.equalsIgnoreCase(&quot;no-reply@pulsecare.app&quot;))</span>
+<span class="nc" id="L60">                    ? mailFrom</span>
+<span class="nc bnc" id="L61" title="All 4 branches missed.">                    : (mailUsername != null &amp;&amp; !mailUsername.isBlank() ? mailUsername : &quot;no-reply@pulsecare.app&quot;);</span>
+            try {
+<span class="nc" id="L63">                helper.setFrom(sender, productName);</span>
+<span class="nc" id="L64">            } catch (Exception ex) {</span>
+<span class="nc" id="L65">                helper.setFrom(sender);</span>
+<span class="nc" id="L66">            }</span>
+<span class="nc" id="L67">            helper.setTo(user.getEmail());</span>
+<span class="nc" id="L68">            helper.setSubject(&quot;Reset your &quot; + productName + &quot; password&quot;);</span>
+<span class="nc" id="L69">            helper.setText(buildHtmlBody(user, resetUrl, validityMinutes), true);</span>
+<span class="nc" id="L70">            mailSender.send(message);</span>
+<span class="nc" id="L71">            log.info(&quot;Password reset email sent to user id={}&quot;, user.getId());</span>
+<span class="nc" id="L72">        } catch (Exception e) {</span>
+            // Never leak which address did or didn't receive mail back to the caller
+            // (which would re-enable account enumeration). Swallow + log.
+<span class="nc" id="L75">            log.error(&quot;Failed to send password reset email to user id={}&quot;, user.getId(), e);</span>
+<span class="nc" id="L76">        }</span>
+<span class="nc" id="L77">    }</span>
+
+    private String buildResetUrl(String rawToken) {
+<span class="nc bnc" id="L80" title="All 2 branches missed.">        String base = appBaseUrl.endsWith(&quot;/&quot;) ? appBaseUrl.substring(0, appBaseUrl.length() - 1) : appBaseUrl;</span>
+<span class="nc" id="L81">        String encoded = URLEncoder.encode(rawToken, StandardCharsets.UTF_8);</span>
+<span class="nc" id="L82">        return base + &quot;/auth/reset-password?token=&quot; + encoded;</span>
+    }
+
+    private String buildHtmlBody(User user, String resetUrl, int validityMinutes) {
+<span class="nc bnc" id="L86" title="All 2 branches missed.">        String firstName = user.getFullName() == null ? &quot;there&quot;</span>
+<span class="nc" id="L87">                : user.getFullName().split(&quot; &quot;)[0];</span>
+<span class="nc" id="L88">        return &quot;&quot;&quot;</span>
+                &lt;!doctype html&gt;
+                &lt;html&gt;
+                &lt;body style=&quot;font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+                             color: #1f2a28; background: #f6fbf9; padding: 24px;&quot;&gt;
+                  &lt;div style=&quot;max-width: 520px; margin: 0 auto; background: #ffffff;
+                              border: 1px solid #e3eceb; border-radius: 14px; padding: 32px;&quot;&gt;
+                    &lt;h1 style=&quot;font-size: 22px; font-weight: 600; margin: 0 0 16px;&quot;&gt;
+                      Reset your %s password
+                    &lt;/h1&gt;
+                    &lt;p style=&quot;font-size: 15px; line-height: 1.55; margin: 0 0 20px;&quot;&gt;
+                      Hi %s — we received a request to reset the password for your account.
+                      Click the button below to choose a new one. The link is good for the
+                      next %d minutes.
+                    &lt;/p&gt;
+                    &lt;p style=&quot;margin: 24px 0;&quot;&gt;
+                      &lt;a href=&quot;%s&quot;
+                         style=&quot;display: inline-block; padding: 12px 20px; background: #0f766e;
+                                color: #ffffff; text-decoration: none; border-radius: 10px;
+                                font-weight: 600; font-size: 14px;&quot;&gt;
+                        Reset password
+                      &lt;/a&gt;
+                    &lt;/p&gt;
+                    &lt;p style=&quot;font-size: 13px; color: #6b7a78; line-height: 1.55; margin: 0 0 8px;&quot;&gt;
+                      Or paste this link into your browser:
+                    &lt;/p&gt;
+                    &lt;p style=&quot;font-size: 12px; color: #6b7a78; word-break: break-all; margin: 0 0 24px;&quot;&gt;
+                      %s
+                    &lt;/p&gt;
+                    &lt;p style=&quot;font-size: 13px; color: #6b7a78; line-height: 1.55; margin: 0;&quot;&gt;
+                      If you did not request this, you can safely ignore this email — your
+                      password will not change.
+                    &lt;/p&gt;
+                  &lt;/div&gt;
+                &lt;/body&gt;
+                &lt;/html&gt;
+<span class="nc" id="L124">                &quot;&quot;&quot;.formatted(productName, firstName, validityMinutes, resetUrl, resetUrl);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

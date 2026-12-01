@@ -1,0 +1,403 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AdminDashboardService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">healthcare-backend</a> &gt; <a href="index.source.html" class="el_package">com.group6.healthcare.clinic.service</a> &gt; <span class="el_source">AdminDashboardService.java</span></div><h1>AdminDashboardService.java</h1><pre class="source lang-java linenums">package com.group6.healthcare.clinic.service;
+
+import com.group6.healthcare.clinic.dto.AdminAnalyticsResponse;
+import com.group6.healthcare.clinic.dto.AdminAppointmentItemResponse;
+import com.group6.healthcare.clinic.dto.AdminOverviewResponse;
+import com.group6.healthcare.clinic.dto.AdminPaymentItemResponse;
+import com.group6.healthcare.clinic.entity.Appointment;
+import com.group6.healthcare.clinic.entity.AppointmentStatus;
+import com.group6.healthcare.clinic.entity.Doctor;
+import com.group6.healthcare.clinic.entity.DoctorSlot;
+import com.group6.healthcare.clinic.entity.DoctorStatus;
+import com.group6.healthcare.clinic.repository.AppointmentRepository;
+import com.group6.healthcare.clinic.repository.DoctorRepository;
+import com.group6.healthcare.clinic.repository.DoctorSlotRepository;
+import com.group6.healthcare.clinic.repository.HospitalRepository;
+import com.group6.healthcare.payment.entity.PaymentOrder;
+import com.group6.healthcare.payment.entity.PaymentOutbox;
+import com.group6.healthcare.payment.entity.PaymentRefund;
+import com.group6.healthcare.payment.repository.PaymentOrderRepository;
+import com.group6.healthcare.payment.repository.PaymentOutboxRepository;
+import com.group6.healthcare.payment.repository.PaymentRefundRepository;
+import com.group6.healthcare.user.entity.Role;
+import com.group6.healthcare.user.entity.User;
+import com.group6.healthcare.user.repository.UserRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.YearMonth;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+@Service
+@Transactional(readOnly = true)
+public class AdminDashboardService {
+
+<span class="fc" id="L47">    private static final DateTimeFormatter MONTH_LABEL_FMT =</span>
+<span class="fc" id="L48">            DateTimeFormatter.ofPattern(&quot;MMM yyyy&quot;, Locale.ENGLISH);</span>
+
+    private final DoctorRepository doctorRepository;
+    private final UserRepository userRepository;
+    private final AppointmentRepository appointmentRepository;
+    private final DoctorSlotRepository doctorSlotRepository;
+    private final HospitalRepository hospitalRepository;
+    private final PaymentOrderRepository paymentOrderRepository;
+    private final PaymentRefundRepository paymentRefundRepository;
+    private final PaymentOutboxRepository paymentOutboxRepository;
+
+    public AdminDashboardService(
+            DoctorRepository doctorRepository,
+            UserRepository userRepository,
+            AppointmentRepository appointmentRepository,
+            DoctorSlotRepository doctorSlotRepository,
+            HospitalRepository hospitalRepository,
+            PaymentOrderRepository paymentOrderRepository,
+            PaymentRefundRepository paymentRefundRepository,
+<span class="fc" id="L67">            PaymentOutboxRepository paymentOutboxRepository) {</span>
+<span class="fc" id="L68">        this.doctorRepository = doctorRepository;</span>
+<span class="fc" id="L69">        this.userRepository = userRepository;</span>
+<span class="fc" id="L70">        this.appointmentRepository = appointmentRepository;</span>
+<span class="fc" id="L71">        this.doctorSlotRepository = doctorSlotRepository;</span>
+<span class="fc" id="L72">        this.hospitalRepository = hospitalRepository;</span>
+<span class="fc" id="L73">        this.paymentOrderRepository = paymentOrderRepository;</span>
+<span class="fc" id="L74">        this.paymentRefundRepository = paymentRefundRepository;</span>
+<span class="fc" id="L75">        this.paymentOutboxRepository = paymentOutboxRepository;</span>
+<span class="fc" id="L76">    }</span>
+
+    public AdminOverviewResponse getOverview() {
+        // Counts
+<span class="fc" id="L80">        long totalDoctors = doctorRepository.count();</span>
+<span class="fc" id="L81">        long approvedDoctors = doctorRepository.countByStatus(DoctorStatus.APPROVED);</span>
+<span class="fc" id="L82">        long pendingDoctors = doctorRepository.countByStatus(DoctorStatus.PENDING);</span>
+<span class="fc" id="L83">        long rejectedDoctors = doctorRepository.countByStatus(DoctorStatus.REJECTED);</span>
+<span class="fc" id="L84">        long suspendedDoctors = doctorRepository.countByStatus(DoctorStatus.SUSPENDED);</span>
+<span class="fc" id="L85">        long totalPatients = userRepository.countByRole(Role.PATIENT);</span>
+
+<span class="fc" id="L87">        long totalAppointments = appointmentRepository.count();</span>
+<span class="fc" id="L88">        long bookedAppointments = appointmentRepository.countByStatus(AppointmentStatus.BOOKED);</span>
+<span class="fc" id="L89">        long completedAppointments = appointmentRepository.countByStatus(AppointmentStatus.COMPLETED);</span>
+<span class="fc" id="L90">        long cancelledAppointments = appointmentRepository.countByStatus(AppointmentStatus.CANCELLED);</span>
+<span class="fc" id="L91">        long totalHospitals = hospitalRepository.count();</span>
+
+        // Revenue &amp; refunds calculation
+<span class="fc" id="L94">        List&lt;PaymentOrder&gt; orders = paymentOrderRepository.findAll();</span>
+<span class="fc" id="L95">        long totalRevenuePaise = orders.stream()</span>
+<span class="pc bnc" id="L96" title="All 4 branches missed.">                .filter(o -&gt; o.getStatus() == PaymentOrder.Status.PAID || o.getStatus() == PaymentOrder.Status.PARTIALLY_REFUNDED)</span>
+<span class="fc" id="L97">                .mapToLong(PaymentOrder::getAmountPaise)</span>
+<span class="fc" id="L98">                .sum();</span>
+
+<span class="fc" id="L100">        List&lt;PaymentRefund&gt; refunds = paymentRefundRepository.findAll();</span>
+<span class="fc" id="L101">        long totalRefundPaise = refunds.stream()</span>
+<span class="fc" id="L102">                .mapToLong(PaymentRefund::getRefundAmountPaise)</span>
+<span class="fc" id="L103">                .sum();</span>
+
+<span class="fc" id="L105">        AdminOverviewResponse.AdminStats stats = new AdminOverviewResponse.AdminStats(</span>
+                totalDoctors,
+                approvedDoctors,
+                pendingDoctors,
+                rejectedDoctors,
+                suspendedDoctors,
+                totalPatients,
+                totalAppointments,
+                bookedAppointments,
+                completedAppointments,
+                cancelledAppointments,
+                totalRevenuePaise,
+                totalRefundPaise,
+                totalHospitals
+        );
+
+        // Recent Consultations
+<span class="fc" id="L122">        List&lt;Appointment&gt; recentAppointments = appointmentRepository.findAllByOrderByCreatedAtDesc();</span>
+<span class="fc" id="L123">        List&lt;Appointment&gt; topRecent = recentAppointments.stream().limit(6).toList();</span>
+
+<span class="fc" id="L125">        Set&lt;UUID&gt; patientIds = topRecent.stream().map(Appointment::getPatientId).collect(Collectors.toSet());</span>
+<span class="fc" id="L126">        Set&lt;UUID&gt; doctorIds = topRecent.stream().map(Appointment::getDoctorId).collect(Collectors.toSet());</span>
+<span class="fc" id="L127">        Set&lt;UUID&gt; slotIds = topRecent.stream().map(Appointment::getSlotId).collect(Collectors.toSet());</span>
+
+<span class="fc" id="L129">        Map&lt;UUID, User&gt; userMap = userRepository.findAllById(patientIds).stream()</span>
+<span class="fc" id="L130">                .collect(Collectors.toMap(User::getId, Function.identity()));</span>
+<span class="fc" id="L131">        Map&lt;UUID, Doctor&gt; doctorMap = doctorRepository.findAllById(doctorIds).stream()</span>
+<span class="fc" id="L132">                .collect(Collectors.toMap(Doctor::getId, Function.identity()));</span>
+<span class="fc" id="L133">        Map&lt;UUID, DoctorSlot&gt; slotMap = doctorSlotRepository.findAllById(slotIds).stream()</span>
+<span class="fc" id="L134">                .collect(Collectors.toMap(DoctorSlot::getId, Function.identity()));</span>
+
+<span class="fc" id="L136">        List&lt;AdminOverviewResponse.RecentConsultationDto&gt; recentConsultationDtos = topRecent.stream().map(a -&gt; {</span>
+<span class="nc" id="L137">            User p = userMap.get(a.getPatientId());</span>
+<span class="nc" id="L138">            Doctor d = doctorMap.get(a.getDoctorId());</span>
+<span class="nc" id="L139">            DoctorSlot slot = slotMap.get(a.getSlotId());</span>
+
+<span class="nc" id="L141">            return new AdminOverviewResponse.RecentConsultationDto(</span>
+<span class="nc" id="L142">                    a.getId(),</span>
+<span class="nc bnc" id="L143" title="All 2 branches missed.">                    p != null ? p.getFullName() : &quot;Unknown Patient&quot;,</span>
+<span class="nc bnc" id="L144" title="All 2 branches missed.">                    p != null ? p.getEmail() : null,</span>
+<span class="nc bnc" id="L145" title="All 2 branches missed.">                    d != null ? d.getFullName() : &quot;Unknown Doctor&quot;,</span>
+<span class="nc bnc" id="L146" title="All 2 branches missed.">                    d != null ? d.getSpecialty() : null,</span>
+<span class="nc bnc" id="L147" title="All 2 branches missed.">                    a.getConsultationType() != null ? a.getConsultationType().name() : &quot;IN_PERSON&quot;,</span>
+<span class="nc bnc" id="L148" title="All 2 branches missed.">                    a.getStatus() != null ? a.getStatus().name() : &quot;BOOKED&quot;,</span>
+<span class="nc bnc" id="L149" title="All 2 branches missed.">                    a.getUrgency() != null ? a.getUrgency().name() : &quot;ROUTINE&quot;,</span>
+<span class="nc bnc" id="L150" title="All 2 branches missed.">                    slot != null ? slot.getSlotAt() : null,</span>
+<span class="nc bnc" id="L151" title="All 4 branches missed.">                    d != null &amp;&amp; d.getConsultationFee() != null ? d.getConsultationFee().longValue() : 500L,</span>
+<span class="nc" id="L152">                    a.getCreatedAt()</span>
+            );
+<span class="fc" id="L154">        }).toList();</span>
+
+        // Pending doctors
+<span class="fc" id="L157">        List&lt;Doctor&gt; pendingDoctorList = doctorRepository.findByStatus(DoctorStatus.PENDING);</span>
+<span class="fc" id="L158">        List&lt;AdminOverviewResponse.PendingDoctorDto&gt; pendingDoctorDtos = pendingDoctorList.stream().limit(4).map(d -&gt;</span>
+<span class="nc" id="L159">                new AdminOverviewResponse.PendingDoctorDto(</span>
+<span class="nc" id="L160">                        d.getId(),</span>
+<span class="nc" id="L161">                        d.getFullName(),</span>
+<span class="nc" id="L162">                        d.getSpecialty(),</span>
+<span class="nc" id="L163">                        d.getHospital(),</span>
+<span class="nc" id="L164">                        d.getRegistrationNumber(),</span>
+<span class="nc" id="L165">                        d.getYearsExperience(),</span>
+<span class="nc" id="L166">                        d.getSubmittedAt()</span>
+                )
+<span class="fc" id="L168">        ).toList();</span>
+
+        // System Health
+<span class="fc" id="L171">        long outboxPending = paymentOutboxRepository.countByStatus(PaymentOutbox.Status.PENDING);</span>
+<span class="fc" id="L172">        AdminOverviewResponse.SystemHealthDto systemHealth = new AdminOverviewResponse.SystemHealthDto(</span>
+                &quot;UP&quot;,
+                totalHospitals,
+                outboxPending,
+                &quot;OPERATIONAL&quot;
+        );
+
+<span class="fc" id="L179">        return new AdminOverviewResponse(stats, recentConsultationDtos, pendingDoctorDtos, systemHealth);</span>
+    }
+
+    public AdminAnalyticsResponse getAnalytics(int months) {
+<span class="fc" id="L183">        int windowMonths = Math.max(1, Math.min(months, 24));</span>
+<span class="fc" id="L184">        YearMonth currentMonth = YearMonth.now(ZoneOffset.UTC);</span>
+
+        // Pre-populate all months in the window so charts have a continuous timeline
+<span class="fc" id="L187">        Map&lt;YearMonth, long[]&gt; monthlyBuckets = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L188" title="All 2 branches covered.">        for (int i = windowMonths - 1; i &gt;= 0; i--) {</span>
+            // [0] = revenuePaise, [1] = refundPaise, [2] = transactionCount
+<span class="fc" id="L190">            monthlyBuckets.put(currentMonth.minusMonths(i), new long[]{0L, 0L, 0L});</span>
+        }
+
+<span class="fc" id="L193">        List&lt;PaymentOrder&gt; orders = paymentOrderRepository.findAll();</span>
+<span class="fc" id="L194">        Map&lt;UUID, Long&gt; doctorRevenueMap = new HashMap&lt;&gt;();</span>
+
+<span class="fc bfc" id="L196" title="All 2 branches covered.">        for (PaymentOrder order : orders) {</span>
+<span class="pc bpc" id="L197" title="1 of 2 branches missed.">            boolean countsAsRevenue = order.getStatus() == PaymentOrder.Status.PAID</span>
+<span class="pc bnc" id="L198" title="All 2 branches missed.">                    || order.getStatus() == PaymentOrder.Status.PARTIALLY_REFUNDED;</span>
+<span class="pc bpc" id="L199" title="2 of 4 branches missed.">            if (countsAsRevenue &amp;&amp; order.getAmountPaise() != null) {</span>
+<span class="fc" id="L200">                doctorRevenueMap.merge(order.getDoctorId(), order.getAmountPaise(), Long::sum);</span>
+<span class="pc bpc" id="L201" title="1 of 2 branches missed.">                if (order.getCreatedAt() != null) {</span>
+<span class="fc" id="L202">                    YearMonth ym = YearMonth.from(order.getCreatedAt().atOffset(ZoneOffset.UTC));</span>
+<span class="fc" id="L203">                    long[] bucket = monthlyBuckets.get(ym);</span>
+<span class="pc bpc" id="L204" title="1 of 2 branches missed.">                    if (bucket != null) {</span>
+<span class="fc" id="L205">                        bucket[0] += order.getAmountPaise();</span>
+<span class="fc" id="L206">                        bucket[2] += 1L;</span>
+                    }
+                }
+            }
+<span class="fc" id="L210">        }</span>
+
+<span class="fc" id="L212">        List&lt;PaymentRefund&gt; refunds = paymentRefundRepository.findAll();</span>
+<span class="fc bfc" id="L213" title="All 2 branches covered.">        for (PaymentRefund refund : refunds) {</span>
+<span class="pc bpc" id="L214" title="2 of 4 branches missed.">            if (refund.getCreatedAt() != null &amp;&amp; refund.getRefundAmountPaise() != null) {</span>
+<span class="fc" id="L215">                YearMonth ym = YearMonth.from(refund.getCreatedAt().atOffset(ZoneOffset.UTC));</span>
+<span class="fc" id="L216">                long[] bucket = monthlyBuckets.get(ym);</span>
+<span class="pc bpc" id="L217" title="1 of 2 branches missed.">                if (bucket != null) {</span>
+<span class="fc" id="L218">                    bucket[1] += refund.getRefundAmountPaise();</span>
+                }
+            }
+<span class="fc" id="L221">        }</span>
+
+<span class="fc" id="L223">        List&lt;AdminAnalyticsResponse.MonthlyRevenuePoint&gt; monthlyRevenue = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L224" title="All 2 branches covered.">        for (Map.Entry&lt;YearMonth, long[]&gt; entry : monthlyBuckets.entrySet()) {</span>
+<span class="fc" id="L225">            YearMonth ym = entry.getKey();</span>
+<span class="fc" id="L226">            long[] vals = entry.getValue();</span>
+<span class="fc" id="L227">            long rev = vals[0];</span>
+<span class="fc" id="L228">            long ref = vals[1];</span>
+<span class="fc" id="L229">            monthlyRevenue.add(new AdminAnalyticsResponse.MonthlyRevenuePoint(</span>
+<span class="fc" id="L230">                    ym.toString(),</span>
+<span class="fc" id="L231">                    ym.format(MONTH_LABEL_FMT),</span>
+                    rev,
+                    ref,
+<span class="fc" id="L234">                    Math.max(0L, rev - ref),</span>
+                    vals[2]
+            ));
+<span class="fc" id="L237">        }</span>
+
+        // Specialty breakdown &amp; cancellation/no-show metrics
+<span class="fc" id="L240">        List&lt;Appointment&gt; appointments = appointmentRepository.findAll();</span>
+<span class="fc" id="L241">        Map&lt;UUID, Doctor&gt; doctorMap = doctorRepository.findAll().stream()</span>
+<span class="fc" id="L242">                .collect(Collectors.toMap(Doctor::getId, Function.identity()));</span>
+
+        // Map doctor-level revenue into specialty totals (once per doctor)
+<span class="fc" id="L245">        Map&lt;String, Long&gt; specialtyRevenue = new HashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L246" title="All 2 branches covered.">        for (Map.Entry&lt;UUID, Long&gt; e : doctorRevenueMap.entrySet()) {</span>
+<span class="fc" id="L247">            Doctor doc = doctorMap.get(e.getKey());</span>
+<span class="pc bpc" id="L248" title="3 of 6 branches missed.">            String spec = (doc != null &amp;&amp; doc.getSpecialty() != null &amp;&amp; !doc.getSpecialty().isBlank())</span>
+<span class="fc" id="L249">                    ? doc.getSpecialty().trim()</span>
+<span class="pc" id="L250">                    : &quot;General&quot;;</span>
+<span class="fc" id="L251">            specialtyRevenue.merge(spec, e.getValue(), Long::sum);</span>
+<span class="fc" id="L252">        }</span>
+
+        // [0] total, [1] completed, [2] cancelled, [3] noShow
+<span class="fc" id="L255">        Map&lt;String, long[]&gt; specialtyCounts = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L256">        long completedCount = 0;</span>
+<span class="fc" id="L257">        long cancelledCount = 0;</span>
+<span class="fc" id="L258">        long noShowCount = 0;</span>
+<span class="fc" id="L259">        long bookedCount = 0;</span>
+<span class="fc" id="L260">        long confirmedCount = 0;</span>
+<span class="fc" id="L261">        long expiredCount = 0;</span>
+
+<span class="fc bfc" id="L263" title="All 2 branches covered.">        for (Appointment appt : appointments) {</span>
+<span class="fc" id="L264">            Doctor doc = doctorMap.get(appt.getDoctorId());</span>
+<span class="pc bpc" id="L265" title="3 of 6 branches missed.">            String spec = (doc != null &amp;&amp; doc.getSpecialty() != null &amp;&amp; !doc.getSpecialty().isBlank())</span>
+<span class="fc" id="L266">                    ? doc.getSpecialty().trim()</span>
+<span class="pc" id="L267">                    : &quot;General&quot;;</span>
+<span class="fc" id="L268">            long[] counts = specialtyCounts.computeIfAbsent(spec, k -&gt; new long[]{0L, 0L, 0L, 0L});</span>
+<span class="fc" id="L269">            counts[0]++;</span>
+
+<span class="fc" id="L271">            AppointmentStatus status = appt.getStatus();</span>
+<span class="fc bfc" id="L272" title="All 2 branches covered.">            if (status == AppointmentStatus.COMPLETED) {</span>
+<span class="fc" id="L273">                completedCount++;</span>
+<span class="fc" id="L274">                counts[1]++;</span>
+<span class="fc bfc" id="L275" title="All 2 branches covered.">            } else if (status == AppointmentStatus.CANCELLED) {</span>
+<span class="fc" id="L276">                cancelledCount++;</span>
+<span class="fc" id="L277">                counts[2]++;</span>
+<span class="pc bpc" id="L278" title="1 of 2 branches missed.">            } else if (status == AppointmentStatus.NO_SHOW) {</span>
+<span class="fc" id="L279">                noShowCount++;</span>
+<span class="fc" id="L280">                counts[3]++;</span>
+<span class="nc bnc" id="L281" title="All 2 branches missed.">            } else if (status == AppointmentStatus.BOOKED) {</span>
+<span class="nc" id="L282">                bookedCount++;</span>
+<span class="nc bnc" id="L283" title="All 2 branches missed.">            } else if (status == AppointmentStatus.CONFIRMED) {</span>
+<span class="nc" id="L284">                confirmedCount++;</span>
+<span class="nc bnc" id="L285" title="All 2 branches missed.">            } else if (status == AppointmentStatus.EXPIRED) {</span>
+<span class="nc" id="L286">                expiredCount++;</span>
+            }
+<span class="fc" id="L288">        }</span>
+
+<span class="fc" id="L290">        List&lt;AdminAnalyticsResponse.SpecialtyMetric&gt; topSpecialties = specialtyCounts.entrySet().stream()</span>
+<span class="fc" id="L291">                .map(e -&gt; {</span>
+<span class="fc" id="L292">                    String spec = e.getKey();</span>
+<span class="fc" id="L293">                    long[] c = e.getValue();</span>
+<span class="fc" id="L294">                    return new AdminAnalyticsResponse.SpecialtyMetric(</span>
+                            spec,
+                            c[0],
+                            c[1],
+                            c[2],
+                            c[3],
+<span class="fc" id="L300">                            specialtyRevenue.getOrDefault(spec, 0L)</span>
+                    );
+                })
+<span class="fc" id="L303">                .sorted(Comparator.comparingLong(AdminAnalyticsResponse.SpecialtyMetric::appointmentCount).reversed()</span>
+<span class="fc" id="L304">                        .thenComparing(Comparator.comparingLong(AdminAnalyticsResponse.SpecialtyMetric::revenuePaise).reversed()))</span>
+<span class="fc" id="L305">                .limit(8)</span>
+<span class="fc" id="L306">                .toList();</span>
+
+<span class="fc" id="L308">        long totalAppts = appointments.size();</span>
+<span class="fc" id="L309">        AdminAnalyticsResponse.CancellationMetrics cancellationMetrics = new AdminAnalyticsResponse.CancellationMetrics(</span>
+                totalAppts,
+                completedCount,
+                cancelledCount,
+                noShowCount,
+                bookedCount,
+                confirmedCount,
+                expiredCount,
+<span class="fc" id="L317">                roundPct(completedCount, totalAppts),</span>
+<span class="fc" id="L318">                roundPct(cancelledCount, totalAppts),</span>
+<span class="fc" id="L319">                roundPct(noShowCount, totalAppts)</span>
+        );
+
+<span class="fc" id="L322">        return new AdminAnalyticsResponse(monthlyRevenue, topSpecialties, cancellationMetrics);</span>
+    }
+
+    private double roundPct(long part, long total) {
+<span class="pc bpc" id="L326" title="1 of 2 branches missed.">        if (total &lt;= 0) return 0.0;</span>
+<span class="fc" id="L327">        return Math.round((part * 1000.0) / total) / 10.0;</span>
+    }
+
+    public List&lt;AdminAppointmentItemResponse&gt; getAllAppointments() {
+<span class="nc" id="L331">        List&lt;Appointment&gt; all = appointmentRepository.findAllByOrderByCreatedAtDesc();</span>
+
+<span class="nc" id="L333">        Set&lt;UUID&gt; patientIds = all.stream().map(Appointment::getPatientId).collect(Collectors.toSet());</span>
+<span class="nc" id="L334">        Set&lt;UUID&gt; doctorIds = all.stream().map(Appointment::getDoctorId).collect(Collectors.toSet());</span>
+<span class="nc" id="L335">        Set&lt;UUID&gt; slotIds = all.stream().map(Appointment::getSlotId).collect(Collectors.toSet());</span>
+
+<span class="nc" id="L337">        Map&lt;UUID, User&gt; userMap = userRepository.findAllById(patientIds).stream()</span>
+<span class="nc" id="L338">                .collect(Collectors.toMap(User::getId, Function.identity()));</span>
+<span class="nc" id="L339">        Map&lt;UUID, Doctor&gt; doctorMap = doctorRepository.findAllById(doctorIds).stream()</span>
+<span class="nc" id="L340">                .collect(Collectors.toMap(Doctor::getId, Function.identity()));</span>
+<span class="nc" id="L341">        Map&lt;UUID, DoctorSlot&gt; slotMap = doctorSlotRepository.findAllById(slotIds).stream()</span>
+<span class="nc" id="L342">                .collect(Collectors.toMap(DoctorSlot::getId, Function.identity()));</span>
+
+<span class="nc" id="L344">        return all.stream().map(a -&gt; {</span>
+<span class="nc" id="L345">            User p = userMap.get(a.getPatientId());</span>
+<span class="nc" id="L346">            Doctor d = doctorMap.get(a.getDoctorId());</span>
+<span class="nc" id="L347">            DoctorSlot slot = slotMap.get(a.getSlotId());</span>
+
+<span class="nc" id="L349">            return new AdminAppointmentItemResponse(</span>
+<span class="nc" id="L350">                    a.getId(),</span>
+<span class="nc" id="L351">                    a.getPatientId(),</span>
+<span class="nc bnc" id="L352" title="All 2 branches missed.">                    p != null ? p.getFullName() : &quot;Patient (&quot; + a.getPatientId() + &quot;)&quot;,</span>
+<span class="nc bnc" id="L353" title="All 2 branches missed.">                    p != null ? p.getEmail() : &quot;—&quot;,</span>
+<span class="nc" id="L354">                    a.getDoctorId(),</span>
+<span class="nc bnc" id="L355" title="All 2 branches missed.">                    d != null ? d.getFullName() : &quot;Doctor (&quot; + a.getDoctorId() + &quot;)&quot;,</span>
+<span class="nc bnc" id="L356" title="All 2 branches missed.">                    d != null ? d.getSpecialty() : &quot;General&quot;,</span>
+<span class="nc bnc" id="L357" title="All 2 branches missed.">                    d != null ? d.getHospital() : &quot;—&quot;,</span>
+<span class="nc bnc" id="L358" title="All 2 branches missed.">                    a.getConsultationType() != null ? a.getConsultationType().name() : &quot;IN_PERSON&quot;,</span>
+<span class="nc bnc" id="L359" title="All 2 branches missed.">                    a.getStatus() != null ? a.getStatus().name() : &quot;BOOKED&quot;,</span>
+<span class="nc bnc" id="L360" title="All 2 branches missed.">                    a.getUrgency() != null ? a.getUrgency().name() : &quot;ROUTINE&quot;,</span>
+<span class="nc" id="L361">                    a.getChiefComplaint(),</span>
+<span class="nc bnc" id="L362" title="All 2 branches missed.">                    slot != null ? slot.getSlotAt() : null,</span>
+<span class="nc bnc" id="L363" title="All 4 branches missed.">                    d != null &amp;&amp; d.getConsultationFee() != null ? d.getConsultationFee().longValue() : 500L,</span>
+<span class="nc" id="L364">                    a.getRefundPercentage(),</span>
+<span class="nc" id="L365">                    a.getRefundAmountPaise(),</span>
+<span class="nc" id="L366">                    a.getCancellationReason(),</span>
+<span class="nc" id="L367">                    a.getCreatedAt()</span>
+            );
+<span class="nc" id="L369">        }).toList();</span>
+    }
+
+    public List&lt;AdminPaymentItemResponse&gt; getAllPayments() {
+<span class="nc" id="L373">        List&lt;PaymentOrder&gt; orders = paymentOrderRepository.findAllByOrderByCreatedAtDesc();</span>
+
+<span class="nc" id="L375">        Set&lt;UUID&gt; patientIds = orders.stream().map(PaymentOrder::getPatientId).collect(Collectors.toSet());</span>
+<span class="nc" id="L376">        Set&lt;UUID&gt; doctorIds = orders.stream().map(PaymentOrder::getDoctorId).collect(Collectors.toSet());</span>
+
+<span class="nc" id="L378">        Map&lt;UUID, User&gt; userMap = userRepository.findAllById(patientIds).stream()</span>
+<span class="nc" id="L379">                .collect(Collectors.toMap(User::getId, Function.identity()));</span>
+<span class="nc" id="L380">        Map&lt;UUID, Doctor&gt; doctorMap = doctorRepository.findAllById(doctorIds).stream()</span>
+<span class="nc" id="L381">                .collect(Collectors.toMap(Doctor::getId, Function.identity()));</span>
+
+<span class="nc" id="L383">        return orders.stream().map(o -&gt; {</span>
+<span class="nc" id="L384">            User p = userMap.get(o.getPatientId());</span>
+<span class="nc" id="L385">            Doctor d = doctorMap.get(o.getDoctorId());</span>
+
+<span class="nc" id="L387">            return new AdminPaymentItemResponse(</span>
+<span class="nc" id="L388">                    o.getId(),</span>
+<span class="nc" id="L389">                    o.getRazorpayOrderId(),</span>
+<span class="nc" id="L390">                    o.getRazorpayPaymentId(),</span>
+<span class="nc" id="L391">                    o.getPatientId(),</span>
+<span class="nc bnc" id="L392" title="All 2 branches missed.">                    p != null ? p.getFullName() : &quot;Patient (&quot; + o.getPatientId() + &quot;)&quot;,</span>
+<span class="nc" id="L393">                    o.getDoctorId(),</span>
+<span class="nc bnc" id="L394" title="All 2 branches missed.">                    d != null ? d.getFullName() : &quot;Doctor (&quot; + o.getDoctorId() + &quot;)&quot;,</span>
+<span class="nc" id="L395">                    o.getAppointmentId(),</span>
+<span class="nc" id="L396">                    o.getAmountPaise(),</span>
+<span class="nc bnc" id="L397" title="All 2 branches missed.">                    o.getStatus() != null ? o.getStatus().name() : &quot;CREATED&quot;,</span>
+<span class="nc" id="L398">                    o.getCreatedAt()</span>
+            );
+<span class="nc" id="L400">        }).toList();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

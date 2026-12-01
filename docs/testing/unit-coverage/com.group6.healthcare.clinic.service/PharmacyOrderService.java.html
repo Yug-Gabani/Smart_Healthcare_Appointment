@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PharmacyOrderService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">healthcare-backend</a> &gt; <a href="index.source.html" class="el_package">com.group6.healthcare.clinic.service</a> &gt; <span class="el_source">PharmacyOrderService.java</span></div><h1>PharmacyOrderService.java</h1><pre class="source lang-java linenums">package com.group6.healthcare.clinic.service;
+
+import com.group6.healthcare.clinic.dto.PharmacyOrderResponse;
+import com.group6.healthcare.clinic.dto.PrescriptionItemDto;
+import com.group6.healthcare.clinic.entity.Doctor;
+import com.group6.healthcare.clinic.entity.MealTiming;
+import com.group6.healthcare.clinic.entity.PharmacyOrder;
+import com.group6.healthcare.clinic.entity.PharmacyOrderStatus;
+import com.group6.healthcare.clinic.entity.Prescription;
+import com.group6.healthcare.clinic.entity.PrescriptionItem;
+import com.group6.healthcare.clinic.entity.PrescriptionStatus;
+import com.group6.healthcare.clinic.repository.DoctorRepository;
+import com.group6.healthcare.clinic.repository.PharmacyOrderRepository;
+import com.group6.healthcare.clinic.repository.PrescriptionItemRepository;
+import com.group6.healthcare.clinic.repository.PrescriptionRepository;
+import com.group6.healthcare.common.exception.BusinessRuleException;
+import com.group6.healthcare.common.exception.ResourceNotFoundException;
+import com.group6.healthcare.user.entity.User;
+import com.group6.healthcare.user.repository.UserRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.OffsetDateTime;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Patient-initiated pharmacy orders. A patient opts in from a SIGNED prescription; the pharmacist
+ * then dispenses and marks picked up. Nothing is created automatically on prescription signing.
+ */
+@Service
+public class PharmacyOrderService {
+
+    private final PharmacyOrderRepository orderRepository;
+    private final PrescriptionRepository prescriptionRepository;
+    private final PrescriptionItemRepository prescriptionItemRepository;
+    private final DoctorRepository doctorRepository;
+    private final UserRepository userRepository;
+
+    public PharmacyOrderService(PharmacyOrderRepository orderRepository,
+                                 PrescriptionRepository prescriptionRepository,
+                                 PrescriptionItemRepository prescriptionItemRepository,
+                                 DoctorRepository doctorRepository,
+<span class="fc" id="L46">                                 UserRepository userRepository) {</span>
+<span class="fc" id="L47">        this.orderRepository = orderRepository;</span>
+<span class="fc" id="L48">        this.prescriptionRepository = prescriptionRepository;</span>
+<span class="fc" id="L49">        this.prescriptionItemRepository = prescriptionItemRepository;</span>
+<span class="fc" id="L50">        this.doctorRepository = doctorRepository;</span>
+<span class="fc" id="L51">        this.userRepository = userRepository;</span>
+<span class="fc" id="L52">    }</span>
+
+    // ---------- patient-side ----------
+
+    @Transactional
+    public PharmacyOrderResponse createOrder(UUID patientUserId, UUID prescriptionId) {
+<span class="nc" id="L58">        Prescription p = prescriptionRepository.findById(prescriptionId)</span>
+<span class="nc" id="L59">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Prescription&quot;, prescriptionId));</span>
+<span class="nc bnc" id="L60" title="All 2 branches missed.">        if (!p.getPatientId().equals(patientUserId)) {</span>
+<span class="nc" id="L61">            throw new BusinessRuleException(&quot;Cannot order someone else's prescription&quot;);</span>
+        }
+<span class="nc bnc" id="L63" title="All 2 branches missed.">        if (p.getStatus() != PrescriptionStatus.SIGNED) {</span>
+<span class="nc" id="L64">            throw new BusinessRuleException(&quot;Only SIGNED prescriptions can be ordered&quot;);</span>
+        }
+<span class="nc bnc" id="L66" title="All 2 branches missed.">        if (!orderRepository.findActiveByPrescriptionId(prescriptionId).isEmpty()) {</span>
+<span class="nc" id="L67">            throw new BusinessRuleException(&quot;An active order already exists for this prescription&quot;);</span>
+        }
+<span class="nc" id="L69">        PharmacyOrder saved = orderRepository.save(PharmacyOrder.builder()</span>
+<span class="nc" id="L70">                .prescriptionId(prescriptionId)</span>
+<span class="nc" id="L71">                .patientId(patientUserId)</span>
+<span class="nc" id="L72">                .status(PharmacyOrderStatus.NEW)</span>
+<span class="nc" id="L73">                .build());</span>
+<span class="nc" id="L74">        return toResponse(saved);</span>
+    }
+
+    @Transactional(readOnly = true)
+    public List&lt;PharmacyOrderResponse&gt; listMine(UUID patientUserId) {
+<span class="nc" id="L79">        List&lt;PharmacyOrder&gt; rows = orderRepository.findByPatientIdOrderByCreatedAtDesc(patientUserId);</span>
+<span class="nc" id="L80">        return hydrate(rows);</span>
+    }
+
+    @Transactional
+    public PharmacyOrderResponse cancelByPatient(UUID patientUserId, UUID orderId, String reason) {
+<span class="nc" id="L85">        PharmacyOrder o = findOrder(orderId);</span>
+<span class="nc bnc" id="L86" title="All 2 branches missed.">        if (!o.getPatientId().equals(patientUserId)) {</span>
+<span class="nc" id="L87">            throw new BusinessRuleException(&quot;Cannot cancel someone else's order&quot;);</span>
+        }
+<span class="nc bnc" id="L89" title="All 2 branches missed.">        if (o.getStatus() != PharmacyOrderStatus.NEW) {</span>
+<span class="nc" id="L90">            throw new BusinessRuleException(&quot;Only NEW orders can be cancelled by the patient&quot;);</span>
+        }
+<span class="nc" id="L92">        o.setStatus(PharmacyOrderStatus.CANCELLED);</span>
+<span class="nc" id="L93">        o.setCancelledAt(OffsetDateTime.now());</span>
+<span class="nc" id="L94">        o.setCancelledReason(blankToNull(reason));</span>
+<span class="nc" id="L95">        orderRepository.save(o);</span>
+<span class="nc" id="L96">        return toResponse(o);</span>
+    }
+
+    // ---------- pharmacist-side ----------
+
+    @Transactional(readOnly = true)
+    public List&lt;PharmacyOrderResponse&gt; listByStatus(PharmacyOrderStatus status) {
+<span class="nc" id="L103">        return hydrate(orderRepository.findByStatus(status));</span>
+    }
+
+    @Transactional(readOnly = true)
+    public PharmacyOrderResponse getOne(UUID orderId) {
+<span class="nc" id="L108">        return toResponse(findOrder(orderId));</span>
+    }
+
+    @Transactional
+    public PharmacyOrderResponse dispense(UUID pharmacistUserId, UUID orderId) {
+<span class="nc" id="L113">        PharmacyOrder o = findOrder(orderId);</span>
+<span class="nc bnc" id="L114" title="All 2 branches missed.">        if (o.getStatus() != PharmacyOrderStatus.NEW) {</span>
+<span class="nc" id="L115">            throw new BusinessRuleException(&quot;Only NEW orders can be dispensed (current: &quot; + o.getStatus() + &quot;)&quot;);</span>
+        }
+<span class="nc" id="L117">        o.setStatus(PharmacyOrderStatus.DISPENSED);</span>
+<span class="nc" id="L118">        o.setDispensedAt(OffsetDateTime.now());</span>
+<span class="nc" id="L119">        o.setPharmacistId(pharmacistUserId);</span>
+<span class="nc" id="L120">        orderRepository.save(o);</span>
+<span class="nc" id="L121">        return toResponse(o);</span>
+    }
+
+    @Transactional
+    public PharmacyOrderResponse markPickedUp(UUID pharmacistUserId, UUID orderId) {
+<span class="nc" id="L126">        PharmacyOrder o = findOrder(orderId);</span>
+<span class="nc bnc" id="L127" title="All 2 branches missed.">        if (o.getStatus() != PharmacyOrderStatus.DISPENSED) {</span>
+<span class="nc" id="L128">            throw new BusinessRuleException(&quot;Only DISPENSED orders can be marked picked up (current: &quot; + o.getStatus() + &quot;)&quot;);</span>
+        }
+<span class="nc" id="L130">        o.setStatus(PharmacyOrderStatus.PICKED_UP);</span>
+<span class="nc" id="L131">        o.setPickedUpAt(OffsetDateTime.now());</span>
+<span class="nc bnc" id="L132" title="All 2 branches missed.">        if (o.getPharmacistId() == null) o.setPharmacistId(pharmacistUserId);</span>
+<span class="nc" id="L133">        orderRepository.save(o);</span>
+<span class="nc" id="L134">        return toResponse(o);</span>
+    }
+
+    @Transactional
+    public PharmacyOrderResponse cancelByPharmacist(UUID pharmacistUserId, UUID orderId, String reason) {
+<span class="nc" id="L139">        PharmacyOrder o = findOrder(orderId);</span>
+<span class="nc bnc" id="L140" title="All 4 branches missed.">        if (o.getStatus() == PharmacyOrderStatus.PICKED_UP || o.getStatus() == PharmacyOrderStatus.CANCELLED) {</span>
+<span class="nc" id="L141">            throw new BusinessRuleException(&quot;Cannot cancel a &quot; + o.getStatus() + &quot; order&quot;);</span>
+        }
+<span class="nc" id="L143">        o.setStatus(PharmacyOrderStatus.CANCELLED);</span>
+<span class="nc" id="L144">        o.setCancelledAt(OffsetDateTime.now());</span>
+<span class="nc" id="L145">        o.setCancelledReason(blankToNull(reason));</span>
+<span class="nc bnc" id="L146" title="All 2 branches missed.">        if (o.getPharmacistId() == null) o.setPharmacistId(pharmacistUserId);</span>
+<span class="nc" id="L147">        orderRepository.save(o);</span>
+<span class="nc" id="L148">        return toResponse(o);</span>
+    }
+
+    // ---------- helpers ----------
+
+    private PharmacyOrder findOrder(UUID id) {
+<span class="nc" id="L154">        return orderRepository.findById(id)</span>
+<span class="nc" id="L155">                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Pharmacy order&quot;, id));</span>
+    }
+
+    private String blankToNull(String s) {
+<span class="nc bnc" id="L159" title="All 4 branches missed.">        return (s == null || s.trim().isEmpty()) ? null : s.trim();</span>
+    }
+
+    private List&lt;PharmacyOrderResponse&gt; hydrate(List&lt;PharmacyOrder&gt; rows) {
+<span class="nc" id="L163">        return rows.stream().map(this::toResponse).toList();</span>
+    }
+
+    private PharmacyOrderResponse toResponse(PharmacyOrder o) {
+<span class="nc" id="L167">        Prescription p = prescriptionRepository.findById(o.getPrescriptionId()).orElse(null);</span>
+<span class="nc" id="L168">        List&lt;PrescriptionItemDto&gt; items = List.of();</span>
+<span class="nc" id="L169">        String doctorName = null, doctorSpecialty = null, rxNotes = null;</span>
+<span class="nc bnc" id="L170" title="All 2 branches missed.">        if (p != null) {</span>
+<span class="nc" id="L171">            rxNotes = p.getNotes();</span>
+<span class="nc" id="L172">            Doctor d = doctorRepository.findById(p.getDoctorId()).orElse(null);</span>
+<span class="nc bnc" id="L173" title="All 2 branches missed.">            if (d != null) {</span>
+<span class="nc" id="L174">                doctorName = d.getFullName();</span>
+<span class="nc" id="L175">                doctorSpecialty = d.getSpecialty();</span>
+            }
+<span class="nc" id="L177">            items = prescriptionItemRepository.findByPrescriptionIdOrderByPositionAsc(p.getId()).stream()</span>
+<span class="nc" id="L178">                    .map(this::toItemDto).toList();</span>
+        }
+<span class="nc" id="L180">        String patientName = userRepository.findById(o.getPatientId()).map(User::getFullName).orElse(null);</span>
+<span class="nc bnc" id="L181" title="All 2 branches missed.">        String pharmacistName = o.getPharmacistId() == null ? null</span>
+<span class="nc" id="L182">                : userRepository.findById(o.getPharmacistId()).map(User::getFullName).orElse(null);</span>
+<span class="nc" id="L183">        return new PharmacyOrderResponse(</span>
+<span class="nc" id="L184">                o.getId(), o.getPrescriptionId(), o.getPatientId(), patientName,</span>
+<span class="nc" id="L185">                o.getPharmacistId(), pharmacistName,</span>
+<span class="nc" id="L186">                o.getStatus(), doctorName, doctorSpecialty,</span>
+                items, rxNotes,
+<span class="nc" id="L188">                o.getDispensedAt(), o.getPickedUpAt(), o.getCancelledAt(), o.getCancelledReason(),</span>
+<span class="nc" id="L189">                o.getNotes(), o.getCreatedAt(), o.getUpdatedAt());</span>
+    }
+
+    private PrescriptionItemDto toItemDto(PrescriptionItem it) {
+<span class="nc bnc" id="L193" title="All 2 branches missed.">        List&lt;MealTiming&gt; timings = it.getMealTimingList() == null ? List.of() : it.getMealTimingList();</span>
+<span class="nc" id="L194">        return new PrescriptionItemDto(</span>
+<span class="nc" id="L195">                it.getId(), it.getDrugName(), it.getDose(), it.getFrequency(),</span>
+<span class="nc" id="L196">                it.getDuration(), it.getInstructions(), timings);</span>
+    }
+
+    // ---------- for patient-facing prescription list: which prescriptions already have an active order ----------
+
+    @Transactional(readOnly = true)
+    public Map&lt;UUID, PharmacyOrderStatus&gt; activeStatusByPrescription(List&lt;UUID&gt; prescriptionIds) {
+<span class="nc bnc" id="L203" title="All 4 branches missed.">        if (prescriptionIds == null || prescriptionIds.isEmpty()) return Map.of();</span>
+<span class="nc" id="L204">        Map&lt;UUID, PharmacyOrderStatus&gt; out = new HashMap&lt;&gt;();</span>
+<span class="nc bnc" id="L205" title="All 2 branches missed.">        for (PharmacyOrder o : orderRepository.findActiveByPrescriptionIds(prescriptionIds)) {</span>
+<span class="nc" id="L206">            out.put(o.getPrescriptionId(), o.getStatus());</span>
+<span class="nc" id="L207">        }</span>
+<span class="nc" id="L208">        return out;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

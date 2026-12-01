@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>OutboxEventService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">healthcare-backend</a> &gt; <a href="index.source.html" class="el_package">com.group6.healthcare.payment.service</a> &gt; <span class="el_source">OutboxEventService.java</span></div><h1>OutboxEventService.java</h1><pre class="source lang-java linenums">package com.group6.healthcare.payment.service;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.group6.healthcare.payment.entity.PaymentOutbox;
+import com.group6.healthcare.payment.event.PaymentSuccessEvent;
+import com.group6.healthcare.payment.repository.PaymentOutboxRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class OutboxEventService {
+
+<span class="fc" id="L15">    private static final Logger log = LoggerFactory.getLogger(OutboxEventService.class);</span>
+
+    private final PaymentOutboxRepository outboxRepository;
+    private final ObjectMapper objectMapper;
+
+<span class="fc" id="L20">    public OutboxEventService(PaymentOutboxRepository outboxRepository, ObjectMapper objectMapper) {</span>
+<span class="fc" id="L21">        this.outboxRepository = outboxRepository;</span>
+<span class="fc" id="L22">        this.objectMapper = objectMapper;</span>
+<span class="fc" id="L23">    }</span>
+
+    /**
+     * Persist an event into the transactional outbox table in the SAME database transaction
+     * as the business state change (e.g. PaymentOrder update to PAID).
+     * Guarantees 100% database-to-Kafka consistency.
+     */
+    @Transactional
+    public PaymentOutbox recordPaymentSuccessEvent(PaymentSuccessEvent event) {
+        try {
+<span class="fc" id="L33">            String jsonPayload = objectMapper.writeValueAsString(event);</span>
+<span class="fc" id="L34">            PaymentOutbox outbox = PaymentOutbox.builder()</span>
+<span class="fc" id="L35">                    .aggregateType(&quot;PAYMENT_ORDER&quot;)</span>
+<span class="fc" id="L36">                    .aggregateId(event.razorpayOrderId())</span>
+<span class="fc" id="L37">                    .eventType(&quot;PaymentSuccessEvent&quot;)</span>
+<span class="fc" id="L38">                    .payload(jsonPayload)</span>
+<span class="fc" id="L39">                    .status(PaymentOutbox.Status.PENDING)</span>
+<span class="fc" id="L40">                    .retryCount(0)</span>
+<span class="fc" id="L41">                    .build();</span>
+
+<span class="fc" id="L43">            PaymentOutbox saved = outboxRepository.save(outbox);</span>
+<span class="fc" id="L44">            log.info(&quot;[TRANSACTIONAL OUTBOX] Recorded outbox event {} for order {} (Status: PENDING)&quot;,</span>
+<span class="fc" id="L45">                    saved.getId(), event.razorpayOrderId());</span>
+<span class="fc" id="L46">            return saved;</span>
+<span class="nc" id="L47">        } catch (Exception ex) {</span>
+<span class="nc" id="L48">            log.error(&quot;[TRANSACTIONAL OUTBOX] Failed to serialize event for order {}: {}&quot;,</span>
+<span class="nc" id="L49">                    event.razorpayOrderId(), ex.getMessage(), ex);</span>
+<span class="nc" id="L50">            throw new RuntimeException(&quot;Could not persist event in transactional outbox&quot;, ex);</span>
+        }
+    }
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>
