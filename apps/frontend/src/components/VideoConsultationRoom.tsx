@@ -154,7 +154,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
   const [session, setSession] = useState<ConsultationSession | null>(null);
   const [appointment, setAppointment] = useState<Appointment | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   // Local media state
   const [localStream, setLocalStream] = useState<MediaStream | null>(null);
@@ -212,6 +212,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
   // End consultation modal
   const [showEndModal, setShowEndModal] = useState(false);
   const [isEnding, setIsEnding] = useState(false);
+  const [endError, setEndError] = useState<string | null>(null);
 
   // WebRTC refs
   const pcRef = useRef<RTCPeerConnection | null>(null);
@@ -235,7 +236,12 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
 
   // Load session & appointment details
   const fetchSession = useCallback(async () => {
-    if (!appointmentId) return;
+    if (!appointmentId) {
+      setError('Invalid consultation link: missing appointment ID.');
+      setLoading(false);
+      return;
+    }
+    setError(null);
     try {
       const [sess, appt] = await Promise.all([
         consultationsApi.getSession(appointmentId),
@@ -252,24 +258,17 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
         }
       }
     } catch (err: any) {
-      // Offline / standalone demo fallback: enables instant inspection of room and summary
-      const mockSession: ConsultationSession = {
-        id: 'mock-session-1',
-        appointmentId: appointmentId || 'demo',
-        roomId: `pc-room-${(appointmentId || 'demo').slice(0, 8)}`,
-        status: 'IN_PROGRESS',
-        canJoin: true,
-        joinMessage: 'Consultation room is active. Click to join the video session.',
-        doctorName: isDoctor ? currentUser?.fullName || 'Dr. Sarah Jenkins' : 'Dr. Sarah Jenkins',
-        patientName: !isDoctor ? currentUser?.fullName || 'Avi Patel' : 'Avi Patel',
-        createdAt: new Date().toISOString(),
-      };
-      setSession(mockSession);
-      setCallActive(true);
+      if (err?.status === 401) {
+        navigate(`/login?next=${encodeURIComponent(`/consultation/${appointmentId}`)}`, { replace: true });
+        return;
+      }
+      setSession(null);
+      setCallActive(false);
+      setError(err?.message || 'Unable to open video consultation session.');
     } finally {
       setLoading(false);
     }
-  }, [appointmentId, isDoctor, currentUser]);
+  }, [appointmentId, navigate]);
 
   useEffect(() => {
     fetchSession();
@@ -1071,10 +1070,23 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
         'Thank you Doctor, I will pick up the prescription.',
       ];
 
-  // End consultation and generate structured post-visit summary
+  // Patient leaves the call without concluding the clinical session or submitting doctor notes
+  const handleLeaveCall = () => {
+    if (localStreamRef.current) {
+      localStreamRef.current.getTracks().forEach(t => t.stop());
+    }
+    if (pcRef.current) {
+      pcRef.current.close();
+    }
+    setCallActive(false);
+    navigate(appointmentId ? `/appointments/${appointmentId}` : '/appointments');
+  };
+
+  // End consultation and generate structured post-visit summary (Doctor only)
   const handleEndConsultation = async () => {
-    if (!appointmentId) return;
+    if (!appointmentId || !isDoctor) return;
     setIsEnding(true);
+    setEndError(null);
 
     // Merge speech transcript entries and typed chat messages into chronological dialogue
     const allDialogue: Array<{ time: string; speaker: string; role: string; text: string }> = [];
@@ -1146,28 +1158,8 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
         navigate(`/appointments/${appointmentId}`);
       }
     } catch (err: any) {
-      // Standalone preview fallback
-      setSession(prev =>
-        prev
-          ? {
-              ...prev,
-              status: 'COMPLETED',
-              endedAt: new Date().toISOString(),
-              summaryChiefComplaint: appointment?.chiefComplaint || 'Consultation follow-up',
-              summaryObservations: observationsText,
-              summaryDoctorAdvice:
-                doctorNotes || 'Consultation conducted smoothly. Patient advised on symptom management.',
-              summaryPrescribedActions: prescribedActions,
-              summaryFollowUp: followUpAdvice,
-            }
-          : null
-      );
-      if (localStreamRef.current) {
-        localStreamRef.current.getTracks().forEach(t => t.stop());
-      }
-      setShowEndModal(false);
+      setEndError(err?.message || 'Failed to conclude consultation and save summary. Please try again.');
       setIsEnding(false);
-      setCallActive(false);
     }
   };
 
@@ -1215,7 +1207,13 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
           <p style={{ fontSize: '14px', color: '#52736d', lineHeight: 1.6, marginBottom: '24px' }}>
             {error || 'Unable to open video session.'}
           </p>
-          <button onClick={() => navigate(-1)} className="btn btn-secondary hover-lift">
+          <button
+            onClick={() => {
+              if (window.history.length > 1) navigate(-1);
+              else navigate(isDoctor ? '/doctor' : '/appointments');
+            }}
+            className="btn btn-secondary hover-lift"
+          >
             Go Back
           </button>
         </div>
@@ -1731,25 +1729,50 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
             <span>{formatTimer(secondsElapsed)}</span>
           </div>
 
-          <button
-            onClick={() => setShowEndModal(true)}
-            className="hover-lift"
-            style={{
-              backgroundColor: '#dc2626',
-              color: '#ffffff',
-              border: 'none',
-              borderRadius: '9999px',
-              padding: '8px 20px',
-              fontSize: '13px',
-              fontWeight: 600,
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-            }}
-          >
-            <PhoneOff size={16} /> End Consultation
-          </button>
+          {isDoctor ? (
+            <button
+              onClick={() => {
+                setEndError(null);
+                setShowEndModal(true);
+              }}
+              className="hover-lift"
+              style={{
+                backgroundColor: '#dc2626',
+                color: '#ffffff',
+                border: 'none',
+                borderRadius: '9999px',
+                padding: '8px 20px',
+                fontSize: '13px',
+                fontWeight: 600,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+              }}
+            >
+              <PhoneOff size={16} /> End Consultation
+            </button>
+          ) : (
+            <button
+              onClick={handleLeaveCall}
+              className="hover-lift"
+              style={{
+                backgroundColor: '#dc2626',
+                color: '#ffffff',
+                border: 'none',
+                borderRadius: '9999px',
+                padding: '8px 20px',
+                fontSize: '13px',
+                fontWeight: 600,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+              }}
+            >
+              <PhoneOff size={16} /> Leave Call
+            </button>
+          )}
         </div>
       </header>
 
@@ -2234,26 +2257,28 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
                 </span>
               )}
             </button>
-            <button
-              onClick={() => setActiveTab('notes')}
-              style={{
-                flex: 1,
-                padding: '12px 10px',
-                border: 'none',
-                background: activeTab === 'notes' ? '#ffffff' : 'transparent',
-                fontWeight: activeTab === 'notes' ? 700 : 500,
-                color: activeTab === 'notes' ? '#0f766e' : '#52736d',
-                fontSize: '12px',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '5px',
-                borderBottom: activeTab === 'notes' ? '2px solid #0f766e' : 'none',
-              }}
-            >
-              <FileText size={14} /> Clinical Notes
-            </button>
+            {isDoctor && (
+              <button
+                onClick={() => setActiveTab('notes')}
+                style={{
+                  flex: 1,
+                  padding: '12px 10px',
+                  border: 'none',
+                  background: activeTab === 'notes' ? '#ffffff' : 'transparent',
+                  fontWeight: activeTab === 'notes' ? 700 : 500,
+                  color: activeTab === 'notes' ? '#0f766e' : '#52736d',
+                  fontSize: '12px',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '5px',
+                  borderBottom: activeTab === 'notes' ? '2px solid #0f766e' : 'none',
+                }}
+              >
+                <FileText size={14} /> Clinical Notes
+              </button>
+            )}
           </div>
 
           {/* Tab 1: Live Conversation Feed */}
@@ -2666,7 +2691,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
           )}
 
           {/* Tab 3: Doctor Clinical Notes */}
-          {activeTab === 'notes' && (
+          {isDoctor && activeTab === 'notes' && (
             <div
               style={{
                 flex: 1,
@@ -2802,9 +2827,9 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
         </aside>
       </div>
 
-      {/* End Consultation & Post-Visit Summary Modal */}
+      {/* End Consultation & Post-Visit Summary Modal (Doctor only) */}
       <AnimatePresence>
-        {showEndModal && (
+        {isDoctor && showEndModal && (
           <div
             style={{
               position: 'fixed',
@@ -2886,10 +2911,29 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
                 </div>
               </div>
 
+              {endError && (
+                <div
+                  style={{
+                    marginBottom: '16px',
+                    padding: '10px 14px',
+                    borderRadius: '10px',
+                    backgroundColor: '#fef2f2',
+                    border: '1px solid #fecaca',
+                    color: '#dc2626',
+                    fontSize: '13px',
+                  }}
+                >
+                  {endError}
+                </div>
+              )}
+
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
                 <button
                   type="button"
-                  onClick={() => setShowEndModal(false)}
+                  onClick={() => {
+                    setEndError(null);
+                    setShowEndModal(false);
+                  }}
                   disabled={isEnding}
                   className="btn btn-secondary hover-lift"
                 >

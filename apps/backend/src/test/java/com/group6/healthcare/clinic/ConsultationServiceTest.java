@@ -17,9 +17,11 @@ import com.group6.healthcare.clinic.repository.DoctorRepository;
 import com.group6.healthcare.clinic.repository.DoctorSlotRepository;
 import com.group6.healthcare.clinic.service.ConsultationService;
 import com.group6.healthcare.common.exception.BusinessRuleException;
+import com.group6.healthcare.user.dto.DataExportResponse;
 import com.group6.healthcare.user.entity.Role;
 import com.group6.healthcare.user.entity.User;
 import com.group6.healthcare.user.repository.UserRepository;
+import com.group6.healthcare.user.service.ComplianceService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -47,6 +49,7 @@ class ConsultationServiceTest {
     @Autowired DoctorSlotRepository slotRepository;
     @Autowired UserRepository userRepository;
     @Autowired PasswordEncoder passwordEncoder;
+    @Autowired ComplianceService complianceService;
 
     private User patient;
     private User doctorUser;
@@ -207,5 +210,129 @@ class ConsultationServiceTest {
         // Verify appointment status was marked COMPLETED in database
         Appointment updatedAppt = appointmentRepository.findById(videoAppointment.getId()).orElseThrow();
         assertThat(updatedAppt.getStatus()).isEqualTo(AppointmentStatus.COMPLETED);
+    }
+
+    @Test
+    @DisplayName("Unauthorized user cannot push/poll signals, start, or end consultation")
+    void testUnauthorizedSignalStartAndEndRejected() {
+        consultationService.startConsultation(videoAppointment.getId(), doctorUser.getId());
+        UUID strangerId = UUID.randomUUID();
+
+        ConsultationSignalMessage hijackSignal = new ConsultationSignalMessage(
+                "CHAT",
+                strangerId,
+                "PATIENT",
+                "unauthorized message",
+                System.currentTimeMillis()
+        );
+
+        assertThatThrownBy(() -> consultationService.pushSignal(videoAppointment.getId(), hijackSignal))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessageContaining("not an authorized participant");
+
+        assertThatThrownBy(() -> consultationService.pollSignals(videoAppointment.getId(), strangerId, 0L))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessageContaining("not an authorized participant");
+
+        assertThatThrownBy(() -> consultationService.startConsultation(videoAppointment.getId(), strangerId))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessageContaining("not an authorized participant");
+
+        assertThatThrownBy(() -> consultationService.endConsultation(videoAppointment.getId(), strangerId, null))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessageContaining("not an authorized participant");
+    }
+
+    @Test
+    @DisplayName("Patient cannot end consultation or spoof END_CALL signal")
+    void testPatientCannotEndConsultationOrSpoofEndCall() {
+        consultationService.startConsultation(videoAppointment.getId(), doctorUser.getId());
+
+        assertThatThrownBy(() -> consultationService.endConsultation(videoAppointment.getId(), patient.getId(), null))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessageContaining("Only the assigned clinician");
+
+        ConsultationSignalMessage spoofedEnd = new ConsultationSignalMessage(
+                "END_CALL",
+                patient.getId(),
+                "PATIENT",
+                "spoofed",
+                System.currentTimeMillis()
+        );
+        assertThatThrownBy(() -> consultationService.pushSignal(videoAppointment.getId(), spoofedEnd))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessageContaining("Unsupported or restricted signal type");
+    }
+
+    @Test
+    @DisplayName("Cancelled, expired, and no-show appointments reject room access, signaling, and completion")
+    void testTerminatedAppointmentsRejected() {
+        for (AppointmentStatus blocked : List.of(
+                AppointmentStatus.CANCELLED,
+                AppointmentStatus.EXPIRED,
+                AppointmentStatus.NO_SHOW)) {
+            videoAppointment.setStatus(blocked);
+            appointmentRepository.save(videoAppointment);
+
+            assertThatThrownBy(() -> consultationService.getOrCreateSession(videoAppointment.getId(), patient.getId()))
+                    .isInstanceOf(BusinessRuleException.class)
+                    .hasMessageContaining("unavailable");
+
+            assertThatThrownBy(() -> consultationService.startConsultation(videoAppointment.getId(), doctorUser.getId()))
+                    .isInstanceOf(BusinessRuleException.class)
+                    .hasMessageContaining("unavailable");
+
+            assertThatThrownBy(() -> consultationService.pollSignals(videoAppointment.getId(), patient.getId(), 0L))
+                    .isInstanceOf(BusinessRuleException.class)
+                    .hasMessageContaining("unavailable");
+
+            ConsultationSignalMessage msg = new ConsultationSignalMessage(
+                    "CHAT", patient.getId(), "PATIENT", "hello", System.currentTimeMillis());
+            assertThatThrownBy(() -> consultationService.pushSignal(videoAppointment.getId(), msg))
+                    .isInstanceOf(BusinessRuleException.class)
+                    .hasMessageContaining("unavailable");
+        }
+    }
+
+    @Test
+    @DisplayName("Completed consultation cannot be restarted, signaled, or ended twice, and exports in compliance data")
+    void testCompletedSessionLockoutAndComplianceExport() {
+        consultationService.startConsultation(videoAppointment.getId(), doctorUser.getId());
+        consultationService.endConsultation(
+                videoAppointment.getId(),
+                doctorUser.getId(),
+                new ConsultationEndRequest("Patient discussed headaches.", "Hydrate and rest.", null, null, null)
+        );
+
+        // Session response is read-only and non-joinable
+        ConsultationSessionResponse after = consultationService.getOrCreateSession(videoAppointment.getId(), doctorUser.getId());
+        assertThat(after.status()).isEqualTo(ConsultationSessionStatus.COMPLETED);
+        assertThat(after.canJoin()).isFalse();
+
+        assertThatThrownBy(() -> consultationService.startConsultation(videoAppointment.getId(), doctorUser.getId()))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessageContaining("already been completed");
+
+        assertThatThrownBy(() -> consultationService.endConsultation(videoAppointment.getId(), doctorUser.getId(), null))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessageContaining("already been completed");
+
+        ConsultationSignalMessage msg = new ConsultationSignalMessage(
+                "CHAT", patient.getId(), "PATIENT", "late message", System.currentTimeMillis());
+        assertThatThrownBy(() -> consultationService.pushSignal(videoAppointment.getId(), msg))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessageContaining("completed consultation");
+
+        // Patient can still poll once to receive the clinician's END_CALL broadcast
+        List<ConsultationSignalMessage> endSignals = consultationService.pollSignals(
+                videoAppointment.getId(), patient.getId(), 0L);
+        assertThat(endSignals).anyMatch(s -> "END_CALL".equals(s.type()));
+
+        // Compliance GDPR export includes consultation session transcript & summary
+        DataExportResponse export = complianceService.exportUserData(patient.getId());
+        assertThat(export.consultationSessions()).hasSize(1);
+        assertThat(export.consultationSessions().get(0).get("appointmentId")).isEqualTo(videoAppointment.getId());
+        assertThat(export.consultationSessions().get(0).get("transcript")).isEqualTo("Patient discussed headaches.");
+        assertThat(export.consultationSessions().get(0).get("summaryDoctorAdvice")).isNotNull();
     }
 }
