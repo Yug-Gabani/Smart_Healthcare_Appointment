@@ -541,4 +541,78 @@ class ConsultationServiceTest {
                 videoAppointment.getId(), patient.getId());
         assertThat(unprefixed.doctorName()).isEqualTo("Dr. Drew Morgan");
     }
+
+    @Test
+    @DisplayName("Assigned patient or clinician can send PEER_LEFT presence signal without completing session")
+    void testPeerLeftPresenceSignalAllowedAndDelivered() {
+        consultationService.startConsultation(videoAppointment.getId(), doctorUser.getId());
+        consultationService.startConsultation(videoAppointment.getId(), patient.getId());
+
+        ConsultationSignalMessage patientLeft = new ConsultationSignalMessage(
+                "PEER_LEFT",
+                patient.getId(),
+                "DOCTOR", // verify backend canonicalizes sender role to PATIENT
+                "{\"reason\":\"user_left\"}",
+                System.currentTimeMillis()
+        );
+        consultationService.pushSignal(videoAppointment.getId(), patientLeft);
+
+        List<ConsultationSignalMessage> doctorSeen = consultationService.pollSignals(
+                videoAppointment.getId(), doctorUser.getId(), 0L);
+        assertThat(doctorSeen).anySatisfy(sig -> {
+            assertThat(sig.type()).isEqualTo("PEER_LEFT");
+            assertThat(sig.senderId()).isEqualTo(patient.getId());
+            assertThat(sig.senderRole()).isEqualTo("PATIENT");
+        });
+
+        // Sender must not receive own PEER_LEFT back
+        assertThat(consultationService.pollSignals(videoAppointment.getId(), patient.getId(), 0L))
+                .noneMatch(sig -> "PEER_LEFT".equals(sig.type()) && patient.getId().equals(sig.senderId()));
+
+        // Leaving does not conclude the clinical session — peer can still rejoin while window is open
+        ConsultationSessionResponse activeSession = consultationService.getOrCreateSession(
+                videoAppointment.getId(), patient.getId());
+        assertThat(activeSession.status()).isEqualTo(ConsultationSessionStatus.IN_PROGRESS);
+        assertThat(activeSession.canJoin()).isTrue();
+
+        // Doctor stepping out notifies patient as well
+        ConsultationSignalMessage doctorLeft = new ConsultationSignalMessage(
+                "PEER_LEFT",
+                doctorUser.getId(),
+                "DOCTOR",
+                "{\"reason\":\"user_left\"}",
+                System.currentTimeMillis()
+        );
+        consultationService.pushSignal(videoAppointment.getId(), doctorLeft);
+
+        List<ConsultationSignalMessage> patientSeen = consultationService.pollSignals(
+                videoAppointment.getId(), patient.getId(), 0L);
+        assertThat(patientSeen).anySatisfy(sig -> {
+            assertThat(sig.type()).isEqualTo("PEER_LEFT");
+            assertThat(sig.senderId()).isEqualTo(doctorUser.getId());
+            assertThat(sig.senderRole()).isEqualTo("DOCTOR");
+        });
+
+        // Unauthorized caller cannot inject PEER_LEFT and END_CALL remains restricted
+        UUID strangerId = UUID.randomUUID();
+        assertThatThrownBy(() -> consultationService.pushSignal(
+                videoAppointment.getId(),
+                new ConsultationSignalMessage("PEER_LEFT", strangerId, "PATIENT", "{}", System.currentTimeMillis())))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessageContaining("not an authorized participant");
+
+        assertThatThrownBy(() -> consultationService.pushSignal(
+                videoAppointment.getId(),
+                new ConsultationSignalMessage("END_CALL", patient.getId(), "PATIENT", "{}", System.currentTimeMillis())))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessageContaining("Unsupported or restricted signal type");
+
+        // Completed consultations still reject late PEER_LEFT signals
+        consultationService.endConsultation(videoAppointment.getId(), doctorUser.getId(), null);
+        assertThatThrownBy(() -> consultationService.pushSignal(
+                videoAppointment.getId(),
+                new ConsultationSignalMessage("PEER_LEFT", patient.getId(), "PATIENT", "{}", System.currentTimeMillis())))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessageContaining("completed consultation");
+    }
 }

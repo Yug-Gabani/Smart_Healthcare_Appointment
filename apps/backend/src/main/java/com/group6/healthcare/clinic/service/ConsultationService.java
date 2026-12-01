@@ -71,6 +71,7 @@ public class ConsultationService {
             "return ts";
     private static final Set<String> ALLOWED_CLIENT_SIGNAL_TYPES = Set.of(
             "PEER_READY",
+            "PEER_LEFT",
             "SDP_OFFER",
             "SDP_ANSWER",
             "OFFER",

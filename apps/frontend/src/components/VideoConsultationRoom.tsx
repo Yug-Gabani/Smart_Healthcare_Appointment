@@ -28,6 +28,7 @@ import {
 import { consultationsApi, appointmentsApi } from '../services/api';
 import { playNotificationChime } from './AppointmentReminderBanner';
 import { PrescriptionEditor } from './PrescriptionEditor';
+import { formatDoctorName } from '../utils/appointmentStatus';
 import type {
   Appointment,
   ConsultationSession,
@@ -305,11 +306,14 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
   const [prescribedActions, setPrescribedActions] = useState('');
   const [followUpAdvice, setFollowUpAdvice] = useState('');
 
-  // End consultation modal & digital prescription drawer
+  // End consultation modal, leave confirmation modal & digital prescription drawer
   const [showEndModal, setShowEndModal] = useState(false);
+  const [showLeaveModal, setShowLeaveModal] = useState(false);
+  const [isLeaving, setIsLeaving] = useState(false);
   const [showPrescriptionModal, setShowPrescriptionModal] = useState(false);
   const [isEnding, setIsEnding] = useState(false);
   const [endError, setEndError] = useState<string | null>(null);
+  const allowNavigationRef = useRef<boolean>(false);
 
   // WebRTC refs
   const pcRef = useRef<RTCPeerConnection | null>(null);
@@ -346,6 +350,15 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
     : '/appointments';
 
   const handleSafeBack = useCallback(() => {
+    if (callActive && session?.status !== 'COMPLETED') {
+      setShowLeaveModal(true);
+      return;
+    }
+    allowNavigationRef.current = true;
+    if (window.history.state?.activeCallGuard) {
+      navigate(defaultExitRoute, { replace: true });
+      return;
+    }
     const historyIdx = window.history.state && typeof window.history.state.idx === 'number'
       ? window.history.state.idx
       : 0;
@@ -354,7 +367,42 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
     } else {
       navigate(defaultExitRoute);
     }
-  }, [navigate, defaultExitRoute]);
+  }, [callActive, session?.status, navigate, defaultExitRoute]);
+
+  // Ask confirmation before leaving/cutting an active call via browser Back or tab close
+  useEffect(() => {
+    if (!callActive || session?.status === 'COMPLETED' || !appointmentId) return;
+
+    allowNavigationRef.current = false;
+    if (!window.history.state?.activeCallGuard) {
+      window.history.pushState(
+        { ...(window.history.state || {}), activeCallGuard: true },
+        ''
+      );
+    }
+
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (allowNavigationRef.current) return;
+      e.preventDefault();
+      e.returnValue = '';
+    };
+
+    const onPopState = () => {
+      if (allowNavigationRef.current) return;
+      window.history.pushState(
+        { ...(window.history.state || {}), activeCallGuard: true },
+        ''
+      );
+      setShowLeaveModal(true);
+    };
+
+    window.addEventListener('beforeunload', onBeforeUnload);
+    window.addEventListener('popstate', onPopState);
+    return () => {
+      window.removeEventListener('beforeunload', onBeforeUnload);
+      window.removeEventListener('popstate', onPopState);
+    };
+  }, [callActive, session?.status, appointmentId]);
 
   const peerDisplayName = isDoctor
     ? session?.patientName || 'Patient'
@@ -1123,6 +1171,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
             if (
               isInitialDrain &&
               (sig.type === 'PEER_READY' ||
+                sig.type === 'PEER_LEFT' ||
                 sig.type === 'SDP_OFFER' ||
                 sig.type === 'SDP_ANSWER' ||
                 sig.type === 'ICE_CANDIDATE')
@@ -1320,8 +1369,43 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
                 break;
               }
 
+              case 'PEER_LEFT': {
+                let parsed: { role?: string; speaker?: string } = {};
+                try {
+                  parsed = JSON.parse(sig.payload);
+                } catch {
+                  parsed = {};
+                }
+                if (disconnectGraceTimerRef.current !== null) {
+                  clearTimeout(disconnectGraceTimerRef.current);
+                  disconnectGraceTimerRef.current = null;
+                }
+                remoteConnectionIdRef.current = null;
+                offeredToConnIdRef.current = null;
+                respondedToDoctorConnIdRef.current = null;
+                pendingOfferRef.current = null;
+                iceCandidatesQueue.current = [];
+                iceRestartAttemptsRef.current = 0;
+                clearRemoteMedia();
+                updatePeerStatus('waiting');
+                setRtcRestartSeq(n => n + 1);
+
+                const leftRole = (parsed.role || sig.senderRole || '').toUpperCase();
+                if (leftRole === 'DOCTOR') {
+                  setMediaNotice(
+                    `${formatDoctorName(parsed.speaker || session?.doctorName)} stepped out of the video call. Waiting for them to rejoin…`
+                  );
+                } else {
+                  setMediaNotice(
+                    `${parsed.speaker || session?.patientName || 'Patient'} left the video call. You can wait for them to rejoin or click End Consultation to wrap up.`
+                  );
+                }
+                break;
+              }
+
               case 'END_CALL': {
                 // Peer ended consultation; clean up media tracks/connections and show post-visit summary
+                allowNavigationRef.current = true;
                 consultationsApi
                   .getSession(appointmentId)
                   .then(sess => {
@@ -1334,6 +1418,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
                       pcRef.current = null;
                     }
                     setSession(sess);
+                    setShowLeaveModal(false);
                     setCallActive(false);
                   })
                   .catch(console.warn);
@@ -1733,18 +1818,54 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
         'Thank you Doctor, I will pick up the prescription.',
       ];
 
-  // Patient leaves the call without concluding the clinical session or submitting doctor notes
-  const handleLeaveCall = () => {
+  const cleanupCallConnections = useCallback(() => {
     stopScreenShare(false);
     if (localStreamRef.current) {
       localStreamRef.current.getTracks().forEach(t => t.stop());
+      localStreamRef.current = null;
     }
+    cameraVideoTrackRef.current = null;
+    setLocalStream(null);
     if (pcRef.current) {
       pcRef.current.close();
       pcRef.current = null;
     }
-    setCallActive(false);
-    navigate(isDoctor ? '/doctor' : appointmentId ? `/appointments/${appointmentId}` : '/appointments');
+    clearRemoteMedia();
+  }, [stopScreenShare, clearRemoteMedia]);
+
+  // Confirmed leave/cut-call handler: notifies peer via PEER_LEFT, stops media, and navigates back
+  const handleConfirmLeaveCall = async () => {
+    allowNavigationRef.current = true;
+    if (!appointmentId) {
+      cleanupCallConnections();
+      setShowLeaveModal(false);
+      setCallActive(false);
+      navigate(defaultExitRoute, { replace: true });
+      return;
+    }
+
+    setIsLeaving(true);
+    try {
+      await Promise.race([
+        consultationsApi
+          .sendSignal(appointmentId, {
+            type: 'PEER_LEFT',
+            payload: JSON.stringify({
+              role: isDoctor ? 'DOCTOR' : 'PATIENT',
+              speaker: currentUser?.fullName || (isDoctor ? 'Doctor' : 'Patient'),
+              connectionId: localConnectionIdRef.current,
+            }),
+          })
+          .catch(() => {}),
+        new Promise(resolve => setTimeout(resolve, 600)),
+      ]);
+    } finally {
+      cleanupCallConnections();
+      setIsLeaving(false);
+      setShowLeaveModal(false);
+      setCallActive(false);
+      navigate(defaultExitRoute, { replace: true });
+    }
   };
 
   // End consultation and generate structured post-visit summary (Doctor only)
@@ -1806,15 +1927,8 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
         followUp: followUpAdvice.trim(),
       });
 
-      // Stop all local camera/mic and screen share tracks cleanly
-      stopScreenShare(false);
-      if (localStreamRef.current) {
-        localStreamRef.current.getTracks().forEach(t => t.stop());
-      }
-      if (pcRef.current) {
-        pcRef.current.close();
-        pcRef.current = null;
-      }
+      allowNavigationRef.current = true;
+      cleanupCallConnections();
 
       setSession(updatedSession);
       setCallActive(false);
@@ -1822,9 +1936,9 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
       setIsEnding(false);
 
       if (isDoctor) {
-        navigate('/doctor');
+        navigate('/doctor', { replace: true });
       } else {
-        navigate(`/appointments/${appointmentId}`);
+        navigate(`/appointments/${appointmentId}`, { replace: true });
       }
     } catch (err: any) {
       setEndError(err?.message || 'Failed to conclude consultation and save summary. Please try again.');
@@ -2548,7 +2662,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
             </button>
           ) : (
             <button
-              onClick={handleLeaveCall}
+              onClick={() => setShowLeaveModal(true)}
               className="hover-lift"
               style={{
                 backgroundColor: '#dc2626',
@@ -3924,6 +4038,111 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
           </div>
         )}
       </AnimatePresence>
+
+      {/* Confirm Leave / Cut Active Call Modal */}
+      <AnimatePresence>
+        {showLeaveModal && (
+          <div
+            style={{
+              position: 'fixed',
+              inset: 0,
+              zIndex: 110,
+              backgroundColor: 'rgba(11, 31, 28, 0.65)',
+              backdropFilter: 'blur(4px)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '20px',
+            }}
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              style={{
+                backgroundColor: '#ffffff',
+                borderRadius: '24px',
+                padding: '28px',
+                maxWidth: '460px',
+                width: '100%',
+                boxShadow: '0 20px 50px rgba(0,0,0,0.22)',
+                border: '1px solid #d9ece7',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
+                <div
+                  style={{
+                    width: '42px',
+                    height: '42px',
+                    borderRadius: '12px',
+                    backgroundColor: '#fef2f2',
+                    color: '#dc2626',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                  }}
+                >
+                  <PhoneOff size={20} />
+                </div>
+                <h2 style={{ fontSize: '18px', fontWeight: 700, color: '#0b3f3a', margin: 0 }}>
+                  {isDoctor ? 'Leave Active Consultation?' : 'Cut & Leave Video Call?'}
+                </h2>
+              </div>
+
+              <p style={{ fontSize: '13.5px', color: '#52736d', lineHeight: 1.6, margin: '0 0 22px 0' }}>
+                {isDoctor
+                  ? 'You are currently in a live video call. Do you want to finalize the clinical summary now, step out temporarily, or stay in the call?'
+                  : 'Leaving will cut your camera and microphone connection and notify your doctor. You can still rejoin while the consultation window stays open.'}
+              </p>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  onClick={() => setShowLeaveModal(false)}
+                  disabled={isLeaving}
+                  className="btn btn-secondary hover-lift"
+                >
+                  {isDoctor ? 'Return to Call' : 'Stay in Call'}
+                </button>
+                {isDoctor && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowLeaveModal(false);
+                      setEndError(null);
+                      setShowEndModal(true);
+                    }}
+                    disabled={isLeaving}
+                    className="btn btn-primary hover-lift"
+                    style={{ backgroundColor: '#059669', borderColor: '#059669' }}
+                  >
+                    End &amp; Save Summary
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={handleConfirmLeaveCall}
+                  disabled={isLeaving}
+                  className="btn btn-primary hover-lift"
+                  style={{ backgroundColor: '#dc2626', borderColor: '#dc2626' }}
+                >
+                  {isLeaving ? (
+                    <>
+                      <Loader2 size={15} className="animate-spin" /> Leaving…
+                    </>
+                  ) : isDoctor ? (
+                    'Step Out & Go Back'
+                  ) : (
+                    'Leave & Cut Call'
+                  )}
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
       {prescriptionModal}
     </div>
   );
