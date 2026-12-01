@@ -15,6 +15,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import { consultationsApi } from '../services/api';
+import { formatDoctorName } from '../utils/appointmentStatus';
 import type { ConsultationSession, Appointment } from '../types';
 
 interface MeetingSummaryModalProps {
@@ -68,7 +69,7 @@ export const MeetingSummaryModal: React.FC<MeetingSummaryModalProps> = ({ appoin
 PulseCare Telehealth - Consultation Meeting Summary
 ---------------------------------------------------
 Date: ${appointment.slotAt ? new Date(appointment.slotAt).toLocaleString() : 'N/A'}
-Doctor: ${appointment.doctorName || session?.doctorName || 'Doctor'} (${appointment.doctorSpecialty || 'General'})
+Doctor: ${formatDoctorName(appointment.doctorName || session?.doctorName)} (${appointment.doctorSpecialty || 'General'})
 Patient: ${appointment.patientName || session?.patientName || 'Patient'}
 Appointment ID: ${appointment.id}
 ${commBlock}
@@ -101,6 +102,7 @@ Verified Telehealth Medical Summary
 
   return (
     <div
+      className="meeting-summary-backdrop"
       style={{
         position: 'fixed',
         inset: 0,
@@ -118,6 +120,7 @@ Verified Telehealth Medical Summary
       }}
     >
       <div
+        className="meeting-summary-printable"
         style={{
           backgroundColor: '#ffffff',
           borderRadius: '24px',
@@ -188,7 +191,7 @@ Verified Telehealth Medical Summary
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', fontSize: '13px', opacity: 0.9 }}>
               <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
                 <Stethoscope size={14} />
-                {appointment.doctorName ? `Dr. ${appointment.doctorName}` : (session?.doctorName || 'Doctor')}
+                {formatDoctorName(appointment.doctorName || session?.doctorName)}
                 {appointment.doctorSpecialty && ` (${appointment.doctorSpecialty})`}
               </span>
               <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
@@ -205,6 +208,7 @@ Verified Telehealth Medical Summary
           </div>
 
           <button
+            className="no-print"
             onClick={onClose}
             style={{
               background: 'rgba(255, 255, 255, 0.15)',
@@ -225,7 +229,7 @@ Verified Telehealth Medical Summary
         </div>
 
         {/* Content Body */}
-        <div style={{ flex: 1, overflowY: 'auto', padding: '24px 28px' }}>
+        <div className="meeting-summary-scroll-body" style={{ flex: 1, overflowY: 'auto', padding: '24px 28px' }}>
           {loading ? (
             <div style={{ textAlign: 'center', padding: '40px 0', color: '#52736d' }}>
               <Loader2 size={32} className="animate-spin" style={{ margin: '0 auto 12px', color: '#0f766e' }} />
@@ -400,6 +404,7 @@ Verified Telehealth Medical Summary
 
         {/* Footer Actions */}
         <div
+          className="no-print"
           style={{
             padding: '18px 28px',
             backgroundColor: '#f8fafc',

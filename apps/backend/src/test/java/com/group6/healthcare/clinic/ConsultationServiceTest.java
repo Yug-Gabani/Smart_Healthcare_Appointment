@@ -519,4 +519,26 @@ class ConsultationServiceTest {
             pool.shutdownNow();
         }
     }
+
+    @Test
+    @DisplayName("Doctor display name never receives duplicate Dr. Dr. prefix while preserving unprefixed Dr names like Drew")
+    void testDoctorNameNeverDoublePrefixed() {
+        doctorUser.setFullName("Dr. Sarah Mitchell");
+        userRepository.save(doctorUser);
+        doctor.setFullName("Dr. Sarah Mitchell");
+        doctorRepository.save(doctor);
+
+        ConsultationSessionResponse prefixed = consultationService.getOrCreateSession(
+                videoAppointment.getId(), patient.getId());
+        assertThat(prefixed.doctorName()).isEqualTo("Dr. Sarah Mitchell");
+
+        doctorUser.setFullName("Drew Morgan");
+        userRepository.save(doctorUser);
+        doctor.setFullName("Drew Morgan");
+        doctorRepository.save(doctor);
+
+        ConsultationSessionResponse unprefixed = consultationService.getOrCreateSession(
+                videoAppointment.getId(), patient.getId());
+        assertThat(unprefixed.doctorName()).isEqualTo("Dr. Drew Morgan");
+    }
 }

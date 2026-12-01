@@ -17,8 +17,24 @@
   animation: bv-spin 1s linear infinite;
   transform-origin: center;
 }
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.45; }
+}
+.animate-pulse {
+  animation: pulse 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-100%); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
 @media (prefers-reduced-motion: reduce) {
   .animate-spin { animation-duration: 2s; }
+  .animate-pulse { animation: none; opacity: 1; }
 }
 
 :root {
@@ -563,6 +579,68 @@ input:focus ~ .highlight,
 }
 
 
+
+/* Video Consultation Room responsive stage */
+.consultation-room-shell {
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+}
+.consultation-stage-grid {
+  grid-template-columns: minmax(0, 1fr) 380px;
+}
+@media (max-width: 960px) {
+  .consultation-room-shell {
+    height: auto !important;
+    max-height: none !important;
+    min-height: 100vh;
+    overflow: visible !important;
+  }
+  .consultation-stage-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+/* Print stylesheet for MeetingSummaryModal ("Print / Save PDF") */
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+  .meeting-summary-backdrop {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+    display: block !important;
+    background: #ffffff !important;
+    backdrop-filter: none !important;
+    padding: 0 !important;
+  }
+  .meeting-summary-printable,
+  .meeting-summary-printable * {
+    visibility: visible !important;
+  }
+  .meeting-summary-printable {
+    position: static !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    max-height: none !important;
+    overflow: visible !important;
+    border: none !important;
+    box-shadow: none !important;
+    animation: none !important;
+  }
+  .meeting-summary-scroll-body {
+    overflow: visible !important;
+    max-height: none !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}
 
 /* Global Reduced Motion Override */
 @media (prefers-reduced-motion: reduce) {

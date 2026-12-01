@@ -160,24 +160,45 @@ interface DeviceTestModalProps {
 
 const DeviceTestModal: React.FC<DeviceTestModalProps> = ({ isOpen, onClose }) => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const [stream, setStream] = useState<MediaStream | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
   const [micActive, setMicActive] = useState<boolean>(false);
   const [cameraActive, setCameraActive] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!isOpen) {
-      if (stream) {
-        stream.getTracks().forEach((t) => t.stop());
-        setStream(null);
+    let cancelled = false;
+
+    const stopCurrentStream = () => {
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((t) => t.stop());
+        streamRef.current = null;
       }
+      if (videoRef.current) {
+        videoRef.current.srcObject = null;
+      }
+      setCameraActive(false);
+      setMicActive(false);
+    };
+
+    if (!isOpen) {
+      stopCurrentStream();
+      return;
+    }
+
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setErrorMsg('Camera or Microphone preview is not supported in this browser.');
       return;
     }
 
     navigator.mediaDevices
-      ?.getUserMedia({ video: true, audio: true })
+      .getUserMedia({ video: true, audio: true })
       .then((mediaStream) => {
-        setStream(mediaStream);
+        if (cancelled) {
+          mediaStream.getTracks().forEach((t) => t.stop());
+          return;
+        }
+        stopCurrentStream();
+        streamRef.current = mediaStream;
         setCameraActive(true);
         setMicActive(true);
         setErrorMsg(null);
@@ -186,14 +207,14 @@ const DeviceTestModal: React.FC<DeviceTestModalProps> = ({ isOpen, onClose }) =>
         }
       })
       .catch((err) => {
+        if (cancelled) return;
         console.warn('Device test error:', err);
         setErrorMsg('Camera or Microphone access was not permitted. Please allow permissions in your browser bar.');
       });
 
     return () => {
-      if (stream) {
-        stream.getTracks().forEach((t) => t.stop());
-      }
+      cancelled = true;
+      stopCurrentStream();
     };
   }, [isOpen]);
 

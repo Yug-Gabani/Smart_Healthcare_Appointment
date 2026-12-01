@@ -2,7 +2,7 @@ import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Video, Bell, X, ArrowRight, Clock } from 'lucide-react';
 import { appointmentsApi } from '../services/api';
-import { isAppointmentLive } from '../utils/appointmentStatus';
+import { formatDoctorName, isAppointmentLive } from '../utils/appointmentStatus';
 import type { Appointment, User } from '../types';
 
 interface AppointmentReminderBannerProps {
@@ -197,7 +197,7 @@ export const AppointmentReminderBanner: React.FC<AppointmentReminderBannerProps>
   const partnerLabel = currentUser?.role === 'DOCTOR' ? 'Patient' : 'Doctor';
   const partnerName = currentUser?.role === 'DOCTOR'
     ? (activeAppointment.patientName || 'Patient')
-    : (activeAppointment.doctorName ? `Dr. ${activeAppointment.doctorName}` : 'Doctor');
+    : formatDoctorName(activeAppointment.doctorName);
 
   return (
     <div

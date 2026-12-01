@@ -243,6 +243,13 @@ class ConsultationControllerSecurityTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.status").value("COMPLETED"));
 
+        // Duplicate /end on already-completed session fails cleanly with 400
+        mvc.perform(post("/api/v1/consultations/appointments/" + videoAppointment.getId() + "/end")
+                        .header("Authorization", "Bearer " + doctorToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(om.writeValueAsString(new ConsultationEndRequest("Overwrite", "Overwrite", null, null, null))))
+                .andExpect(status().isBadRequest());
+
         // Compliance GDPR export endpoint includes consultationSessions
         mvc.perform(get("/api/v1/compliance/export")
                         .header("Authorization", "Bearer " + patientToken))
@@ -250,6 +257,46 @@ class ConsultationControllerSecurityTest {
                 .andExpect(jsonPath("$.consultationSessions[0].appointmentId").value(videoAppointment.getId().toString()))
                 .andExpect(jsonPath("$.consultationSessions[0].transcript").value("Patient reported headache."))
                 .andExpect(jsonPath("$.consultationSessions[0].summaryCommunication").isNotEmpty());
+    }
+
+    @Test
+    @DisplayName("Cancelled and in-person appointments are rejected at HTTP consultation endpoints")
+    void cancelledAndInPersonAppointmentsRejectedAtHttpLayer() throws Exception {
+        Appointment inPersonAppt = appointmentRepository.save(Appointment.builder()
+                .patientId(videoAppointment.getPatientId())
+                .doctorId(videoAppointment.getDoctorId())
+                .slotId(videoAppointment.getSlotId())
+                .consultationType(ConsultationType.IN_PERSON)
+                .urgency(Urgency.ROUTINE)
+                .status(AppointmentStatus.CONFIRMED)
+                .chiefComplaint("Clinic checkup")
+                .build());
+
+        Appointment cancelledAppt = appointmentRepository.save(Appointment.builder()
+                .patientId(videoAppointment.getPatientId())
+                .doctorId(videoAppointment.getDoctorId())
+                .slotId(videoAppointment.getSlotId())
+                .consultationType(ConsultationType.VIDEO)
+                .urgency(Urgency.ROUTINE)
+                .status(AppointmentStatus.CANCELLED)
+                .chiefComplaint("Cancelled telehealth")
+                .build());
+
+        for (Appointment blocked : new Appointment[]{inPersonAppt, cancelledAppt}) {
+            mvc.perform(get("/api/v1/consultations/appointments/" + blocked.getId())
+                            .header("Authorization", "Bearer " + doctorToken))
+                    .andExpect(status().isBadRequest());
+
+            mvc.perform(post("/api/v1/consultations/appointments/" + blocked.getId() + "/start")
+                            .header("Authorization", "Bearer " + doctorToken))
+                    .andExpect(status().isBadRequest());
+
+            mvc.perform(post("/api/v1/consultations/appointments/" + blocked.getId() + "/end")
+                            .header("Authorization", "Bearer " + doctorToken)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(om.writeValueAsString(new ConsultationEndRequest("hi", "notes", null, null, null))))
+                    .andExpect(status().isBadRequest());
+        }
     }
 }
 

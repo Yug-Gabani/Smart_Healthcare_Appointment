@@ -259,7 +259,7 @@ public class ConsultationService {
         User doctorUser = userRepository.findById(doctor.getUserId()).orElse(null);
 
         String patientName = patientUser != null ? patientUser.getFullName() : "Patient";
-        String doctorName = doctorUser != null ? "Dr. " + doctorUser.getFullName() : "Doctor";
+        String doctorName = formatDoctorDisplayName(doctorUser != null ? doctorUser.getFullName() : doctor.getFullName());
 
         // If the appointment was already completed (e.g. via dashboard "Mark complete"), do not create
         // a new joinable SCHEDULED session; return a read-only completed view instead.
@@ -408,7 +408,7 @@ public class ConsultationService {
         String clinicianFollowUp = (req != null && req.followUp() != null) ? req.followUp().trim() : "";
 
         String patientName = patient != null ? patient.getFullName() : "Patient";
-        String doctorName = doctor != null ? "Dr. " + doctor.getFullName() : "Doctor";
+        String doctorName = formatDoctorDisplayName(doctor != null ? doctor.getFullName() : null);
 
         String transcript = !rawTranscript.isBlank()
                 ? rawTranscript
@@ -715,6 +715,14 @@ public class ConsultationService {
             }
         }
         return String.join("\n", lines);
+    }
+
+    private static String formatDoctorDisplayName(String rawName) {
+        if (rawName == null || rawName.isBlank()) {
+            return "Doctor";
+        }
+        String trimmed = rawName.trim();
+        return trimmed.matches("(?i)^dr\\.?\\s+.*") ? trimmed : "Dr. " + trimmed;
     }
 
     private static String firstNonBlank(String... candidates) {

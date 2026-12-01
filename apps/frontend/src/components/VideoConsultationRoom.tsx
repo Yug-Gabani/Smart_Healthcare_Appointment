@@ -23,9 +23,11 @@ import {
   Radio,
   Wifi,
   Bell,
+  Pill,
 } from 'lucide-react';
 import { consultationsApi, appointmentsApi } from '../services/api';
 import { playNotificationChime } from './AppointmentReminderBanner';
+import { PrescriptionEditor } from './PrescriptionEditor';
 import type {
   Appointment,
   ConsultationSession,
@@ -260,6 +262,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
   const [peerIsVideoOff, setPeerIsVideoOff] = useState(false);
   const [peerIsScreenSharing, setPeerIsScreenSharing] = useState(false);
   const [mediaNotice, setMediaNotice] = useState<string | null>(null);
+  const [sessionExpired, setSessionExpired] = useState<boolean>(false);
   const [signalsBootstrapped, setSignalsBootstrapped] = useState(false);
   const [rtcRestartSeq, setRtcRestartSeq] = useState(0);
 
@@ -302,8 +305,9 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
   const [prescribedActions, setPrescribedActions] = useState('');
   const [followUpAdvice, setFollowUpAdvice] = useState('');
 
-  // End consultation modal
+  // End consultation modal & digital prescription drawer
   const [showEndModal, setShowEndModal] = useState(false);
+  const [showPrescriptionModal, setShowPrescriptionModal] = useState(false);
   const [isEnding, setIsEnding] = useState(false);
   const [endError, setEndError] = useState<string | null>(null);
 
@@ -334,6 +338,23 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
   const chatScrollRef = useRef<HTMLDivElement | null>(null);
 
   const isDoctor = currentUser?.role === 'DOCTOR';
+
+  const defaultExitRoute = isDoctor
+    ? '/doctor'
+    : appointmentId
+    ? `/appointments/${appointmentId}`
+    : '/appointments';
+
+  const handleSafeBack = useCallback(() => {
+    const historyIdx = window.history.state && typeof window.history.state.idx === 'number'
+      ? window.history.state.idx
+      : 0;
+    if (historyIdx > 0) {
+      navigate(-1);
+    } else {
+      navigate(defaultExitRoute);
+    }
+  }, [navigate, defaultExitRoute]);
 
   const peerDisplayName = isDoctor
     ? session?.patientName || 'Patient'
@@ -1329,7 +1350,15 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
           bootstrapped = true;
           setSignalsBootstrapped(true);
         }
-      } catch {
+      } catch (err: any) {
+        if (err?.status === 401 || err?.status === 403) {
+          if (isMounted) {
+            setSessionExpired(true);
+            setMediaNotice('Your login session expired during the consultation. Please sign in again to reconnect.');
+          }
+          isMounted = false;
+          clearInterval(interval);
+        }
         // Tolerated transient polling network drop; initial drain retries on next interval
       } finally {
         isPolling = false;
@@ -1715,7 +1744,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
       pcRef.current = null;
     }
     setCallActive(false);
-    navigate(appointmentId ? `/appointments/${appointmentId}` : '/appointments');
+    navigate(isDoctor ? '/doctor' : appointmentId ? `/appointments/${appointmentId}` : '/appointments');
   };
 
   // End consultation and generate structured post-visit summary (Doctor only)
@@ -1848,10 +1877,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
             {error || 'Unable to open video session.'}
           </p>
           <button
-            onClick={() => {
-              if (window.history.length > 1) navigate(-1);
-              else navigate(isDoctor ? '/doctor' : '/appointments');
-            }}
+            onClick={handleSafeBack}
             className="btn btn-secondary hover-lift"
           >
             Go Back
@@ -2017,8 +2043,8 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
           </div>
 
           <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
-            <button onClick={() => navigate(-1)} className="btn btn-secondary hover-lift">
-              Back to Appointments
+            <button onClick={handleSafeBack} className="btn btn-secondary hover-lift">
+              {isDoctor ? 'Back to Dashboard' : 'Back to Appointments'}
             </button>
             {isDoctor && (
               <button onClick={handleStartConsultation} className="btn btn-primary hover-lift">
@@ -2040,12 +2066,35 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
     );
   }
 
+  const prescriptionModal =
+    isDoctor && showPrescriptionModal && appointmentId ? (
+      <PrescriptionEditor
+        appointmentId={appointmentId}
+        patientName={session?.patientName}
+        onClose={() => setShowPrescriptionModal(false)}
+        onSigned={rx => {
+          const itemList = rx.items
+            .map(it => [it.drugName, it.dose, it.frequency, it.duration].filter(Boolean).join(' '))
+            .filter(Boolean)
+            .join('; ');
+          if (itemList && !prescribedActions.trim()) {
+            setPrescribedActions(`Digital prescription signed: ${itemList}`);
+          }
+          if (!followUpAdvice.trim() && (rx.followUpNotes || rx.followUpAfterDays)) {
+            setFollowUpAdvice(
+              rx.followUpNotes || `Follow up in ${rx.followUpAfterDays} day(s).`
+            );
+          }
+        }}
+      />
+    ) : null;
+
   // Already completed room (Display post-visit clinical summary)
   if (session.status === 'COMPLETED') {
     return (
-      <div style={{ maxWidth: '820px', margin: '48px auto', padding: '0 24px' }}>
+      <div style={{ maxWidth: '820px', width: '100%', margin: '36px auto', padding: '0 24px 48px', boxSizing: 'border-box' }}>
         <button
-          onClick={() => navigate(-1)}
+          onClick={handleSafeBack}
           className="hover-lift"
           style={{
             background: 'transparent',
@@ -2257,14 +2306,32 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
           </div>
 
           <div style={{ marginTop: '32px', display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
-            <button onClick={() => navigate('/prescriptions')} className="btn btn-primary hover-lift">
-              View Prescriptions
-            </button>
-            <button onClick={() => navigate('/appointments')} className="btn btn-secondary hover-lift">
-              My Appointments
-            </button>
+            {isDoctor ? (
+              <>
+                <button onClick={() => navigate('/doctor')} className="btn btn-primary hover-lift">
+                  Back to Doctor Dashboard
+                </button>
+                <button
+                  onClick={() => setShowPrescriptionModal(true)}
+                  className="btn btn-secondary hover-lift"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                >
+                  <Pill size={15} /> Issue / View Prescription
+                </button>
+              </>
+            ) : (
+              <>
+                <button onClick={() => navigate('/prescriptions')} className="btn btn-primary hover-lift">
+                  View Prescriptions
+                </button>
+                <button onClick={() => navigate('/appointments')} className="btn btn-secondary hover-lift">
+                  My Appointments
+                </button>
+              </>
+            )}
           </div>
         </div>
+        {prescriptionModal}
       </div>
     );
   }
@@ -2272,13 +2339,12 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
   // Active Live Video Consultation Suite
   return (
     <div
+      className="consultation-room-shell"
       style={{
         maxWidth: '1500px',
+        width: '100%',
         margin: '0 auto',
         padding: '12px 18px',
-        height: '100vh',
-        maxHeight: '100vh',
-        overflow: 'hidden',
         display: 'flex',
         flexDirection: 'column',
         gap: '12px',
@@ -2296,11 +2362,13 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
           borderRadius: '18px',
           border: '1px solid #d9ece7',
           boxShadow: '0 2px 10px rgba(15,118,110,0.04)',
+          flexWrap: 'wrap',
+          gap: '10px',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
           <button
-            onClick={() => navigate(-1)}
+            onClick={handleSafeBack}
             style={{
               background: '#eaf6f2',
               border: 'none',
@@ -2504,10 +2572,10 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
 
       {/* Main Consultation Stage */}
       <div
+        className="consultation-stage-grid"
         style={{
           flex: 1,
           display: 'grid',
-          gridTemplateColumns: 'minmax(0, 1fr) 380px',
           gap: '16px',
           minHeight: 0,
         }}
@@ -2524,6 +2592,8 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
             position: 'relative',
             overflow: 'hidden',
             border: '1px solid #1c3d37',
+            minWidth: 0,
+            minHeight: 0,
           }}
         >
           {mediaNotice && (
@@ -2543,20 +2613,43 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
               }}
             >
               <span>{mediaNotice}</span>
-              <button
-                type="button"
-                onClick={() => setMediaNotice(null)}
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  color: '#fecaca',
-                  cursor: 'pointer',
-                  fontSize: '12px',
-                  fontWeight: 700,
-                }}
-              >
-                Dismiss
-              </button>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                {sessionExpired && appointmentId && (
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/login?next=${encodeURIComponent(`/consultation/${appointmentId}`)}`)}
+                    style={{
+                      backgroundColor: '#fef2f2',
+                      border: '1px solid rgba(254, 202, 202, 0.7)',
+                      color: '#991b1b',
+                      cursor: 'pointer',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      borderRadius: '8px',
+                      padding: '4px 10px',
+                    }}
+                  >
+                    Sign In
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMediaNotice(null);
+                    setSessionExpired(false);
+                  }}
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    color: '#fecaca',
+                    cursor: 'pointer',
+                    fontSize: '12px',
+                    fontWeight: 700,
+                  }}
+                >
+                  Dismiss
+                </button>
+              </div>
             </div>
           )}
 
@@ -3654,6 +3747,32 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
                   }}
                 />
               </div>
+
+              {appointmentId && (
+                <button
+                  type="button"
+                  onClick={() => setShowPrescriptionModal(true)}
+                  className="hover-lift"
+                  style={{
+                    width: '100%',
+                    padding: '9px 12px',
+                    borderRadius: '10px',
+                    border: '1px solid #0284c7',
+                    backgroundColor: '#f0f9ff',
+                    color: '#0369a1',
+                    fontSize: '12px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '6px',
+                    marginTop: '4px',
+                  }}
+                >
+                  <Pill size={14} /> Open Digital Prescription Editor
+                </button>
+              )}
             </div>
           )}
         </aside>
@@ -3805,6 +3924,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
           </div>
         )}
       </AnimatePresence>
+      {prescriptionModal}
     </div>
   );
 };

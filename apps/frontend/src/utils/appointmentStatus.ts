@@ -81,6 +81,12 @@ export function isAppointmentUpcoming(slotAt?: string, status?: AppointmentStatu
   return diffMinutes > 15;
 }
 
+export function formatDoctorName(name?: string | null): string {
+  if (!name || !name.trim()) return 'Doctor';
+  const trimmed = name.trim();
+  return /^dr\.?\s+/i.test(trimmed) ? trimmed : `Dr. ${trimmed}`;
+}
+
 /**
  * Formats a slot timestamp into an intuitive human-readable string.
  */
