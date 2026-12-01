@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { PageTransition } from '../motion/PageTransition';
 import {
   Video, PlusCircle, Upload, FileText, Pill, ArrowRight, Check, ChevronRight,
-  Loader2, Calendar, AlertCircle, Sparkles, ChevronDown, ChevronUp, MessageSquare,
+  Loader2, Calendar, AlertCircle, Sparkles,
 } from 'lucide-react';
 import type { Appointment, PatientProfile, Prescription, User, ConsultationSession } from '../types';
 import { appointmentsApi, prescriptionsApi, profileApi, consultationsApi } from '../services/api';
@@ -53,7 +53,6 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({ currentUser 
   const [loading, setLoading] = useState(true);
   const [selectedSummaryAppt, setSelectedSummaryAppt] = useState<Appointment | null>(null);
   const [completedSessions, setCompletedSessions] = useState<Record<string, ConsultationSession>>({});
-  const [expandedTranscriptId, setExpandedTranscriptId] = useState<string | null>(null);
 
   useEffect(() => {
     setLoading(true);
@@ -551,8 +550,8 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({ currentUser 
                     Permanent AI Summaries Ready
                   </div>
                   <p style={{ font: `400 12px/1.5 ${FONT}`, color: '#52736d', margin: 0 }}>
-                    When you conclude a video consultation with your clinician, a comprehensive clinical AI summary,
-                    prescribed treatment actions, follow-up instructions, and full transcript will be permanently preserved here for your healthcare history.
+                    When you conclude a video consultation with your clinician, an optimal LangGraph consultation summary,
+                    prescribed treatment actions, and follow-up instructions will be permanently preserved here for your healthcare history.
                   </p>
                 </div>
               ) : (
@@ -570,7 +569,7 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({ currentUser 
                           /^\[(OVERRIDE|ACCEPT|COMPLETE|START|NO_SHOW)(\]|\s)/.test(visit.notes))
                     );
 
-                    // Comprehensive communication summary (strictly separated from appointment audit stamps & observations)
+                    // Optimal consultation summary (strictly separated from appointment audit stamps & observations)
                     const wholeSummary =
                       sess?.summaryCommunication ||
                       (!isAuditOrPlaceholderNote && visit.notes ? visit.notes : '') ||
@@ -578,8 +577,6 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({ currentUser 
                         ? sess.summaryObservations.split('\n\nClinical Observations')[0]
                         : '') ||
                       `Video consultation completed between ${currentUser.fullName} and ${visit.doctorName}. Condition reviewed and clinical guidance recorded.`;
-
-                    const isTranscriptOpen = expandedTranscriptId === visit.id;
 
                     return (
                       <div
@@ -664,7 +661,7 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({ currentUser 
                                 color: '#0f766e',
                               }}
                             >
-                              <Sparkles size={14} color="#0f766e" /> Whole Video Call Communication Summary
+                              <Sparkles size={14} color="#0f766e" /> Optimal Consultation Summary
                             </span>
                             <span
                               style={{
@@ -676,10 +673,10 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({ currentUser 
                                 borderRadius: '9999px',
                               }}
                             >
-                              AI Synthesized from Video Call
+                              LangGraph AI Summary
                             </span>
                           </div>
-                          <p style={{ margin: 0, fontSize: '13px', lineHeight: 1.6, color: '#134e48', fontWeight: 500 }}>
+                          <p style={{ margin: 0, fontSize: '13px', lineHeight: 1.6, color: '#134e48', fontWeight: 500, whiteSpace: 'pre-line' }}>
                             {wholeSummary}
                           </p>
                         </div>
@@ -729,26 +726,6 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({ currentUser 
                           </div>
                           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                             <button
-                              onClick={() => setExpandedTranscriptId(prev => prev === visit.id ? null : visit.id)}
-                              className="pd-lift"
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 4,
-                                background: isTranscriptOpen ? '#eaf6f2' : '#ffffff',
-                                color: '#0f766e',
-                                border: '1px solid #d3e2dd',
-                                borderRadius: 9999,
-                                padding: '8px 14px',
-                                font: `600 12px ${FONT}`,
-                                cursor: 'pointer',
-                              }}
-                            >
-                              <MessageSquare size={13} />
-                              <span>{isTranscriptOpen ? 'Hide Transcript' : 'View Dialogue Transcript'}</span>
-                              {isTranscriptOpen ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-                            </button>
-                            <button
                               onClick={() => setSelectedSummaryAppt(visit)}
                               className="pd-lift"
                               style={{
@@ -786,59 +763,6 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({ currentUser 
                             </button>
                           </div>
                         </div>
-
-                        {/* Inline Word-for-Word Conversation Transcript */}
-                        {isTranscriptOpen && (
-                          <div
-                            style={{
-                              marginTop: '14px',
-                              padding: '14px 16px',
-                              backgroundColor: '#ffffff',
-                              border: '1px solid #d9ece7',
-                              borderRadius: '12px',
-                              maxHeight: '260px',
-                              overflowY: 'auto',
-                            }}
-                          >
-                            <div
-                              style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '6px',
-                                fontSize: '11px',
-                                fontWeight: 700,
-                                color: '#52736d',
-                                textTransform: 'uppercase',
-                                letterSpacing: '0.04em',
-                                marginBottom: '10px',
-                              }}
-                            >
-                              <MessageSquare size={13} color="#0f766e" /> Word-for-Word Video Call Transcript
-                            </div>
-                            {sess?.transcript ? (
-                              <pre
-                                style={{
-                                  margin: 0,
-                                  fontSize: '12px',
-                                  lineHeight: 1.6,
-                                  whiteSpace: 'pre-wrap',
-                                  fontFamily: 'inherit',
-                                  color: '#1e293b',
-                                  backgroundColor: '#f8faf9',
-                                  padding: '10px 12px',
-                                  borderRadius: '8px',
-                                  border: '1px solid #edf4f2',
-                                }}
-                              >
-                                {sess.transcript}
-                              </pre>
-                            ) : (
-                              <div style={{ fontSize: '12px', color: '#64748b', fontStyle: 'italic' }}>
-                                Consultation completed. Dialogue transcript processed into the clinical communication summary above.
-                              </div>
-                            )}
-                          </div>
-                        )}
                       </div>
                     );
                   })}

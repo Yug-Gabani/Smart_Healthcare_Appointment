@@ -274,7 +274,7 @@ export const Header: React.FC<HeaderProps> = ({
         { id: 'avail', label: 'Availability', href: '/doctor#availability', isActive: isDoctorAvailability, onClick: (e: React.MouseEvent) => { e.preventDefault(); navigate('/doctor#availability'); } },
         { id: 'patients', label: 'Patients', href: '/doctor#patients', isActive: isDoctorPatients, onClick: (e: React.MouseEvent) => { e.preventDefault(); navigate('/doctor#patients'); } },
         { id: 'prescriptions', label: 'Prescriptions', href: '/doctor#prescriptions', isActive: isDoctorPrescriptions, onClick: (e: React.MouseEvent) => { e.preventDefault(); navigate('/doctor#prescriptions'); } },
-        { id: 'transcripts', label: 'Transcripts', href: '/doctor#transcripts', isActive: isDoctorTranscripts, onClick: (e: React.MouseEvent) => { e.preventDefault(); navigate('/doctor#transcripts'); } },
+        { id: 'transcripts', label: 'AI Summaries', href: '/doctor#transcripts', isActive: isDoctorTranscripts, onClick: (e: React.MouseEvent) => { e.preventDefault(); navigate('/doctor#transcripts'); } },
       ]
     : isAdmin
     ? [
