@@ -18,9 +18,6 @@ import {
   Sparkles,
   AlertTriangle,
   Zap,
-  ChevronDown,
-  ChevronUp,
-  MessageSquare,
   Eye,
 } from 'lucide-react';
 import type { Appointment, DoctorStatus, Attachment, QueueAdvisorResponse, ConsultationSession, DoctorLeave, Slot, ScheduleTemplate, PatientHistorySummary } from '../types';
@@ -148,7 +145,6 @@ export const DoctorDashboard: React.FC = () => {
   const [rawPastAppts, setRawPastAppts] = useState<Appointment[]>([]);
   const [doctorPastSessions, setDoctorPastSessions] = useState<Record<string, ConsultationSession>>({});
   const [selectedSummaryAppt, setSelectedSummaryAppt] = useState<Appointment | null>(null);
-  const [expandedDoctorTranscriptId, setExpandedDoctorTranscriptId] = useState<string | null>(null);
   // Raw backend status per appointment id — used by the Past tab's status pill + drawer.
   const [queueStatus, setQueueStatus] = useState<Record<string, Appointment['status']>>({});
   const [loading, setLoading] = useState<boolean>(true);
@@ -1994,15 +1990,15 @@ export const DoctorDashboard: React.FC = () => {
         </div>
       )}
 
-      {/* TRANSCRIPTS SECTION */}
+      {/* AI SUMMARIES SECTION */}
       {currentSection === 'transcripts' && (
         <div>
           <section style={{ marginBottom: '28px' }}>
             <h1 style={{ fontSize: '28px', fontWeight: 600, color: '#0b3f3a', margin: 0, letterSpacing: '-0.02em' }}>
-              Consultation Transcripts & Clinical Notes
+              Consultation AI Summaries & Clinical Notes
             </h1>
             <div style={{ fontSize: '14px', color: '#52736d', marginTop: '4px' }}>
-              Live browser speech-to-text transcripts (Web Speech API), AI-generated advisory summaries, and verified clinician notes (DR-11, DR-15).
+              Optimal LangChain + LangGraph transcript summaries, key discussion takeaways, and verified clinician notes (DR-11, DR-15).
             </div>
           </section>
 
@@ -2025,17 +2021,16 @@ export const DoctorDashboard: React.FC = () => {
               >
                 <FileText size={36} color="#0f766e" style={{ margin: '0 auto 12px', opacity: 0.6 }} />
                 <h3 style={{ fontSize: '16px', fontWeight: 700, color: '#0b3f3a', marginBottom: '6px' }}>
-                  No Consultation Transcripts Available Yet
+                  No Consultation Summaries Available Yet
                 </h3>
                 <p style={{ fontSize: '13px', color: '#52736d', margin: 0 }}>
-                  Once you conduct and conclude a video consultation with a patient, the complete conversation transcript
-                  and LangChain AI communication summary will appear here automatically.
+                  Once you conduct and conclude a video consultation with a patient, the optimal LangGraph
+                  transcript summary and clinical takeaways will appear here automatically.
                 </p>
               </div>
             ) : (
               completedVideoPastAppts.map(item => {
                 const sess = doctorPastSessions[item.id];
-                const isTranscriptOpen = expandedDoctorTranscriptId === item.id;
                 const formattedDate = item.slotAt ? new Date(item.slotAt).toLocaleDateString(undefined, {
                   month: 'short',
                   day: 'numeric',
@@ -2082,7 +2077,7 @@ export const DoctorDashboard: React.FC = () => {
                         </span>
                       </div>
 
-                      {/* Whole Video Call Communication Summary */}
+                      {/* Optimal Video Call Summary */}
                       <div style={{
                         backgroundColor: '#f0fdf9',
                         borderRadius: '12px',
@@ -2095,9 +2090,9 @@ export const DoctorDashboard: React.FC = () => {
                       }}>
                         <div style={{ fontSize: '11px', fontWeight: 700, color: '#0f766e', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '6px' }}>
                           <Sparkles size={13} color="#0f766e" />
-                          <span>Whole Video Call Communication Summary</span>
+                          <span>Optimal Consultation Summary</span>
                         </div>
-                        <div style={{ color: '#134e48', fontWeight: 500 }}>
+                        <div style={{ color: '#134e48', fontWeight: 500, whiteSpace: 'pre-line' }}>
                           {wholeSummary}
                         </div>
                       </div>
@@ -2116,59 +2111,12 @@ export const DoctorDashboard: React.FC = () => {
                     </div>
 
                     <div>
-                      {/* Expandable Transcript Accordion */}
-                      {isTranscriptOpen && (
-                        <div style={{
-                          marginBottom: '14px',
-                          padding: '12px',
-                          backgroundColor: '#f8faf9',
-                          borderRadius: '10px',
-                          border: '1px solid #d9ece7',
-                          maxHeight: '220px',
-                          overflowY: 'auto',
-                        }}>
-                          <div style={{ fontSize: '11px', fontWeight: 700, color: '#52736d', textTransform: 'uppercase', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                            <MessageSquare size={12} color="#0f766e" /> Full Dialogue Transcript:
-                          </div>
-                          {sess?.transcript ? (
-                            <pre style={{ margin: 0, fontSize: '11px', lineHeight: 1.5, whiteSpace: 'pre-wrap', fontFamily: 'inherit', color: '#1e293b' }}>
-                              {sess.transcript}
-                            </pre>
-                          ) : (
-                            <div style={{ fontSize: '12px', color: '#64748b', fontStyle: 'italic' }}>
-                              Transcript synthesized into the communication summary above.
-                            </div>
-                          )}
-                        </div>
-                      )}
-
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12px', color: '#52736d', flexWrap: 'wrap', gap: '8px', borderTop: '1px solid #f1f5f9', paddingTop: '10px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#059669' }}>
                           <ShieldCheck size={14} />
-                          <span>Encrypted Clinical Audio Record (HIPAA)</span>
+                          <span>Encrypted Clinical Summary (HIPAA)</span>
                         </div>
                         <div style={{ display: 'flex', gap: '8px' }}>
-                          <button
-                            type="button"
-                            onClick={() => setExpandedDoctorTranscriptId(prev => prev === item.id ? null : item.id)}
-                            style={{
-                              background: isTranscriptOpen ? '#eaf6f2' : '#ffffff',
-                              border: '1px solid #d9ece7',
-                              borderRadius: '9999px',
-                              padding: '5px 12px',
-                              color: '#0f766e',
-                              fontWeight: 600,
-                              cursor: 'pointer',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '4px',
-                            }}
-                          >
-                            <MessageSquare size={12} />
-                            <span>{isTranscriptOpen ? 'Hide Transcript' : 'Transcript'}</span>
-                            {isTranscriptOpen ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
-                          </button>
-
                           <button
                             type="button"
                             onClick={() => setSelectedSummaryAppt(item)}
@@ -2583,7 +2531,7 @@ export const DoctorDashboard: React.FC = () => {
                   )}
                 </div>
 
-                {/* Whole Communication Summary & Dialogue Transcript in Drawer */}
+                {/* Optimal Consultation Summary in Drawer */}
                 {tab === 'past' && (
                   <div style={{
                     backgroundColor: '#f0fdf9',
@@ -2602,36 +2550,13 @@ export const DoctorDashboard: React.FC = () => {
                       alignItems: 'center',
                       gap: '6px',
                     }}>
-                      <Sparkles size={14} color="#0f766e" /> Whole Video Call Communication Summary
+                      <Sparkles size={14} color="#0f766e" /> Optimal Consultation Summary
                     </div>
-                    <p style={{ margin: 0, fontSize: '13px', lineHeight: 1.6, color: '#134e48', fontWeight: 500 }}>
+                    <p style={{ margin: 0, fontSize: '13px', lineHeight: 1.6, color: '#134e48', fontWeight: 500, whiteSpace: 'pre-line' }}>
                       {doctorPastSessions[selectedItem.id]?.summaryCommunication ||
                         doctorPastSessions[selectedItem.id]?.summaryObservations ||
                         'Consultation concluded. Clinical evaluation and treatment plan recorded in visit summary.'}
                     </p>
-                    {doctorPastSessions[selectedItem.id]?.transcript && (
-                      <div style={{ marginTop: '12px', borderTop: '1px dashed #99f6e4', paddingTop: '10px' }}>
-                        <div style={{ fontSize: '11px', fontWeight: 700, color: '#0f766e', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                          <MessageSquare size={12} /> Word-for-Word Transcript:
-                        </div>
-                        <pre style={{
-                          margin: 0,
-                          fontSize: '11px',
-                          lineHeight: 1.5,
-                          whiteSpace: 'pre-wrap',
-                          fontFamily: 'inherit',
-                          color: '#1e293b',
-                          backgroundColor: '#ffffff',
-                          padding: '8px 10px',
-                          borderRadius: '8px',
-                          border: '1px solid #d9ece7',
-                          maxHeight: '160px',
-                          overflowY: 'auto',
-                        }}>
-                          {doctorPastSessions[selectedItem.id]?.transcript}
-                        </pre>
-                      </div>
-                    )}
                   </div>
                 )}
               </div>
