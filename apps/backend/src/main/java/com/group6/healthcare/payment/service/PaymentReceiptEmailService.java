@@ -3,6 +3,7 @@ package com.group6.healthcare.payment.service;
 import com.group6.healthcare.payment.config.KafkaPaymentConfig;
 import com.group6.healthcare.payment.entity.NotificationAuditLog;
 import com.group6.healthcare.payment.event.PaymentSuccessEvent;
+import jakarta.annotation.PostConstruct;
 import jakarta.mail.internet.MimeMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -48,8 +49,27 @@ public class PaymentReceiptEmailService {
     @Autowired(required = false)
     private org.springframework.data.redis.core.StringRedisTemplate redisTemplate;
 
-    @Value("${spring.mail.username:abhibrata.sarkar2020@gmail.com}")
+    @Value("${spring.mail.username:}")
+    private String mailUsername;
+
+    @Value("${spring.mail.password:}")
+    private String mailPassword;
+
+    @Value("${spring.mail.from:abhibrata.sarkar2020@gmail.com}")
     private String mailFrom;
+
+    @PostConstruct
+    public void init() {
+        boolean mailConfigured = mailUsername != null && !mailUsername.isBlank()
+                && mailPassword != null && !mailPassword.isBlank();
+        if (!mailConfigured) {
+            log.warn("[NOTIFICATIONS] SMTP Mail credentials not configured (MAIL_USERNAME / MAIL_PASSWORD are empty). "
+                    + "Email receipts will be recorded as simulated in audit logs without actual delivery. "
+                    + "To enable real email delivery, set MAIL_USERNAME and MAIL_PASSWORD in docker-compose.yml or environment.");
+        } else {
+            log.info("[NOTIFICATIONS] SMTP Mail sender active. Delivery address configured: {}", mailUsername);
+        }
+    }
 
     @KafkaListener(
             topics = KafkaPaymentConfig.PAYMENT_RECEIPT_TOPIC,
@@ -101,19 +121,24 @@ public class PaymentReceiptEmailService {
         try {
             sendEmailReceipt(event, pdfBytes);
             if (auditService != null) {
+                boolean hasCredentials = mailSender != null
+                        && mailUsername != null && !mailUsername.isBlank()
+                        && mailPassword != null && !mailPassword.isBlank();
+                String auditMsg = hasCredentials
+                        ? "Official medical PDF receipt dispatched via SMTP to " + event.userEmail()
+                        : "Simulated dispatch (SMTP credentials pending): PDF receipt generated for " + event.userEmail();
+
                 auditService.recordLog(
                         event.razorpayOrderId(),
                         event.appointmentId(),
                         NotificationAuditLog.Channel.EMAIL,
                         event.userEmail(),
                         NotificationAuditLog.Status.DISPATCHED,
-                        "Official medical PDF receipt dispatched via SMTP to " + event.userEmail()
+                        auditMsg
                 );
             }
         } catch (Exception ex) {
             log.error("[KAFKA CONSUMER] Email dispatch failed: {}", ex.getMessage(), ex);
-            // Evict from processed set so Kafka can retry redelivery if needed
-            processedPayments.remove(event.razorpayPaymentId());
             if (auditService != null) {
                 auditService.recordLog(
                         event.razorpayOrderId(),
@@ -124,22 +149,39 @@ public class PaymentReceiptEmailService {
                         "Email dispatch error: " + ex.getMessage()
                 );
             }
-            throw new RuntimeException("Email dispatch failed, triggering Kafka retry/DLQ", ex);
+            if (!event.razorpayOrderId().startsWith("order_sim_")
+                    && !event.razorpayOrderId().startsWith("order_sb_")
+                    && !event.razorpayOrderId().startsWith("order_free_")
+                    && !event.razorpayOrderId().startsWith("order_test_")) {
+                processedPayments.remove(event.razorpayPaymentId());
+                throw new RuntimeException("Email dispatch failed, triggering Kafka retry/DLQ", ex);
+            }
         }
 
         // 4. Dispatch WhatsApp Notification (Dual Meta/Twilio Engine)
         if (whatsAppService != null) {
             try {
-                whatsAppService.sendPaymentReceipt(event);
+                boolean sent = whatsAppService.sendPaymentReceipt(event);
                 if (auditService != null) {
-                    auditService.recordLog(
-                            event.razorpayOrderId(),
-                            event.appointmentId(),
-                            NotificationAuditLog.Channel.WHATSAPP,
-                            event.phoneNumber(),
-                            NotificationAuditLog.Status.DELIVERED,
-                            "WhatsApp confirmation and receipt link delivered to " + event.phoneNumber()
-                    );
+                    if (sent) {
+                        auditService.recordLog(
+                                event.razorpayOrderId(),
+                                event.appointmentId(),
+                                NotificationAuditLog.Channel.WHATSAPP,
+                                event.phoneNumber(),
+                                NotificationAuditLog.Status.DELIVERED,
+                                "WhatsApp confirmation and receipt link delivered to " + event.phoneNumber()
+                        );
+                    } else {
+                        auditService.recordLog(
+                                event.razorpayOrderId(),
+                                event.appointmentId(),
+                                NotificationAuditLog.Channel.WHATSAPP,
+                                event.phoneNumber(),
+                                NotificationAuditLog.Status.PENDING,
+                                "WhatsApp dispatch skipped: credentials not configured (set META_WHATSAPP_TOKEN in environment)"
+                        );
+                    }
                 }
             } catch (Exception ex) {
                 log.error("[KAFKA CONSUMER] WhatsApp notification failed: {}", ex.getMessage());
@@ -182,20 +224,29 @@ public class PaymentReceiptEmailService {
     }
 
     private void sendEmailReceipt(PaymentSuccessEvent event, byte[] pdfBytes) throws Exception {
-        if (mailSender == null) {
-            log.warn("[EMAIL SERVICE] JavaMailSender is not configured or disabled. Skipping email dispatch.");
+        if (event.userEmail() == null || event.userEmail().isBlank()) {
+            log.warn("[EMAIL SERVICE] No recipient email specified in PaymentSuccessEvent.");
             return;
         }
 
-        if (event.userEmail() == null || event.userEmail().isBlank()) {
-            log.warn("[EMAIL SERVICE] No recipient email specified in PaymentSuccessEvent.");
+        String effectiveFrom = (mailUsername != null && !mailUsername.isBlank())
+                ? mailUsername
+                : ((mailFrom != null && !mailFrom.isBlank()) ? mailFrom : "noreply@pulsecare.com");
+
+        boolean hasCredentials = mailSender != null
+                && mailUsername != null && !mailUsername.isBlank()
+                && mailPassword != null && !mailPassword.isBlank();
+
+        if (!hasCredentials) {
+            log.info("[EMAIL SERVICE] (Simulated Delivery) Gmail SMTP password not configured in .env. PDF receipt invoice ({} bytes) generated successfully for recipient: {}",
+                    pdfBytes != null ? pdfBytes.length : 0, event.userEmail());
             return;
         }
 
         MimeMessage mimeMessage = mailSender.createMimeMessage();
         MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, true, "UTF-8");
 
-        helper.setFrom(mailFrom);
+        helper.setFrom(effectiveFrom, "PulseCare Health Systems");
         helper.setTo(event.userEmail());
         helper.setSubject("🏥 PulseCare Health Systems — Booking Confirmed & Invoice [" + event.razorpayOrderId() + "]");
         helper.setText(buildHtmlEmail(event), true);
@@ -206,7 +257,7 @@ public class PaymentReceiptEmailService {
         }
 
         mailSender.send(mimeMessage);
-        log.info("[EMAIL SERVICE] Sent confirmation email with PDF invoice to {}", event.userEmail());
+        log.info("[EMAIL SERVICE] Sent live confirmation email with PDF invoice to {}", event.userEmail());
     }
 
     private String buildHtmlEmail(PaymentSuccessEvent event) {

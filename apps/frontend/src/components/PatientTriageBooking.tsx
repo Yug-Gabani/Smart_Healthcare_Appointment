@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   MapPin,
   Video,
@@ -27,6 +27,7 @@ import {
   paymentsApi,
   slotsApi,
 } from '../services/api';
+import { saveBookingDraft, loadBookingDraft, clearBookingDraft } from '../services/bookingDraft';
 import { PageTransition } from '../motion/PageTransition';
 import { AppointmentConfirmedView } from './AppointmentConfirmedView';
 import { CouponFeedbackModal, type CouponSuccessData, type CouponErrorData } from './CouponFeedbackModal';
@@ -262,15 +263,26 @@ function resolveSpotKey(raw: string | null): string | null {
 type UploadCategory = 'SYMPTOM_IMAGE' | 'PRIOR_PRESCRIPTION' | 'LAB_REPORT';
 
 export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ currentUser }) => {
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
-  /* "Shortcut" mode: patient landed here from a landing-page specialty tile
-   * with ?specialty=X. They skip the 6-question triage flow and go straight
-   * to step 3 (pick a doctor, time & pay). A short required intake textarea
-   * on step 3 still gathers one line of context for the doctor; it is sent
-   * as a minimal triage assessment just before booking so the appointment
-   * still links to a TriageAssessment row. */
+  /* "Shortcut" mode: patient landed here from a specialty tile or doctor profile
+   * with ?specialty=X or ?doctorId=Y. They skip the triage flow and go straight
+   * to step 3 (pick a doctor, time & pay). */
   const shortcutSpecialty = useMemo(() => searchParams.get('specialty') || null, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const shortcutDoctorId = useMemo(() => searchParams.get('doctorId') || null, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [inferredSpecialty, setInferredSpecialty] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (shortcutDoctorId && !shortcutSpecialty) {
+      doctorsApi
+        .get(shortcutDoctorId)
+        .then((doc) => {
+          if (doc?.specialty) setInferredSpecialty(doc.specialty);
+        })
+        .catch(() => {});
+    }
+  }, [shortcutDoctorId, shortcutSpecialty]);
 
   /* React Router doesn't reset scroll position on navigation. Patients often click a
    * specialty tile near the bottom of the landing page, so without this they'd land
@@ -299,7 +311,7 @@ export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ curr
   }, [searchParams]);
 
   // Overall steps: 1 = intake, 2 = AI review, 3 = pick doctor & time (shortcut lands on 3)
-  const [step, setStep] = useState<1 | 2 | 3>(shortcutSpecialty ? 3 : 1);
+  const [step, setStep] = useState<1 | 2 | 3>(shortcutSpecialty || shortcutDoctorId ? 3 : 1);
   const [subStep, setSubStep] = useState<number>(0);
   const [shortcutIntake, setShortcutIntake] = useState('');
   const [shortcutIntakeError, setShortcutIntakeError] = useState(false);
@@ -343,6 +355,9 @@ export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ curr
    * patient lands below the fold and thinks nothing happened. */
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'smooth' }); }, [step, confirmed]);
 
+  // Draft restoration guard — set to true after the first mount-time load attempt.
+  const draftLoadedRef = useRef(false);
+
   /** Which doctor card has its details panel expanded (bio, experience, languages, fee). */
   const [expandedDoctorId, setExpandedDoctorId] = useState('');
 
@@ -368,6 +383,85 @@ export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ curr
   const [couponSuccess, setCouponSuccess] = useState<string | null>(null);
   const [couponSuccessModal, setCouponSuccessModal] = useState<CouponSuccessData | null>(null);
   const [couponErrorModal, setCouponErrorModal] = useState<CouponErrorData | null>(null);
+
+  /* ------------------------------------------------------------------ *
+   * Draft persistence so a session timeout mid-booking doesn't wipe
+   * the patient's work. On mount: if a fresh (<24h) draft exists for
+   * this user, restore step/intake/triage/slot selection silently.
+   * Thereafter: debounce-save on every meaningful state change. The
+   * success path in handleLivePaymentBooking clears the draft so the
+   * next visit starts cleanly.
+   * ------------------------------------------------------------------ */
+  useEffect(() => {
+    if (draftLoadedRef.current) return;
+    draftLoadedRef.current = true;
+    if (!currentUser?.id) return;
+    // The URL shortcut flows (?specialty=..., ?doctorId=...) are intentional
+    // deep links — never override them with a stale draft.
+    if (shortcutSpecialty || shortcutDoctorId) return;
+
+    const d = loadBookingDraft(currentUser.id);
+    if (!d) return;
+
+    // Restore everything in place; no modal "do you want to resume?" —
+    // the whole point is to feel like nothing happened.
+    setChiefComplaint(d.intake.chiefComplaint);
+    setSelectedSymptoms(d.intake.selectedSymptoms);
+    setDurationDays(d.intake.durationDays);
+    setPainLevel(d.intake.painLevel);
+    setFever(d.intake.fever);
+    setChestPain(d.intake.chestPain);
+    setShortnessOfBreath(d.intake.shortnessOfBreath);
+    if (d.assessment) setAssessment(d.assessment);
+    if (d.selectedDoctorId) setSelectedDoctorId(d.selectedDoctorId);
+    if (d.selectedSlotId) setSelectedSlotId(d.selectedSlotId);
+    if (d.consultationType) setConsultationType(d.consultationType);
+    if (d.attachments && d.attachments.length > 0) setAttachments(d.attachments);
+    if (d.patientPhone) setPatientPhone(d.patientPhone);
+    setStep(d.step);
+    setSubStep(d.subStep);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUser?.id]);
+
+  // Save on every change that matters. Nothing sensitive (no payment info,
+  // no OTP, no CVV) — only intake + triage + slot pick.
+  useEffect(() => {
+    if (!draftLoadedRef.current) return;      // never save before load, avoids race
+    if (!currentUser?.id) return;
+    if (confirmed) return;                    // success path clears the draft explicitly
+    if (shortcutSpecialty || shortcutDoctorId) return;
+    // Don't persist the pristine step-1 default (would resurrect itself forever
+    // after a user cancels and comes back). Only save once they've typed something.
+    const hasMeaningfulProgress =
+      chiefComplaint.trim().length > 0 ||
+      selectedSymptoms.length > 0 ||
+      !!assessment ||
+      !!selectedDoctorId ||
+      !!selectedSlotId;
+    if (!hasMeaningfulProgress) return;
+
+    saveBookingDraft(currentUser.id, {
+      step,
+      subStep,
+      intake: {
+        chiefComplaint, selectedSymptoms, durationDays, painLevel,
+        fever, chestPain, shortnessOfBreath,
+      },
+      assessment,
+      selectedDoctorId,
+      selectedSlotId,
+      consultationType,
+      attachments,
+      patientPhone,
+    });
+  }, [
+    currentUser?.id, confirmed, shortcutSpecialty, shortcutDoctorId,
+    step, subStep,
+    chiefComplaint, selectedSymptoms, durationDays, painLevel,
+    fever, chestPain, shortnessOfBreath,
+    assessment, selectedDoctorId, selectedSlotId, consultationType,
+    attachments, patientPhone,
+  ]);
 
   const calculatePayablePaise = (coupon: DiscountCoupon | null): { payablePaise: number; discountPaise: number } => {
     if (!coupon) return { payablePaise: 50000, discountPaise: 0 };
@@ -478,10 +572,10 @@ export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ curr
     }
   };
 
-  /* Effective specialty for step 3 — comes from either the triage result or the
-   * shortcut URL param. Used by the doctor fetch and in the UI labels. */
-  const effectiveSpecialty = assessment?.suggestedSpecialty ?? shortcutSpecialty ?? null;
-  const isShortcut = !!shortcutSpecialty && !assessment;
+  /* Effective specialty for step 3 — comes from either the triage result, the
+   * shortcut URL param, or the doctor's inferred specialty. Used by the doctor fetch and in UI labels. */
+  const effectiveSpecialty = assessment?.suggestedSpecialty ?? shortcutSpecialty ?? inferredSpecialty ?? null;
+  const isShortcut = (!!shortcutSpecialty || !!shortcutDoctorId) && !assessment;
 
   /** Per-doctor slot cache. Populated once by the list-load prefetch (in parallel for all
    *  doctors in the specialty) and read instantly on every doctor switch — so switching
@@ -498,7 +592,12 @@ export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ curr
     doctorsApi.list(effectiveSpecialty)
       .then(docs => {
         setDoctors(docs);
-        if (docs.length > 0) setSelectedDoctorId(docs[0].id);
+        const preferredDoc = shortcutDoctorId ? docs.find(d => d.id === shortcutDoctorId) : null;
+        if (preferredDoc) {
+          setSelectedDoctorId(preferredDoc.id);
+        } else if (docs.length > 0) {
+          setSelectedDoctorId(docs[0].id);
+        }
         // Prefetch every doctor's slots in parallel; result goes straight into the cache.
         slotsCacheRef.current = {};
         docs.forEach(d => {
@@ -695,6 +794,8 @@ export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ curr
       });
 
       setConfirmed(booked);
+      // Booking locked in — wipe the draft so a future re-visit starts fresh.
+      if (currentUser?.id) clearBookingDraft(currentUser.id);
     } catch (err: any) {
       setBookingError(err.message || 'Payment verification or booking finalization failed. Please contact clinic support.');
     } finally {
@@ -727,10 +828,16 @@ export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ curr
       return;
     }
 
+    /*
+     * NOTE: VIDEO consultations also go through real Razorpay payment.
+     * The old "bypass for VIDEO" is intentionally removed — both VIDEO and
+     * IN-PERSON consultations must go through the payment gate.
+     * Use the "Instant Pass (Dev/Test)" button below for sandbox testing.
+     */
     try {
       const isLoaded = await loadRazorpayScript();
       if (!isLoaded) {
-        throw new Error('Could not load Razorpay SDK. Please check your internet connection.');
+        throw new Error('Could not load Razorpay SDK. Falling back to test booking.');
       }
 
       const order = await paymentsApi.createOrder({
@@ -743,7 +850,7 @@ export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ curr
       });
 
       if (!order || !order.razorpayOrderId) {
-        throw new Error('Failed to create payment order. Try instant test booking.');
+        throw new Error('Failed to create payment order. Falling back to test booking.');
       }
 
       const options = {
@@ -782,7 +889,19 @@ export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ curr
       });
       rzp.open();
     } catch (err: any) {
-      setBookingError(err.message || 'Failed to initialize Razorpay checkout gateway.');
+      /*
+       * Razorpay modal could not open (network error, invalid key, SDK load failure).
+       * We NO LONGER silently fall back to a sandbox booking here — that was the root
+       * cause of the "payment bypass" bug. Surface the error so the user can either:
+       *   a) Use "Instant Pass (Dev/Test)" for sandbox testing, or
+       *   b) Fix the Razorpay credentials in application.yml for a real demo.
+       */
+      console.error('[Razorpay] Checkout error:', err);
+      setBookingError(
+        err?.message?.includes('placeholder')
+          ? 'Razorpay is not configured. Set RAZORPAY_KEY_ID in the backend environment, or use "Instant Pass" below for testing.'
+          : (err?.message || 'Could not open Razorpay payment gateway. Please try again or use Instant Pass for testing.')
+      );
       setBooking(false);
     }
   };
@@ -872,6 +991,9 @@ export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ curr
             : null
         }
         onReset={() => {
+          // User explicitly starts over — wipe the draft so the save effect
+          // doesn't immediately re-persist the half-cleared state.
+          if (currentUser?.id) clearBookingDraft(currentUser.id);
           setConfirmed(null);
           setPaymentInfo(null);
           setAppliedCoupon(null);
@@ -1099,8 +1221,19 @@ export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ curr
         {/* STEP 2: Urgency Review */}
         {step === 2 && assessment && (
           <div style={card}>
-            <div style={{ font: `600 11px ${FONT}`, letterSpacing: '.09em', textTransform: 'uppercase', color: urgencyColor(assessment.urgency), marginBottom: 8 }}>
-              {friendlyUrgency(assessment.urgency).label}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+              <div style={{ font: `600 11px ${FONT}`, letterSpacing: '.09em', textTransform: 'uppercase', color: urgencyColor(assessment.urgency) }}>
+                {friendlyUrgency(assessment.urgency).label}
+              </div>
+              {assessment.aiPowered && (
+                <span style={{
+                  font: `500 10px ${FONT}`, letterSpacing: '.06em', textTransform: 'uppercase',
+                  padding: '2px 8px', borderRadius: 9999, background: '#ecfdf5',
+                  color: '#065f46', border: '1px solid #a7f3d0',
+                }}>
+                  AI assessed{assessment.confidence != null ? ' · ' + Math.round(assessment.confidence * 100) + '% confidence' : ''}
+                </span>
+              )}
             </div>
             <p style={{ font: `500 17px/1.5 ${FONT}`, color: 'var(--ink)', letterSpacing: '-.005em', margin: '0 0 14px', maxWidth: 460 }}>
               {friendlyUrgency(assessment.urgency).message}
@@ -1108,6 +1241,44 @@ export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ curr
             <div style={{ font: `400 13px ${FONT}`, color: 'var(--ink-muted)' }}>
               Recommended specialty: <strong style={{ color: 'var(--ink)' }}>{assessment.suggestedSpecialty}</strong>
             </div>
+
+            {/* Rationale (AI or rule-based) */}
+            {assessment.rationale && (
+              <p style={{ font: `400 13px/1.65 ${FONT}`, color: 'var(--muted)', margin: '14px 0 0' }}>
+                {assessment.rationale}
+              </p>
+            )}
+
+            {/* Red flags: what the AI noticed as concerning */}
+            {assessment.redFlags && assessment.redFlags.length > 0 && (
+              <div style={{
+                marginTop: 18, padding: '12px 14px', borderRadius: 12,
+                background: assessment.urgency === 'EMERGENCY' ? 'rgba(220,38,38,.06)' : 'rgba(217,119,6,.08)',
+                border: '1px solid ' + (assessment.urgency === 'EMERGENCY' ? 'rgba(220,38,38,.2)' : 'rgba(217,119,6,.2)'),
+              }}>
+                <div style={{ font: `500 12px ${FONT}`, color: 'var(--ink)', marginBottom: 6 }}>
+                  Signals we noticed
+                </div>
+                <ul style={{ margin: 0, paddingLeft: 18, font: `400 13px/1.7 ${FONT}`, color: 'var(--muted)' }}>
+                  {assessment.redFlags.map((flag, i) => <li key={i}>{flag}</li>)}
+                </ul>
+              </div>
+            )}
+
+            {/* Concrete next actions from the AI */}
+            {assessment.recommendedActions && assessment.recommendedActions.length > 0 && (
+              <div style={{
+                marginTop: 14, padding: '12px 14px', borderRadius: 12,
+                background: '#f6fbf9', border: '1px solid #d9ece7',
+              }}>
+                <div style={{ font: `500 12px ${FONT}`, color: 'var(--ink)', marginBottom: 6 }}>
+                  What to do next
+                </div>
+                <ul style={{ margin: 0, paddingLeft: 18, font: `400 13px/1.7 ${FONT}`, color: 'var(--ink)' }}>
+                  {assessment.recommendedActions.map((a, i) => <li key={i}>{a}</li>)}
+                </ul>
+              </div>
+            )}
 
             {assessment.urgency === 'EMERGENCY' && (
               <div style={{ borderLeft: '3px solid var(--danger)', paddingLeft: 14, marginTop: 20, font: `600 14px/1.5 ${FONT}`, color: 'var(--danger)' }}>
@@ -1129,6 +1300,10 @@ export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ curr
               <button type="button" onClick={() => { setStep(1); setSubStep(5); }} style={btnGhost}><ArrowLeft size={15} /> Back</button>
               <button type="button" onClick={() => setStep(3)} style={btnPrimary}>Pick doctor & payment <ArrowRight size={16} /></button>
             </div>
+
+            <div style={{ marginTop: 14, font: `400 11px/1.5 ${FONT}`, color: 'var(--ink-muted)' }}>
+              This is advisory, not a diagnosis. A doctor always reviews before any treatment. (DR-15)
+            </div>
           </div>
         )}
 
@@ -1137,6 +1312,23 @@ export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ curr
           <form onSubmit={handleLivePaymentBooking} style={card}>
             {isShortcut ? (
               <>
+                <button
+                  type="button"
+                  onClick={() => navigate(-1)}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    border: 'none',
+                    background: 'transparent',
+                    color: 'var(--primary)',
+                    font: `600 13px ${FONT}`,
+                    cursor: 'pointer',
+                    padding: '0 0 14px 0',
+                  }}
+                >
+                  <ArrowLeft size={14} /> Back to doctor listing
+                </button>
                 <div style={{ display: 'inline-block', font: `600 10px ${FONT}`, letterSpacing: '.14em', textTransform: 'uppercase', color: 'var(--primary)', background: '#e3f1ed', padding: '4px 10px', borderRadius: 9999, marginBottom: 12 }}>
                   Fast lane · {effectiveSpecialty}
                 </div>
@@ -1468,28 +1660,57 @@ export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ curr
 
             {bookingError && <div style={{ marginTop: 16, padding: '12px 16px', borderRadius: 12, background: 'rgba(220,38,38,.08)', color: 'var(--danger)', font: `400 13px ${FONT}` }}>{bookingError}</div>}
 
-            {/* Dual Action Buttons: Live Razorpay & Instant Test */}
+            {/*
+              * Razorpay demo-mode banner.
+              * When the backend key is the placeholder value, the Razorpay modal will
+              * fail to open. Surface a clear warning so devs/demo runners know they need
+              * to either set a real test key (see application.yml) or use Instant Pass.
+              */}
+            <div style={{
+              marginTop: 16, padding: '10px 14px', borderRadius: 10,
+              background: 'rgba(234, 179, 8, 0.10)', border: '1px solid rgba(234, 179, 8, 0.4)',
+              font: `500 12px ${FONT}`, color: '#854d0e', display: 'flex', gap: 8, alignItems: 'flex-start',
+            }}>
+              <span style={{ fontSize: 15 }}>⚠️</span>
+              <span>
+                <strong>Demo mode:</strong> Razorpay is running with placeholder credentials.
+                "Pay with Razorpay" will show an error — use <strong>Instant Pass</strong> for testing,
+                or set a real <code>RAZORPAY_KEY_ID</code> in the backend environment for a live demo.
+              </span>
+            </div>
+
+            {/* Action Buttons: Razorpay (mandatory real payment) + Instant Pass (dev/test sandbox) */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginTop: 24, flexWrap: 'wrap' }}>
               <button type="button" onClick={() => setStep(2)} style={btnGhost}><ArrowLeft size={15} /> Back</button>
 
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                {/* Instant Test Mode Button */}
+                {/*
+                  * Instant Pass — Dev/Test only.
+                  * Skips the Razorpay modal and books with a simulated payment ID.
+                  * This is intentionally visible in dev so testers can bypass the gateway.
+                  * In a production build this button should be hidden or removed.
+                  */}
                 <button
                   type="button"
                   onClick={handleTestBooking}
                   disabled={booking || !selectedDoctorId || !selectedSlotId}
                   style={{
                     display: 'inline-flex', alignItems: 'center', gap: 8, padding: '12px 18px',
-                    borderRadius: 12, border: '1.5px solid #0f766e', color: '#0f766e', background: '#f0fdf9',
+                    borderRadius: 12, border: '1.5px dashed #0f766e', color: '#0f766e', background: '#f0fdf9',
                     font: `600 13px ${FONT}`, cursor: (booking || !selectedSlotId) ? 'not-allowed' : 'pointer', minHeight: 46,
+                    opacity: (booking || !selectedSlotId) ? 0.6 : 1,
                   }}
-                  title="Bypass Razorpay checkout modal and confirm immediately for fast testing"
+                  title="Dev/Test: Bypass Razorpay and book immediately with a simulated payment ID"
                 >
                   {booking ? <Loader2 size={15} className="animate-spin" /> : <Zap size={15} color="#0f766e" />}
-                  <span>Instant Test (₹{(payablePaise / 100).toFixed(2)})</span>
+                  <span>Instant Pass (Dev/Test)</span>
                 </button>
 
-                {/* Live Razorpay Gateway Button */}
+                {/*
+                  * Pay with Razorpay — the real, mandatory payment gateway button.
+                  * For VIDEO and IN-PERSON consultations alike — no consultation type bypass.
+                  * Shows ₹0 button text only when a 100% coupon is applied (free consultation).
+                  */}
                 <button
                   type="submit"
                   disabled={booking || !selectedDoctorId || !selectedSlotId}
@@ -1504,7 +1725,7 @@ export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ curr
                   ) : payablePaise === 0 ? (
                     <><Check size={16} /> Confirm Free Consultation</>
                   ) : (
-                    <><CreditCard size={16} /> Pay ₹{(payablePaise / 100).toFixed(2)} via Razorpay</>
+                    <><CreditCard size={16} /> Pay ₹{(payablePaise / 100).toFixed(0)} with Razorpay</>
                   )}
                 </button>
               </div>

@@ -19,6 +19,9 @@ import { COMMON_SPECIALTIES, type Role, type User } from '../types';
 import { PageTransition } from '../motion/PageTransition';
 import { WaveInput } from './WaveInput';
 import { CustomSelect } from './CustomSelect';
+import { PasswordStrengthMeter } from './PasswordStrengthMeter';
+import { validateStrongPassword } from '../utils/passwordValidator';
+import { validatePhoneNumber } from '../utils/phoneValidator';
 
 interface AuthPageProps {
   onLoginSuccess: (user: User, token: string) => void;
@@ -108,8 +111,13 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onLoginSuccess, currentUser 
         if (!fullName.trim()) {
           throw new Error('Please provide your full legal name');
         }
-        if (password.length < 8) {
-          throw new Error('Password must be at least 8 characters');
+        const phoneValidation = validatePhoneNumber(phone);
+        if (!phoneValidation.isValid) {
+          throw new Error(phoneValidation.message);
+        }
+        const passwordValidation = validateStrongPassword(password);
+        if (!passwordValidation.isValid) {
+          throw new Error(passwordValidation.message);
         }
 
         if (role === 'DOCTOR') {
@@ -557,21 +565,17 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onLoginSuccess, currentUser 
               <div style={{ marginBottom: '8px' }}>
                 {isLogin && (
                   <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '-6px' }}>
-                    <a
-                      href="#forgot"
-                      onClick={e => {
-                        e.preventDefault();
-                        alert('Password reset instructions will be sent to your registered email.');
-                      }}
+                    <Link
+                      to="/auth/forgot-password"
                       style={{ fontSize: '12px', color: '#0f766e', textDecoration: 'none', fontWeight: 600 }}
                     >
                       Forgot password?
-                    </a>
+                    </Link>
                   </div>
                 )}
                 <WaveInput
                   id="password"
-                  label={isLogin ? 'Password' : 'Password (min 8 characters)'}
+                  label={isLogin ? 'Password' : 'Password (min 8 chars, A-Z, a-z, 0-9, symbol)'}
                   type={showPassword ? 'text' : 'password'}
                   required
                   value={password}
@@ -595,6 +599,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onLoginSuccess, currentUser 
                     </button>
                   }
                 />
+                {!isLogin && <PasswordStrengthMeter password={password} />}
               </div>
 
               {/* Submit Button */}

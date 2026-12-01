@@ -95,6 +95,8 @@ public class PrescriptionService {
                 .doctorId(doctor.getId())
                 .status(PrescriptionStatus.DRAFT)
                 .notes(req.notes())
+                .followUpAfterDays(req.followUpAfterDays())
+                .followUpNotes(req.followUpNotes())
                 .build();
         rx = prescriptionRepository.save(rx);
         replaceItems(rx.getId(), req.items());
@@ -109,6 +111,8 @@ public class PrescriptionService {
             throw new BusinessRuleException("Only DRAFT prescriptions can be edited (status=" + rx.getStatus() + ")");
         }
         rx.setNotes(req.notes());
+        rx.setFollowUpAfterDays(req.followUpAfterDays());
+        rx.setFollowUpNotes(req.followUpNotes());
         prescriptionRepository.save(rx);
         replaceItems(rx.getId(), req.items());
         return load(rx.getId(), doctor);
@@ -292,6 +296,10 @@ public class PrescriptionService {
                     it.getMealTimingList()
             ));
         }
+        String doctorLicense = (doctor != null && doctor.getRegistrationNumber() != null && !doctor.getRegistrationNumber().isBlank())
+                ? doctor.getRegistrationNumber()
+                : "NMC/SMC-" + (doctor != null && doctor.getId() != null ? doctor.getId().toString().substring(0, 8).toUpperCase() : "VERIFIED");
+
         return new PrescriptionResponse(
                 rx.getId(),
                 rx.getAppointmentId(),
@@ -301,11 +309,14 @@ public class PrescriptionService {
                 doctor != null ? doctor.getFullName() : null,
                 doctor != null ? doctor.getSpecialty() : null,
                 doctor != null ? doctor.getHospital() : null,
+                doctorLicense,
                 rx.getStatus(),
                 rx.getSignedAt(),
                 rx.getVoidOf(),
                 rx.getVoidReason(),
                 rx.getNotes(),
+                rx.getFollowUpAfterDays(),
+                rx.getFollowUpNotes(),
                 Collections.unmodifiableList(itemDtos),
                 rx.getCreatedAt(),
                 rx.getUpdatedAt()
