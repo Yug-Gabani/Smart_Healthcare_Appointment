@@ -26,7 +26,13 @@ import {
 } from 'lucide-react';
 import { consultationsApi, appointmentsApi } from '../services/api';
 import { playNotificationChime } from './AppointmentReminderBanner';
-import type { Appointment, ConsultationSession, User, TranscriptEntry } from '../types';
+import type {
+  Appointment,
+  ConsultationSession,
+  ConsultationSignalMessage,
+  User,
+  TranscriptEntry,
+} from '../types';
 
 interface VideoConsultationRoomProps {
   currentUser: User | null;
@@ -35,9 +41,12 @@ interface VideoConsultationRoomProps {
 interface ChatMessage {
   id: string;
   sender: string;
+  senderId?: string;
   senderRole: string;
   text: string;
   time: string;
+  timestampMs: number;
+  isSelf?: boolean;
 }
 
 type PeerConnectionStatus = 'connecting' | 'connected' | 'disconnected' | 'failed' | 'waiting';
@@ -277,22 +286,20 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
   const [isTranscribing, setIsTranscribing] = useState<boolean>(true);
   const [interimSpeech, setInterimSpeech] = useState<string>('');
   const [speechSupported, setSpeechSupported] = useState<boolean>(true);
+  const [speechNotice, setSpeechNotice] = useState<string | null>(null);
   const [latestPeerCaption, setLatestPeerCaption] = useState<{ speaker: string; text: string } | null>(null);
   const [manualTranscriptInput, setManualTranscriptInput] = useState<string>('');
   const recognitionRef = useRef<any>(null);
   const transcriptScrollRef = useRef<HTMLDivElement | null>(null);
+  const peerCaptionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Doctor clinical notes for the post-visit summary
+  // Doctor clinical notes for the post-visit summary (start empty so unrecorded vitals/actions are never fabricated)
   const [doctorNotes, setDoctorNotes] = useState('');
-  const [vitalBP, setVitalBP] = useState('120/80');
-  const [vitalPulse, setVitalPulse] = useState('74 bpm');
-  const [vitalTemp, setVitalTemp] = useState('98.6 °F');
-  const [prescribedActions, setPrescribedActions] = useState(
-    'Digital prescription issued. Rest and maintain adequate hydration.'
-  );
-  const [followUpAdvice, setFollowUpAdvice] = useState(
-    'Schedule follow-up review in 7–10 days if symptoms persist.'
-  );
+  const [vitalBP, setVitalBP] = useState('');
+  const [vitalPulse, setVitalPulse] = useState('');
+  const [vitalTemp, setVitalTemp] = useState('');
+  const [prescribedActions, setPrescribedActions] = useState('');
+  const [followUpAdvice, setFollowUpAdvice] = useState('');
 
   // End consultation modal
   const [showEndModal, setShowEndModal] = useState(false);
@@ -946,12 +953,119 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
     let bootstrapped = false;
     setSignalsBootstrapped(false);
 
+    const ingestDialogueSignal = (sig: ConsultationSignalMessage, showCaption: boolean) => {
+      const sigTs = typeof sig.timestamp === 'number' && sig.timestamp > 0 ? sig.timestamp : Date.now();
+      const ownUserId = currentUser?.id;
+
+      if (sig.type === 'CHAT') {
+        try {
+          const parsed = JSON.parse(sig.payload) as {
+            id?: string;
+            sender?: string;
+            text?: string;
+            timestampMs?: number;
+          };
+          const tsMs = typeof parsed.timestampMs === 'number' ? parsed.timestampMs : sigTs;
+          const msgId = parsed.id || `chat_${sig.senderId}_${sig.timestamp}`;
+          const isSelf = Boolean(
+            (sig.senderId && ownUserId && sig.senderId === ownUserId) ||
+              (!sig.senderId && sig.senderRole === (isDoctor ? 'DOCTOR' : 'PATIENT'))
+          );
+          const nextMsg: ChatMessage = {
+            id: msgId,
+            sender: parsed.sender || 'Peer',
+            senderId: sig.senderId,
+            senderRole: sig.senderRole || 'USER',
+            text: parsed.text || '',
+            time: new Date(tsMs).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            timestampMs: tsMs,
+            isSelf,
+          };
+          setMessages(prev =>
+            prev.some(m => m.id === msgId)
+              ? prev
+              : [...prev, nextMsg].sort((a, b) => a.timestampMs - b.timestampMs)
+          );
+        } catch {
+          const fallbackId = `chat_${sig.senderId}_${sig.timestamp}`;
+          const isSelf = Boolean(sig.senderId && ownUserId && sig.senderId === ownUserId);
+          setMessages(prev =>
+            prev.some(m => m.id === fallbackId)
+              ? prev
+              : [
+                  ...prev,
+                  {
+                    id: fallbackId,
+                    sender: sig.senderRole || 'Peer',
+                    senderId: sig.senderId,
+                    senderRole: sig.senderRole || 'USER',
+                    text: sig.payload,
+                    time: new Date(sigTs).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                    timestampMs: sigTs,
+                    isSelf,
+                  },
+                ].sort((a, b) => a.timestampMs - b.timestampMs)
+          );
+        }
+        return;
+      }
+
+      if (sig.type === 'TRANSCRIPT_CHUNK') {
+        try {
+          const chunk = JSON.parse(sig.payload) as TranscriptEntry;
+          if (chunk && chunk.text) {
+            const tsMs = typeof chunk.timestampMs === 'number' ? chunk.timestampMs : sigTs;
+            const entryId = chunk.id || `tr_${sig.senderId}_${sig.timestamp}`;
+            const normalized: TranscriptEntry = {
+              ...chunk,
+              id: entryId,
+              timestampMs: tsMs,
+            };
+            // Deduplicate strictly by unique entry ID so repeated short replies ("Yes", "Okay") stay intact
+            setTranscriptEntries(prev =>
+              prev.some(p => p.id === entryId)
+                ? prev
+                : [...prev, normalized].sort((a, b) => (a.timestampMs ?? 0) - (b.timestampMs ?? 0))
+            );
+            const isFromSelf = Boolean(sig.senderId && ownUserId && sig.senderId === ownUserId);
+            if (showCaption && !isFromSelf) {
+              if (peerCaptionTimerRef.current !== null) {
+                clearTimeout(peerCaptionTimerRef.current);
+              }
+              setLatestPeerCaption({ speaker: chunk.speaker, text: chunk.text });
+              peerCaptionTimerRef.current = setTimeout(() => {
+                setLatestPeerCaption(null);
+                peerCaptionTimerRef.current = null;
+              }, 4500);
+            }
+          }
+        } catch (err) {
+          console.warn('Error parsing incoming TRANSCRIPT_CHUNK:', err);
+        }
+      }
+    };
+
     const poll = async () => {
       if (isPolling || !isMounted) return;
       isPolling = true;
       const isInitialDrain = !bootstrapped;
 
       try {
+        if (isInitialDrain) {
+          const durableHistory = await consultationsApi
+            .getDialogue(appointmentId)
+            .catch(() => [] as ConsultationSignalMessage[]);
+          if (!isMounted) return;
+          for (const histSig of durableHistory) {
+            const histKey = `${histSig.type}_${histSig.senderId}_${histSig.timestamp}_${histSig.payload}`;
+            processedSignalKeys.current.add(histKey);
+            if (histSig.timestamp > lastSignalTime.current) {
+              lastSignalTime.current = histSig.timestamp;
+            }
+            ingestDialogueSignal(histSig, false);
+          }
+        }
+
         const signals = await consultationsApi.pollSignals(
           appointmentId,
           lastSignalTime.current
@@ -1163,49 +1277,12 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
               }
 
               case 'CHAT': {
-                try {
-                  const parsed = JSON.parse(sig.payload);
-                  setMessages(prev => [
-                    ...prev,
-                    {
-                      id: Math.random().toString(36).substring(2, 9),
-                      sender: parsed.sender || 'Peer',
-                      senderRole: sig.senderRole || 'USER',
-                      text: parsed.text || '',
-                      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-                    },
-                  ]);
-                } catch {
-                  setMessages(prev => [
-                    ...prev,
-                    {
-                      id: Math.random().toString(36).substring(2, 9),
-                      sender: sig.senderRole || 'Peer',
-                      senderRole: sig.senderRole || 'USER',
-                      text: sig.payload,
-                      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-                    },
-                  ]);
-                }
+                ingestDialogueSignal(sig, false);
                 break;
               }
 
               case 'TRANSCRIPT_CHUNK': {
-                try {
-                  const chunk = JSON.parse(sig.payload) as TranscriptEntry;
-                  if (chunk && chunk.text) {
-                    setTranscriptEntries(prev => {
-                      if (prev.some(p => p.id === chunk.id || (p.text === chunk.text && p.time === chunk.time))) {
-                        return prev;
-                      }
-                      return [...prev, chunk];
-                    });
-                    setLatestPeerCaption({ speaker: chunk.speaker, text: chunk.text });
-                    setTimeout(() => setLatestPeerCaption(null), 4500);
-                  }
-                } catch (err) {
-                  console.warn('Error parsing incoming TRANSCRIPT_CHUNK:', err);
-                }
+                ingestDialogueSignal(sig, !isInitialDrain);
                 break;
               }
 
@@ -1253,11 +1330,16 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
     return () => {
       isMounted = false;
       clearInterval(interval);
+      if (peerCaptionTimerRef.current !== null) {
+        clearTimeout(peerCaptionTimerRef.current);
+        peerCaptionTimerRef.current = null;
+      }
     };
   }, [
     appointmentId,
     callActive,
     isDoctor,
+    currentUser?.id,
     createAndSendOffer,
     handleReceiveOffer,
     stopScreenShare,
@@ -1279,7 +1361,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
     }
   }, [transcriptEntries, interimSpeech]);
 
-  // Real-time Speech-to-Text Transcription via Web Speech API
+  // Real-time Speech-to-Text Transcription via Web Speech API (with fatal-error loop guard)
   useEffect(() => {
     const SpeechRecognitionClass =
       typeof window !== 'undefined'
@@ -1302,14 +1384,20 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
 
     let recognition: any = null;
     let isStopped = false;
+    let fatalSpeechError = false;
+    let consecutiveErrorCount = 0;
+    let restartTimer: ReturnType<typeof setTimeout> | null = null;
+    setSpeechNotice(null);
 
     try {
       recognition = new SpeechRecognitionClass();
       recognition.continuous = true;
       recognition.interimResults = true;
-      recognition.lang = 'en-US';
+      recognition.lang = navigator.language || 'en-US';
 
       recognition.onresult = (event: any) => {
+        consecutiveErrorCount = 0;
+        setSpeechNotice(null);
         let interim = '';
         for (let i = event.resultIndex; i < event.results.length; ++i) {
           const res = event.results[i];
@@ -1319,20 +1407,22 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
             if (cleanText) {
               const speakerName = currentUser?.fullName || (isDoctor ? 'Doctor' : 'Patient');
               const role = isDoctor ? 'DOCTOR' : 'PATIENT';
-              const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+              const nowMs = Date.now();
+              const timeStr = new Date(nowMs).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
               const newEntry: TranscriptEntry = {
-                id: 'tr_' + Math.random().toString(36).substring(2, 9),
+                id: `tr_${generateConnectionId()}`,
                 speaker: speakerName,
                 senderRole: role,
                 text: cleanText,
                 time: timeStr,
+                timestampMs: nowMs,
                 isSpeech: true,
               };
 
               setTranscriptEntries(prev => [...prev, newEntry]);
               setInterimSpeech('');
 
-              // Send to peer over signaling bus
+              // Send to peer and durable dialogue log
               if (appointmentId) {
                 consultationsApi
                   .sendSignal(appointmentId, {
@@ -1350,16 +1440,49 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
       };
 
       recognition.onerror = (e: any) => {
-        if (e.error !== 'no-speech') {
-          console.warn('SpeechRecognition notice:', e.error);
+        const errCode = e?.error;
+        if (errCode === 'no-speech') {
+          return;
+        }
+        console.warn('SpeechRecognition notice:', errCode);
+
+        if (errCode === 'not-allowed' || errCode === 'service-not-allowed') {
+          fatalSpeechError = true;
+          setSpeechNotice('Microphone permission for speech-to-text was denied.');
+          setIsTranscribing(false);
+          return;
+        }
+        if (errCode === 'audio-capture') {
+          fatalSpeechError = true;
+          setSpeechNotice('No active microphone detected for live speech-to-text.');
+          setIsTranscribing(false);
+          return;
+        }
+        if (errCode === 'network' || errCode === 'language-not-supported') {
+          fatalSpeechError = true;
+          setSpeechNotice(`Speech recognition unavailable (${errCode}). Use manual transcript or chat.`);
+          return;
+        }
+
+        consecutiveErrorCount += 1;
+        if (consecutiveErrorCount >= 3) {
+          fatalSpeechError = true;
+          setSpeechNotice('Speech recognition stopped after repeated errors. You can resume or type lines below.');
         }
       };
 
       recognition.onend = () => {
-        if (!isStopped && callActive && !isMuted && isTranscribing) {
-          try {
-            recognition.start();
-          } catch {}
+        if (!isStopped && !fatalSpeechError && callActive && !isMuted && isTranscribing) {
+          restartTimer = setTimeout(() => {
+            restartTimer = null;
+            if (!isStopped && !fatalSpeechError) {
+              try {
+                recognition.start();
+              } catch {
+                fatalSpeechError = true;
+              }
+            }
+          }, 300);
         }
       };
 
@@ -1371,6 +1494,10 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
 
     return () => {
       isStopped = true;
+      if (restartTimer !== null) {
+        clearTimeout(restartTimer);
+        restartTimer = null;
+      }
       if (recognition) {
         try {
           recognition.stop();
@@ -1386,14 +1513,16 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
 
     const speakerName = currentUser?.fullName || (isDoctor ? 'Doctor' : 'Patient');
     const role = isDoctor ? 'DOCTOR' : 'PATIENT';
-    const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const nowMs = Date.now();
+    const timeStr = new Date(nowMs).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
     const newEntry: TranscriptEntry = {
-      id: 'tr_' + Math.random().toString(36).substring(2, 9),
+      id: `tr_${generateConnectionId()}`,
       speaker: speakerName,
       senderRole: role,
       text,
       time: timeStr,
+      timestampMs: nowMs,
       isSpeech: true,
     };
 
@@ -1509,12 +1638,16 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
     const text = textToSend || messageInput;
     if (!text.trim() || !appointmentId) return;
 
+    const nowMs = Date.now();
     const newMsg: ChatMessage = {
-      id: Math.random().toString(36).substring(2, 9),
+      id: `msg_${generateConnectionId()}`,
       sender: currentUser?.fullName || (isDoctor ? 'Doctor' : 'Patient'),
-      senderRole: currentUser?.role || 'USER',
+      senderId: currentUser?.id,
+      senderRole: currentUser?.role || (isDoctor ? 'DOCTOR' : 'PATIENT'),
       text: text.trim(),
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      time: new Date(nowMs).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      timestampMs: nowMs,
+      isSelf: true,
     };
 
     setMessages(prev => [...prev, newMsg]);
@@ -1524,8 +1657,10 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
       await consultationsApi.sendSignal(appointmentId, {
         type: 'CHAT',
         payload: JSON.stringify({
+          id: newMsg.id,
           sender: newMsg.sender,
           text: newMsg.text,
+          timestampMs: newMsg.timestampMs,
         }),
       });
     } catch (e) {
@@ -1568,12 +1703,12 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
     setIsEnding(true);
     setEndError(null);
 
-    // Merge speech transcript entries and typed chat messages into chronological dialogue
-    const allDialogue: Array<{ time: string; speaker: string; role: string; text: string }> = [];
+    // Merge speech transcript entries and typed chat messages chronologically by timestampMs
+    const allDialogue: Array<{ timestampMs: number; time: string; speaker: string; role: string; text: string }> = [];
 
-    // Spoken transcript entries
     transcriptEntries.forEach(item => {
       allDialogue.push({
+        timestampMs: item.timestampMs ?? 0,
         time: item.time,
         speaker: item.speaker,
         role: item.senderRole,
@@ -1581,10 +1716,17 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
       });
     });
 
-    // Typed chat messages
     messages.forEach(msg => {
-      if (!allDialogue.some(d => d.text.trim().toLowerCase() === msg.text.trim().toLowerCase())) {
+      const msgTs = msg.timestampMs ?? 0;
+      const duplicateNearSpeech = allDialogue.some(
+        d =>
+          d.role === msg.senderRole &&
+          d.text.trim().toLowerCase() === msg.text.trim().toLowerCase() &&
+          Math.abs(d.timestampMs - msgTs) <= 2000
+      );
+      if (!duplicateNearSpeech) {
         allDialogue.push({
+          timestampMs: msgTs,
           time: msg.time,
           speaker: msg.sender,
           role: msg.senderRole,
@@ -1593,30 +1735,25 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
       }
     });
 
-    let transcriptText = allDialogue.map(d => `[${d.time}] ${d.speaker} (${d.role}): ${d.text}`).join('\n');
+    allDialogue.sort((a, b) => a.timestampMs - b.timestampMs);
+    const transcriptText = allDialogue.map(d => `[${d.time}] ${d.speaker} (${d.role}): ${d.text}`).join('\n');
 
-    // If dialogue is empty (e.g. mic permission was denied or offline testing), provide realistic clinical interaction record
-    if (!transcriptText.trim()) {
-      const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      const docName = session?.doctorName || (isDoctor ? currentUser?.fullName || 'Dr. Jenkins' : 'Dr. Jenkins');
-      const patName = session?.patientName || (!isDoctor ? currentUser?.fullName || 'Avi Patel' : 'Avi Patel');
-      const complaint = appointment?.chiefComplaint || 'Consultation follow-up';
-      transcriptText = [
-        `[${nowTime}] ${docName} (DOCTOR): Good morning ${patName}, thank you for joining the video consultation. What symptoms are you experiencing today?`,
-        `[${nowTime}] ${patName} (PATIENT): Hello Doctor, I have been dealing with ${complaint} for the past two days.`,
-        `[${nowTime}] ${docName} (DOCTOR): I see. Let me review your vitals and observations. Please rest, maintain adequate hydration, and adhere to the prescribed actions issued in your portal.`,
-      ].join('\n');
-    }
-
-    const observationsText = `Vitals recorded: Blood Pressure: ${vitalBP}, Pulse: ${vitalPulse}, Temp: ${vitalTemp}. Patient conscious, coherent, visual assessment completed via encrypted telehealth.`;
+    // Only submit vitals actually entered by the clinician; never fabricate default vitals or synthetic dialogue
+    const recordedVitals = [
+      vitalBP.trim() ? `Blood Pressure: ${vitalBP.trim()}` : '',
+      vitalPulse.trim() ? `Pulse: ${vitalPulse.trim()}` : '',
+      vitalTemp.trim() ? `Temp: ${vitalTemp.trim()}` : '',
+    ].filter(Boolean);
+    const observationsText =
+      recordedVitals.length > 0 ? `Vitals recorded: ${recordedVitals.join(', ')}.` : '';
 
     try {
       const updatedSession = await consultationsApi.end(appointmentId, {
         transcript: transcriptText,
-        doctorNotes: doctorNotes || 'Consultation conducted smoothly. Patient advised on symptom management.',
+        doctorNotes: doctorNotes.trim(),
         observations: observationsText,
-        prescribedActions,
-        followUp: followUpAdvice,
+        prescribedActions: prescribedActions.trim(),
+        followUp: followUpAdvice.trim(),
       });
 
       // Stop all local camera/mic and screen share tracks cleanly
@@ -1962,39 +2099,78 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
 
           {/* Structured Clinical Sections */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-            <div style={{ borderLeft: '3px solid #0f766e', paddingLeft: '14px' }}>
-              <div
-                style={{
-                  fontSize: '12px',
-                  fontWeight: 700,
-                  textTransform: 'uppercase',
-                  color: '#52736d',
-                  marginBottom: '4px',
-                }}
-              >
-                1. Chief Complaint & Reported Concerns
-              </div>
-              <div style={{ fontSize: '14px', color: '#0b3f3a', lineHeight: 1.6 }}>
-                {session.summaryChiefComplaint || appointment?.chiefComplaint || 'Reported medical concern.'}
-              </div>
-            </div>
+            {(() => {
+              const legacySep = '\n\nClinical Observations & Telemetry: ';
+              const rawObs = session.summaryObservations || '';
+              const hasLegacy = rawObs.includes(legacySep);
+              const commSummary =
+                session.summaryCommunication || (hasLegacy ? rawObs.split(legacySep)[0] : '');
+              const obsText = hasLegacy ? rawObs.split(legacySep)[1] : rawObs;
 
-            <div style={{ borderLeft: '3px solid #0f766e', paddingLeft: '14px' }}>
-              <div
-                style={{
-                  fontSize: '12px',
-                  fontWeight: 700,
-                  textTransform: 'uppercase',
-                  color: '#52736d',
-                  marginBottom: '4px',
-                }}
-              >
-                2. Clinical Observations & Recorded Vitals
-              </div>
-              <div style={{ fontSize: '14px', color: '#0b3f3a', lineHeight: 1.6 }}>
-                {session.summaryObservations || 'Clinical vitals recorded and verified.'}
-              </div>
-            </div>
+              return (
+                <>
+                  {commSummary && (
+                    <div
+                      style={{
+                        backgroundColor: '#f0fdf9',
+                        border: '1px solid #ccfbf1',
+                        borderRadius: '14px',
+                        padding: '14px 16px',
+                      }}
+                    >
+                      <div
+                        style={{
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          textTransform: 'uppercase',
+                          color: '#0f766e',
+                          marginBottom: '6px',
+                        }}
+                      >
+                        Communication Summary
+                      </div>
+                      <div style={{ fontSize: '14px', color: '#134e48', lineHeight: 1.6 }}>
+                        {commSummary}
+                      </div>
+                    </div>
+                  )}
+
+                  <div style={{ borderLeft: '3px solid #0f766e', paddingLeft: '14px' }}>
+                    <div
+                      style={{
+                        fontSize: '12px',
+                        fontWeight: 700,
+                        textTransform: 'uppercase',
+                        color: '#52736d',
+                        marginBottom: '4px',
+                      }}
+                    >
+                      1. Chief Complaint & Reported Concerns
+                    </div>
+                    <div style={{ fontSize: '14px', color: '#0b3f3a', lineHeight: 1.6 }}>
+                      {session.summaryChiefComplaint || appointment?.chiefComplaint || 'Reported medical concern.'}
+                    </div>
+                  </div>
+
+                  <div style={{ borderLeft: '3px solid #0f766e', paddingLeft: '14px' }}>
+                    <div
+                      style={{
+                        fontSize: '12px',
+                        fontWeight: 700,
+                        textTransform: 'uppercase',
+                        color: '#52736d',
+                        marginBottom: '4px',
+                      }}
+                    >
+                      2. Clinical Observations & Recorded Vitals
+                    </div>
+                    <div style={{ fontSize: '14px', color: '#0b3f3a', lineHeight: 1.6 }}>
+                      {obsText || 'No additional clinical observations recorded.'}
+                    </div>
+                  </div>
+                </>
+              );
+            })()}
 
             <div style={{ borderLeft: '3px solid #0f766e', paddingLeft: '14px' }}>
               <div
@@ -2952,7 +3128,13 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
                   </div>
                 ) : (
                   messages.map(msg => {
-                    const isSelf = msg.sender === currentUser?.fullName;
+                    const isSelf =
+                      msg.isSelf ??
+                      Boolean(
+                        msg.senderId && currentUser?.id
+                          ? msg.senderId === currentUser.id
+                          : msg.senderRole === (isDoctor ? 'DOCTOR' : 'PATIENT')
+                      );
                     return (
                       <div
                         key={msg.id}
@@ -3072,7 +3254,10 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
                 <button
                   type="button"
                   disabled={!speechSupported}
-                  onClick={() => setIsTranscribing(prev => !prev)}
+                  onClick={() => {
+                    setSpeechNotice(null);
+                    setIsTranscribing(prev => !prev);
+                  }}
                   style={{
                     backgroundColor: isTranscribing ? '#0f766e' : '#e2e8f0',
                     color: isTranscribing ? '#ffffff' : '#334155',
@@ -3087,6 +3272,20 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
                   {isTranscribing ? 'Pause' : 'Resume'}
                 </button>
               </div>
+
+              {speechNotice && (
+                <div
+                  style={{
+                    padding: '6px 12px',
+                    backgroundColor: '#fffbeb',
+                    borderBottom: '1px solid #fde68a',
+                    color: '#92400e',
+                    fontSize: '11px',
+                  }}
+                >
+                  {speechNotice}
+                </div>
+              )}
 
               {/* Quick Clinical Spoken Utterance Test Buttons */}
               <div
@@ -3308,6 +3507,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
                     type="text"
                     value={vitalBP}
                     onChange={e => setVitalBP(e.target.value)}
+                    placeholder="e.g. 120/80 mmHg"
                     style={{
                       width: '100%',
                       padding: '6px 10px',
@@ -3325,6 +3525,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
                     type="text"
                     value={vitalPulse}
                     onChange={e => setVitalPulse(e.target.value)}
+                    placeholder="e.g. 74 bpm"
                     style={{
                       width: '100%',
                       padding: '6px 10px',
@@ -3344,6 +3545,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
                   type="text"
                   value={vitalTemp}
                   onChange={e => setVitalTemp(e.target.value)}
+                  placeholder="e.g. 98.6 °F"
                   style={{
                     width: '100%',
                     padding: '6px 10px',
@@ -3387,6 +3589,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
                   type="text"
                   value={prescribedActions}
                   onChange={e => setPrescribedActions(e.target.value)}
+                  placeholder="e.g. Medications, lab tests, or clinical actions"
                   style={{
                     width: '100%',
                     padding: '7px 10px',
@@ -3407,6 +3610,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
                   type="text"
                   value={followUpAdvice}
                   onChange={e => setFollowUpAdvice(e.target.value)}
+                  placeholder="e.g. Review in 1 week or seek urgent care if symptoms worsen"
                   style={{
                     width: '100%',
                     padding: '7px 10px',
@@ -3490,20 +3694,32 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
                 <div>
                   <strong style={{ color: '#0b3f3a' }}>Observations:</strong>{' '}
                   <span style={{ color: '#52736d' }}>
-                    BP {vitalBP}, Pulse {vitalPulse}, Temp {vitalTemp}
+                    {[
+                      vitalBP.trim() ? `BP ${vitalBP.trim()}` : null,
+                      vitalPulse.trim() ? `Pulse ${vitalPulse.trim()}` : null,
+                      vitalTemp.trim() ? `Temp ${vitalTemp.trim()}` : null,
+                    ]
+                      .filter(Boolean)
+                      .join(', ') || 'Not recorded'}
                   </span>
                 </div>
                 <div>
                   <strong style={{ color: '#0b3f3a' }}>Doctor Advice:</strong>{' '}
-                  <span style={{ color: '#52736d' }}>{doctorNotes || 'Symptomatic rest and hydration advised'}</span>
+                  <span style={{ color: '#52736d' }}>
+                    {doctorNotes.trim() || 'None specified'}
+                  </span>
                 </div>
                 <div>
                   <strong style={{ color: '#0b3f3a' }}>Prescription / Actions:</strong>{' '}
-                  <span style={{ color: '#52736d' }}>{prescribedActions}</span>
+                  <span style={{ color: '#52736d' }}>
+                    {prescribedActions.trim() || 'None specified'}
+                  </span>
                 </div>
                 <div>
                   <strong style={{ color: '#0b3f3a' }}>Follow-up:</strong>{' '}
-                  <span style={{ color: '#52736d' }}>{followUpAdvice}</span>
+                  <span style={{ color: '#52736d' }}>
+                    {followUpAdvice.trim() || 'None specified'}
+                  </span>
                 </div>
               </div>
 

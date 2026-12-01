@@ -1,5 +1,6 @@
 package com.group6.healthcare.clinic.service;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.group6.healthcare.clinic.dto.ConsultationEndRequest;
 import com.group6.healthcare.clinic.dto.ConsultationSessionResponse;
@@ -31,10 +32,13 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestClient;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -49,8 +53,10 @@ public class ConsultationService {
     private static final int MAX_SIGNAL_PAYLOAD_CHARS = 65_536;
     private static final long SIGNAL_RETENTION_MS = 120_000L;
     private static final long SIGNAL_TTL_SECONDS = 180L;
+    private static final long DIALOGUE_TTL_HOURS = 24L;
     private static final String SIGNAL_KEY_PREFIX = "consultation:signals:";
     private static final String SIGNAL_TS_KEY_PREFIX = "consultation:signals:ts:";
+    private static final String DIALOGUE_KEY_PREFIX = "consultation:dialogue:";
     private static final String NEXT_SIGNAL_TS_LUA =
             "local now = tonumber(ARGV[1]) " +
             "local last = tonumber(redis.call('get', KEYS[1]) or '0') " +
@@ -68,13 +74,14 @@ public class ConsultationService {
             "CHAT",
             "TRANSCRIPT_CHUNK"
     );
+    private static final Set<String> DURABLE_DIALOGUE_TYPES = Set.of("CHAT", "TRANSCRIPT_CHUNK");
 
     private final ConsultationSessionRepository sessionRepository;
     private final AppointmentRepository appointmentRepository;
     private final DoctorRepository doctorRepository;
     private final DoctorSlotRepository slotRepository;
     private final UserRepository userRepository;
-    private final RestClient restClient;
+    private RestClient restClient;
     private final ObjectMapper signalObjectMapper = new ObjectMapper();
 
     @Autowired(required = false)
@@ -89,6 +96,7 @@ public class ConsultationService {
     // Resilient local fallback signaling bus when Redis is offline or unconfigured (e.g. test profile).
     // Empty/expired appointment rooms are automatically evicted so long-running processes do not leak memory.
     private final Map<UUID, List<ConsultationSignalMessage>> signalQueues = new ConcurrentHashMap<>();
+    private final Map<UUID, List<ConsultationSignalMessage>> dialogueQueues = new ConcurrentHashMap<>();
     private final AtomicLong lastSignalTimestamp = new AtomicLong(0);
 
     public ConsultationService(
@@ -103,6 +111,10 @@ public class ConsultationService {
         this.slotRepository = slotRepository;
         this.userRepository = userRepository;
         this.restClient = RestClient.builder().build();
+    }
+
+    void setRestClient(RestClient restClient) {
+        this.restClient = restClient;
     }
 
     private record ParticipantContext(Appointment appointment, Doctor doctor, boolean isDoctor, boolean isPatient) {}
@@ -180,7 +192,8 @@ public class ConsultationService {
                         appt.getUpdatedAt(),
                         null,
                         appt.getChiefComplaint(),
-                        appt.getNotes(),
+                        null,
+                        null,
                         null,
                         null,
                         null,
@@ -296,63 +309,89 @@ public class ConsultationService {
             chiefComplaint = "Routine medical teleconsultation follow-up.";
         }
 
-        String transcript = (req != null && req.transcript() != null) ? req.transcript() : "";
-        String doctorNotes = (req != null && req.doctorNotes() != null) ? req.doctorNotes() : "";
+        String rawTranscript = (req != null && req.transcript() != null) ? req.transcript().trim() : "";
+        String doctorNotes = (req != null && req.doctorNotes() != null) ? req.doctorNotes().trim() : "";
+        String clinicianObservations = (req != null && req.observations() != null) ? req.observations().trim() : "";
+        String clinicianPrescribedActions = (req != null && req.prescribedActions() != null) ? req.prescribedActions().trim() : "";
+        String clinicianFollowUp = (req != null && req.followUp() != null) ? req.followUp().trim() : "";
 
         String patientName = patient != null ? patient.getFullName() : "Patient";
         String doctorName = doctor != null ? "Dr. " + doctor.getFullName() : "Doctor";
 
-        // Attempt LangChain + LangGraph AI Meeting Summarization via ai-service / OpenRouter
-        AiSummaryResponse aiSummary = tryGenerateAiSummary(patientName, doctorName, chiefComplaint, transcript, doctorNotes);
+        String transcript = !rawTranscript.isBlank()
+                ? rawTranscript
+                : buildTranscriptFromDialogue(appointmentId, patientName, doctorName);
 
-        // Prioritize LangChain + LangGraph AI Meeting Summarization outputs from dialogue transcript
-        String observations = (aiSummary != null && aiSummary.observations() != null && !aiSummary.observations().isBlank())
-                ? aiSummary.observations()
-                : (req != null && req.observations() != null && !req.observations().isBlank())
-                ? req.observations()
-                : "Patient appeared alert and oriented. Symptoms evaluated over secure video consult. Visual assessment noted stable condition with no acute respiratory distress.";
+        // Attempt LangChain + LangGraph AI Meeting Summarization (passes all clinician inputs so AI preserves them)
+        AiSummaryResponse aiSummary = tryGenerateAiSummary(
+                patientName,
+                doctorName,
+                chiefComplaint,
+                transcript,
+                doctorNotes,
+                clinicianObservations,
+                clinicianPrescribedActions,
+                clinicianFollowUp
+        );
 
-        String advice = (aiSummary != null && aiSummary.doctor_advice() != null && !aiSummary.doctor_advice().isBlank())
-                ? aiSummary.doctor_advice()
-                : (req != null && req.doctorNotes() != null && !req.doctorNotes().isBlank())
-                ? req.doctorNotes()
-                : "Continue prescribed hydration and symptomatic relief. Monitor body temperature and rest. Maintain current treatment course as discussed.";
+        // Strict clinician-first precedence: clinician-entered vitals, advice, actions, and follow-up are never overwritten
+        String observations = firstNonBlank(
+                clinicianObservations,
+                aiSummary != null ? aiSummary.observations() : null,
+                "No additional clinical observations recorded."
+        );
 
-        String actions = (aiSummary != null && aiSummary.prescribed_actions() != null && !aiSummary.prescribed_actions().isBlank())
-                ? aiSummary.prescribed_actions()
-                : (req != null && req.prescribedActions() != null && !req.prescribedActions().isBlank())
-                ? req.prescribedActions()
-                : "Adhere to the digital prescription issued in the portal. Complete any ordered blood tests or follow-up laboratory work.";
+        String advice = firstNonBlank(
+                doctorNotes,
+                aiSummary != null ? aiSummary.doctor_advice() : null,
+                "Follow guidance discussed during the consultation."
+        );
 
-        String followUp = (aiSummary != null && aiSummary.follow_up() != null && !aiSummary.follow_up().isBlank())
-                ? aiSummary.follow_up()
-                : (req != null && req.followUp() != null && !req.followUp().isBlank())
-                ? req.followUp()
-                : "Schedule follow-up review in 7–10 days if symptoms persist. Seek immediate emergency care if chest tightness, severe fever, or shortness of breath develops.";
+        String actions = firstNonBlank(
+                clinicianPrescribedActions,
+                aiSummary != null ? aiSummary.prescribed_actions() : null,
+                "No specific post-visit actions recorded."
+        );
 
-        String communicationSummary = (aiSummary != null && aiSummary.communication_summary() != null && !aiSummary.communication_summary().isBlank())
-                ? aiSummary.communication_summary()
-                : "Video telehealth consultation conducted between " + patientName + " and " + doctorName + " for '" + chiefComplaint + "'. Clinical evaluation and symptom review completed with medical advice and prescriptions provided.";
+        String followUp = firstNonBlank(
+                clinicianFollowUp,
+                aiSummary != null ? aiSummary.follow_up() : null,
+                "Schedule follow-up if symptoms persist; seek immediate emergency care for urgent warning signs."
+        );
 
-        String finalObservations = communicationSummary + "\n\nClinical Observations & Telemetry: " + observations;
+        String fallbackComm = buildDeterministicCommunicationSummary(
+                patientName,
+                doctorName,
+                chiefComplaint,
+                clinicianObservations,
+                doctorNotes,
+                clinicianPrescribedActions,
+                clinicianFollowUp,
+                transcript
+        );
+
+        String communicationSummary = firstNonBlank(
+                aiSummary != null ? aiSummary.communication_summary() : null,
+                fallbackComm
+        );
 
         session.setStatus(ConsultationSessionStatus.COMPLETED);
         session.setEndedAt(OffsetDateTime.now());
         session.setTranscript(transcript);
         session.setSummaryChiefComplaint(chiefComplaint);
-        session.setSummaryObservations(finalObservations);
+        session.setSummaryCommunication(communicationSummary);
+        session.setSummaryObservations(observations);
         session.setSummaryDoctorAdvice(advice);
         session.setSummaryPrescribedActions(actions);
         session.setSummaryFollowUp(followUp);
 
         sessionRepository.save(session);
 
-        // Automatically advance the appointment status to COMPLETED and save the whole communication summary in notes
+        // Advance appointment status while preserving any existing [OVERRIDE ...] / [ACCEPT] audit notes
         appt.setStatus(AppointmentStatus.COMPLETED);
-        appt.setNotes(communicationSummary);
         appointmentRepository.save(appt);
 
-        // Broadcast an END_CALL message so connected peers immediately transition to summary screen
+        // Broadcast END_CALL so connected peers immediately transition to summary screen
         enqueueSignal(appointmentId, new ConsultationSignalMessage(
                 "END_CALL",
                 requesterId,
@@ -360,6 +399,7 @@ public class ConsultationService {
                 "Consultation completed by clinician",
                 System.currentTimeMillis()
         ));
+        clearDialogueHistory(appointmentId);
 
         return getOrCreateSession(appointmentId, requesterId);
     }
@@ -391,16 +431,19 @@ public class ConsultationService {
         }
 
         String canonicalRole = ctx.isDoctor() ? "DOCTOR" : "PATIENT";
-        enqueueSignal(appointmentId, new ConsultationSignalMessage(
+        ConsultationSignalMessage stamped = enqueueSignal(appointmentId, new ConsultationSignalMessage(
                 normalizedType,
                 message.senderId(),
                 canonicalRole,
                 message.payload(),
                 message.timestamp()
         ));
+        if (DURABLE_DIALOGUE_TYPES.contains(normalizedType)) {
+            appendDialogueMessage(appointmentId, stamped);
+        }
     }
 
-    private void enqueueSignal(UUID appointmentId, ConsultationSignalMessage message) {
+    private ConsultationSignalMessage enqueueSignal(UUID appointmentId, ConsultationSignalMessage message) {
         long now = System.currentTimeMillis();
         if (redisTemplate != null) {
             try {
@@ -427,16 +470,16 @@ public class ConsultationService {
                     zSet.removeRangeByScore(signalKey, Double.NEGATIVE_INFINITY, cutoff - 1);
                     zSet.add(signalKey, serialized, monotonicTs);
                     redisTemplate.expire(signalKey, Duration.ofSeconds(SIGNAL_TTL_SECONDS));
-                    return;
+                    return stamped;
                 }
             } catch (Exception ex) {
                 log.debug("[SIGNAL REDIS] Redis signaling push unavailable ({}); falling back to local signal queue.", ex.getMessage());
             }
         }
-        enqueueSignalLocal(appointmentId, message, now);
+        return enqueueSignalLocal(appointmentId, message, now);
     }
 
-    private void enqueueSignalLocal(UUID appointmentId, ConsultationSignalMessage message, long now) {
+    private ConsultationSignalMessage enqueueSignalLocal(UUID appointmentId, ConsultationSignalMessage message, long now) {
         long monotonicTs = lastSignalTimestamp.updateAndGet(prev -> Math.max(now, prev + 1));
         ConsultationSignalMessage stamped = new ConsultationSignalMessage(
                 message.type(),
@@ -455,6 +498,7 @@ public class ConsultationService {
             return q;
         });
         purgeExpiredLocalQueues(cutoff);
+        return stamped;
     }
 
     private void purgeExpiredLocalQueues(long cutoff) {
@@ -465,6 +509,168 @@ public class ConsultationService {
                         return list.isEmpty() ? null : list;
                     }
                 }));
+    }
+
+    private void appendDialogueMessage(UUID appointmentId, ConsultationSignalMessage stamped) {
+        if (redisTemplate != null) {
+            try {
+                ZSetOperations<String, String> zSet = redisTemplate.opsForZSet();
+                if (zSet != null) {
+                    String dialogueKey = DIALOGUE_KEY_PREFIX + appointmentId;
+                    String serialized = signalObjectMapper.writeValueAsString(stamped);
+                    zSet.add(dialogueKey, serialized, stamped.timestamp());
+                    redisTemplate.expire(dialogueKey, Duration.ofHours(DIALOGUE_TTL_HOURS));
+                    return;
+                }
+            } catch (Exception ex) {
+                log.debug("[DIALOGUE REDIS] Redis dialogue write unavailable ({}); using local dialogue history.", ex.getMessage());
+            }
+        }
+        dialogueQueues.compute(appointmentId, (k, list) -> {
+            List<ConsultationSignalMessage> q = (list == null) ? Collections.synchronizedList(new ArrayList<>()) : list;
+            synchronized (q) {
+                q.add(stamped);
+            }
+            return q;
+        });
+    }
+
+    @Transactional(readOnly = true)
+    public List<ConsultationSignalMessage> getDialogueHistory(UUID appointmentId, UUID requesterId) {
+        ParticipantContext ctx = authorizeParticipant(appointmentId, requesterId);
+        ensureNotTerminatedOrCancelled(ctx.appointment());
+        return readDurableDialogue(appointmentId);
+    }
+
+    private List<ConsultationSignalMessage> readDurableDialogue(UUID appointmentId) {
+        if (redisTemplate != null) {
+            try {
+                ZSetOperations<String, String> zSet = redisTemplate.opsForZSet();
+                if (zSet != null) {
+                    String dialogueKey = DIALOGUE_KEY_PREFIX + appointmentId;
+                    Set<String> raw = zSet.rangeByScore(dialogueKey, 0.0, Double.POSITIVE_INFINITY);
+                    if (raw != null) {
+                        List<ConsultationSignalMessage> items = new ArrayList<>();
+                        for (String entry : raw) {
+                            items.add(signalObjectMapper.readValue(entry, ConsultationSignalMessage.class));
+                        }
+                        items.sort(Comparator.comparingLong(ConsultationSignalMessage::timestamp));
+                        return items;
+                    }
+                }
+            } catch (Exception ex) {
+                log.debug("[DIALOGUE REDIS] Redis dialogue read unavailable ({}); checking local dialogue history.", ex.getMessage());
+            }
+        }
+        List<ConsultationSignalMessage> q = dialogueQueues.get(appointmentId);
+        if (q == null) {
+            return List.of();
+        }
+        synchronized (q) {
+            return q.stream()
+                    .sorted(Comparator.comparingLong(ConsultationSignalMessage::timestamp))
+                    .toList();
+        }
+    }
+
+    private void clearDialogueHistory(UUID appointmentId) {
+        dialogueQueues.remove(appointmentId);
+        if (redisTemplate != null) {
+            try {
+                redisTemplate.delete(DIALOGUE_KEY_PREFIX + appointmentId);
+            } catch (Exception ex) {
+                log.debug("[DIALOGUE REDIS] Unable to delete dialogue key on completion: {}", ex.getMessage());
+            }
+        }
+    }
+
+    private String buildTranscriptFromDialogue(UUID appointmentId, String patientName, String doctorName) {
+        List<ConsultationSignalMessage> entries = readDurableDialogue(appointmentId);
+        if (entries.isEmpty()) {
+            return "";
+        }
+        DateTimeFormatter timeFmt = DateTimeFormatter.ofPattern("HH:mm");
+        List<String> lines = new ArrayList<>();
+        for (ConsultationSignalMessage m : entries) {
+            String role = "DOCTOR".equalsIgnoreCase(m.senderRole()) ? "DOCTOR" : "PATIENT";
+            String defaultSpeaker = "DOCTOR".equals(role) ? doctorName : patientName;
+            String timeStr = Instant.ofEpochMilli(m.timestamp())
+                    .atZone(ZoneId.systemDefault())
+                    .format(timeFmt);
+            String speaker = defaultSpeaker;
+            String text = "";
+            try {
+                JsonNode node = signalObjectMapper.readTree(m.payload());
+                if ("TRANSCRIPT_CHUNK".equalsIgnoreCase(m.type())) {
+                    if (node.hasNonNull("text")) text = node.get("text").asText("").trim();
+                    if (node.hasNonNull("speaker") && !node.get("speaker").asText("").isBlank()) {
+                        speaker = node.get("speaker").asText();
+                    }
+                    if (node.hasNonNull("time") && !node.get("time").asText("").isBlank()) {
+                        timeStr = node.get("time").asText();
+                    }
+                } else {
+                    if (node.hasNonNull("text")) text = node.get("text").asText("").trim();
+                    if (node.hasNonNull("sender") && !node.get("sender").asText("").isBlank()) {
+                        speaker = node.get("sender").asText();
+                    }
+                }
+            } catch (Exception ex) {
+                text = m.payload() != null ? m.payload().trim() : "";
+            }
+            if (!text.isBlank()) {
+                lines.add("[" + timeStr + "] " + speaker + " (" + role + "): " + text);
+            }
+        }
+        return String.join("\n", lines);
+    }
+
+    private static String firstNonBlank(String... candidates) {
+        for (String candidate : candidates) {
+            if (candidate != null && !candidate.isBlank()) {
+                return candidate.trim();
+            }
+        }
+        return null;
+    }
+
+    private static String buildDeterministicCommunicationSummary(
+            String patientName,
+            String doctorName,
+            String chiefComplaint,
+            String observations,
+            String doctorNotes,
+            String prescribedActions,
+            String followUp,
+            String transcript) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("Video telehealth consultation conducted between ")
+                .append(patientName)
+                .append(" and ")
+                .append(doctorName)
+                .append(" regarding '")
+                .append(chiefComplaint)
+                .append("'.");
+        if (observations != null && !observations.isBlank()) {
+            sb.append(" Recorded observations: ").append(observations);
+        }
+        if (doctorNotes != null && !doctorNotes.isBlank()) {
+            sb.append(" Clinician advice: ").append(doctorNotes);
+        }
+        if (prescribedActions != null && !prescribedActions.isBlank()) {
+            sb.append(" Prescribed actions: ").append(prescribedActions);
+        }
+        if (followUp != null && !followUp.isBlank()) {
+            sb.append(" Follow-up plan: ").append(followUp);
+        }
+        if (transcript != null && !transcript.isBlank()
+                && (observations == null || observations.isBlank())
+                && (doctorNotes == null || doctorNotes.isBlank())
+                && (prescribedActions == null || prescribedActions.isBlank())
+                && (followUp == null || followUp.isBlank())) {
+            sb.append(" In-call conversation dialogue was captured and archived for review.");
+        }
+        return sb.toString();
     }
 
     @Transactional(readOnly = true)
@@ -539,6 +745,7 @@ public class ConsultationService {
                 s.getEndedAt(),
                 s.getTranscript(),
                 s.getSummaryChiefComplaint(),
+                s.getSummaryCommunication(),
                 s.getSummaryObservations(),
                 s.getSummaryDoctorAdvice(),
                 s.getSummaryPrescribedActions(),
@@ -552,7 +759,10 @@ public class ConsultationService {
             String doctor_name,
             String chief_complaint,
             String transcript,
-            String doctor_notes
+            String doctor_notes,
+            String observations,
+            String prescribed_actions,
+            String follow_up
     ) {}
 
     public record AiSummaryResponse(
@@ -570,7 +780,10 @@ public class ConsultationService {
             String doctorName,
             String chiefComplaint,
             String transcript,
-            String doctorNotes) {
+            String doctorNotes,
+            String observations,
+            String prescribedActions,
+            String followUp) {
         if (aiServiceUrl == null || aiServiceUrl.isBlank()) {
             return null;
         }
@@ -579,7 +792,16 @@ public class ConsultationService {
             log.info("Requesting LangGraph consultation summary from: {}", targetUri);
             return restClient.post()
                     .uri(targetUri)
-                    .body(new AiSummaryPayload(patientName, doctorName, chiefComplaint, transcript, doctorNotes))
+                    .body(new AiSummaryPayload(
+                            patientName,
+                            doctorName,
+                            chiefComplaint,
+                            transcript,
+                            doctorNotes,
+                            observations,
+                            prescribedActions,
+                            followUp
+                    ))
                     .retrieve()
                     .body(AiSummaryResponse.class);
         } catch (Exception ex) {
