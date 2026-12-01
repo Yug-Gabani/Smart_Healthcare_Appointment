@@ -46,6 +46,7 @@ export const NotificationProvider: React.FC<{
   const [promptDismissed, setPromptDismissed] = useState<boolean>(
     () => localStorage.getItem(DISMISS_KEY) === 'true'
   );
+  const [activeToast, setActiveToast] = useState<UserNotification | null>(null);
 
   // Track notification IDs already observed so we don't fire native OS alerts on initial load
   const initializedRef = useRef<boolean>(false);
@@ -108,20 +109,25 @@ export const NotificationProvider: React.FC<{
         items.forEach(item => seenIdsRef.current.add(item.id));
 
         if (newlyArrivedUnread.length > 0) {
+          const latest = newlyArrivedUnread[0];
+          setActiveToast(latest);
+          window.setTimeout(() => {
+            setActiveToast(prev => (prev?.id === latest.id ? null : prev));
+          }, 7000);
+
           const isTabBackgrounded =
             typeof document !== 'undefined' &&
             (document.hidden || document.visibilityState === 'hidden');
 
           let chimePlayed = false;
           for (const n of newlyArrivedUnread) {
-            // Trigger native notification when tab is minimized/backgrounded,
-            // or always for urgent doctor call invitations.
-            if (isTabBackgrounded || n.type === 'CALL_INVITATION') {
+            const isUrgent = n.type === 'CALL_INVITATION' || n.type === 'EARLY_CONSULTATION_INVITATION';
+            if (isTabBackgrounded || isUrgent) {
               fireNativeNotification(n);
-              if (!chimePlayed) {
-                playNotificationChime();
-                chimePlayed = true;
-              }
+            }
+            if (!chimePlayed) {
+              playNotificationChime();
+              chimePlayed = true;
             }
           }
         }
@@ -226,6 +232,64 @@ export const NotificationProvider: React.FC<{
       }}
     >
       {children}
+      {activeToast && (
+        <div
+          role="status"
+          style={{
+            position: 'fixed',
+            bottom: '24px',
+            right: '24px',
+            zIndex: 10000,
+            maxWidth: '360px',
+            backgroundColor: '#0b3f3a',
+            color: '#ffffff',
+            borderRadius: '14px',
+            padding: '14px 16px',
+            boxShadow: '0 12px 32px rgba(11, 63, 58, 0.28)',
+            border: '1px solid rgba(255,255,255,0.14)',
+            display: 'flex',
+            alignItems: 'flex-start',
+            gap: '12px',
+          }}
+        >
+          <div
+            onClick={() => {
+              const target = activeToast.actionUrl;
+              markAsRead(activeToast.id);
+              setActiveToast(null);
+              if (target) {
+                navigate(target);
+              } else {
+                setDrawerOpen(true);
+              }
+            }}
+            style={{ flex: 1, cursor: 'pointer' }}
+          >
+            <div style={{ fontSize: '13.5px', fontWeight: 700, marginBottom: '3px' }}>
+              {activeToast.title}
+            </div>
+            <div style={{ fontSize: '12.5px', opacity: 0.9, lineHeight: 1.4 }}>
+              {activeToast.message}
+            </div>
+          </div>
+          <button
+            onClick={() => setActiveToast(null)}
+            aria-label="Dismiss notification"
+            style={{
+              background: 'transparent',
+              border: 'none',
+              color: 'rgba(255,255,255,0.75)',
+              cursor: 'pointer',
+              fontSize: '15px',
+              fontWeight: 700,
+              lineHeight: 1,
+              padding: '2px',
+            }}
+          >
+            ✕
+          </button>
+        </div>
+      )}
     </NotificationContext.Provider>
   );
 };

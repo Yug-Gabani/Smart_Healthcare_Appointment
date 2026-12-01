@@ -39,6 +39,9 @@ function getTypeMeta(type: NotificationType): {
       return { icon: <Video size={16} />, bg: '#fef2f2', color: '#dc2626' };
     case 'APPOINTMENT_REMINDER':
       return { icon: <Clock size={16} />, bg: '#fffbeb', color: '#d97706' };
+    case 'EARLY_CONSULTATION_INVITATION':
+      return { icon: <BellRing size={16} />, bg: '#fffbeb', color: '#b45309' };
+    case 'QUEUE_UPDATED':
     case 'APPOINTMENT_UPDATE':
       return { icon: <Calendar size={16} />, bg: '#eaf6f2', color: '#0f766e' };
     case 'PHARMACY_DISPATCH':

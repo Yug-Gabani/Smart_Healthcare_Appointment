@@ -634,7 +634,7 @@ export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ curr
 
   /* Build schedule day columns */
   const availableSlots = useMemo(() => {
-    return doctorSlots.filter(s => !s.booked);
+    return doctorSlots.filter(s => (s.remainingCapacity ?? (s.booked ? 0 : 1)) > 0);
   }, [doctorSlots]);
 
   const scheduleDays = useMemo(() => {
@@ -1544,7 +1544,12 @@ export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ curr
                         }}
                       >
                         <Clock size={13} color={on ? '#fff' : isHeldByOther ? '#dc2626' : '#0f766e'} />
-                        {normalizeSlotTime(new Date(slot.slotAt))}
+                        <span>{normalizeSlotTime(new Date(slot.slotAt))}</span>
+                        {typeof slot.capacity === 'number' && typeof slot.remainingCapacity === 'number' && (
+                          <span style={{ fontSize: 11, fontWeight: 600, opacity: on ? 0.9 : 0.72 }}>
+                            ({slot.remainingCapacity}/{slot.capacity} left)
+                          </span>
+                        )}
                         {isHeldByOther && <span style={{ fontSize: 10, fontWeight: 700 }}>(Hold)</span>}
                       </button>
                     );
