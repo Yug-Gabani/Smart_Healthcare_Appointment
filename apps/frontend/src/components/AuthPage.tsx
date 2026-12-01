@@ -568,16 +568,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onLoginSuccess, currentUser 
 
               {/* Password Field */}
               <div style={{ marginBottom: '8px' }}>
-                {isLogin && (
-                  <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '-6px' }}>
-                    <Link
-                      to="/auth/forgot-password"
-                      style={{ fontSize: '12px', color: '#0f766e', textDecoration: 'none', fontWeight: 600 }}
-                    >
-                      Forgot password?
-                    </Link>
-                  </div>
-                )}
+                {/* Password reset by email is not available in this release —
+                    see docs/known-gaps.md */}
                 <WaveInput
                   id="password"
                   label={isLogin ? 'Password' : 'Password (min 8 chars, A-Z, a-z, 0-9, symbol)'}

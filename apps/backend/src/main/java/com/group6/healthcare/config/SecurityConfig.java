@@ -44,8 +44,6 @@ public class SecurityConfig {
             "/api/auth/register",
             "/api/auth/login",
             "/api/auth/refresh",
-            "/api/auth/password-reset/request",
-            "/api/auth/password-reset/confirm",
             "/api/ping",
             // Razorpay webhook: server-to-server, no user JWT
             "/api/v1/payments/**",

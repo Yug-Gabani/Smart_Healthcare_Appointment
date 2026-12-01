@@ -24,6 +24,12 @@
         <lombok.version>1.18.36</lombok.version>
         <springdoc.version>2.6.0</springdoc.version>
         <jjwt.version>0.12.6</jjwt.version>
+        <jacoco.version>0.8.12</jacoco.version>
+        <pitest.version>1.17.3</pitest.version>
+        <pitest.junit5.version>1.2.1</pitest.junit5.version>
+        <!-- Starts empty. jacoco's prepare-agent sets it to its agent args during `mvn test`;
+             stays empty when PITest runs so its forked minions don't choke on @{argLine}. -->
+        <surefireArgLine></surefireArgLine>
     </properties>
 
     <dependencies>
@@ -194,12 +200,17 @@
 
     <build>
         <plugins>
-            <!-- Mockito inline-mocking fix for Java 21+ (byte-buddy needs these opens) -->
+            <!-- Mockito inline-mocking fix for Java 21+ (byte-buddy needs these opens).
+                 The leading ${surefireArgLine} is the JaCoCo injection point: the
+                 jacoco-maven-plugin sets `surefireArgLine` to its agent command during
+                 `mvn test`. During PITest it stays empty so PITest's forked minions
+                 don't choke on an unresolved placeholder. -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
                     <argLine>
+                        ${surefireArgLine}
                         -XX:+EnableDynamicAgentLoading
                         --add-opens java.base/java.lang=ALL-UNNAMED
                         --add-opens java.base/java.util=ALL-UNNAMED
@@ -211,6 +222,96 @@
                         --add-opens java.base/java.net=ALL-UNNAMED
                     </argLine>
                 </configuration>
+            </plugin>
+
+            <!-- JaCoCo — line + branch coverage report.
+                 Run `./mvnw test` to produce the HTML report at target/site/jacoco/index.html -->
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>${jacoco.version}</version>
+                <executions>
+                    <execution>
+                        <id>prepare-agent</id>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                        <configuration>
+                            <!-- Exports the agent command line as the `surefireArgLine` Maven
+                                 property, which surefire's argLine above picks up. -->
+                            <propertyName>surefireArgLine</propertyName>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>report</id>
+                        <phase>test</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                    </execution>
+                </executions>
+                <configuration>
+                    <excludes>
+                        <!-- Entities, DTOs and config classes have no logic worth covering;
+                             including them tanks the overall % and distracts from real gaps. -->
+                        <exclude>**/entity/**</exclude>
+                        <exclude>**/dto/**</exclude>
+                        <exclude>**/config/**</exclude>
+                        <exclude>**/HealthcareApplication.class</exclude>
+                        <exclude>**/seed/**</exclude>
+                    </excludes>
+                </configuration>
+            </plugin>
+
+            <!-- PITest — mutation testing. Measures how many introduced bugs the test suite
+                 would actually catch. Run with: ./mvnw org.pitest:pitest-maven:mutationCoverage
+                 Report lands in target/pit-reports/YYYYMMDDHHMM/index.html -->
+            <plugin>
+                <groupId>org.pitest</groupId>
+                <artifactId>pitest-maven</artifactId>
+                <version>${pitest.version}</version>
+                <configuration>
+                    <!-- Target only classes that have existing tests, so mutation runs
+                         in a reasonable amount of time (~5-10 min) and the mutation score
+                         reflects test-suite quality, not just the absence of tests. -->
+                    <targetClasses>
+                        <param>com.group6.healthcare.auth.service.*</param>
+                        <param>com.group6.healthcare.clinic.service.TriageService</param>
+                        <param>com.group6.healthcare.clinic.service.AppointmentService</param>
+                        <param>com.group6.healthcare.clinic.service.PrescriptionService</param>
+                        <param>com.group6.healthcare.clinic.service.ConsultationService</param>
+                        <param>com.group6.healthcare.payment.service.PaymentService</param>
+                        <param>com.group6.healthcare.payment.service.RefundService</param>
+                        <param>com.group6.healthcare.payment.service.PdfReceiptGeneratorService</param>
+                    </targetClasses>
+                    <targetTests>
+                        <param>com.group6.healthcare.*</param>
+                    </targetTests>
+                    <outputFormats>
+                        <param>HTML</param>
+                        <param>XML</param>
+                    </outputFormats>
+                    <threads>2</threads>
+                    <timeoutConstant>5000</timeoutConstant>
+                    <mutators>
+                        <mutator>STRONGER</mutator>
+                    </mutators>
+                    <!-- JVM args match surefire so Mockito's inline mocker loads under PITest's forked JVM too. -->
+                    <jvmArgs>
+                        <jvmArg>-XX:+EnableDynamicAgentLoading</jvmArg>
+                        <jvmArg>--add-opens</jvmArg>
+                        <jvmArg>java.base/java.lang=ALL-UNNAMED</jvmArg>
+                        <jvmArg>--add-opens</jvmArg>
+                        <jvmArg>java.base/java.util=ALL-UNNAMED</jvmArg>
+                    </jvmArgs>
+                </configuration>
+                <dependencies>
+                    <dependency>
+                        <groupId>org.pitest</groupId>
+                        <artifactId>pitest-junit5-plugin</artifactId>
+                        <version>${pitest.junit5.version}</version>
+                    </dependency>
+                </dependencies>
             </plugin>
             <plugin>
                 <groupId>org.springframework.boot</groupId>
