@@ -42,16 +42,59 @@ interface ChatMessage {
 
 type PeerConnectionStatus = 'connecting' | 'connected' | 'disconnected' | 'failed' | 'waiting';
 
-const RTC_CONFIG: RTCConfiguration = {
-  iceServers: [
+const MAX_ICE_RESTART_ATTEMPTS = 3;
+
+function buildRtcConfiguration(): RTCConfiguration {
+  const defaultStun: RTCIceServer[] = [
     { urls: 'stun:stun.l.google.com:19302' },
     { urls: 'stun:stun1.l.google.com:19302' },
     { urls: 'stun:stun2.l.google.com:19302' },
     { urls: 'stun:stun3.l.google.com:19302' },
     { urls: 'stun:stun4.l.google.com:19302' },
-  ],
-  iceCandidatePoolSize: 10,
-};
+  ];
+
+  const rawServers = import.meta.env.VITE_ICE_SERVERS as string | undefined;
+  if (rawServers) {
+    try {
+      const parsed = JSON.parse(rawServers);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return { iceServers: parsed, iceCandidatePoolSize: 10 };
+      }
+    } catch (err) {
+      console.warn('Invalid VITE_ICE_SERVERS JSON; falling back to default ICE config:', err);
+    }
+  }
+
+  const iceServers: RTCIceServer[] = [...defaultStun];
+  const turnUrls = (import.meta.env.VITE_TURN_URL || import.meta.env.VITE_TURN_URLS) as string | undefined;
+  const turnUsername = import.meta.env.VITE_TURN_USERNAME as string | undefined;
+  const turnCredential = import.meta.env.VITE_TURN_CREDENTIAL as string | undefined;
+
+  if (turnUrls) {
+    const urls = turnUrls
+      .split(',')
+      .map(u => u.trim())
+      .filter(Boolean);
+    if (urls.length > 0) {
+      const turnServer: RTCIceServer = { urls };
+      if (turnUsername) turnServer.username = turnUsername;
+      if (turnCredential) turnServer.credential = turnCredential;
+      iceServers.unshift(turnServer);
+    }
+  }
+
+  return {
+    iceServers,
+    iceCandidatePoolSize: 10,
+  };
+}
+
+function generateConnectionId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `conn_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+}
 
 /**
  * Creates an animated canvas fallback stream with a synthetic audio track.
@@ -64,10 +107,11 @@ function createFallbackStream(label: string, role: string): MediaStream {
   canvas.height = 360;
   const ctx = canvas.getContext('2d');
   let frame = 0;
-  let animId: number;
+  let animId: number | null = null;
+  let stopped = false;
 
   const draw = () => {
-    if (!ctx) return;
+    if (stopped || !ctx) return;
     frame++;
 
     // Gradient background
@@ -118,13 +162,17 @@ function createFallbackStream(label: string, role: string): MediaStream {
   animId = requestAnimationFrame(draw);
   const stream = canvas.captureStream(15);
 
+  let audioCtx: AudioContext | null = null;
+  let osc: OscillatorNode | null = null;
+  let gain: GainNode | null = null;
+
   // Attach silent audio track using AudioContext to enable clean audio SDP negotiation
   try {
     const AudioCtxClass = window.AudioContext || (window as any).webkitAudioContext;
     if (AudioCtxClass) {
-      const audioCtx = new AudioCtxClass();
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
+      audioCtx = new AudioCtxClass();
+      osc = audioCtx.createOscillator();
+      gain = audioCtx.createGain();
       gain.gain.value = 0.00001; // Silent
       osc.connect(gain);
       const dest = audioCtx.createMediaStreamDestination();
@@ -139,10 +187,43 @@ function createFallbackStream(label: string, role: string): MediaStream {
     console.warn('AudioContext fallback creation skipped:', e);
   }
 
-  // Cleanup handler
-  stream.getVideoTracks()[0].addEventListener('ended', () => {
-    cancelAnimationFrame(animId);
-  });
+  let cleanedUp = false;
+  const cleanup = () => {
+    if (cleanedUp) return;
+    cleanedUp = true;
+    stopped = true;
+    if (animId !== null) {
+      cancelAnimationFrame(animId);
+      animId = null;
+    }
+    try {
+      osc?.stop();
+    } catch {
+      // Ignore if oscillator is already stopped
+    }
+    try {
+      osc?.disconnect();
+      gain?.disconnect();
+    } catch {
+      // Ignore disconnect errors
+    }
+    if (audioCtx && audioCtx.state !== 'closed') {
+      audioCtx.close().catch(() => {});
+    }
+  };
+
+  const attachStopCleanup = (track: MediaStreamTrack | undefined) => {
+    if (!track) return;
+    track.addEventListener('ended', cleanup);
+    const originalStop = track.stop.bind(track);
+    track.stop = () => {
+      cleanup();
+      originalStop();
+    };
+  };
+
+  attachStopCleanup(stream.getVideoTracks()[0]);
+  attachStopCleanup(stream.getAudioTracks()[0]);
 
   return stream;
 }
@@ -168,6 +249,10 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
   const [peerConnectionStatus, setPeerConnectionStatus] = useState<PeerConnectionStatus>('waiting');
   const [peerIsMuted, setPeerIsMuted] = useState(false);
   const [peerIsVideoOff, setPeerIsVideoOff] = useState(false);
+  const [peerIsScreenSharing, setPeerIsScreenSharing] = useState(false);
+  const [mediaNotice, setMediaNotice] = useState<string | null>(null);
+  const [signalsBootstrapped, setSignalsBootstrapped] = useState(false);
+  const [rtcRestartSeq, setRtcRestartSeq] = useState(0);
 
   // Call duration timer
   const [callActive, setCallActive] = useState(false);
@@ -217,11 +302,23 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
   // WebRTC refs
   const pcRef = useRef<RTCPeerConnection | null>(null);
   const localStreamRef = useRef<MediaStream | null>(null);
+  const screenStreamRef = useRef<MediaStream | null>(null);
   const remoteStreamRef = useRef<MediaStream | null>(null);
   const cameraVideoTrackRef = useRef<MediaStreamTrack | null>(null);
   const makingOffer = useRef<boolean>(false);
   const iceCandidatesQueue = useRef<RTCIceCandidateInit[]>([]);
-  const pendingOfferRef = useRef<RTCSessionDescriptionInit | null>(null);
+  const pendingOfferRef = useRef<{ sdp: RTCSessionDescriptionInit; connectionId?: string } | null>(null);
+  const localConnectionIdRef = useRef<string>(generateConnectionId());
+  const remoteConnectionIdRef = useRef<string | null>(null);
+  const offeredToConnIdRef = useRef<string | null>(null);
+  const respondedToDoctorConnIdRef = useRef<string | null>(null);
+  const pendingOfferTargetRef = useRef<string | null>(null);
+  const peerConnectionStatusRef = useRef<PeerConnectionStatus>('waiting');
+  const iceRestartAttemptsRef = useRef<number>(0);
+  const disconnectGraceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isMutedRef = useRef<boolean>(false);
+  const isVideoOffRef = useRef<boolean>(false);
+  const isScreenSharingRef = useRef<boolean>(false);
 
   // HTML Video element refs
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -353,7 +450,77 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
     };
   }, [session?.canJoin, session?.status, session?.slotAt, appointmentId, hasNotifiedArrival]);
 
-  // Peer joined alert chime
+  const updatePeerStatus = useCallback(
+    (next: PeerConnectionStatus | ((prev: PeerConnectionStatus) => PeerConnectionStatus)) => {
+      setPeerConnectionStatus(prev => {
+        const resolved = typeof next === 'function' ? next(prev) : next;
+        peerConnectionStatusRef.current = resolved;
+        return resolved;
+      });
+    },
+    []
+  );
+
+  const clearRemoteMedia = useCallback(() => {
+    setHasRemoteStream(false);
+    remoteStreamRef.current = null;
+    if (remoteVideoRef.current) {
+      remoteVideoRef.current.srcObject = null;
+    }
+  }, []);
+
+  const broadcastMediaState = useCallback(
+    (muted: boolean, videoOff: boolean, screenSharing: boolean) => {
+      if (!appointmentId) return;
+      consultationsApi
+        .sendSignal(appointmentId, {
+          type: 'MEDIA_STATE',
+          payload: JSON.stringify({
+            isMuted: muted,
+            isVideoOff: videoOff,
+            isScreenSharing: screenSharing,
+          }),
+        })
+        .catch(console.warn);
+    },
+    [appointmentId]
+  );
+
+  const stopScreenShare = useCallback(
+    (restoreCamera: boolean = true) => {
+      const activeScreen = screenStreamRef.current;
+      if (activeScreen) {
+        activeScreen.getTracks().forEach(track => {
+          track.onended = null;
+          track.stop();
+        });
+        screenStreamRef.current = null;
+      }
+
+      isScreenSharingRef.current = false;
+      setIsScreenSharing(false);
+
+      if (restoreCamera) {
+        const pc = pcRef.current;
+        const camTrack = cameraVideoTrackRef.current;
+        if (pc && camTrack && pc.signalingState !== 'closed') {
+          const sender =
+            pc.getSenders().find(s => s.track?.kind === 'video') ||
+            pc.getSenders().find(s => s.track === null);
+          if (sender) {
+            sender.replaceTrack(camTrack).catch(console.warn);
+          }
+        }
+        if (localVideoRef.current) {
+          localVideoRef.current.srcObject = localStreamRef.current;
+        }
+        broadcastMediaState(isMutedRef.current, isVideoOffRef.current, false);
+      }
+    },
+    [broadcastMediaState]
+  );
+
+  // Peer joined alert chime (only when ICE/DTLS truly reaches connected state)
   useEffect(() => {
     if (peerConnectionStatus === 'connected' && prevPeerStatusRef.current !== 'connected') {
       playNotificationChime();
@@ -361,17 +528,25 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
     prevPeerStatusRef.current = peerConnectionStatus;
   }, [peerConnectionStatus]);
 
-  // Request browser camera & microphone with automatic canvas fallback
+  const canAcquireMedia = Boolean(session?.canJoin && session?.status !== 'COMPLETED');
+  const localUserName = currentUser?.fullName || (isDoctor ? 'Doctor' : 'Patient');
+  const localUserRoleLabel = isDoctor ? 'Doctor' : 'Patient';
+
+  // Request browser camera & microphone once the room is joinable (stable across SCHEDULED -> WAITING -> IN_PROGRESS)
   useEffect(() => {
-    if (!session?.canJoin || session.status === 'COMPLETED') return;
+    if (!canAcquireMedia) return;
 
     let isMounted = true;
-    const userName = currentUser?.fullName || (isDoctor ? 'Doctor' : 'Patient');
-    const userRole = isDoctor ? 'Doctor' : 'Patient';
 
-    navigator.mediaDevices
-      ?.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: true })
-      .then(stream => {
+    const acquireMedia = async () => {
+      try {
+        if (!navigator.mediaDevices?.getUserMedia) {
+          throw new Error('navigator.mediaDevices.getUserMedia is unavailable');
+        }
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: true,
+        });
         if (!isMounted) {
           stream.getTracks().forEach(t => t.stop());
           return;
@@ -379,110 +554,198 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
         setLocalStream(stream);
         localStreamRef.current = stream;
         cameraVideoTrackRef.current = stream.getVideoTracks()[0] || null;
-
-        if (localVideoRef.current) {
-          localVideoRef.current.srcObject = stream;
-        }
-      })
-      .catch(err => {
-        console.warn('Hardware camera/mic not available or permission denied; initializing synthetic fallback stream:', err);
+      } catch (err) {
+        console.warn(
+          'Hardware camera/mic not available or permission denied; initializing synthetic fallback stream:',
+          err
+        );
         if (!isMounted) return;
-        const fallback = createFallbackStream(userName, userRole);
+        const fallback = createFallbackStream(localUserName, localUserRoleLabel);
         setLocalStream(fallback);
         localStreamRef.current = fallback;
         cameraVideoTrackRef.current = fallback.getVideoTracks()[0] || null;
+      }
+    };
 
-        if (localVideoRef.current) {
-          localVideoRef.current.srcObject = fallback;
-        }
-      });
+    void acquireMedia();
 
     return () => {
       isMounted = false;
+      stopScreenShare(false);
       if (localStreamRef.current) {
         localStreamRef.current.getTracks().forEach(track => track.stop());
+        localStreamRef.current = null;
       }
+      cameraVideoTrackRef.current = null;
+      setLocalStream(null);
     };
-  }, [session?.canJoin, session?.status, currentUser, isDoctor]);
+  }, [canAcquireMedia, localUserName, localUserRoleLabel, stopScreenShare]);
+
+  // Keep the local <video> element bound even if media finishes before/after tile mount
+  useEffect(() => {
+    const videoEl = localVideoRef.current;
+    const activeStream =
+      isScreenSharing && screenStreamRef.current ? screenStreamRef.current : localStream;
+    if (videoEl && activeStream && videoEl.srcObject !== activeStream) {
+      videoEl.srcObject = activeStream;
+    }
+  }, [localStream, isScreenSharing, callActive, canAcquireMedia]);
 
   // Helper to create and dispatch an SDP offer (Doctor initiates)
-  const createAndSendOffer = useCallback(async () => {
-    const pc = pcRef.current;
-    if (!pc || !appointmentId || makingOffer.current) return;
-    try {
-      makingOffer.current = true;
-      if (pc.signalingState === 'have-local-offer' && pc.localDescription) {
-        await consultationsApi.sendSignal(appointmentId, {
-          type: 'SDP_OFFER',
-          payload: JSON.stringify({ sdp: pc.localDescription }),
-        });
-        return;
+  const createAndSendOffer = useCallback(
+    async (iceRestart: boolean = false, targetConnectionId?: string) => {
+      const pc = pcRef.current;
+      if (!pc || !appointmentId || pc.signalingState === 'closed' || makingOffer.current) return;
+      const targetConn = targetConnectionId || remoteConnectionIdRef.current || undefined;
+
+      try {
+        makingOffer.current = true;
+        if (iceRestart && pc.signalingState === 'have-local-offer') {
+          await pc.setLocalDescription({ type: 'rollback' });
+        }
+        if (iceRestart && typeof pc.restartIce === 'function') {
+          pc.restartIce();
+        }
+        if (pc.signalingState !== 'stable') {
+          return;
+        }
+
+        const offer = await pc.createOffer(iceRestart ? { iceRestart: true } : undefined);
+        await pc.setLocalDescription(offer);
+        if (pc.localDescription) {
+          await consultationsApi.sendSignal(appointmentId, {
+            type: 'SDP_OFFER',
+            payload: JSON.stringify({
+              sdp: pc.localDescription,
+              connectionId: localConnectionIdRef.current,
+              targetConnectionId: targetConn,
+            }),
+          });
+          updatePeerStatus(prev => (prev === 'connected' ? 'connected' : 'connecting'));
+        }
+      } catch (err) {
+        console.warn('Error creating/sending SDP offer:', err);
+      } finally {
+        makingOffer.current = false;
       }
-      if (pc.signalingState !== 'stable') {
-        return;
-      }
-      const offer = await pc.createOffer();
-      await pc.setLocalDescription(offer);
-      if (pc.localDescription) {
-        await consultationsApi.sendSignal(appointmentId, {
-          type: 'SDP_OFFER',
-          payload: JSON.stringify({ sdp: pc.localDescription }),
-        });
-      }
-    } catch (err) {
-      console.warn('Error creating/sending SDP offer:', err);
-    } finally {
-      makingOffer.current = false;
-    }
-  }, [appointmentId]);
+    },
+    [appointmentId, updatePeerStatus]
+  );
 
   // Helper to process an incoming SDP offer and return an SDP answer
-  const handleReceiveOffer = useCallback(async (sdp: RTCSessionDescriptionInit) => {
+  const handleReceiveOffer = useCallback(
+    async (sdp: RTCSessionDescriptionInit, senderConnId?: string) => {
+      const pc = pcRef.current;
+      if (!pc || !appointmentId || pc.signalingState === 'closed') {
+        pendingOfferRef.current = { sdp, connectionId: senderConnId };
+        return;
+      }
+      if (senderConnId) {
+        remoteConnectionIdRef.current = senderConnId;
+      }
+
+      try {
+        if (pc.signalingState !== 'stable') {
+          await pc.setLocalDescription({ type: 'rollback' });
+        }
+        await pc.setRemoteDescription(new RTCSessionDescription(sdp));
+
+        // Flush queued candidates
+        while (iceCandidatesQueue.current.length > 0) {
+          const c = iceCandidatesQueue.current.shift();
+          if (c) {
+            await pc.addIceCandidate(new RTCIceCandidate(c)).catch(console.warn);
+          }
+        }
+
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        if (pc.localDescription) {
+          await consultationsApi.sendSignal(appointmentId, {
+            type: 'SDP_ANSWER',
+            payload: JSON.stringify({
+              sdp: pc.localDescription,
+              connectionId: localConnectionIdRef.current,
+              targetConnectionId: senderConnId || remoteConnectionIdRef.current || undefined,
+            }),
+          });
+        }
+        updatePeerStatus(prev => (prev === 'connected' ? 'connected' : 'connecting'));
+      } catch (err) {
+        console.error('Error handling remote offer:', err);
+      }
+    },
+    [appointmentId, updatePeerStatus]
+  );
+
+  // Trigger bounded ICE restart recovery on transient disconnect or failure
+  const triggerIceRecovery = useCallback(() => {
     const pc = pcRef.current;
-    if (!pc || !appointmentId) {
-      pendingOfferRef.current = sdp;
+    if (!pc || !appointmentId || pc.signalingState === 'closed') return;
+    if (iceRestartAttemptsRef.current >= MAX_ICE_RESTART_ATTEMPTS) {
+      setMediaNotice('Connection dropped. Click "Reconnect" to re-establish the call.');
       return;
     }
-    try {
-      if (pc.signalingState !== 'stable') {
-        await pc.setLocalDescription({ type: 'rollback' });
-      }
-      await pc.setRemoteDescription(new RTCSessionDescription(sdp));
-
-      // Flush queued candidates
-      while (iceCandidatesQueue.current.length > 0) {
-        const c = iceCandidatesQueue.current.shift();
-        if (c) {
-          await pc.addIceCandidate(new RTCIceCandidate(c)).catch(console.warn);
-        }
-      }
-
-      const answer = await pc.createAnswer();
-      await pc.setLocalDescription(answer);
-      if (pc.localDescription) {
-        await consultationsApi.sendSignal(appointmentId, {
-          type: 'SDP_ANSWER',
-          payload: JSON.stringify({ sdp: pc.localDescription }),
-        });
-      }
-      setPeerConnectionStatus('connected');
-    } catch (err) {
-      console.error('Error handling remote offer:', err);
+    iceRestartAttemptsRef.current += 1;
+    updatePeerStatus('connecting');
+    if (isDoctor) {
+      void createAndSendOffer(true, remoteConnectionIdRef.current || undefined);
+    } else {
+      consultationsApi
+        .sendSignal(appointmentId, {
+          type: 'PEER_READY',
+          payload: JSON.stringify({
+            role: 'PATIENT',
+            connectionId: localConnectionIdRef.current,
+            targetConnectionId: remoteConnectionIdRef.current || undefined,
+            restartIce: true,
+          }),
+        })
+        .catch(console.warn);
     }
-  }, [appointmentId]);
+  }, [appointmentId, isDoctor, createAndSendOffer, updatePeerStatus]);
 
-  // WebRTC PeerConnection initialization
+  const handleManualReconnect = useCallback(() => {
+    iceRestartAttemptsRef.current = 0;
+    iceCandidatesQueue.current = [];
+    pendingOfferRef.current = null;
+    offeredToConnIdRef.current = null;
+    setMediaNotice(null);
+    clearRemoteMedia();
+    updatePeerStatus('connecting');
+    if (isDoctor) {
+      pendingOfferTargetRef.current = remoteConnectionIdRef.current;
+    } else {
+      respondedToDoctorConnIdRef.current = null;
+    }
+    setRtcRestartSeq(n => n + 1);
+  }, [clearRemoteMedia, isDoctor, updatePeerStatus]);
+
+  // WebRTC PeerConnection initialization (waits for initial signal drain to prevent stale replay)
   useEffect(() => {
-    if (!appointmentId || !callActive || !localStream) return;
+    if (!appointmentId || !callActive || !localStream || !signalsBootstrapped) return;
 
-    // Create RTCPeerConnection instance
-    const pc = new RTCPeerConnection(RTC_CONFIG);
+    const connId = generateConnectionId();
+    localConnectionIdRef.current = connId;
+    offeredToConnIdRef.current = null;
+
+    const pc = new RTCPeerConnection(buildRtcConfiguration());
     pcRef.current = pc;
 
-    // Add local media tracks to peer connection
-    localStream.getTracks().forEach(track => {
+    // Add local audio tracks and current video track (screen share if active, else camera)
+    localStream.getAudioTracks().forEach(track => {
       pc.addTrack(track, localStream);
     });
+    const activeScreenTrack = screenStreamRef.current?.getVideoTracks()[0];
+    const activeVideoTrack =
+      isScreenSharingRef.current && activeScreenTrack
+        ? activeScreenTrack
+        : localStream.getVideoTracks()[0];
+    if (activeVideoTrack) {
+      const videoStreamOwner =
+        isScreenSharingRef.current && screenStreamRef.current ? screenStreamRef.current : localStream;
+      pc.addTrack(activeVideoTrack, videoStreamOwner);
+    }
 
     // Handle track arrival from remote peer
     pc.ontrack = (event: RTCTrackEvent) => {
@@ -502,7 +765,6 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
         remoteVideoRef.current.play().catch(e => console.warn('remoteVideo play error:', e));
       }
       setHasRemoteStream(true);
-      setPeerConnectionStatus('connected');
     };
 
     // Handle ICE candidates generated locally
@@ -511,73 +773,156 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
         consultationsApi
           .sendSignal(appointmentId, {
             type: 'ICE_CANDIDATE',
-            payload: JSON.stringify({ candidate: event.candidate.toJSON() }),
+            payload: JSON.stringify({
+              candidate: event.candidate.toJSON(),
+              connectionId: connId,
+              targetConnectionId: remoteConnectionIdRef.current || undefined,
+            }),
           })
           .catch(console.warn);
       }
     };
 
-    // Monitor connection states
+    const scheduleDisconnectRecovery = () => {
+      if (disconnectGraceTimerRef.current !== null) return;
+      disconnectGraceTimerRef.current = setTimeout(() => {
+        disconnectGraceTimerRef.current = null;
+        if (pcRef.current !== pc) return;
+        if (
+          pc.connectionState === 'disconnected' ||
+          pc.connectionState === 'failed' ||
+          pc.iceConnectionState === 'disconnected' ||
+          pc.iceConnectionState === 'failed'
+        ) {
+          clearRemoteMedia();
+          triggerIceRecovery();
+        }
+      }, 3000);
+    };
+
+    const markIceConnected = () => {
+      if (disconnectGraceTimerRef.current !== null) {
+        clearTimeout(disconnectGraceTimerRef.current);
+        disconnectGraceTimerRef.current = null;
+      }
+      iceRestartAttemptsRef.current = 0;
+      setMediaNotice(null);
+      updatePeerStatus('connected');
+    };
+
+    // Monitor actual DTLS / ICE connection states
     pc.onconnectionstatechange = () => {
       const state = pc.connectionState;
       if (state === 'connected') {
-        setPeerConnectionStatus('connected');
+        markIceConnected();
       } else if (state === 'connecting') {
-        setPeerConnectionStatus(prev => (prev === 'connected' ? 'connected' : 'connecting'));
+        updatePeerStatus(prev => (prev === 'connected' ? 'connected' : 'connecting'));
       } else if (state === 'disconnected') {
-        setPeerConnectionStatus('disconnected');
+        updatePeerStatus('disconnected');
+        scheduleDisconnectRecovery();
       } else if (state === 'failed') {
-        setPeerConnectionStatus('failed');
+        if (disconnectGraceTimerRef.current !== null) {
+          clearTimeout(disconnectGraceTimerRef.current);
+          disconnectGraceTimerRef.current = null;
+        }
+        updatePeerStatus('failed');
+        clearRemoteMedia();
+        triggerIceRecovery();
       }
     };
 
     pc.oniceconnectionstatechange = () => {
       const state = pc.iceConnectionState;
       if (state === 'connected' || state === 'completed') {
-        setPeerConnectionStatus('connected');
+        markIceConnected();
       } else if (state === 'disconnected') {
-        setPeerConnectionStatus('disconnected');
+        updatePeerStatus('disconnected');
+        scheduleDisconnectRecovery();
       } else if (state === 'failed') {
-        setPeerConnectionStatus('failed');
+        if (disconnectGraceTimerRef.current !== null) {
+          clearTimeout(disconnectGraceTimerRef.current);
+          disconnectGraceTimerRef.current = null;
+        }
+        updatePeerStatus('failed');
+        clearRemoteMedia();
+        triggerIceRecovery();
       }
     };
 
-    // If an SDP offer arrived while waiting for localStream, process it now!
+    // Process pending offer if one arrived while acquiring media/rebuilding;
+    // otherwise if doctor already knows a target peer from reconnect, offer immediately.
     if (pendingOfferRef.current) {
-      const pendingSdp = pendingOfferRef.current;
+      const pending = pendingOfferRef.current;
       pendingOfferRef.current = null;
-      handleReceiveOffer(pendingSdp);
-    } else if (isDoctor) {
-      createAndSendOffer();
+      void handleReceiveOffer(pending.sdp, pending.connectionId);
+    } else if (isDoctor && pendingOfferTargetRef.current) {
+      const target = pendingOfferTargetRef.current;
+      pendingOfferTargetRef.current = null;
+      offeredToConnIdRef.current = target;
+      void createAndSendOffer(false, target);
     }
 
-    // Broadcast PEER_READY signal so remote participant detects our presence immediately
+    // Broadcast PEER_READY and current media state for the new connection instance
     consultationsApi
       .sendSignal(appointmentId, {
         type: 'PEER_READY',
-        payload: JSON.stringify({ role: isDoctor ? 'DOCTOR' : 'PATIENT' }),
+        payload: JSON.stringify({
+          role: isDoctor ? 'DOCTOR' : 'PATIENT',
+          connectionId: connId,
+        }),
       })
       .catch(console.warn);
+    broadcastMediaState(isMutedRef.current, isVideoOffRef.current, isScreenSharingRef.current);
 
     return () => {
+      if (disconnectGraceTimerRef.current !== null) {
+        clearTimeout(disconnectGraceTimerRef.current);
+        disconnectGraceTimerRef.current = null;
+      }
       pc.close();
-      pcRef.current = null;
+      if (pcRef.current === pc) {
+        pcRef.current = null;
+      }
     };
-  }, [appointmentId, callActive, localStream, isDoctor, createAndSendOffer, handleReceiveOffer]);
+  }, [
+    appointmentId,
+    callActive,
+    localStream,
+    signalsBootstrapped,
+    rtcRestartSeq,
+    isDoctor,
+    createAndSendOffer,
+    handleReceiveOffer,
+    clearRemoteMedia,
+    triggerIceRecovery,
+    updatePeerStatus,
+    broadcastMediaState,
+  ]);
 
-  // Periodic PEER_READY heartbeat until connection is established
+  // Periodic PEER_READY heartbeat only while waiting for peer discovery
   useEffect(() => {
-    if (!appointmentId || !callActive || peerConnectionStatus === 'connected' || !localStream) return;
+    if (
+      !appointmentId ||
+      !callActive ||
+      !localStream ||
+      !signalsBootstrapped ||
+      peerConnectionStatus !== 'waiting'
+    ) {
+      return;
+    }
     const interval = setInterval(() => {
       consultationsApi
         .sendSignal(appointmentId, {
           type: 'PEER_READY',
-          payload: JSON.stringify({ role: isDoctor ? 'DOCTOR' : 'PATIENT' }),
+          payload: JSON.stringify({
+            role: isDoctor ? 'DOCTOR' : 'PATIENT',
+            connectionId: localConnectionIdRef.current,
+          }),
         })
         .catch(console.warn);
     }, 2500);
     return () => clearInterval(interval);
-  }, [appointmentId, callActive, peerConnectionStatus, localStream, isDoctor]);
+  }, [appointmentId, callActive, localStream, signalsBootstrapped, peerConnectionStatus, isDoctor]);
 
   // Ensure remote video element has the active remote stream attached
   useEffect(() => {
@@ -589,21 +934,29 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
     }
   }, [hasRemoteStream]);
 
-  // Signaling bus polling loop for SDP Offer/Answer, ICE candidates, and Chat
+  // Signaling bus polling loop (stable interval; does not tear down on peerConnectionStatus transitions)
   useEffect(() => {
-    if (!appointmentId || !callActive) return;
+    if (!appointmentId || !callActive) {
+      setSignalsBootstrapped(false);
+      return;
+    }
 
+    let isMounted = true;
     let isPolling = false;
+    let bootstrapped = false;
+    setSignalsBootstrapped(false);
 
     const poll = async () => {
-      if (isPolling) return;
+      if (isPolling || !isMounted) return;
       isPolling = true;
+      const isInitialDrain = !bootstrapped;
 
       try {
         const signals = await consultationsApi.pollSignals(
           appointmentId,
           lastSignalTime.current
         );
+        if (!isMounted) return;
 
         if (signals && signals.length > 0) {
           for (const sig of signals) {
@@ -617,30 +970,114 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
               lastSignalTime.current = sig.timestamp;
             }
 
+            // On initial mount/reload, skip stale WebRTC negotiation messages so dead SDP/ICE
+            // signals from an earlier tab are never applied to a fresh RTCPeerConnection.
+            if (
+              isInitialDrain &&
+              (sig.type === 'PEER_READY' ||
+                sig.type === 'SDP_OFFER' ||
+                sig.type === 'SDP_ANSWER' ||
+                sig.type === 'ICE_CANDIDATE')
+            ) {
+              continue;
+            }
+
             const pc = pcRef.current;
 
             switch (sig.type) {
               case 'PEER_READY': {
-                setPeerConnectionStatus(prev => (prev === 'connected' ? 'connected' : 'connecting'));
-                if (isDoctor) {
-                  createAndSendOffer();
-                } else {
-                  if (appointmentId && peerConnectionStatus !== 'connected') {
-                    consultationsApi
-                      .sendSignal(appointmentId, {
-                        type: 'PEER_READY',
-                        payload: JSON.stringify({ role: 'PATIENT' }),
-                      })
-                      .catch(console.warn);
+                let parsed: {
+                  role?: string;
+                  connectionId?: string;
+                  targetConnectionId?: string;
+                  restartIce?: boolean;
+                } = {};
+                try {
+                  parsed = JSON.parse(sig.payload);
+                } catch {
+                  parsed = {};
+                }
+
+                if (parsed.targetConnectionId && parsed.targetConnectionId !== localConnectionIdRef.current) {
+                  break;
+                }
+
+                const incomingConnId = parsed.connectionId;
+                const prevRemoteConnId = remoteConnectionIdRef.current;
+                const peerReloaded = Boolean(
+                  incomingConnId && prevRemoteConnId && incomingConnId !== prevRemoteConnId
+                );
+
+                if (incomingConnId) {
+                  remoteConnectionIdRef.current = incomingConnId;
+                }
+
+                updatePeerStatus(prev => (prev === 'connected' ? 'connected' : 'connecting'));
+
+                if (peerReloaded) {
+                  iceCandidatesQueue.current = [];
+                  pendingOfferRef.current = null;
+                  offeredToConnIdRef.current = null;
+                  iceRestartAttemptsRef.current = 0;
+                  clearRemoteMedia();
+                  if (isDoctor) {
+                    pendingOfferTargetRef.current = incomingConnId || null;
+                  } else {
+                    respondedToDoctorConnIdRef.current = incomingConnId || null;
                   }
+                  setRtcRestartSeq(n => n + 1);
+                  break;
+                }
+
+                if (isDoctor) {
+                  if (parsed.restartIce) {
+                    void createAndSendOffer(true, incomingConnId || remoteConnectionIdRef.current || undefined);
+                  } else if (!incomingConnId || offeredToConnIdRef.current !== incomingConnId) {
+                    if (incomingConnId) {
+                      offeredToConnIdRef.current = incomingConnId;
+                    }
+                    void createAndSendOffer(false, incomingConnId || undefined);
+                  }
+                } else if (
+                  incomingConnId &&
+                  (respondedToDoctorConnIdRef.current !== incomingConnId || parsed.restartIce)
+                ) {
+                  respondedToDoctorConnIdRef.current = incomingConnId;
+                  consultationsApi
+                    .sendSignal(appointmentId, {
+                      type: 'PEER_READY',
+                      payload: JSON.stringify({
+                        role: 'PATIENT',
+                        connectionId: localConnectionIdRef.current,
+                        targetConnectionId: incomingConnId,
+                      }),
+                    })
+                    .catch(console.warn);
                 }
                 break;
               }
 
               case 'SDP_OFFER': {
                 try {
-                  const { sdp } = JSON.parse(sig.payload);
-                  handleReceiveOffer(sdp);
+                  const parsed = JSON.parse(sig.payload) as {
+                    sdp: RTCSessionDescriptionInit;
+                    connectionId?: string;
+                    targetConnectionId?: string;
+                  };
+                  if (parsed.targetConnectionId && parsed.targetConnectionId !== localConnectionIdRef.current) {
+                    break;
+                  }
+                  const senderConnId = parsed.connectionId;
+                  const prevRemoteConnId = remoteConnectionIdRef.current;
+                  if (senderConnId && prevRemoteConnId && senderConnId !== prevRemoteConnId) {
+                    remoteConnectionIdRef.current = senderConnId;
+                    iceCandidatesQueue.current = [];
+                    pendingOfferRef.current = { sdp: parsed.sdp, connectionId: senderConnId };
+                    clearRemoteMedia();
+                    setRtcRestartSeq(n => n + 1);
+                    break;
+                  }
+                  await handleReceiveOffer(parsed.sdp, senderConnId);
                 } catch (err) {
                   console.error('Error handling SDP_OFFER:', err);
                 }
@@ -650,9 +1087,23 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
               case 'SDP_ANSWER': {
                 if (!pc) break;
                 try {
-                  const { sdp } = JSON.parse(sig.payload);
+                  const parsed = JSON.parse(sig.payload) as {
+                    sdp: RTCSessionDescriptionInit;
+                    connectionId?: string;
+                    targetConnectionId?: string;
+                  };
+                  if (parsed.targetConnectionId && parsed.targetConnectionId !== localConnectionIdRef.current) {
+                    break;
+                  }
+                  if (
+                    parsed.connectionId &&
+                    remoteConnectionIdRef.current &&
+                    parsed.connectionId !== remoteConnectionIdRef.current
+                  ) {
+                    break;
+                  }
                   if (pc.signalingState === 'have-local-offer') {
-                    await pc.setRemoteDescription(new RTCSessionDescription(sdp));
+                    await pc.setRemoteDescription(new RTCSessionDescription(parsed.sdp));
 
                     // Process buffered ICE candidates
                     while (iceCandidatesQueue.current.length > 0) {
@@ -661,7 +1112,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
                         await pc.addIceCandidate(new RTCIceCandidate(candidate)).catch(console.warn);
                       }
                     }
-                    setPeerConnectionStatus('connected');
+                    updatePeerStatus(prev => (prev === 'connected' ? 'connected' : 'connecting'));
                   }
                 } catch (err) {
                   console.error('Error handling SDP_ANSWER:', err);
@@ -671,12 +1122,26 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
 
               case 'ICE_CANDIDATE': {
                 try {
-                  const { candidate } = JSON.parse(sig.payload);
-                  if (candidate) {
+                  const parsed = JSON.parse(sig.payload) as {
+                    candidate?: RTCIceCandidateInit;
+                    connectionId?: string;
+                    targetConnectionId?: string;
+                  };
+                  if (parsed.targetConnectionId && parsed.targetConnectionId !== localConnectionIdRef.current) {
+                    break;
+                  }
+                  if (
+                    parsed.connectionId &&
+                    remoteConnectionIdRef.current &&
+                    parsed.connectionId !== remoteConnectionIdRef.current
+                  ) {
+                    break;
+                  }
+                  if (parsed.candidate) {
                     if (pc && pc.remoteDescription && pc.remoteDescription.type) {
-                      await pc.addIceCandidate(new RTCIceCandidate(candidate)).catch(console.warn);
+                      await pc.addIceCandidate(new RTCIceCandidate(parsed.candidate)).catch(console.warn);
                     } else {
-                      iceCandidatesQueue.current.push(candidate);
+                      iceCandidatesQueue.current.push(parsed.candidate);
                     }
                   }
                 } catch (err) {
@@ -690,6 +1155,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
                   const state = JSON.parse(sig.payload);
                   setPeerIsMuted(!!state.isMuted);
                   setPeerIsVideoOff(!!state.isVideoOff);
+                  setPeerIsScreenSharing(!!state.isScreenSharing);
                 } catch {
                   // Fallback
                 }
@@ -744,14 +1210,22 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
               }
 
               case 'END_CALL': {
-                // Peer ended consultation; refresh session to show post-visit summary
-                consultationsApi.getSession(appointmentId).then(sess => {
-                  setSession(sess);
-                  setCallActive(false);
-                  if (localStreamRef.current) {
-                    localStreamRef.current.getTracks().forEach(t => t.stop());
-                  }
-                }).catch(console.warn);
+                // Peer ended consultation; clean up media tracks/connections and show post-visit summary
+                consultationsApi
+                  .getSession(appointmentId)
+                  .then(sess => {
+                    stopScreenShare(false);
+                    if (localStreamRef.current) {
+                      localStreamRef.current.getTracks().forEach(t => t.stop());
+                    }
+                    if (pcRef.current) {
+                      pcRef.current.close();
+                      pcRef.current = null;
+                    }
+                    setSession(sess);
+                    setCallActive(false);
+                  })
+                  .catch(console.warn);
                 break;
               }
 
@@ -760,16 +1234,36 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
             }
           }
         }
-      } catch (e) {
-        // Tolerated transient polling network drop
+
+        if (isInitialDrain && isMounted) {
+          bootstrapped = true;
+          setSignalsBootstrapped(true);
+        }
+      } catch {
+        // Tolerated transient polling network drop; initial drain retries on next interval
       } finally {
         isPolling = false;
       }
     };
 
-    const interval = setInterval(poll, 800);
-    return () => clearInterval(interval);
-  }, [appointmentId, callActive, isDoctor, createAndSendOffer, handleReceiveOffer, peerConnectionStatus]);
+    void poll();
+    const interval = setInterval(() => {
+      void poll();
+    }, 800);
+    return () => {
+      isMounted = false;
+      clearInterval(interval);
+    };
+  }, [
+    appointmentId,
+    callActive,
+    isDoctor,
+    createAndSendOffer,
+    handleReceiveOffer,
+    stopScreenShare,
+    updatePeerStatus,
+    clearRemoteMedia,
+  ]);
 
   // Scroll chat to bottom
   useEffect(() => {
@@ -921,17 +1415,9 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
       localStreamRef.current.getAudioTracks().forEach(track => {
         track.enabled = !nextState;
       });
+      isMutedRef.current = nextState;
       setIsMuted(nextState);
-
-      // Broadcast media state
-      if (appointmentId) {
-        consultationsApi
-          .sendSignal(appointmentId, {
-            type: 'MEDIA_STATE',
-            payload: JSON.stringify({ isMuted: nextState, isVideoOff }),
-          })
-          .catch(console.warn);
-      }
+      broadcastMediaState(nextState, isVideoOffRef.current, isScreenSharingRef.current);
     }
   };
 
@@ -941,17 +1427,9 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
       localStreamRef.current.getVideoTracks().forEach(track => {
         track.enabled = !nextState;
       });
+      isVideoOffRef.current = nextState;
       setIsVideoOff(nextState);
-
-      // Broadcast media state
-      if (appointmentId) {
-        consultationsApi
-          .sendSignal(appointmentId, {
-            type: 'MEDIA_STATE',
-            payload: JSON.stringify({ isMuted, isVideoOff: nextState }),
-          })
-          .catch(console.warn);
-      }
+      broadcastMediaState(isMutedRef.current, nextState, isScreenSharingRef.current);
     }
   };
 
@@ -964,53 +1442,53 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
   };
 
   const toggleScreenShare = async () => {
-    const pc = pcRef.current;
-    if (isScreenSharing) {
-      // Revert to local camera stream
-      const camTrack = cameraVideoTrackRef.current;
-      if (camTrack && pc) {
-        const sender = pc.getSenders().find(s => s.track?.kind === 'video');
+    if (isScreenSharingRef.current) {
+      stopScreenShare(true);
+      return;
+    }
+
+    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getDisplayMedia !== 'function') {
+      setMediaNotice('Screen sharing is not supported in this browser.');
+      return;
+    }
+
+    try {
+      const displayStream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+      const screenTrack = displayStream.getVideoTracks()[0];
+      if (!screenTrack) {
+        displayStream.getTracks().forEach(t => t.stop());
+        return;
+      }
+
+      screenStreamRef.current = displayStream;
+
+      const pc = pcRef.current;
+      if (pc && pc.signalingState !== 'closed') {
+        const sender =
+          pc.getSenders().find(s => s.track?.kind === 'video') ||
+          pc.getTransceivers().find(t => t.receiver.track?.kind === 'video')?.sender;
         if (sender) {
-          sender.replaceTrack(camTrack).catch(console.warn);
+          sender.replaceTrack(screenTrack).catch(console.warn);
         }
       }
-      if (localVideoRef.current && localStreamRef.current) {
-        localVideoRef.current.srcObject = localStreamRef.current;
+
+      if (localVideoRef.current) {
+        localVideoRef.current.srcObject = displayStream;
       }
-      setIsScreenSharing(false);
-    } else {
-      try {
-        const displayStream = await navigator.mediaDevices.getDisplayMedia({ video: true });
-        const screenTrack = displayStream.getVideoTracks()[0];
 
-        if (pc) {
-          const sender = pc.getSenders().find(s => s.track?.kind === 'video');
-          if (sender) {
-            sender.replaceTrack(screenTrack).catch(console.warn);
-          }
-        }
+      isScreenSharingRef.current = true;
+      setIsScreenSharing(true);
+      setMediaNotice(null);
+      broadcastMediaState(isMutedRef.current, isVideoOffRef.current, true);
 
-        if (localVideoRef.current) {
-          localVideoRef.current.srcObject = displayStream;
-        }
-        setIsScreenSharing(true);
-
-        screenTrack.onended = () => {
-          const camTrack = cameraVideoTrackRef.current;
-          if (camTrack && pc) {
-            const sender = pc.getSenders().find(s => s.track?.kind === 'video');
-            if (sender) {
-              sender.replaceTrack(camTrack).catch(console.warn);
-            }
-          }
-          if (localVideoRef.current && localStreamRef.current) {
-            localVideoRef.current.srcObject = localStreamRef.current;
-          }
-          setIsScreenSharing(false);
-        };
-      } catch (err) {
-        console.warn('Screen share cancelled or not allowed:', err);
+      screenTrack.onended = () => {
+        stopScreenShare(true);
+      };
+    } catch (err: any) {
+      if (err?.name !== 'AbortError' && err?.name !== 'NotAllowedError') {
+        setMediaNotice('Unable to start screen sharing on this device.');
       }
+      console.warn('Screen share cancelled or not allowed:', err);
     }
   };
 
@@ -1022,7 +1500,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
       setSession(updated);
       setCallActive(true);
     } catch (err: any) {
-      alert(err.message || 'Failed to start consultation');
+      setMediaNotice(err?.message || 'Failed to start consultation');
     }
   };
 
@@ -1072,11 +1550,13 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
 
   // Patient leaves the call without concluding the clinical session or submitting doctor notes
   const handleLeaveCall = () => {
+    stopScreenShare(false);
     if (localStreamRef.current) {
       localStreamRef.current.getTracks().forEach(t => t.stop());
     }
     if (pcRef.current) {
       pcRef.current.close();
+      pcRef.current = null;
     }
     setCallActive(false);
     navigate(appointmentId ? `/appointments/${appointmentId}` : '/appointments');
@@ -1139,12 +1619,14 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
         followUp: followUpAdvice,
       });
 
-      // Stop all local tracks
+      // Stop all local camera/mic and screen share tracks cleanly
+      stopScreenShare(false);
       if (localStreamRef.current) {
         localStreamRef.current.getTracks().forEach(t => t.stop());
       }
       if (pcRef.current) {
         pcRef.current.close();
+        pcRef.current = null;
       }
 
       setSession(updatedSession);
@@ -1669,18 +2151,24 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
                   ? 'rgba(34, 197, 94, 0.12)'
                   : peerConnectionStatus === 'connecting'
                   ? 'rgba(234, 179, 8, 0.15)'
+                  : peerConnectionStatus === 'disconnected' || peerConnectionStatus === 'failed'
+                  ? 'rgba(220, 38, 38, 0.12)'
                   : 'rgba(100, 116, 139, 0.12)',
               color:
                 peerConnectionStatus === 'connected'
                   ? '#15803d'
                   : peerConnectionStatus === 'connecting'
                   ? '#b45309'
+                  : peerConnectionStatus === 'disconnected' || peerConnectionStatus === 'failed'
+                  ? '#b91c1c'
                   : '#475569',
               border: `1px solid ${
                 peerConnectionStatus === 'connected'
                   ? 'rgba(34, 197, 94, 0.3)'
                   : peerConnectionStatus === 'connecting'
                   ? 'rgba(234, 179, 8, 0.3)'
+                  : peerConnectionStatus === 'disconnected' || peerConnectionStatus === 'failed'
+                  ? 'rgba(220, 38, 38, 0.3)'
                   : 'rgba(100, 116, 139, 0.2)'
               }`,
             }}
@@ -1695,6 +2183,16 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
                 <Loader2 size={13} className="animate-spin" />
                 <span>Connecting…</span>
               </>
+            ) : peerConnectionStatus === 'disconnected' ? (
+              <>
+                <AlertCircle size={13} />
+                <span>Reconnecting…</span>
+              </>
+            ) : peerConnectionStatus === 'failed' ? (
+              <>
+                <AlertCircle size={13} />
+                <span>Connection Failed</span>
+              </>
             ) : (
               <>
                 <Wifi size={13} />
@@ -1702,6 +2200,26 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
               </>
             )}
           </div>
+
+          {(peerConnectionStatus === 'disconnected' || peerConnectionStatus === 'failed') && (
+            <button
+              type="button"
+              onClick={handleManualReconnect}
+              className="hover-lift"
+              style={{
+                backgroundColor: '#fef2f2',
+                color: '#b91c1c',
+                border: '1px solid #fecaca',
+                borderRadius: '9999px',
+                padding: '6px 12px',
+                fontSize: '12px',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              Reconnect
+            </button>
+          )}
 
           {/* Call duration timer */}
           <div
@@ -1800,6 +2318,40 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
             border: '1px solid #1c3d37',
           }}
         >
+          {mediaNotice && (
+            <div
+              style={{
+                marginBottom: '10px',
+                padding: '8px 14px',
+                borderRadius: '10px',
+                backgroundColor: 'rgba(220, 38, 38, 0.18)',
+                border: '1px solid rgba(248, 113, 113, 0.4)',
+                color: '#fecaca',
+                fontSize: '12px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '10px',
+              }}
+            >
+              <span>{mediaNotice}</span>
+              <button
+                type="button"
+                onClick={() => setMediaNotice(null)}
+                style={{
+                  background: 'transparent',
+                  border: 'none',
+                  color: '#fecaca',
+                  cursor: 'pointer',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                }}
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
+
           {/* Video Grid */}
           <div
             style={{
@@ -1831,12 +2383,12 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
                 style={{
                   width: '100%',
                   height: '100%',
-                  objectFit: 'cover',
-                  display: isVideoOff ? 'none' : 'block',
+                  objectFit: isScreenSharing ? 'contain' : 'cover',
+                  display: !isVideoOff || isScreenSharing ? 'block' : 'none',
                   transform: isScreenSharing ? 'none' : 'scaleX(-1)',
                 }}
               />
-              {isVideoOff && (
+              {isVideoOff && !isScreenSharing && (
                 <div style={{ textAlign: 'center', color: '#9fc2ba' }}>
                   <div
                     style={{
@@ -1912,13 +2464,13 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
                 style={{
                   width: '100%',
                   height: '100%',
-                  objectFit: 'cover',
-                  display: hasRemoteStream && !peerIsVideoOff ? 'block' : 'none',
+                  objectFit: peerIsScreenSharing ? 'contain' : 'cover',
+                  display: hasRemoteStream && (!peerIsVideoOff || peerIsScreenSharing) ? 'block' : 'none',
                 }}
               />
 
-              {/* Fallback avatar preview when remote stream is loading, pending, or peer turned off camera */}
-              {(!hasRemoteStream || peerIsVideoOff) && (
+              {/* Fallback avatar preview when remote stream is pending, disconnected, or camera off without screen share */}
+              {(!hasRemoteStream || (peerIsVideoOff && !peerIsScreenSharing)) && (
                 <div style={{ textAlign: 'center', color: '#9fc2ba', padding: '20px' }}>
                   <div
                     style={{
@@ -1944,7 +2496,12 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
                   <div
                     style={{
                       fontSize: '12px',
-                      color: peerConnectionStatus === 'connected' ? '#4ade80' : '#94a3b8',
+                      color:
+                        peerConnectionStatus === 'connected'
+                          ? '#4ade80'
+                          : peerConnectionStatus === 'disconnected' || peerConnectionStatus === 'failed'
+                          ? '#fca5a5'
+                          : '#94a3b8',
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '6px',
@@ -1963,6 +2520,8 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
                             ? '#22c55e'
                             : peerConnectionStatus === 'connecting'
                             ? '#eab308'
+                            : peerConnectionStatus === 'disconnected' || peerConnectionStatus === 'failed'
+                            ? '#ef4444'
                             : '#94a3b8',
                       }}
                     />
@@ -1972,8 +2531,33 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
                         : 'WebRTC P2P Live'
                       : peerConnectionStatus === 'connecting'
                       ? 'Establishing encrypted stream…'
+                      : peerConnectionStatus === 'disconnected'
+                      ? 'Connection interrupted — attempting recovery…'
+                      : peerConnectionStatus === 'failed'
+                      ? 'Connection lost — click Reconnect'
                       : `Waiting for ${isDoctor ? 'patient' : 'doctor'} to enter room`}
                   </div>
+                  {(peerConnectionStatus === 'disconnected' || peerConnectionStatus === 'failed') && (
+                    <div style={{ marginTop: '12px' }}>
+                      <button
+                        type="button"
+                        onClick={handleManualReconnect}
+                        className="hover-lift"
+                        style={{
+                          backgroundColor: '#0f766e',
+                          color: '#ffffff',
+                          border: 'none',
+                          borderRadius: '9999px',
+                          padding: '6px 14px',
+                          fontSize: '12px',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        Reconnect Stream
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -1997,6 +2581,18 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
               >
                 <span>{peerDisplayName}</span>
                 {peerIsMuted && <MicOff size={13} color="#f87171" />}
+                {peerIsScreenSharing && (
+                  <span
+                    style={{
+                      backgroundColor: '#0284c7',
+                      padding: '1px 6px',
+                      borderRadius: '4px',
+                      fontSize: '10px',
+                    }}
+                  >
+                    Screen
+                  </span>
+                )}
               </div>
 
               {/* Remote audio mute button (essential for dual-tab local testing to prevent feedback echo) */}
