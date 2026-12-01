@@ -3,6 +3,7 @@ package com.group6.healthcare.user.service;
 import com.group6.healthcare.auth.repository.RefreshTokenRepository;
 import com.group6.healthcare.clinic.entity.Appointment;
 import com.group6.healthcare.clinic.entity.AppointmentStatus;
+import com.group6.healthcare.clinic.entity.ConsultationSession;
 import com.group6.healthcare.clinic.entity.Doctor;
 import com.group6.healthcare.clinic.entity.DoctorReview;
 import com.group6.healthcare.clinic.entity.DoctorSlot;
@@ -10,6 +11,7 @@ import com.group6.healthcare.clinic.entity.Prescription;
 import com.group6.healthcare.clinic.entity.TriageAssessment;
 import com.group6.healthcare.clinic.entity.TriageAttachment;
 import com.group6.healthcare.clinic.repository.AppointmentRepository;
+import com.group6.healthcare.clinic.repository.ConsultationSessionRepository;
 import com.group6.healthcare.clinic.repository.DoctorRepository;
 import com.group6.healthcare.clinic.repository.DoctorReviewRepository;
 import com.group6.healthcare.clinic.repository.DoctorSlotRepository;
@@ -36,6 +38,7 @@ public class ComplianceService {
     private final UserRepository userRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final AppointmentRepository appointmentRepository;
+    private final ConsultationSessionRepository consultationSessionRepository;
     private final DoctorSlotRepository slotRepository;
     private final DoctorRepository doctorRepository;
     private final PrescriptionRepository prescriptionRepository;
@@ -47,6 +50,7 @@ public class ComplianceService {
             UserRepository userRepository,
             RefreshTokenRepository refreshTokenRepository,
             AppointmentRepository appointmentRepository,
+            ConsultationSessionRepository consultationSessionRepository,
             DoctorSlotRepository slotRepository,
             DoctorRepository doctorRepository,
             PrescriptionRepository prescriptionRepository,
@@ -56,6 +60,7 @@ public class ComplianceService {
         this.userRepository = userRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.appointmentRepository = appointmentRepository;
+        this.consultationSessionRepository = consultationSessionRepository;
         this.slotRepository = slotRepository;
         this.doctorRepository = doctorRepository;
         this.prescriptionRepository = prescriptionRepository;
@@ -88,6 +93,29 @@ public class ComplianceService {
             map.put("hospital", doc != null ? doc.getHospital() : null);
             map.put("notes", a.getNotes());
             map.put("createdAt", a.getCreatedAt());
+            return map;
+        }).toList();
+
+        // Video Consultation Sessions (transcripts & clinical summaries)
+        List<UUID> apptIds = appts.stream().map(Appointment::getId).toList();
+        List<ConsultationSession> sessions = apptIds.isEmpty()
+                ? List.of()
+                : consultationSessionRepository.findByAppointmentIdIn(apptIds);
+        List<Map<String, Object>> consultationData = sessions.stream().map(s -> {
+            Map<String, Object> map = new HashMap<>();
+            map.put("sessionId", s.getId());
+            map.put("appointmentId", s.getAppointmentId());
+            map.put("roomId", s.getRoomId());
+            map.put("status", s.getStatus() != null ? s.getStatus().name() : null);
+            map.put("startedAt", s.getStartedAt());
+            map.put("endedAt", s.getEndedAt());
+            map.put("transcript", s.getTranscript());
+            map.put("summaryChiefComplaint", s.getSummaryChiefComplaint());
+            map.put("summaryObservations", s.getSummaryObservations());
+            map.put("summaryDoctorAdvice", s.getSummaryDoctorAdvice());
+            map.put("summaryPrescribedActions", s.getSummaryPrescribedActions());
+            map.put("summaryFollowUp", s.getSummaryFollowUp());
+            map.put("createdAt", s.getCreatedAt());
             return map;
         }).toList();
 
@@ -173,6 +201,7 @@ public class ComplianceService {
                 user.getCreatedAt(),
                 OffsetDateTime.now(),
                 apptData,
+                consultationData,
                 rxData,
                 triageData,
                 attachmentData,
