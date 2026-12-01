@@ -1,9 +1,11 @@
 package com.group6.healthcare.clinic.seed;
 
 import com.group6.healthcare.clinic.entity.Doctor;
+import com.group6.healthcare.clinic.entity.DoctorScheduleTemplate;
 import com.group6.healthcare.clinic.entity.DoctorSlot;
 import com.group6.healthcare.clinic.entity.Hospital;
 import com.group6.healthcare.clinic.repository.DoctorRepository;
+import com.group6.healthcare.clinic.repository.DoctorScheduleTemplateRepository;
 import com.group6.healthcare.clinic.repository.DoctorSlotRepository;
 import com.group6.healthcare.clinic.repository.HospitalRepository;
 import com.group6.healthcare.user.entity.Role;
@@ -158,15 +160,18 @@ public class ClinicSeedRunner {
     @org.springframework.core.annotation.Order(2)
     ApplicationRunner clinicSeed(DoctorRepository doctorRepository,
                                  DoctorSlotRepository slotRepository,
+                                 DoctorScheduleTemplateRepository templateRepository,
                                  UserRepository userRepository,
                                  HospitalRepository hospitalRepository,
                                  PasswordEncoder passwordEncoder) {
-        return args -> seed(doctorRepository, slotRepository, userRepository, hospitalRepository, passwordEncoder);
+        return args -> seed(doctorRepository, slotRepository, templateRepository,
+                userRepository, hospitalRepository, passwordEncoder);
     }
 
     @Transactional
     void seed(DoctorRepository doctorRepository,
               DoctorSlotRepository slotRepository,
+              DoctorScheduleTemplateRepository templateRepository,
               UserRepository userRepository,
               HospitalRepository hospitalRepository,
               PasswordEncoder passwordEncoder) {
@@ -234,6 +239,7 @@ public class ClinicSeedRunner {
             }
             if (dirty) doctorRepository.save(doctor);
 
+            seedTemplateFor(doctor, templateRepository);
             seedSlotsFor(doctor, slotRepository);
         }
         log.info("Clinic seed completed: {} doctors ensured, {} demo doctor users ({}), slot window regenerated.",
@@ -263,6 +269,39 @@ public class ClinicSeedRunner {
                                     d.getFullName(), e.getMessage());
                         }
                     });
+        }
+    }
+
+    /**
+     * Seed a weekly template so demo doctors go through the same template →
+     * generator path as real-world doctors. Without this, the demo doctors
+     * would only have the pre-seeded 45-day slot window; once that runs out
+     * the 6-hour replenisher would find no template and leave them with no
+     * availability (since the old hardcoded DAILY_SLOT_TIMES fallback was
+     * removed to stop the system inventing slots for new registrations).
+     *
+     * Weekly template chosen to roughly match the previous DAILY_SLOT_TIMES
+     * footprint: Mon–Fri, 09:00–12:00 and 14:00–17:00, 30-minute slots.
+     */
+    private void seedTemplateFor(Doctor doctor, DoctorScheduleTemplateRepository templateRepository) {
+        var existing = templateRepository.findByDoctorIdOrderByDayOfWeekAscStartTimeAsc(doctor.getId());
+        if (!existing.isEmpty()) return;
+
+        for (int dow = 1; dow <= 5; dow++) {
+            templateRepository.save(DoctorScheduleTemplate.builder()
+                    .doctorId(doctor.getId())
+                    .dayOfWeek(dow)
+                    .startTime(LocalTime.of(9, 0))
+                    .endTime(LocalTime.of(12, 0))
+                    .slotDurationMinutes(30)
+                    .build());
+            templateRepository.save(DoctorScheduleTemplate.builder()
+                    .doctorId(doctor.getId())
+                    .dayOfWeek(dow)
+                    .startTime(LocalTime.of(14, 0))
+                    .endTime(LocalTime.of(17, 0))
+                    .slotDurationMinutes(30)
+                    .build());
         }
     }
 
