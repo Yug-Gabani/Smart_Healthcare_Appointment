@@ -173,12 +173,45 @@ class ConsultationControllerSecurityTest {
                         .header("Authorization", "Bearer " + otherDoctorToken))
                 .andExpect(status().isBadRequest());
 
-        // Assigned patient can signal CHAT, but cannot spoof END_CALL
+        mvc.perform(get("/api/v1/consultations/appointments/" + videoAppointment.getId() + "/dialogue"))
+                .andExpect(status().isUnauthorized());
+
+        mvc.perform(get("/api/v1/consultations/appointments/" + videoAppointment.getId() + "/dialogue")
+                        .header("Authorization", "Bearer " + otherPatientToken))
+                .andExpect(status().isBadRequest());
+
+        mvc.perform(get("/api/v1/consultations/appointments/" + videoAppointment.getId() + "/dialogue")
+                        .header("Authorization", "Bearer " + otherDoctorToken))
+                .andExpect(status().isBadRequest());
+
+        // Assigned patient can signal CHAT and TRANSCRIPT_CHUNK (including repeated "Yes"), but cannot spoof END_CALL
         mvc.perform(post("/api/v1/consultations/appointments/" + videoAppointment.getId() + "/signal")
                         .header("Authorization", "Bearer " + patientToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(om.writeValueAsString(chatSignal)))
                 .andExpect(status().isOk());
+
+        ConsultationSignalMessage speechYes1 = new ConsultationSignalMessage(
+                "TRANSCRIPT_CHUNK", null, null, "{\"id\":\"s1\",\"text\":\"Yes\",\"speaker\":\"Patient One\",\"time\":\"10:01\"}", 0L);
+        ConsultationSignalMessage speechYes2 = new ConsultationSignalMessage(
+                "TRANSCRIPT_CHUNK", null, null, "{\"id\":\"s2\",\"text\":\"Yes\",\"speaker\":\"Patient One\",\"time\":\"10:01\"}", 0L);
+        mvc.perform(post("/api/v1/consultations/appointments/" + videoAppointment.getId() + "/signal")
+                        .header("Authorization", "Bearer " + patientToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(om.writeValueAsString(speechYes1)))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/v1/consultations/appointments/" + videoAppointment.getId() + "/signal")
+                        .header("Authorization", "Bearer " + patientToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(om.writeValueAsString(speechYes2)))
+                .andExpect(status().isOk());
+
+        mvc.perform(get("/api/v1/consultations/appointments/" + videoAppointment.getId() + "/dialogue")
+                        .header("Authorization", "Bearer " + doctorToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(3))
+                .andExpect(jsonPath("$.data[1].type").value("TRANSCRIPT_CHUNK"))
+                .andExpect(jsonPath("$.data[2].payload").value("{\"id\":\"s2\",\"text\":\"Yes\",\"speaker\":\"Patient One\",\"time\":\"10:01\"}"));
 
         ConsultationSignalMessage endCallSpoof = new ConsultationSignalMessage(
                 "END_CALL", null, null, "spoof", 0L);
@@ -215,7 +248,8 @@ class ConsultationControllerSecurityTest {
                         .header("Authorization", "Bearer " + patientToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.consultationSessions[0].appointmentId").value(videoAppointment.getId().toString()))
-                .andExpect(jsonPath("$.consultationSessions[0].transcript").value("Patient reported headache."));
+                .andExpect(jsonPath("$.consultationSessions[0].transcript").value("Patient reported headache."))
+                .andExpect(jsonPath("$.consultationSessions[0].summaryCommunication").isNotEmpty());
     }
 }
 

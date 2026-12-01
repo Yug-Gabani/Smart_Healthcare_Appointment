@@ -95,4 +95,13 @@ public class ConsultationController {
             @RequestParam(name = "since", defaultValue = "0") long since) {
         return ApiResponse.ok(consultationService.pollSignals(appointmentId, principal.getId(), since));
     }
+
+    @GetMapping("/appointments/{appointmentId}/dialogue")
+    @PreAuthorize("hasRole('PATIENT') or hasRole('DOCTOR')")
+    @Operation(summary = "Retrieve durable chronological chat and live transcript dialogue history for the consultation")
+    public ApiResponse<List<ConsultationSignalMessage>> getDialogueHistory(
+            @AuthenticationPrincipal AppUserPrincipal principal,
+            @PathVariable UUID appointmentId) {
+        return ApiResponse.ok(consultationService.getDialogueHistory(appointmentId, principal.getId()));
+    }
 }

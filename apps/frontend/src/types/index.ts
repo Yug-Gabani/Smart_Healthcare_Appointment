@@ -437,6 +437,7 @@ export interface ConsultationSession {
   endedAt?: string;
   transcript?: string;
   summaryChiefComplaint?: string;
+  summaryCommunication?: string;
   summaryObservations?: string;
   summaryDoctorAdvice?: string;
   summaryPrescribedActions?: string;
@@ -466,6 +467,7 @@ export interface TranscriptEntry {
   senderRole: string;
   text: string;
   time: string;
+  timestampMs?: number;
   isSpeech?: boolean;
 }
 
