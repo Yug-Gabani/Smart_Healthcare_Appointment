@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Video, Bell, X, ArrowRight, Clock } from 'lucide-react';
 import { appointmentsApi } from '../services/api';
+import { isAppointmentLive } from '../utils/appointmentStatus';
 import type { Appointment, User } from '../types';
 
 interface AppointmentReminderBannerProps {
@@ -16,12 +17,42 @@ export function playNotificationChime() {
   try {
     const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
     if (!AudioCtx) return;
-    const ctx = new AudioCtx();
+    const ctx: AudioContext = new AudioCtx();
+    let closed = false;
+    let fallbackTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const osc1 = ctx.createOscillator();
+    const gain1 = ctx.createGain();
+    const osc2 = ctx.createOscillator();
+    const gain2 = ctx.createGain();
+
+    const closeContext = () => {
+      if (closed) return;
+      closed = true;
+      if (fallbackTimer !== null) {
+        clearTimeout(fallbackTimer);
+        fallbackTimer = null;
+      }
+      try {
+        osc1.disconnect();
+        gain1.disconnect();
+        osc2.disconnect();
+        gain2.disconnect();
+      } catch {
+        // Ignore disconnect errors on already-disposed nodes
+      }
+      if (ctx.state !== 'closed') {
+        ctx.close().catch(() => {});
+      }
+    };
+
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+
     const now = ctx.currentTime;
 
     // First tone (E5 ~ 659.25Hz)
-    const osc1 = ctx.createOscillator();
-    const gain1 = ctx.createGain();
     osc1.type = 'sine';
     osc1.frequency.setValueAtTime(659.25, now);
     gain1.gain.setValueAtTime(0.25, now);
@@ -32,14 +63,14 @@ export function playNotificationChime() {
     osc1.stop(now + 0.35);
 
     // Second tone (A5 ~ 880Hz)
-    const osc2 = ctx.createOscillator();
-    const gain2 = ctx.createGain();
     osc2.type = 'sine';
     osc2.frequency.setValueAtTime(880, now + 0.18);
     gain2.gain.setValueAtTime(0.3, now + 0.18);
     gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
     osc2.connect(gain2);
     gain2.connect(ctx.destination);
+    osc2.onended = closeContext;
+    fallbackTimer = setTimeout(closeContext, 900);
     osc2.start(now + 0.18);
     osc2.stop(now + 0.65);
   } catch (err) {
@@ -107,19 +138,12 @@ export const AppointmentReminderBanner: React.FC<AppointmentReminderBannerProps>
 
       const now = new Date().getTime();
 
-      // Find upcoming or active video appointments:
-      // Condition: Consultation is VIDEO, not cancelled/completed,
-      // and scheduled within next 15 minutes OR past by less than 60 minutes.
+      // Find active/imminent video appointments using the shared status window (-15 min to +45 min),
+      // excluding CANCELLED, COMPLETED, EXPIRED, and NO_SHOW.
       const candidate = appointments.find(appt => {
         if (appt.consultationType !== 'VIDEO') return false;
-        if (appt.status === 'CANCELLED' || appt.status === 'COMPLETED') return false;
         if (!appt.slotAt) return false;
-
-        const slotTime = new Date(appt.slotAt).getTime();
-        const diffMinutes = (slotTime - now) / (1000 * 60);
-
-        // Within 15 minutes before slot time OR up to 90 minutes after slot time
-        return diffMinutes <= 15 && diffMinutes >= -90;
+        return isAppointmentLive(appt.slotAt, appt.status);
       });
 
       if (!candidate) {
