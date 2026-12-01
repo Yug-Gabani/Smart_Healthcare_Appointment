@@ -33,7 +33,10 @@ class ConsultationSummaryRequest(BaseModel):
     doctor_name: Optional[str] = Field("Doctor", description="Name of the clinician")
     chief_complaint: Optional[str] = Field("", description="Primary symptom or reason for visit")
     transcript: Optional[str] = Field("", description="Full conversation transcript or in-call chat logs")
-    doctor_notes: Optional[str] = Field("", description="Clinician observations and notes taken during call")
+    doctor_notes: Optional[str] = Field("", description="Clinician advice and notes taken during call")
+    observations: Optional[str] = Field("", description="Clinician recorded vitals and objective exam findings")
+    prescribed_actions: Optional[str] = Field("", description="Clinician prescribed actions, medications, or tests")
+    follow_up: Optional[str] = Field("", description="Clinician follow-up plan and instructions")
 
 
 class ConsultationSummaryResponse(BaseModel):
@@ -68,6 +71,9 @@ def summarize_consultation(payload: ConsultationSummaryRequest):
             "chief_complaint": payload.chief_complaint or "Telehealth consultation",
             "transcript": payload.transcript or "",
             "doctor_notes": payload.doctor_notes or "",
+            "clinician_observations": payload.observations or "",
+            "clinician_prescribed_actions": payload.prescribed_actions or "",
+            "clinician_follow_up": payload.follow_up or "",
             "communication_summary": None,
             "observations": None,
             "doctor_advice": None,
@@ -82,10 +88,10 @@ def summarize_consultation(payload: ConsultationSummaryRequest):
         return ConsultationSummaryResponse(
             chief_complaint=payload.chief_complaint or "Teleconsultation follow-up",
             communication_summary=final_state.get("communication_summary") or "",
-            observations=final_state.get("observations") or "Clinical assessment completed.",
-            doctor_advice=final_state.get("doctor_advice") or "Follow doctor instructions.",
-            prescribed_actions=final_state.get("prescribed_actions") or "Review digital prescription.",
-            follow_up=final_state.get("follow_up") or "Schedule follow-up in 7-10 days if symptoms persist.",
+            observations=final_state.get("observations") or "",
+            doctor_advice=final_state.get("doctor_advice") or "",
+            prescribed_actions=final_state.get("prescribed_actions") or "",
+            follow_up=final_state.get("follow_up") or "",
             safety_disclaimer=final_state.get("safety_disclaimer") or "PulseCare Telehealth AI Meeting Summary",
         )
     except Exception as e:

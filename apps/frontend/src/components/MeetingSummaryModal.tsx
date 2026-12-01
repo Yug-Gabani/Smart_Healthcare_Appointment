@@ -47,13 +47,23 @@ export const MeetingSummaryModal: React.FC<MeetingSummaryModalProps> = ({ appoin
     };
   }, [appointment.id]);
 
-  const handleCopySummary = () => {
-    const chiefComplaint = session?.summaryChiefComplaint || appointment.chiefComplaint || 'N/A';
-    const observations = session?.summaryObservations || 'Clinical teleconsultation completed.';
-    const advice = session?.summaryDoctorAdvice || 'Follow doctor directions.';
-    const actions = session?.summaryPrescribedActions || 'Digital prescription issued in portal.';
-    const followUp = session?.summaryFollowUp || 'Routine follow-up in 7-10 days.';
+  const rawObservations = session?.summaryObservations;
+  const legacySeparator = '\n\nClinical Observations & Telemetry: ';
+  const hasLegacySplit = Boolean(rawObservations && rawObservations.includes(legacySeparator));
 
+  const chiefComplaint = session?.summaryChiefComplaint || appointment.chiefComplaint || 'Routine medical follow-up';
+  const communicationSummary =
+    session?.summaryCommunication ||
+    (hasLegacySplit && rawObservations ? rawObservations.split(legacySeparator)[0] : undefined);
+  const observations =
+    (hasLegacySplit && rawObservations ? rawObservations.split(legacySeparator)[1] : rawObservations) ||
+    'No additional clinical observations recorded.';
+  const advice = session?.summaryDoctorAdvice || 'Follow guidance discussed with your clinician.';
+  const actions = session?.summaryPrescribedActions || 'Review digital prescription in the portal if issued.';
+  const followUp = session?.summaryFollowUp || 'Schedule follow-up review if symptoms persist; seek emergency care for warning signs.';
+
+  const handleCopySummary = () => {
+    const commBlock = communicationSummary ? `\nCall Summary:\n${communicationSummary}\n` : '';
     const text = `
 PulseCare Telehealth - Consultation Meeting Summary
 ---------------------------------------------------
@@ -61,7 +71,7 @@ Date: ${appointment.slotAt ? new Date(appointment.slotAt).toLocaleString() : 'N/
 Doctor: ${appointment.doctorName || session?.doctorName || 'Doctor'} (${appointment.doctorSpecialty || 'General'})
 Patient: ${appointment.patientName || session?.patientName || 'Patient'}
 Appointment ID: ${appointment.id}
-
+${commBlock}
 1. Chief Complaint:
 ${chiefComplaint}
 
@@ -88,12 +98,6 @@ Verified Telehealth Medical Summary
   const handlePrint = () => {
     window.print();
   };
-
-  const chiefComplaint = session?.summaryChiefComplaint || appointment.chiefComplaint || 'Routine medical follow-up';
-  const observations = session?.summaryObservations || 'Visual and symptom assessment conducted via secure telehealth. Patient condition reviewed and stable.';
-  const advice = session?.summaryDoctorAdvice || 'Maintain prescribed hydration and symptom relief routines. Rest adequately and adhere to lifestyle instructions discussed.';
-  const actions = session?.summaryPrescribedActions || 'Review digital prescription in the portal. Complete any ordered blood tests or follow-up laboratory work.';
-  const followUp = session?.summaryFollowUp || 'Schedule follow-up review in 7–10 days if symptoms persist. Seek immediate emergency care if chest tightness, severe fever, or shortness of breath develops.';
 
   return (
     <div
@@ -229,6 +233,25 @@ Verified Telehealth Medical Summary
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+              {communicationSummary && (
+                <div
+                  style={{
+                    backgroundColor: '#f0fdf9',
+                    borderRadius: '16px',
+                    padding: '16px 20px',
+                    border: '1px solid #ccfbf1',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#0f766e', fontWeight: 700, fontSize: '14px', marginBottom: '6px' }}>
+                    <Sparkles size={16} />
+                    <span>Consultation Communication Summary</span>
+                  </div>
+                  <p style={{ margin: 0, fontSize: '14px', color: '#134e48', lineHeight: 1.55 }}>
+                    {communicationSummary}
+                  </p>
+                </div>
+              )}
+
               {/* Chief Complaint */}
               <div
                 style={{

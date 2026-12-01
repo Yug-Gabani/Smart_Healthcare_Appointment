@@ -333,6 +333,96 @@ class ConsultationServiceTest {
         assertThat(export.consultationSessions()).hasSize(1);
         assertThat(export.consultationSessions().get(0).get("appointmentId")).isEqualTo(videoAppointment.getId());
         assertThat(export.consultationSessions().get(0).get("transcript")).isEqualTo("Patient discussed headaches.");
+        assertThat(export.consultationSessions().get(0).get("summaryCommunication")).isNotNull();
         assertThat(export.consultationSessions().get(0).get("summaryDoctorAdvice")).isNotNull();
+    }
+
+    @Test
+    @DisplayName("Clinician notes, vitals, and audit history are preserved separately from communication summary")
+    void testClinicalPrecedenceAuditNotePreservationAndSeparatedSummary() {
+        String auditNote = "[OVERRIDE 2026-12-01T10:00Z] High -> Normal urgency confirmed by cardiologist";
+        videoAppointment.setNotes(auditNote);
+        appointmentRepository.save(videoAppointment);
+
+        consultationService.startConsultation(videoAppointment.getId(), doctorUser.getId());
+        ConsultationSessionResponse completed = consultationService.endConsultation(
+                videoAppointment.getId(),
+                doctorUser.getId(),
+                new ConsultationEndRequest(
+                        "",
+                        "Continue aspirin 81mg daily",
+                        "BP 134/86 mmHg, Pulse 78 bpm, Temp 98.4 °F",
+                        "ECG and fasting lipid panel",
+                        "Clinic follow-up in 5 days"
+                )
+        );
+
+        Appointment reloaded = appointmentRepository.findById(videoAppointment.getId()).orElseThrow();
+        assertThat(reloaded.getStatus()).isEqualTo(AppointmentStatus.COMPLETED);
+        assertThat(reloaded.getNotes()).isEqualTo(auditNote);
+
+        // No synthetic dialogue fabricated when transcript and chat history are empty
+        assertThat(completed.transcript()).isEmpty();
+        assertThat(completed.summaryObservations()).isEqualTo("BP 134/86 mmHg, Pulse 78 bpm, Temp 98.4 °F");
+        assertThat(completed.summaryDoctorAdvice()).isEqualTo("Continue aspirin 81mg daily");
+        assertThat(completed.summaryPrescribedActions()).isEqualTo("ECG and fasting lipid panel");
+        assertThat(completed.summaryFollowUp()).isEqualTo("Clinic follow-up in 5 days");
+        assertThat(completed.summaryCommunication())
+                .isNotBlank()
+                .doesNotContain("[OVERRIDE")
+                .doesNotContain("Clinical Observations & Telemetry:");
+    }
+
+    @Test
+    @DisplayName("Durable dialogue preserves repeated messages and reconstructs blank transcripts chronologically")
+    void testDurableDialoguePersistenceAndBlankTranscriptReconstruction() {
+        consultationService.startConsultation(videoAppointment.getId(), doctorUser.getId());
+
+        consultationService.pushSignal(videoAppointment.getId(), new ConsultationSignalMessage(
+                "TRANSCRIPT_CHUNK",
+                patient.getId(),
+                "PATIENT",
+                "{\"id\":\"t-1\",\"speaker\":\"Tele Patient\",\"text\":\"Yes\",\"time\":\"10:01\"}",
+                1000L
+        ));
+        consultationService.pushSignal(videoAppointment.getId(), new ConsultationSignalMessage(
+                "CHAT",
+                doctorUser.getId(),
+                "DOCTOR",
+                "{\"id\":\"c-1\",\"sender\":\"Dr. Tele Clinician\",\"text\":\"Any fever today?\",\"time\":\"10:02\"}",
+                2000L
+        ));
+        consultationService.pushSignal(videoAppointment.getId(), new ConsultationSignalMessage(
+                "TRANSCRIPT_CHUNK",
+                patient.getId(),
+                "PATIENT",
+                "{\"id\":\"t-2\",\"speaker\":\"Tele Patient\",\"text\":\"Yes\",\"time\":\"10:03\"}",
+                3000L
+        ));
+
+        // Polling as doctor returns the 2 peer (patient) signals; durable dialogue keeps all 3 messages from both participants
+        List<ConsultationSignalMessage> polled = consultationService.pollSignals(videoAppointment.getId(), doctorUser.getId(), 0L);
+        assertThat(polled).hasSize(2);
+
+        List<ConsultationSignalMessage> durable = consultationService.getDialogueHistory(videoAppointment.getId(), patient.getId());
+        assertThat(durable).hasSize(3);
+        assertThat(durable.get(0).payload()).contains("\"t-1\"");
+        assertThat(durable.get(1).payload()).contains("Any fever today?");
+        assertThat(durable.get(2).payload()).contains("\"t-2\"");
+
+        ConsultationSessionResponse completed = consultationService.endConsultation(
+                videoAppointment.getId(),
+                doctorUser.getId(),
+                new ConsultationEndRequest("   ", "Rest and monitor temperature.", "", "", "")
+        );
+
+        assertThat(completed.transcript())
+                .contains("[10:01] Tele Patient (PATIENT): Yes")
+                .contains("] Dr. Tele Clinician (DOCTOR): Any fever today?")
+                .contains("[10:03] Tele Patient (PATIENT): Yes");
+        // Both repeated "Yes" lines survive
+        assertThat(completed.transcript().split("\\[10:0[13]\\] Tele Patient \\(PATIENT\\): Yes", -1)).hasSize(3);
+        // No synthetic fake vitals like 120/80 invented when clinician left vitals blank
+        assertThat(completed.summaryObservations()).doesNotContain("120/80").doesNotContain("74 bpm");
     }
 }
