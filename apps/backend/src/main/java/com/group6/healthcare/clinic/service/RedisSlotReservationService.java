@@ -173,6 +173,31 @@ public class RedisSlotReservationService {
     public record HoldMetadata(boolean onHold, boolean heldByYou, long remainingSeconds) {}
 
     /**
+     * Removes the hold on a slot regardless of which patient placed it. Only
+     * for callers that own the slot itself — currently the doctor deleting
+     * one of their own slots. A patient-side release must use {@link #releaseHold}
+     * so a hostile client can't drop someone else's reservation.
+     */
+    public boolean purgeAnyHold(UUID slotId) {
+        if (slotId == null) return false;
+        String key = KEY_PREFIX + slotId;
+
+        if (redisTemplate != null) {
+            try {
+                Boolean deleted = redisTemplate.delete(key);
+                if (Boolean.TRUE.equals(deleted)) {
+                    log.info("[REDIS 2-PHASE PURGE] Dropped hold on slot {} (owner-side)", slotId);
+                }
+                return Boolean.TRUE.equals(deleted);
+            } catch (Exception ex) {
+                log.warn("[REDIS 2-PHASE PURGE] Redis error: {}", ex.getMessage());
+            }
+        }
+
+        return localHoldMap.remove(slotId) != null;
+    }
+
+    /**
      * Phase 2: Releases the soft hold after a hard commit or cancellation.
      * Uses atomic Lua comparison to guarantee a patient only releases their own hold.
      */

@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
   ArrowLeft,
-  Building2,
   CheckCircle2,
   FileText,
   Lock,
@@ -20,6 +19,7 @@ import { PageTransition } from '../motion/PageTransition';
 import { WaveInput } from './WaveInput';
 import { CustomSelect } from './CustomSelect';
 import { PasswordStrengthMeter } from './PasswordStrengthMeter';
+import { HospitalAutocomplete } from './HospitalAutocomplete';
 import { validateStrongPassword } from '../utils/passwordValidator';
 import { validatePhoneNumber } from '../utils/phoneValidator';
 
@@ -75,6 +75,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onLoginSuccess, currentUser 
   // Doctor-only sign-up fields
   const [specialty, setSpecialty] = useState('');
   const [hospitalName, setHospitalName] = useState('');
+  // Populated when the doctor picks a hospital from the autocomplete dropdown;
+  // undefined when they type a hospital we don't have in the catalogue (we
+  // still accept the free-text name).
+  const [hospitalId, setHospitalId] = useState<string | undefined>(undefined);
   const [registrationNumber, setRegistrationNumber] = useState('');
 
   // Status State
@@ -134,6 +138,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onLoginSuccess, currentUser 
           role,
           specialty: role === 'DOCTOR' ? specialty.trim() : undefined,
           hospitalName: role === 'DOCTOR' ? (hospitalName.trim() || undefined) : undefined,
+          hospitalId: role === 'DOCTOR' ? hospitalId : undefined,
           registrationNumber: role === 'DOCTOR' ? registrationNumber.trim() : undefined,
         });
 
@@ -531,13 +536,13 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onLoginSuccess, currentUser 
                     />
                   </div>
 
-                  <WaveInput
+                  <HospitalAutocomplete
                     id="hospital"
-                    label="Hospital / clinic name (optional)"
-                    type="text"
                     value={hospitalName}
-                    onChange={setHospitalName}
-                    icon={<Building2 size={17} color="#0f766e" />}
+                    onChange={(name, pickedId) => {
+                      setHospitalName(name);
+                      setHospitalId(pickedId);
+                    }}
                   />
 
                   <WaveInput

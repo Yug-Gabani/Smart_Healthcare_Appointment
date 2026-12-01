@@ -133,6 +133,15 @@ app:
   ai:
     service-url: ${AI_SERVICE_URL:http://localhost:8001}
 
+  # Booking gate — when true, POST /api/v1/appointments requires the caller to
+  # pass paymentOrderId of a PAID PaymentOrder belonging to them. Set
+  # BOOKING_REQUIRE_PAID_ORDER=false to disable for local demos that want to
+  # hit the booking endpoint directly. Tests set this to false in
+  # application-test.yml so existing fixtures continue to work.
+  booking:
+    require-paid-order: ${BOOKING_REQUIRE_PAID_ORDER:true}
+    expire-grace-minutes: ${BOOKING_EXPIRE_GRACE_MINUTES:45}
+
 logging:
   level:
     root: INFO

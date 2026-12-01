@@ -338,6 +338,10 @@ export interface BookAppointmentBody {
   assessmentId?: string;
   consultationType: ConsultationType;
   attachmentIds?: string[];
+  // DB id of the PaymentOrder that funded this booking. Required by the
+  // backend payment gate in prod; we take it from createOrder's response
+  // (paymentOrderId) or verify's response, whichever the flow produced last.
+  paymentOrderId?: string;
 }
 
 export type DoctorAction =
@@ -791,6 +795,10 @@ export interface VerifyPaymentResponse {
   status: string;
   razorpayOrderId: string;
   razorpayPaymentId: string;
+  // DB id of the PaymentOrder, needed to satisfy the booking payment gate
+  // when the order was auto-created inside verify (e.g. free-consultation,
+  // Instant Pass) and not through the earlier createOrder call.
+  paymentOrderId?: string;
 }
 
 export interface NotificationAuditLog {
