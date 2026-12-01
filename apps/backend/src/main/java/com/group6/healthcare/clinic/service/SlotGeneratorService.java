@@ -6,13 +6,15 @@ import com.group6.healthcare.clinic.entity.DoctorSlot;
 import com.group6.healthcare.clinic.repository.DoctorLeaveRepository;
 import com.group6.healthcare.clinic.repository.DoctorScheduleTemplateRepository;
 import com.group6.healthcare.clinic.repository.DoctorSlotRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -35,6 +37,9 @@ public class SlotGeneratorService {
     private final DoctorSlotRepository slotRepository;
     private final DoctorLeaveRepository leaveRepository;
 
+    @Value("${app.clinic.timezone:Asia/Kolkata}")
+    private String clinicTimezone = "Asia/Kolkata";
+
     public SlotGeneratorService(DoctorScheduleTemplateRepository templateRepository,
                                 DoctorSlotRepository slotRepository,
                                 DoctorLeaveRepository leaveRepository) {
@@ -50,7 +55,9 @@ public class SlotGeneratorService {
 
     @Transactional
     public int regenerate(UUID doctorId, int horizonDays) {
-        OffsetDateTime now = OffsetDateTime.now();
+        ZoneId clinicZone = ZoneId.of(clinicTimezone != null && !clinicTimezone.isBlank() ? clinicTimezone : "Asia/Kolkata");
+        ZonedDateTime nowZoned = ZonedDateTime.now(clinicZone);
+        OffsetDateTime now = nowZoned.toOffsetDateTime();
 
         // Drop all unbooked future slots so stale template rows or newly marked leave dates don't linger.
         slotRepository.deleteUnbookedFutureSlots(doctorId, now);
@@ -59,8 +66,7 @@ public class SlotGeneratorService {
                 templateRepository.findByDoctorIdOrderByDayOfWeekAscStartTimeAsc(doctorId);
         if (templates.isEmpty()) return 0;
 
-        ZoneOffset offset = now.getOffset();
-        LocalDate today = now.toLocalDate();
+        LocalDate today = nowZoned.toLocalDate();
         LocalDate horizonEnd = today.plusDays(horizonDays);
 
         // Fetch leaves active during the generation horizon
@@ -89,7 +95,7 @@ public class SlotGeneratorService {
                 LocalDateTime cursor = LocalDateTime.of(date, t.getStartTime());
                 LocalDateTime cutoff = LocalDateTime.of(date, t.getEndTime());
                 while (!cursor.plusMinutes(t.getSlotDurationMinutes()).isAfter(cutoff)) {
-                    OffsetDateTime slotAt = cursor.atOffset(offset);
+                    OffsetDateTime slotAt = cursor.atZone(clinicZone).toOffsetDateTime();
                     if (slotAt.isAfter(now)) {
                         if (!slotRepository.existsByDoctorIdAndSlotAt(doctorId, slotAt)) {
                             slotRepository.save(DoctorSlot.builder()
