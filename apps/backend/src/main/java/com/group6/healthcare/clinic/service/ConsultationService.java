@@ -12,6 +12,7 @@ import com.group6.healthcare.clinic.entity.ConsultationSessionStatus;
 import com.group6.healthcare.clinic.entity.ConsultationType;
 import com.group6.healthcare.clinic.entity.Doctor;
 import com.group6.healthcare.clinic.entity.DoctorSlot;
+import com.group6.healthcare.clinic.entity.QueueStatus;
 import com.group6.healthcare.clinic.repository.AppointmentRepository;
 import com.group6.healthcare.clinic.repository.ConsultationSessionRepository;
 import com.group6.healthcare.clinic.repository.DoctorRepository;
@@ -502,6 +503,8 @@ public class ConsultationService {
 
         // Advance appointment status while preserving any existing [OVERRIDE ...] / [ACCEPT] audit notes
         appt.setStatus(AppointmentStatus.COMPLETED);
+        appt.setQueueStatus(QueueStatus.COMPLETED);
+        appt.setEligibleForWaitingRoom(false);
         appointmentRepository.save(appt);
 
         // Broadcast END_CALL so connected peers immediately transition to summary screen

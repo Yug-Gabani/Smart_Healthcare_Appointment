@@ -6,6 +6,7 @@ import com.group6.healthcare.clinic.entity.ConsultationType;
 import com.group6.healthcare.clinic.entity.Doctor;
 import com.group6.healthcare.clinic.entity.DoctorSlot;
 import com.group6.healthcare.clinic.repository.AppointmentRepository;
+import com.group6.healthcare.clinic.repository.AppointmentWindowRepository;
 import com.group6.healthcare.clinic.repository.DoctorRepository;
 import com.group6.healthcare.clinic.repository.DoctorSlotRepository;
 import com.group6.healthcare.clinic.service.AppointmentService;
@@ -37,6 +38,7 @@ class CancelAndRebookSlotTest {
 
     @Autowired AppointmentService appointmentService;
     @Autowired AppointmentRepository appointmentRepository;
+    @Autowired AppointmentWindowRepository windowRepository;
     @Autowired DoctorRepository doctorRepository;
     @Autowired DoctorSlotRepository slotRepository;
     @Autowired UserRepository userRepository;
@@ -83,21 +85,23 @@ class CancelAndRebookSlotTest {
                 new BookAppointmentRequest(doctor.getId(), slot.getId(), null,
                         ConsultationType.VIDEO, null, null));
         assertThat(first.status()).isEqualTo(AppointmentStatus.BOOKED);
-        assertThat(slotRepository.findById(slot.getId()).orElseThrow().isBooked()).isTrue();
+        var windowId = appointmentRepository.findById(first.id()).orElseThrow().getAppointmentWindowId();
+        assertThat(windowId).isNotNull();
+        assertThat(windowRepository.findById(windowId).orElseThrow().getBookedCount()).isEqualTo(1);
 
         // Patient 1 cancels.
         var cancelled = appointmentService.cancel(firstPatient.getId(), first.id());
         assertThat(cancelled.status()).isEqualTo(AppointmentStatus.CANCELLED);
-        assertThat(slotRepository.findById(slot.getId()).orElseThrow().isBooked()).isFalse();
+        assertThat(windowRepository.findById(windowId).orElseThrow().getBookedCount()).isEqualTo(0);
 
-        // Patient 2 picks up the freed slot — this is what the old UNIQUE
+        // Patient 2 picks up the freed seat — this is what the old UNIQUE
         // constraint broke in production.
         var second = appointmentService.book(secondPatient.getId(),
                 new BookAppointmentRequest(doctor.getId(), slot.getId(), null,
                         ConsultationType.IN_PERSON, null, null));
         assertThat(second.status()).isEqualTo(AppointmentStatus.BOOKED);
         assertThat(second.patientId()).isEqualTo(secondPatient.getId());
-        assertThat(slotRepository.findById(slot.getId()).orElseThrow().isBooked()).isTrue();
+        assertThat(windowRepository.findById(windowId).orElseThrow().getBookedCount()).isEqualTo(1);
 
         // Two appointment rows now reference the same slot_id — one CANCELLED,
         // one BOOKED. The partial unique index must allow this.
