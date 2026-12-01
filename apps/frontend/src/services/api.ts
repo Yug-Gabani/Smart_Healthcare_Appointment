@@ -698,6 +698,11 @@ export const consultationsApi = {
     request<ConsultationSignalMessage[]>(
       `/v1/consultations/appointments/${appointmentId}/signals?since=${since}`
     ),
+
+  getDialogue: (appointmentId: string): Promise<ConsultationSignalMessage[]> =>
+    request<ConsultationSignalMessage[]>(
+      `/v1/consultations/appointments/${appointmentId}/dialogue`
+    ),
 };
 
 // ---------- AI Clinical Queue Advisor ----------

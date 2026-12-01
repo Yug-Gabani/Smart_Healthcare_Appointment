@@ -564,12 +564,20 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({ currentUser 
                     const actions = sess?.summaryPrescribedActions || 'Digital prescription issued.';
                     const followUp = sess?.summaryFollowUp || 'Routine follow-up in 7–10 days.';
 
-                    // Comprehensive communication summary synthesized from call dialogue
-                    const wholeSummary = (visit.notes && !visit.notes.startsWith('Video consultation completed. Summary generated'))
-                      ? visit.notes
-                      : (sess?.summaryObservations
-                          ? sess.summaryObservations.split('\n\nClinical Observations')[0]
-                          : `Video consultation completed between ${currentUser.fullName} and ${visit.doctorName}. Condition reviewed and personalized clinical advice provided.`);
+                    const isAuditOrPlaceholderNote = Boolean(
+                      visit.notes &&
+                        (visit.notes.startsWith('Video consultation completed. Summary generated') ||
+                          /^\[(OVERRIDE|ACCEPT|COMPLETE|START|NO_SHOW)(\]|\s)/.test(visit.notes))
+                    );
+
+                    // Comprehensive communication summary (strictly separated from appointment audit stamps & observations)
+                    const wholeSummary =
+                      sess?.summaryCommunication ||
+                      (!isAuditOrPlaceholderNote && visit.notes ? visit.notes : '') ||
+                      (sess?.summaryObservations && sess.summaryObservations.includes('\n\nClinical Observations')
+                        ? sess.summaryObservations.split('\n\nClinical Observations')[0]
+                        : '') ||
+                      `Video consultation completed between ${currentUser.fullName} and ${visit.doctorName}. Condition reviewed and clinical guidance recorded.`;
 
                     const isTranscriptOpen = expandedTranscriptId === visit.id;
 

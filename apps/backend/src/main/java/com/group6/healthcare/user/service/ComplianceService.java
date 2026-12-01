@@ -111,6 +111,7 @@ public class ComplianceService {
             map.put("endedAt", s.getEndedAt());
             map.put("transcript", s.getTranscript());
             map.put("summaryChiefComplaint", s.getSummaryChiefComplaint());
+            map.put("summaryCommunication", s.getSummaryCommunication());
             map.put("summaryObservations", s.getSummaryObservations());
             map.put("summaryDoctorAdvice", s.getSummaryDoctorAdvice());
             map.put("summaryPrescribedActions", s.getSummaryPrescribedActions());

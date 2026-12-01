@@ -2076,7 +2076,7 @@ export const DoctorDashboard: React.FC = () => {
               Consultation Transcripts & Clinical Notes
             </h1>
             <div style={{ fontSize: '14px', color: '#52736d', marginTop: '4px' }}>
-              Deepgram speech-to-text transcripts, AI-generated advisory summaries, and verified clinician notes (DR-11, DR-15).
+              Live browser speech-to-text transcripts (Web Speech API), AI-generated advisory summaries, and verified clinician notes (DR-11, DR-15).
             </div>
           </section>
 
@@ -2117,11 +2117,18 @@ export const DoctorDashboard: React.FC = () => {
                   minute: '2-digit',
                 }) : 'Past Consultation';
 
-                const wholeSummary = (item.notes && !item.notes.startsWith('Video consultation completed. Summary generated'))
-                  ? item.notes
-                  : (sess?.summaryObservations
-                      ? sess.summaryObservations.split('\n\nClinical Observations')[0]
-                      : `Video telehealth consultation conducted with ${item.patientName || 'Patient'}. Clinical evaluation and treatment guidance recorded.`);
+                const isAuditOrPlaceholderNote = Boolean(
+                  item.notes &&
+                    (item.notes.startsWith('Video consultation completed. Summary generated') ||
+                      /^\[(OVERRIDE|ACCEPT|COMPLETE|START|NO_SHOW)(\]|\s)/.test(item.notes))
+                );
+                const wholeSummary =
+                  sess?.summaryCommunication ||
+                  (!isAuditOrPlaceholderNote && item.notes ? item.notes : '') ||
+                  (sess?.summaryObservations && sess.summaryObservations.includes('\n\nClinical Observations')
+                    ? sess.summaryObservations.split('\n\nClinical Observations')[0]
+                    : '') ||
+                  `Video telehealth consultation conducted with ${item.patientName || 'Patient'}. Clinical evaluation and treatment guidance recorded.`;
 
                 return (
                   <div key={item.id} style={{
@@ -2672,9 +2679,9 @@ export const DoctorDashboard: React.FC = () => {
                       <Sparkles size={14} color="#0f766e" /> Whole Video Call Communication Summary
                     </div>
                     <p style={{ margin: 0, fontSize: '13px', lineHeight: 1.6, color: '#134e48', fontWeight: 500 }}>
-                      {doctorPastSessions[selectedItem.id]?.summaryObservations ||
-                        rawPastAppts.find(a => a.id === selectedItem.id)?.notes ||
-                        'Consultation concluded. Clinical evaluation, symptoms, and treatment plan recorded in visit summary.'}
+                      {doctorPastSessions[selectedItem.id]?.summaryCommunication ||
+                        doctorPastSessions[selectedItem.id]?.summaryObservations ||
+                        'Consultation concluded. Clinical evaluation and treatment plan recorded in visit summary.'}
                     </p>
                     {doctorPastSessions[selectedItem.id]?.transcript && (
                       <div style={{ marginTop: '12px', borderTop: '1px dashed #99f6e4', paddingTop: '10px' }}>
