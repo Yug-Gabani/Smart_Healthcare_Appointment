@@ -34,6 +34,11 @@ import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -424,5 +429,94 @@ class ConsultationServiceTest {
         assertThat(completed.transcript().split("\\[10:0[13]\\] Tele Patient \\(PATIENT\\): Yes", -1)).hasSize(3);
         // No synthetic fake vitals like 120/80 invented when clinician left vitals blank
         assertThat(completed.summaryObservations()).doesNotContain("120/80").doesNotContain("74 bpm");
+    }
+
+    @Test
+    @DisplayName("Activation window enforces -15m..+45m even in test profile and prevents patient auto-confirmation")
+    void testActivationWindowAndClinicianOnlyBookingConfirmation() {
+        slot.setSlotAt(OffsetDateTime.now().plusMinutes(30));
+        slotRepository.save(slot);
+        videoAppointment.setStatus(AppointmentStatus.BOOKED);
+        appointmentRepository.save(videoAppointment);
+
+        ConsultationSessionResponse patientEarlyBooked = consultationService.getOrCreateSession(
+                videoAppointment.getId(), patient.getId());
+        assertThat(patientEarlyBooked.canJoin()).isFalse();
+        assertThat(patientEarlyBooked.roomId()).isEqualTo("pc-room-" + videoAppointment.getId());
+
+        // Patient cannot start or confirm an unapproved BOOKED appointment
+        assertThatThrownBy(() -> consultationService.startConsultation(videoAppointment.getId(), patient.getId()))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessageContaining("confirm");
+        assertThat(appointmentRepository.findById(videoAppointment.getId()).orElseThrow().getStatus())
+                .isEqualTo(AppointmentStatus.BOOKED);
+
+        // Even once CONFIRMED, patient cannot join >15m early before clinician opens the room
+        videoAppointment.setStatus(AppointmentStatus.CONFIRMED);
+        appointmentRepository.save(videoAppointment);
+        ConsultationSessionResponse patientEarlyConfirmed = consultationService.getOrCreateSession(
+                videoAppointment.getId(), patient.getId());
+        assertThat(patientEarlyConfirmed.canJoin()).isFalse();
+        assertThat(patientEarlyConfirmed.joinMessage()).contains("15 minutes");
+
+        assertThatThrownBy(() -> consultationService.startConsultation(videoAppointment.getId(), patient.getId()))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessageContaining("15 minutes");
+
+        // Clinician CAN confirm & open an appointment early, which then admits the waiting patient
+        videoAppointment.setStatus(AppointmentStatus.BOOKED);
+        appointmentRepository.save(videoAppointment);
+        ConsultationSessionResponse doctorStarted = consultationService.startConsultation(
+                videoAppointment.getId(), doctorUser.getId());
+        assertThat(doctorStarted.status()).isEqualTo(ConsultationSessionStatus.WAITING);
+        assertThat(doctorStarted.canJoin()).isTrue();
+        assertThat(doctorStarted.startedAt()).isNotNull();
+        assertThat(appointmentRepository.findById(videoAppointment.getId()).orElseThrow().getStatus())
+                .isEqualTo(AppointmentStatus.CONFIRMED);
+
+        ConsultationSessionResponse patientAdmitted = consultationService.getOrCreateSession(
+                videoAppointment.getId(), patient.getId());
+        assertThat(patientAdmitted.canJoin()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Elapsed slots (>45m past slotAt) auto-expire and lock out consultation room access")
+    void testElapsedSlotAutoExpiresAndRejectsAccess() {
+        slot.setSlotAt(OffsetDateTime.now().minusMinutes(50));
+        slotRepository.save(slot);
+
+        assertThatThrownBy(() -> consultationService.getOrCreateSession(videoAppointment.getId(), doctorUser.getId()))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessageContaining("expired");
+
+        Appointment expired = appointmentRepository.findById(videoAppointment.getId()).orElseThrow();
+        assertThat(expired.getStatus()).isEqualTo(AppointmentStatus.EXPIRED);
+    }
+
+    @Test
+    @DisplayName("Concurrent getOrCreateSession calls safely share one full-UUID session row")
+    void testConcurrentGetOrCreateSessionHandlesRaceWithoutFailure() throws Exception {
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        CountDownLatch startGate = new CountDownLatch(1);
+        try {
+            Future<ConsultationSessionResponse> patientFuture = pool.submit(() -> {
+                startGate.await(5, TimeUnit.SECONDS);
+                return consultationService.getOrCreateSession(videoAppointment.getId(), patient.getId());
+            });
+            Future<ConsultationSessionResponse> doctorFuture = pool.submit(() -> {
+                startGate.await(5, TimeUnit.SECONDS);
+                return consultationService.getOrCreateSession(videoAppointment.getId(), doctorUser.getId());
+            });
+
+            startGate.countDown();
+            ConsultationSessionResponse s1 = patientFuture.get(10, TimeUnit.SECONDS);
+            ConsultationSessionResponse s2 = doctorFuture.get(10, TimeUnit.SECONDS);
+
+            assertThat(s1.id()).isNotNull().isEqualTo(s2.id());
+            assertThat(s1.roomId()).isEqualTo("pc-room-" + videoAppointment.getId()).isEqualTo(s2.roomId());
+            assertThat(sessionRepository.findAll()).hasSize(1);
+        } finally {
+            pool.shutdownNow();
+        }
     }
 }

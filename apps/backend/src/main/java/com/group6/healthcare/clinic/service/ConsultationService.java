@@ -24,11 +24,15 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ZSetOperations;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.client.RestClient;
 
 import java.time.Duration;
@@ -54,6 +58,8 @@ public class ConsultationService {
     private static final long SIGNAL_RETENTION_MS = 120_000L;
     private static final long SIGNAL_TTL_SECONDS = 180L;
     private static final long DIALOGUE_TTL_HOURS = 24L;
+    private static final long JOIN_WINDOW_BEFORE_MINUTES = 15L;
+    private static final long JOIN_WINDOW_AFTER_MINUTES = 45L;
     private static final String SIGNAL_KEY_PREFIX = "consultation:signals:";
     private static final String SIGNAL_TS_KEY_PREFIX = "consultation:signals:ts:";
     private static final String DIALOGUE_KEY_PREFIX = "consultation:dialogue:";
@@ -87,16 +93,17 @@ public class ConsultationService {
     @Autowired(required = false)
     private StringRedisTemplate redisTemplate;
 
+    @Autowired(required = false)
+    private PlatformTransactionManager transactionManager;
+
     @Value("${app.ai.service-url:http://localhost:8001}")
     private String aiServiceUrl;
-
-    @Value("${spring.profiles.active:dev}")
-    private String activeProfile;
 
     // Resilient local fallback signaling bus when Redis is offline or unconfigured (e.g. test profile).
     // Empty/expired appointment rooms are automatically evicted so long-running processes do not leak memory.
     private final Map<UUID, List<ConsultationSignalMessage>> signalQueues = new ConcurrentHashMap<>();
     private final Map<UUID, List<ConsultationSignalMessage>> dialogueQueues = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<UUID, Object> sessionCreationLocks = new ConcurrentHashMap<>();
     private final AtomicLong lastSignalTimestamp = new AtomicLong(0);
 
     public ConsultationService(
@@ -143,7 +150,8 @@ public class ConsultationService {
     }
 
     /**
-     * Rejects room initialization, signaling, and completion for cancelled, expired, or no-show appointments.
+     * Rejects room initialization, signaling, and completion for cancelled, expired, or no-show appointments,
+     * as well as appointments whose scheduled slot + 45 minute window has elapsed.
      */
     private void ensureNotTerminatedOrCancelled(Appointment appt) {
         if (appt.getStatus() == AppointmentStatus.CANCELLED
@@ -154,6 +162,84 @@ public class ConsultationService {
                             + appt.getStatus().name().toLowerCase().replace('_', '-') + "."
             );
         }
+        if ((appt.getStatus() == AppointmentStatus.BOOKED || appt.getStatus() == AppointmentStatus.CONFIRMED)
+                && appt.getSlotId() != null) {
+            DoctorSlot slot = slotRepository.findById(appt.getSlotId()).orElse(null);
+            if (slot != null && isSlotElapsed(slot.getSlotAt())) {
+                throw new BusinessRuleException(
+                        "Consultation room is unavailable because this appointment is expired."
+                );
+            }
+        }
+    }
+
+    private static boolean isSlotElapsed(OffsetDateTime slotAt) {
+        return slotAt != null && slotAt.plusMinutes(JOIN_WINDOW_AFTER_MINUTES).isBefore(OffsetDateTime.now());
+    }
+
+    private void expireAppointmentIfElapsed(Appointment appt, OffsetDateTime slotAt) {
+        if ((appt.getStatus() == AppointmentStatus.BOOKED || appt.getStatus() == AppointmentStatus.CONFIRMED)
+                && isSlotElapsed(slotAt)) {
+            appt.setStatus(AppointmentStatus.EXPIRED);
+            if (transactionManager != null) {
+                TransactionTemplate tx = new TransactionTemplate(transactionManager);
+                tx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+                tx.executeWithoutResult(status -> appointmentRepository.saveAndFlush(appt));
+            } else {
+                appointmentRepository.save(appt);
+            }
+        }
+    }
+
+    private ConsultationSession findOrCreateSession(UUID appointmentId) {
+        return sessionRepository.findByAppointmentId(appointmentId)
+                .orElseGet(() -> {
+                    Object lock = sessionCreationLocks.computeIfAbsent(appointmentId, id -> new Object());
+                    try {
+                        synchronized (lock) {
+                            return sessionRepository.findByAppointmentId(appointmentId)
+                                    .orElseGet(() -> createSessionSafely(appointmentId));
+                        }
+                    } finally {
+                        sessionCreationLocks.remove(appointmentId, lock);
+                    }
+                });
+    }
+
+    private ConsultationSession createSessionSafely(UUID appointmentId) {
+        String roomId = "pc-room-" + appointmentId;
+        ConsultationSession created = null;
+        if (transactionManager != null) {
+            TransactionTemplate tx = new TransactionTemplate(transactionManager);
+            tx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+            try {
+                created = tx.execute(status -> sessionRepository.saveAndFlush(
+                        ConsultationSession.builder()
+                                .appointmentId(appointmentId)
+                                .roomId(roomId)
+                                .status(ConsultationSessionStatus.SCHEDULED)
+                                .build()
+                ));
+            } catch (DataIntegrityViolationException ex) {
+                log.debug("Concurrent session creation race resolved for appointment {}", appointmentId);
+            }
+        } else {
+            try {
+                created = sessionRepository.saveAndFlush(
+                        ConsultationSession.builder()
+                                .appointmentId(appointmentId)
+                                .roomId(roomId)
+                                .status(ConsultationSessionStatus.SCHEDULED)
+                                .build()
+                );
+            } catch (DataIntegrityViolationException ex) {
+                log.debug("Concurrent session creation race resolved for appointment {}", appointmentId);
+            }
+        }
+        return (created != null)
+                ? created
+                : sessionRepository.findByAppointmentId(appointmentId)
+                        .orElseThrow(() -> new ResourceNotFoundException("ConsultationSession", appointmentId));
     }
 
     @Transactional
@@ -161,17 +247,19 @@ public class ConsultationService {
         ParticipantContext ctx = authorizeParticipant(appointmentId, requesterId);
         Appointment appt = ctx.appointment();
         Doctor doctor = ctx.doctor();
-        ensureNotTerminatedOrCancelled(appt);
 
         DoctorSlot slot = slotRepository.findById(appt.getSlotId())
                 .orElseThrow(() -> new ResourceNotFoundException("Slot", appt.getSlotId()));
+        OffsetDateTime slotAt = slot.getSlotAt();
+
+        expireAppointmentIfElapsed(appt, slotAt);
+        ensureNotTerminatedOrCancelled(appt);
 
         User patientUser = userRepository.findById(appt.getPatientId()).orElse(null);
         User doctorUser = userRepository.findById(doctor.getUserId()).orElse(null);
 
         String patientName = patientUser != null ? patientUser.getFullName() : "Patient";
         String doctorName = doctorUser != null ? "Dr. " + doctorUser.getFullName() : "Doctor";
-        OffsetDateTime slotAt = slot.getSlotAt();
 
         // If the appointment was already completed (e.g. via dashboard "Mark complete"), do not create
         // a new joinable SCHEDULED session; return a read-only completed view instead.
@@ -181,7 +269,7 @@ public class ConsultationService {
                 return new ConsultationSessionResponse(
                         null,
                         appointmentId,
-                        "pc-room-" + appointmentId.toString().substring(0, 8),
+                        "pc-room-" + appointmentId,
                         ConsultationSessionStatus.COMPLETED,
                         false,
                         "This consultation has concluded. The clinical summary is saved below.",
@@ -210,38 +298,35 @@ public class ConsultationService {
             );
         }
 
-        ConsultationSession session = sessionRepository.findByAppointmentId(appointmentId)
-                .orElseGet(() -> {
-                    String roomId = "pc-room-" + appointmentId.toString().substring(0, 8);
-                    ConsultationSession newSession = ConsultationSession.builder()
-                            .appointmentId(appointmentId)
-                            .roomId(roomId)
-                            .status(ConsultationSessionStatus.SCHEDULED)
-                            .build();
-                    return sessionRepository.save(newSession);
-                });
+        ConsultationSession session = findOrCreateSession(appointmentId);
 
         OffsetDateTime now = OffsetDateTime.now();
 
-        // Timing activation rule:
-        // Room opens 30 mins before slotAt until slotAt + 12 hours.
-        // Doctors have override capability to start the room at any time for testing/prep.
-        // If doctor has already opened or started the room, or in dev/test environment, patient can join immediately.
-        boolean inWindow = now.isAfter(slotAt.minusMinutes(30)) && now.isBefore(slotAt.plusHours(12));
+        // Unified activation window across backend & frontend:
+        // Room opens 15 mins before slotAt until slotAt + 45 mins, and requires clinician confirmation (CONFIRMED)
+        // unless the doctor explicitly opened/started the room early.
+        boolean inWindow = !now.isBefore(slotAt.minusMinutes(JOIN_WINDOW_BEFORE_MINUTES))
+                && !now.isAfter(slotAt.plusMinutes(JOIN_WINDOW_AFTER_MINUTES));
         boolean roomAlreadyStarted = session.getStatus() == ConsultationSessionStatus.WAITING
                 || session.getStatus() == ConsultationSessionStatus.IN_PROGRESS;
-        boolean isDevOrTest = "dev".equalsIgnoreCase(activeProfile) || "test".equalsIgnoreCase(activeProfile);
+        boolean isConfirmed = appt.getStatus() == AppointmentStatus.CONFIRMED;
         boolean isNotCompleted = session.getStatus() != ConsultationSessionStatus.COMPLETED;
-        boolean canJoin = isNotCompleted && (ctx.isDoctor() || inWindow || roomAlreadyStarted || isDevOrTest);
+        boolean canJoin = isNotCompleted && (roomAlreadyStarted || (isConfirmed && inWindow));
 
         String joinMessage;
         if (!isNotCompleted) {
             joinMessage = "This consultation has concluded. The clinical summary is saved below.";
         } else if (canJoin) {
             joinMessage = "Consultation room is active. Click to join the video session.";
+        } else if (!isConfirmed && !inWindow) {
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("h:mm a");
+            joinMessage = "Waiting for clinician confirmation. Room unlocks 15 minutes before your scheduled slot ("
+                    + slotAt.format(formatter) + ").";
+        } else if (!isConfirmed) {
+            joinMessage = "Waiting for clinician confirmation before the video consultation can begin.";
         } else {
             DateTimeFormatter formatter = DateTimeFormatter.ofPattern("h:mm a");
-            joinMessage = "Room activates 30 minutes before your scheduled slot (" + slotAt.format(formatter) + ").";
+            joinMessage = "Room unlocks 15 minutes before your scheduled slot (" + slotAt.format(formatter) + ").";
         }
 
         return toResponse(session, slotAt, doctorName, patientName, canJoin, joinMessage);
@@ -249,12 +334,26 @@ public class ConsultationService {
 
     @Transactional
     public ConsultationSessionResponse startConsultation(UUID appointmentId, UUID requesterId) {
+        ParticipantContext ctx = authorizeParticipant(appointmentId, requesterId);
         ConsultationSessionResponse current = getOrCreateSession(appointmentId, requesterId);
         if (current.status() == ConsultationSessionStatus.COMPLETED) {
             throw new BusinessRuleException("Consultation has already been completed.");
         }
-        if (!current.canJoin()) {
-            throw new BusinessRuleException(current.joinMessage());
+
+        Appointment appt = ctx.appointment();
+        if (ctx.isPatient()) {
+            if (appt.getStatus() == AppointmentStatus.BOOKED) {
+                throw new BusinessRuleException(
+                        "Waiting for the doctor to confirm this appointment before starting the consultation."
+                );
+            }
+            if (!current.canJoin()) {
+                throw new BusinessRuleException(current.joinMessage());
+            }
+        } else if (appt.getStatus() == AppointmentStatus.BOOKED) {
+            // Only the assigned clinician may confirm a BOOKED appointment when starting early
+            appt.setStatus(AppointmentStatus.CONFIRMED);
+            appointmentRepository.save(appt);
         }
 
         ConsultationSession session = sessionRepository.findByAppointmentId(appointmentId)
@@ -268,13 +367,6 @@ public class ConsultationService {
 
         if (session.getStartedAt() == null) {
             session.setStartedAt(OffsetDateTime.now());
-        }
-
-        // Advance appointment to CONFIRMED if it was still BOOKED
-        Appointment appt = appointmentRepository.findById(appointmentId).orElse(null);
-        if (appt != null && appt.getStatus() == AppointmentStatus.BOOKED) {
-            appt.setStatus(AppointmentStatus.CONFIRMED);
-            appointmentRepository.save(appt);
         }
 
         sessionRepository.save(session);

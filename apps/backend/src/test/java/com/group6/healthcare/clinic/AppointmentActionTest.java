@@ -4,14 +4,17 @@ import com.group6.healthcare.clinic.dto.BookAppointmentRequest;
 import com.group6.healthcare.clinic.dto.PatchAppointmentRequest;
 import com.group6.healthcare.clinic.entity.Appointment;
 import com.group6.healthcare.clinic.entity.AppointmentStatus;
+import com.group6.healthcare.clinic.entity.ConsultationSessionStatus;
 import com.group6.healthcare.clinic.entity.ConsultationType;
 import com.group6.healthcare.clinic.entity.Doctor;
 import com.group6.healthcare.clinic.entity.DoctorSlot;
 import com.group6.healthcare.clinic.entity.Urgency;
 import com.group6.healthcare.clinic.repository.AppointmentRepository;
+import com.group6.healthcare.clinic.repository.ConsultationSessionRepository;
 import com.group6.healthcare.clinic.repository.DoctorRepository;
 import com.group6.healthcare.clinic.repository.DoctorSlotRepository;
 import com.group6.healthcare.clinic.service.AppointmentService;
+import com.group6.healthcare.clinic.service.ConsultationService;
 import com.group6.healthcare.common.exception.BusinessRuleException;
 import com.group6.healthcare.user.entity.Role;
 import com.group6.healthcare.user.entity.User;
@@ -39,6 +42,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class AppointmentActionTest {
 
     @Autowired AppointmentService appointmentService;
+    @Autowired ConsultationService consultationService;
+    @Autowired ConsultationSessionRepository sessionRepository;
     @Autowired DoctorRepository doctorRepository;
     @Autowired DoctorSlotRepository slotRepository;
     @Autowired AppointmentRepository appointmentRepository;
@@ -48,10 +53,12 @@ class AppointmentActionTest {
     private User patient;
     private User doctorUser;
     private Doctor doctor;
+    private DoctorSlot slot;
     private Appointment appointment;
 
     @BeforeEach
     void seed() {
+        sessionRepository.deleteAll();
         appointmentRepository.deleteAll();
         slotRepository.deleteAll();
         doctorRepository.deleteAll();
@@ -79,7 +86,7 @@ class AppointmentActionTest {
                 .rating(new BigDecimal("4.5"))
                 .build());
 
-        DoctorSlot slot = slotRepository.save(DoctorSlot.builder()
+        slot = slotRepository.save(DoctorSlot.builder()
                 .doctorId(doctor.getId())
                 .slotAt(OffsetDateTime.now().plusHours(2))
                 .booked(false)
@@ -236,5 +243,31 @@ class AppointmentActionTest {
                 booked.id(),
                 new PatchAppointmentRequest(PatchAppointmentRequest.Action.ACCEPT, null, null, null));
         assertThat(confirmed.status()).isEqualTo(AppointmentStatus.CONFIRMED);
+    }
+
+    @Test
+    void markCompleteClosesOpenVideoSessionAndPreventsRejoining() {
+        slot.setSlotAt(OffsetDateTime.now().plusMinutes(10));
+        slotRepository.save(slot);
+
+        appointmentService.doctorAction(
+                doctorUser.getId(),
+                appointment.getId(),
+                new PatchAppointmentRequest(PatchAppointmentRequest.Action.ACCEPT, null, null, null));
+        consultationService.startConsultation(appointment.getId(), doctorUser.getId());
+
+        appointmentService.doctorAction(
+                doctorUser.getId(),
+                appointment.getId(),
+                new PatchAppointmentRequest(PatchAppointmentRequest.Action.COMPLETE, null, null, "Symptoms resolved; no follow-up needed."));
+
+        var session = sessionRepository.findByAppointmentId(appointment.getId()).orElseThrow();
+        assertThat(session.getStatus()).isEqualTo(ConsultationSessionStatus.COMPLETED);
+        assertThat(session.getEndedAt()).isNotNull();
+        assertThat(session.getSummaryDoctorAdvice()).isEqualTo("Symptoms resolved; no follow-up needed.");
+
+        var readOnlyView = consultationService.getOrCreateSession(appointment.getId(), patient.getId());
+        assertThat(readOnlyView.status()).isEqualTo(ConsultationSessionStatus.COMPLETED);
+        assertThat(readOnlyView.canJoin()).isFalse();
     }
 }

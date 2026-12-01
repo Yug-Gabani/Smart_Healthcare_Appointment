@@ -6,11 +6,14 @@ import com.group6.healthcare.clinic.dto.BookAppointmentRequest;
 import com.group6.healthcare.clinic.dto.PatchAppointmentRequest;
 import com.group6.healthcare.clinic.entity.Appointment;
 import com.group6.healthcare.clinic.entity.AppointmentStatus;
+import com.group6.healthcare.clinic.entity.ConsultationSessionStatus;
+import com.group6.healthcare.clinic.entity.ConsultationType;
 import com.group6.healthcare.clinic.entity.Doctor;
 import com.group6.healthcare.clinic.entity.DoctorSlot;
 import com.group6.healthcare.clinic.entity.TriageAssessment;
 import com.group6.healthcare.clinic.entity.Urgency;
 import com.group6.healthcare.clinic.repository.AppointmentRepository;
+import com.group6.healthcare.clinic.repository.ConsultationSessionRepository;
 import com.group6.healthcare.clinic.repository.DoctorRepository;
 import com.group6.healthcare.clinic.repository.DoctorSlotRepository;
 import com.group6.healthcare.clinic.repository.TriageAssessmentRepository;
@@ -43,6 +46,9 @@ public class AppointmentService {
 
     @Autowired(required = false)
     private RedisSlotReservationService redisSlotReservationService;
+
+    @Autowired(required = false)
+    private ConsultationSessionRepository consultationSessionRepository;
 
     public AppointmentService(AppointmentRepository appointmentRepository,
                               DoctorRepository doctorRepository,
@@ -199,6 +205,24 @@ public class AppointmentService {
                     throw new BusinessRuleException("Appointment is already " + appt.getStatus());
                 }
                 appt.setStatus(AppointmentStatus.COMPLETED);
+                if (appt.getConsultationType() == ConsultationType.VIDEO && consultationSessionRepository != null) {
+                    consultationSessionRepository.findByAppointmentId(appt.getId()).ifPresent(session -> {
+                        if (session.getStatus() != ConsultationSessionStatus.COMPLETED) {
+                            session.setStatus(ConsultationSessionStatus.COMPLETED);
+                            if (session.getEndedAt() == null) {
+                                session.setEndedAt(java.time.OffsetDateTime.now());
+                            }
+                            if (session.getSummaryChiefComplaint() == null || session.getSummaryChiefComplaint().isBlank()) {
+                                session.setSummaryChiefComplaint(appt.getChiefComplaint());
+                            }
+                            if ((session.getSummaryDoctorAdvice() == null || session.getSummaryDoctorAdvice().isBlank())
+                                    && req.notes() != null && !req.notes().isBlank()) {
+                                session.setSummaryDoctorAdvice(req.notes().trim());
+                            }
+                            consultationSessionRepository.save(session);
+                        }
+                    });
+                }
             }
             case NO_SHOW -> {
                 if (appt.getStatus() == AppointmentStatus.COMPLETED
