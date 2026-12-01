@@ -314,6 +314,10 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
   const [isEnding, setIsEnding] = useState(false);
   const [endError, setEndError] = useState<string | null>(null);
   const allowNavigationRef = useRef<boolean>(false);
+  const isExitingRef = useRef<boolean>(false);
+  const leaveReasonRef = useRef<'leave' | 'back'>('leave');
+  const sentPeerLeftRef = useRef<boolean>(false);
+  const guardUnwoundRef = useRef<boolean>(false);
 
   // WebRTC refs
   const pcRef = useRef<RTCPeerConnection | null>(null);
@@ -349,60 +353,166 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
     ? `/appointments/${appointmentId}`
     : '/appointments';
 
+  // Reset exit guards when navigating to a consultation room instance
+  useEffect(() => {
+    allowNavigationRef.current = false;
+    isExitingRef.current = false;
+    leaveReasonRef.current = 'leave';
+    sentPeerLeftRef.current = false;
+    guardUnwoundRef.current = false;
+  }, [appointmentId]);
+
+  const navigateOutAfterGuard = useCallback(
+    (preferHistoryBack: boolean) => {
+      isExitingRef.current = true;
+      allowNavigationRef.current = true;
+      const historyIdx =
+        window.history.state && typeof window.history.state.idx === 'number'
+          ? window.history.state.idx
+          : 0;
+
+      const completeExit = () => {
+        if (preferHistoryBack && historyIdx > 0) {
+          navigate(-1);
+        } else {
+          navigate(defaultExitRoute, { replace: true });
+        }
+      };
+
+      if (window.history.state?.activeCallGuard) {
+        let settled = false;
+        let fallbackTimer: ReturnType<typeof setTimeout> | null = null;
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          if (fallbackTimer !== null) {
+            clearTimeout(fallbackTimer);
+          }
+          window.removeEventListener('popstate', onGuardPopped);
+          completeExit();
+        };
+        const onGuardPopped = () => {
+          queueMicrotask(finish);
+        };
+        window.addEventListener('popstate', onGuardPopped);
+        fallbackTimer = setTimeout(finish, 150);
+        window.history.back();
+        return;
+      }
+
+      completeExit();
+    },
+    [navigate, defaultExitRoute]
+  );
+
   const handleSafeBack = useCallback(() => {
     if (callActive && session?.status !== 'COMPLETED') {
+      leaveReasonRef.current = 'back';
       setShowLeaveModal(true);
       return;
     }
-    allowNavigationRef.current = true;
-    if (window.history.state?.activeCallGuard) {
-      navigate(defaultExitRoute, { replace: true });
-      return;
-    }
-    const historyIdx = window.history.state && typeof window.history.state.idx === 'number'
-      ? window.history.state.idx
-      : 0;
-    if (historyIdx > 0) {
-      navigate(-1);
-    } else {
-      navigate(defaultExitRoute);
-    }
-  }, [callActive, session?.status, navigate, defaultExitRoute]);
+    navigateOutAfterGuard(true);
+  }, [callActive, session?.status, navigateOutAfterGuard]);
 
   // Ask confirmation before leaving/cutting an active call via browser Back or tab close
   useEffect(() => {
-    if (!callActive || session?.status === 'COMPLETED' || !appointmentId) return;
+    if (!callActive || session?.status === 'COMPLETED' || !appointmentId || isExitingRef.current) {
+      return;
+    }
 
     allowNavigationRef.current = false;
-    if (!window.history.state?.activeCallGuard) {
+
+    const pushGuardEntry = () => {
+      if (
+        allowNavigationRef.current ||
+        isExitingRef.current ||
+        window.history.state?.activeCallGuard
+      ) {
+        return;
+      }
       window.history.pushState(
         { ...(window.history.state || {}), activeCallGuard: true },
         ''
       );
+    };
+
+    const userActivation =
+      typeof navigator !== 'undefined' && 'userActivation' in navigator
+        ? (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation
+        : undefined;
+    const hasUserActivation = userActivation ? userActivation.hasBeenActive : true;
+
+    if (hasUserActivation) {
+      pushGuardEntry();
+    }
+
+    const onFirstGesture = () => {
+      pushGuardEntry();
+    };
+
+    if (!hasUserActivation) {
+      window.addEventListener('pointerdown', onFirstGesture, { capture: true, once: true });
+      window.addEventListener('keydown', onFirstGesture, { capture: true, once: true });
     }
 
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (allowNavigationRef.current) return;
+      if (allowNavigationRef.current || isExitingRef.current) return;
       e.preventDefault();
       e.returnValue = '';
     };
 
+    const onPageHide = () => {
+      if (allowNavigationRef.current || isExitingRef.current || sentPeerLeftRef.current) return;
+      sentPeerLeftRef.current = true;
+      consultationsApi.sendSignalKeepalive(appointmentId, {
+        type: 'PEER_LEFT',
+        payload: JSON.stringify({
+          role: isDoctor ? 'DOCTOR' : 'PATIENT',
+          speaker: currentUser?.fullName || (isDoctor ? 'Doctor' : 'Patient'),
+          connectionId: localConnectionIdRef.current,
+          reason: 'page_unload',
+        }),
+      });
+    };
+
     const onPopState = () => {
-      if (allowNavigationRef.current) return;
+      if (allowNavigationRef.current || isExitingRef.current) return;
       window.history.pushState(
         { ...(window.history.state || {}), activeCallGuard: true },
         ''
       );
+      leaveReasonRef.current = 'back';
       setShowLeaveModal(true);
     };
 
     window.addEventListener('beforeunload', onBeforeUnload);
+    window.addEventListener('pagehide', onPageHide);
     window.addEventListener('popstate', onPopState);
     return () => {
+      window.removeEventListener('pointerdown', onFirstGesture, { capture: true });
+      window.removeEventListener('keydown', onFirstGesture, { capture: true });
       window.removeEventListener('beforeunload', onBeforeUnload);
+      window.removeEventListener('pagehide', onPageHide);
       window.removeEventListener('popstate', onPopState);
     };
-  }, [callActive, session?.status, appointmentId]);
+  }, [callActive, session?.status, appointmentId, isDoctor, currentUser?.fullName]);
+
+  // When a consultation transitions to COMPLETED while still on the route, unwind the Back guard
+  // so pressing browser Back from the post-visit summary screen works on the first click.
+  useEffect(() => {
+    if (session?.status !== 'COMPLETED') return;
+    if (
+      guardUnwoundRef.current ||
+      isExitingRef.current ||
+      allowNavigationRef.current ||
+      !window.history.state?.activeCallGuard
+    ) {
+      return;
+    }
+    guardUnwoundRef.current = true;
+    allowNavigationRef.current = true;
+    window.history.back();
+  }, [session?.status]);
 
   const peerDisplayName = isDoctor
     ? session?.patientName || 'Patient'
@@ -1405,7 +1515,6 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
 
               case 'END_CALL': {
                 // Peer ended consultation; clean up media tracks/connections and show post-visit summary
-                allowNavigationRef.current = true;
                 consultationsApi
                   .getSession(appointmentId)
                   .then(sess => {
@@ -1835,16 +1944,19 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
 
   // Confirmed leave/cut-call handler: notifies peer via PEER_LEFT, stops media, and navigates back
   const handleConfirmLeaveCall = async () => {
+    const preferHistoryBack = leaveReasonRef.current === 'back';
+    isExitingRef.current = true;
     allowNavigationRef.current = true;
     if (!appointmentId) {
       cleanupCallConnections();
       setShowLeaveModal(false);
       setCallActive(false);
-      navigate(defaultExitRoute, { replace: true });
+      navigateOutAfterGuard(preferHistoryBack);
       return;
     }
 
     setIsLeaving(true);
+    sentPeerLeftRef.current = true;
     try {
       await Promise.race([
         consultationsApi
@@ -1864,7 +1976,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
       setIsLeaving(false);
       setShowLeaveModal(false);
       setCallActive(false);
-      navigate(defaultExitRoute, { replace: true });
+      navigateOutAfterGuard(preferHistoryBack);
     }
   };
 
@@ -1927,6 +2039,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
         followUp: followUpAdvice.trim(),
       });
 
+      isExitingRef.current = true;
       allowNavigationRef.current = true;
       cleanupCallConnections();
 
@@ -1935,11 +2048,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
       setShowEndModal(false);
       setIsEnding(false);
 
-      if (isDoctor) {
-        navigate('/doctor', { replace: true });
-      } else {
-        navigate(`/appointments/${appointmentId}`, { replace: true });
-      }
+      navigateOutAfterGuard(false);
     } catch (err: any) {
       setEndError(err?.message || 'Failed to conclude consultation and save summary. Please try again.');
       setIsEnding(false);
@@ -2662,7 +2771,10 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
             </button>
           ) : (
             <button
-              onClick={() => setShowLeaveModal(true)}
+              onClick={() => {
+                leaveReasonRef.current = 'leave';
+                setShowLeaveModal(true);
+              }}
               className="hover-lift"
               style={{
                 backgroundColor: '#dc2626',

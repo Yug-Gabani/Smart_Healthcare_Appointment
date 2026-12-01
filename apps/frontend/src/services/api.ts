@@ -695,6 +695,23 @@ export const consultationsApi = {
       body: JSON.stringify(message),
     }),
 
+  sendSignalKeepalive: (
+    appointmentId: string,
+    message: { type: string; payload: string }
+  ): void => {
+    const token = getToken();
+    if (!token || typeof fetch !== 'function') return;
+    void fetch(`${API_BASE}/v1/consultations/appointments/${appointmentId}/signal`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(message),
+      keepalive: true,
+    }).catch(() => {});
+  },
+
   pollSignals: (
     appointmentId: string,
     since: number = 0
