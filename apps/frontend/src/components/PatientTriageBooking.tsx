@@ -777,12 +777,16 @@ export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ curr
         } catch { /* keep assessmentId undefined and continue */ }
       }
 
+      // Backend payment gate requires the DB id of the PaymentOrder that funded
+      // this booking. verify now returns it for both live Razorpay orders and
+      // auto-created test/free orders, so we pass it straight through.
       const booked = await appointmentsApi.book({
         doctorId: selectedDoctorId,
         slotId: selectedSlotId,
         assessmentId,
         consultationType,
         attachmentIds: attachments.map(a => a.id),
+        paymentOrderId: verifyRes.paymentOrderId,
       });
 
       setPaymentInfo({

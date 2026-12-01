@@ -6,19 +6,23 @@ import com.group6.healthcare.clinic.dto.DoctorMeResponse;
 import com.group6.healthcare.clinic.dto.ReplaceScheduleRequest;
 import com.group6.healthcare.clinic.dto.ScheduleTemplateDto;
 import com.group6.healthcare.clinic.dto.UpdateDoctorProfileRequest;
+import com.group6.healthcare.clinic.entity.Appointment;
 import com.group6.healthcare.clinic.entity.Doctor;
 import com.group6.healthcare.clinic.entity.DoctorLeave;
 import com.group6.healthcare.clinic.entity.DoctorScheduleTemplate;
 import com.group6.healthcare.clinic.entity.DoctorSlot;
 import com.group6.healthcare.clinic.entity.DoctorStatus;
+import com.group6.healthcare.clinic.repository.AppointmentRepository;
 import com.group6.healthcare.clinic.repository.DoctorLeaveRepository;
 import com.group6.healthcare.clinic.repository.DoctorRepository;
 import com.group6.healthcare.clinic.repository.DoctorScheduleTemplateRepository;
 import com.group6.healthcare.clinic.repository.DoctorSlotRepository;
 import com.group6.healthcare.common.exception.BusinessRuleException;
+import com.group6.healthcare.common.exception.ConflictException;
 import com.group6.healthcare.common.exception.ResourceNotFoundException;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,6 +34,13 @@ import java.util.UUID;
 @Service
 public class DoctorProfileService {
 
+    /**
+     * Forward slot-generation window. Matches DoctorService.replenishForwardSlots,
+     * so saving a schedule and the 6-hour replenish cron produce the same horizon
+     * instead of the 14/30 split that left patients seeing slots vanish after day 14.
+     */
+    public static final int SLOT_HORIZON_DAYS = 30;
+
     private final DoctorRepository doctorRepository;
     private final DoctorScheduleTemplateRepository templateRepository;
     private final DoctorSlotRepository slotRepository;
@@ -38,6 +49,12 @@ public class DoctorProfileService {
 
     @PersistenceContext
     private EntityManager em;
+
+    @Autowired(required = false)
+    private AppointmentRepository appointmentRepository;
+
+    @Autowired(required = false)
+    private RedisSlotReservationService redisSlotReservationService;
 
     public DoctorProfileService(DoctorRepository doctorRepository,
                                 DoctorScheduleTemplateRepository templateRepository,
@@ -120,7 +137,7 @@ public class DoctorProfileService {
                     .slotDurationMinutes(dto.slotDurationMinutes())
                     .build());
         }
-        slotGenerator.regenerate(d.getId(), 14);
+        slotGenerator.regenerate(d.getId(), SLOT_HORIZON_DAYS);
         return getMyProfile(userId);
     }
 
@@ -132,6 +149,19 @@ public class DoctorProfileService {
         }
         if (slotAt.isBefore(OffsetDateTime.now())) {
             throw new BusinessRuleException("Slot time must be in the future");
+        }
+        // Reject duplicates up front — without this the DB UNIQUE (doctor_id,
+        // slot_at) throws a DataIntegrityViolationException that surfaces as a
+        // generic 500. A friendly 409 keeps the UI usable.
+        if (slotRepository.existsByDoctorIdAndSlotAt(d.getId(), slotAt)) {
+            throw new ConflictException("A slot already exists at this time");
+        }
+        // Reject an ad-hoc slot that lands on one of the doctor's own leave
+        // dates — otherwise patients see an available slot on a day the
+        // doctor is on vacation.
+        if (leaveRepository.isDoctorOnLeave(d.getId(), slotAt.toLocalDate())) {
+            throw new BusinessRuleException(
+                    "Cannot add a slot on a leave date — cancel the leave first or pick another day");
         }
         return slotRepository.save(DoctorSlot.builder()
                 .doctorId(d.getId())
@@ -152,6 +182,12 @@ public class DoctorProfileService {
             throw new BusinessRuleException("Cannot delete a booked slot");
         }
         slotRepository.delete(s);
+        // If a patient was mid-checkout on this slot, their Redis hold would
+        // outlive the row and send them to a 404 after Razorpay returns.
+        // Drop the hold so the UI can show "slot removed by doctor" cleanly.
+        if (redisSlotReservationService != null) {
+            redisSlotReservationService.purgeAnyHold(slotId);
+        }
     }
 
     // ---------- Doctor Vacations / Leaves ----------
@@ -168,6 +204,32 @@ public class DoctorProfileService {
         if (req.endDate().isBefore(LocalDate.now())) {
             throw new BusinessRuleException("Leave end date cannot be in the past");
         }
+        if (req.startDate().isBefore(LocalDate.now())) {
+            throw new BusinessRuleException("Leave start date cannot be in the past");
+        }
+
+        // Guard: don't let the doctor silently cover existing live appointments
+        // with a leave. If any BOOKED/CONFIRMED appointment falls inside the
+        // range, the doctor has to cancel or reschedule those first — surfacing
+        // the conflict instead of stranding patients.
+        if (appointmentRepository != null) {
+            OffsetDateTime from = req.startDate().atStartOfDay().atOffset(OffsetDateTime.now().getOffset());
+            OffsetDateTime to = req.endDate().atTime(23, 59, 59, 999_999_999).atOffset(OffsetDateTime.now().getOffset());
+            List<Appointment> clashes = appointmentRepository.findLiveByDoctorAndSlotBetween(d.getId(), from, to);
+            if (!clashes.isEmpty()) {
+                throw new ConflictException(String.format(
+                        "Cannot mark leave: %d appointment(s) are already booked in that window. " +
+                        "Cancel or reschedule them before marking leave.",
+                        clashes.size()));
+            }
+        }
+
+        // Guard: overlapping leaves are meaningless and clutter the list.
+        List<DoctorLeave> overlapping = leaveRepository.findOverlappingLeaves(
+                d.getId(), req.startDate(), req.endDate());
+        if (!overlapping.isEmpty()) {
+            throw new ConflictException("This leave overlaps an existing leave period");
+        }
 
         DoctorLeave leave = DoctorLeave.builder()
                 .doctorId(d.getId())
@@ -177,13 +239,10 @@ public class DoctorProfileService {
                 .build();
         leave = leaveRepository.save(leave);
 
-        // Immediately delete any unbooked slots falling on the leave dates so they cannot be booked
-        OffsetDateTime from = req.startDate().atStartOfDay().atOffset(OffsetDateTime.now().getOffset());
-        OffsetDateTime to = req.endDate().atTime(23, 59, 59, 999_999_999).atOffset(OffsetDateTime.now().getOffset());
-        slotRepository.deleteUnbookedSlotsBetween(d.getId(), from, to);
-
-        // Regenerate the forward 14-day window to maintain consistent availability without leave dates
-        slotGenerator.regenerate(d.getId(), 14);
+        // Regenerate the forward horizon. SlotGeneratorService already drops
+        // unbooked future slots on leave dates and skips generation for them,
+        // so we don't need a separate deleteUnbookedSlotsBetween call here.
+        slotGenerator.regenerate(d.getId(), SLOT_HORIZON_DAYS);
 
         return toLeaveResponse(leave);
     }
@@ -207,8 +266,8 @@ public class DoctorProfileService {
         }
         leaveRepository.delete(leave);
 
-        // Regenerate the forward 14-day window, restoring unbooked slots for previously suppressed dates
-        slotGenerator.regenerate(d.getId(), 14);
+        // Regenerate the forward horizon, restoring unbooked slots for previously suppressed dates
+        slotGenerator.regenerate(d.getId(), SLOT_HORIZON_DAYS);
     }
 
     // ---------- helpers ----------
