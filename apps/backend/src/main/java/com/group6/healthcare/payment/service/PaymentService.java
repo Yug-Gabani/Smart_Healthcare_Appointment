@@ -380,7 +380,7 @@ public class PaymentService {
                 po = paymentOrderRepository.save(po);
                 log.info("[TEST PAYMENT] Auto-created test PaymentOrder {} as PAID (amount: {} paise)", po.getRazorpayOrderId(), testAmount);
                 publishPaymentSuccess(po);
-                return new VerifyPaymentResponse("PAID", po.getRazorpayOrderId(), po.getRazorpayPaymentId());
+                return new VerifyPaymentResponse("PAID", po.getRazorpayOrderId(), po.getRazorpayPaymentId(), po.getId());
             }
             throw new IllegalArgumentException("PaymentOrder not found: " + orderId);
         }
@@ -388,7 +388,7 @@ public class PaymentService {
         // 1. Strict Idempotency Check: if already PAID, return success immediately without duplicate processing
         if (po.getStatus() == PaymentOrder.Status.PAID) {
             log.info("Order {} already verified as PAID (Idempotent return)", orderId);
-            return new VerifyPaymentResponse("PAID", po.getRazorpayOrderId(), po.getRazorpayPaymentId());
+            return new VerifyPaymentResponse("PAID", po.getRazorpayOrderId(), po.getRazorpayPaymentId(), po.getId());
         }
 
         // 2. Anti-Replay Check: Ensure this razorpayPaymentId is not already bound to another completed order
@@ -460,7 +460,7 @@ public class PaymentService {
         // 5. Publish Kafka Event (Decoupled, Idempotent, and Fire-and-Forget)
         publishPaymentSuccess(po);
 
-        return new VerifyPaymentResponse("PAID", po.getRazorpayOrderId(), po.getRazorpayPaymentId());
+        return new VerifyPaymentResponse("PAID", po.getRazorpayOrderId(), po.getRazorpayPaymentId(), po.getId());
     }
 
     private void publishPaymentSuccess(PaymentOrder po) {

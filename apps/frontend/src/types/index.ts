@@ -437,6 +437,7 @@ export interface ConsultationSession {
   endedAt?: string;
   transcript?: string;
   summaryChiefComplaint?: string;
+  summaryCommunication?: string;
   summaryObservations?: string;
   summaryDoctorAdvice?: string;
   summaryPrescribedActions?: string;
@@ -466,6 +467,7 @@ export interface TranscriptEntry {
   senderRole: string;
   text: string;
   time: string;
+  timestampMs?: number;
   isSpeech?: boolean;
 }
 
@@ -742,5 +744,49 @@ export interface NotificationFeed {
   unreadCount: number;
 }
 
+export interface PastVisitSummaryItem {
+  appointmentId: string;
+  visitedAt: string;
+  doctorName: string;
+  specialty: string;
+  consultationType: string;
+  status: string;
+  chiefComplaint?: string;
+  notes?: string;
+  summaryAdvice?: string;
+  prescribedMedications: string[];
+}
+
+export interface PatientQuestionnaireItem {
+  assessmentId: string;
+  submittedAt: string;
+  chiefComplaint: string;
+  symptoms: string[];
+  durationDays: number;
+  painLevel: number;
+  fever: boolean;
+  chestPain: boolean;
+  shortnessOfBreath: boolean;
+  urgency: string;
+  rationale: string;
+}
+
+export interface PatientHistorySummary {
+  appointmentId: string;
+  patientId: string;
+  patientName: string;
+  age?: number;
+  gender?: string;
+  bloodGroup?: string;
+  allergies?: string;
+  conditions?: string;
+  plainLanguageSummary: string;
+  keyHighlights: string[];
+  aiPowered: boolean;
+  disclaimer: string;
+  pastVisits: PastVisitSummaryItem[];
+  questionnaires: PatientQuestionnaireItem[];
+}
+>>>>>>> 84e2d1ca24ac4197843505a11c125377a5e358d0
 
 

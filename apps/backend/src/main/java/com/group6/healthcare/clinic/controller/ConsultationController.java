@@ -53,7 +53,7 @@ public class ConsultationController {
     }
 
     @PostMapping("/appointments/{appointmentId}/end")
-    @PreAuthorize("hasRole('PATIENT') or hasRole('DOCTOR')")
+    @PreAuthorize("hasRole('DOCTOR')")
     @Operation(summary = "Conclude the video consultation, process transcript, and generate clinical post-visit summary")
     public ApiResponse<ConsultationSessionResponse> endSession(
             @AuthenticationPrincipal AppUserPrincipal principal,
@@ -71,13 +71,15 @@ public class ConsultationController {
     public ApiResponse<String> postSignal(
             @AuthenticationPrincipal AppUserPrincipal principal,
             @PathVariable UUID appointmentId,
-            @RequestBody ConsultationSignalMessage message) {
-        // Enforce the senderId to match the authenticated user
+            @RequestBody(required = false) ConsultationSignalMessage message) {
+        String type = message != null ? message.type() : null;
+        String payload = message != null ? message.payload() : null;
+        // Enforce the senderId and senderRole to match the authenticated user
         ConsultationSignalMessage secureMessage = new ConsultationSignalMessage(
-                message.type(),
+                type,
                 principal.getId(),
                 principal.getRole(),
-                message.payload(),
+                payload,
                 System.currentTimeMillis()
         );
         consultationService.pushSignal(appointmentId, secureMessage);
@@ -92,5 +94,14 @@ public class ConsultationController {
             @PathVariable UUID appointmentId,
             @RequestParam(name = "since", defaultValue = "0") long since) {
         return ApiResponse.ok(consultationService.pollSignals(appointmentId, principal.getId(), since));
+    }
+
+    @GetMapping("/appointments/{appointmentId}/dialogue")
+    @PreAuthorize("hasRole('PATIENT') or hasRole('DOCTOR')")
+    @Operation(summary = "Retrieve durable chronological chat and live transcript dialogue history for the consultation")
+    public ApiResponse<List<ConsultationSignalMessage>> getDialogueHistory(
+            @AuthenticationPrincipal AppUserPrincipal principal,
+            @PathVariable UUID appointmentId) {
+        return ApiResponse.ok(consultationService.getDialogueHistory(appointmentId, principal.getId()));
     }
 }

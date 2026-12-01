@@ -10,8 +10,6 @@ import {
   X,
   Loader2,
   RefreshCw,
-  Clock,
-  CheckCircle2,
   Calendar,
   ShieldCheck,
   FileText,
@@ -25,8 +23,8 @@ import {
   MessageSquare,
   Eye,
 } from 'lucide-react';
-import type { Appointment, DoctorStatus, Attachment, QueueAdvisorResponse, ConsultationSession, DoctorLeave } from '../types';
-import { appointmentsApi, doctorProfileApi, aiAdvisorApi, consultationsApi, filesApi } from '../services/api';
+import type { Appointment, DoctorStatus, Attachment, QueueAdvisorResponse, ConsultationSession, DoctorLeave, Slot, ScheduleTemplate, PatientHistorySummary } from '../types';
+import { appointmentsApi, doctorProfileApi, aiAdvisorApi, consultationsApi, filesApi, doctorsApi } from '../services/api';
 import { PrescriptionEditor } from './PrescriptionEditor';
 import { MeetingSummaryModal } from './MeetingSummaryModal';
 import {
@@ -100,17 +98,48 @@ export const DoctorDashboard: React.FC = () => {
   const [verifiedStatus, setVerifiedStatus] = useState<DoctorStatus | null>(null);
   const [statusChecked, setStatusChecked] = useState(false);
   const [leaves, setLeaves] = useState<DoctorLeave[]>([]);
+  // null = still loading; false = doctor has no weekly template yet (newly
+  // approved, hasn't set availability — show a CTA instead of pretending they
+  // have a 9:30/10:30/… grid); true = template exists.
+  const [hasSchedule, setHasSchedule] = useState<boolean | null>(null);
+  const [doctorId, setDoctorId] = useState<string | null>(null);
+  const [consultationFee, setConsultationFee] = useState<number | null>(null);
+  const [ownSlots, setOwnSlots] = useState<Slot[]>([]);
+  const [ownSlotsLoading, setOwnSlotsLoading] = useState(false);
+  const [slotActionError, setSlotActionError] = useState<string | null>(null);
+  const [scheduleTemplate, setScheduleTemplate] = useState<ScheduleTemplate[]>([]);
+  // Pending optimistic-UI state while a toggle hits the backend.
+  const [pendingSlotKey, setPendingSlotKey] = useState<string | null>(null);
+
+  const reloadOwnSlots = useCallback((id: string) => {
+    setOwnSlotsLoading(true);
+    doctorsApi.slots(id)
+      .then(setOwnSlots)
+      .catch(() => setOwnSlots([]))
+      .finally(() => setOwnSlotsLoading(false));
+  }, []);
 
   useEffect(() => {
     doctorProfileApi.me()
-      .then(d => setVerifiedStatus(d.status))
-      .catch(() => setVerifiedStatus('APPROVED'))   // fall through for seeded doctors without a /me row
+      .then(d => {
+        setVerifiedStatus(d.status);
+        setHasSchedule((d.scheduleTemplate?.length ?? 0) > 0);
+        setDoctorId(d.id);
+        setConsultationFee(d.consultationFee ?? null);
+        setScheduleTemplate(d.scheduleTemplate ?? []);
+        if (d.id) reloadOwnSlots(d.id);
+      })
+      .catch(() => {
+        setVerifiedStatus('APPROVED');   // fall through for seeded doctors without a /me row
+        setHasSchedule(null);
+        setScheduleTemplate([]);
+      })
       .finally(() => setStatusChecked(true));
 
     doctorProfileApi.listLeaves()
       .then(setLeaves)
       .catch(() => {});
-  }, []);
+  }, [reloadOwnSlots]);
 
   // Both lists are always loaded. `queue` below is derived from whichever tab is active;
   // KPIs always read from `activeQueue` so switching tabs doesn't skew the headline numbers.
@@ -156,6 +185,11 @@ export const DoctorDashboard: React.FC = () => {
   const [aiAdvice, setAiAdvice] = useState<QueueAdvisorResponse | null>(null);
   const [loadingAiAdvice, setLoadingAiAdvice] = useState<boolean>(false);
 
+  // Pre-visit AI plain-language history & questionnaire summaries keyed by appointment ID
+  const [historySummaries, setHistorySummaries] = useState<Record<string, PatientHistorySummary>>({});
+  const [loadingHistoryId, setLoadingHistoryId] = useState<string | null>(null);
+  const [historyErrorId, setHistoryErrorId] = useState<Record<string, string>>({});
+
   const fetchAiQueueAdvice = useCallback(async (currentQueue: QueueItem[]) => {
     if (!currentQueue || currentQueue.length === 0) {
       setAiAdvice(null);
@@ -198,135 +232,10 @@ export const DoctorDashboard: React.FC = () => {
     });
   }, [aiAdvice]);
 
-  // Slot availability state for doctor's forward 7-day calendar
-  const DEFAULT_TIMES = useMemo(() => ['09:30 AM', '10:30 AM', '11:30 AM', '02:00 PM', '03:30 PM', '05:00 PM'], []);
-
-  const [slotOverrides, setSlotOverrides] = useState<Record<string, 'OPEN' | 'CLOSED'>>(() => {
-    try {
-      const saved = localStorage.getItem('pulsecare_doctor_slots_overrides');
-      if (saved) return JSON.parse(saved);
-    } catch {}
-    return {};
-  });
-
-  const [slotToast, setSlotToast] = useState<{ message: string; type: 'open' | 'closed' } | null>(null);
-  const toastTimeoutRef = useRef<number | null>(null);
-
-  const showSlotToast = (message: string, type: 'open' | 'closed') => {
-    if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
-    setSlotToast({ message, type });
-    toastTimeoutRef.current = window.setTimeout(() => setSlotToast(null), 3000);
-  };
-
-  const isWeekend = (dateOrISO: Date | string): boolean => {
-    let d: Date;
-    if (typeof dateOrISO === 'string') {
-      const [year, month, day] = dateOrISO.split('-').map(Number);
-      d = new Date(year, month - 1, day);
-    } else {
-      d = dateOrISO;
-    }
-    const dayOfWeek = d.getDay();
-    return dayOfWeek === 0 || dayOfWeek === 6; // 0 is Sun, 6 is Sat
-  };
-
-  const [calendarHorizon, setCalendarHorizon] = useState<7 | 14>(14);
-
-  const getLeaveForDate = useCallback((dateISO: string) => {
-    return leaves.find(l => dateISO >= l.startDate && dateISO <= l.endDate);
-  }, [leaves]);
-
-  const isSlotOpen = useCallback((key: string, dateISO?: string): boolean => {
-    // If the doctor has scheduled leave on this date, slots are automatically suppressed
-    if (dateISO && getLeaveForDate(dateISO)) return false;
-    const override = slotOverrides[key];
-    if (override === 'OPEN') return true;
-    if (override === 'CLOSED') return false;
-    // By default: Saturday & Sunday are holidays (CLOSED)
-    if (dateISO && isWeekend(dateISO)) return false;
-    // Monday to Friday are OPEN by default
-    return true;
-  }, [slotOverrides, getLeaveForDate]);
-
-  const toggleSlot = useCallback((key: string, time: string, dayLabel: string, dateISO: string) => {
-    if (getLeaveForDate(dateISO)) {
-      showSlotToast(`You are on scheduled leave on ${dateISO}. Slots cannot be opened during leave periods.`, 'closed');
-      return;
-    }
-    const currentlyOpen = isSlotOpen(key, dateISO);
-    const newStatus: 'OPEN' | 'CLOSED' = currentlyOpen ? 'CLOSED' : 'OPEN';
-    setSlotOverrides(prev => {
-      const next = { ...prev, [key]: newStatus };
-      try {
-        localStorage.setItem('pulsecare_doctor_slots_overrides', JSON.stringify(next));
-        window.dispatchEvent(new Event('storage'));
-      } catch {}
-      return next;
-    });
-    showSlotToast(
-      `${time} on ${dayLabel} is now marked as ${newStatus}`,
-      currentlyOpen ? 'closed' : 'open'
-    );
-  }, [slotOverrides, isSlotOpen, getLeaveForDate]);
-
-  const toggleDaySlots = useCallback((dateISO: string, dayLabel: string) => {
-    if (getLeaveForDate(dateISO)) {
-      showSlotToast(`Cannot modify slots: You have marked ${dateISO} as vacation/leave in Doctor Profile.`, 'closed');
-      return;
-    }
-    const hasAnyClosed = DEFAULT_TIMES.some(time => !isSlotOpen(`${dateISO}_${time}`, dateISO));
-    const targetStatus: 'OPEN' | 'CLOSED' = hasAnyClosed ? 'OPEN' : 'CLOSED';
-
-    setSlotOverrides(prev => {
-      const next = { ...prev };
-      DEFAULT_TIMES.forEach(time => {
-        next[`${dateISO}_${time}`] = targetStatus;
-      });
-      try {
-        localStorage.setItem('pulsecare_doctor_slots_overrides', JSON.stringify(next));
-        window.dispatchEvent(new Event('storage'));
-      } catch {}
-      return next;
-    });
-
-    showSlotToast(
-      `All slots for ${dayLabel} set to ${targetStatus}`,
-      targetStatus === 'OPEN' ? 'open' : 'closed'
-    );
-  }, [slotOverrides, DEFAULT_TIMES, isSlotOpen, getLeaveForDate]);
-
-  const openAllSlots = useCallback(() => {
-    setSlotOverrides({});
-    try {
-      localStorage.removeItem('pulsecare_doctor_slots_overrides');
-      window.dispatchEvent(new Event('storage'));
-    } catch {}
-    showSlotToast('Schedule reset to defaults (Mon–Fri open, Sat & Sun holidays, excluding leaves)', 'open');
-  }, []);
-
-  const next7Days = useMemo(() => {
-    return Array.from({ length: calendarHorizon }).map((_, idx) => {
-      const d = new Date();
-      d.setDate(d.getDate() + idx);
-      const year = d.getFullYear();
-      const month = String(d.getMonth() + 1).padStart(2, '0');
-      const day = String(d.getDate()).padStart(2, '0');
-      const dateISO = `${year}-${month}-${day}`;
-      const dayName = idx === 0 ? 'Today' : idx === 1 ? 'Tomorrow' : d.toLocaleDateString(undefined, { weekday: 'short' });
-      const dateStr = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-      const isSatOrSun = d.getDay() === 0 || d.getDay() === 6;
-      const leave = getLeaveForDate(dateISO);
-      return { idx, date: d, dateISO, dayName, dateStr, isWeekend: isSatOrSun, leave };
-    });
-  }, [calendarHorizon, getLeaveForDate]);
-
-  const totalPossibleSlots = next7Days.length * DEFAULT_TIMES.length;
-  const totalOpenSlots = useMemo(() => {
-    return next7Days.reduce((acc, day) => {
-      return acc + DEFAULT_TIMES.filter(t => isSlotOpen(`${day.dateISO}_${t}`, day.dateISO)).length;
-    }, 0);
-  }, [next7Days, DEFAULT_TIMES, isSlotOpen]);
-  const totalClosedSlots = totalPossibleSlots - totalOpenSlots;
+  // Fixed 14-day Availability horizon — the doctor knows their own schedule,
+  // no point offering a toggle. All slot data comes from the backend; no
+  // synthetic DEFAULT_TIMES or localStorage overrides.
+  const AVAILABILITY_HORIZON_DAYS = 14;
 
   const prevActiveIdsRef = useRef<Set<string>>(new Set());
   const isFirstLoadRef = useRef(true);
@@ -380,10 +289,15 @@ export const DoctorDashboard: React.FC = () => {
       .finally(() => setLoading(false));
   }, []);
 
-  // Fetch consultation sessions for completed appointments to show whole communication summary
+  const completedVideoPastAppts = useMemo(
+    () => rawPastAppts.filter(a => a.consultationType === 'VIDEO' && a.status === 'COMPLETED'),
+    [rawPastAppts]
+  );
+
+  // Fetch consultation sessions only for completed video appointments
   useEffect(() => {
-    if (rawPastAppts.length === 0) return;
-    rawPastAppts.forEach(a => {
+    if (completedVideoPastAppts.length === 0) return;
+    completedVideoPastAppts.forEach(a => {
       if (!doctorPastSessions[a.id]) {
         consultationsApi.getSession(a.id)
           .then(sess => {
@@ -392,7 +306,7 @@ export const DoctorDashboard: React.FC = () => {
           .catch(() => {});
       }
     });
-  }, [rawPastAppts]);
+  }, [completedVideoPastAppts]);
 
   // What the table shows is derived from the active tab.
   const queue = tab === 'active' ? activeQueue : pastQueue;
@@ -425,6 +339,28 @@ export const DoctorDashboard: React.FC = () => {
     setOverrideScore(item.urgency === 'EMG' ? 'Emergency' : item.urgency === 'URG' ? 'Urgent' : 'Routine');
     setOverrideReason('');
     setSaveBanner(false);
+
+    if (!historySummaries[item.id]) {
+      setLoadingHistoryId(item.id);
+      setHistoryErrorId(prev => {
+        const next = { ...prev };
+        delete next[item.id];
+        return next;
+      });
+      appointmentsApi.getPatientHistorySummary(item.id)
+        .then(summary => {
+          setHistorySummaries(prev => ({ ...prev, [item.id]: summary }));
+        })
+        .catch(err => {
+          setHistoryErrorId(prev => ({
+            ...prev,
+            [item.id]: err?.message || 'Could not load patient history brief',
+          }));
+        })
+        .finally(() => {
+          setLoadingHistoryId(prev => (prev === item.id ? null : prev));
+        });
+    }
   };
 
   const [actionBusy, setActionBusy] = useState<string | null>(null);
@@ -740,47 +676,12 @@ export const DoctorDashboard: React.FC = () => {
                 </ul>
               </div>
 
-              {/* Questionnaire */}
-              {item.questionnaire.length > 0 && (
-                <div style={{
-                  background: '#ffffff',
-                  border: '1px solid #d9ece7',
-                  borderRadius: 14, padding: 16,
-                }}>
-                  <div style={{ fontSize: 12, fontWeight: 500, color: '#8aa39d', marginBottom: 10 }}>
-                    Questionnaire responses
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                    {item.questionnaire.map((q, idx) => (
-                      <div key={idx} style={{ paddingBottom: 10, borderBottom: idx < item.questionnaire.length - 1 ? '1px solid #eef5f3' : 'none' }}>
-                        <div style={{ fontSize: 12, color: '#52736d' }}>{q.q}</div>
-                        <div style={{ fontSize: 13, fontWeight: 500, color: '#0b3f3a', marginTop: 4 }}>{q.a}</div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Past visits */}
-              {item.pastVisits.length > 0 && (
-                <div style={{
-                  background: '#ffffff',
-                  border: '1px solid #d9ece7',
-                  borderRadius: 14, padding: 16,
-                }}>
-                  <div style={{ fontSize: 12, fontWeight: 500, color: '#8aa39d', marginBottom: 10 }}>
-                    Past visits &middot; {item.pastVisits.length}
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    {item.pastVisits.map((pv, idx) => (
-                      <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: '#0b3f3a' }}>
-                        <span>{pv.date} &middot; {pv.doctor}</span>
-                        <span style={{ color: '#52736d' }}>{pv.diagnosis}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
+              {/* AI Pre-Visit Patient History Summary, Questionnaires & Past Visits (FR-07 / FR-15) */}
+              <PreVisitHistorySection
+                summary={historySummaries[item.id]}
+                loading={loadingHistoryId === item.id}
+                error={historyErrorId[item.id]}
+              />
 
               {/* Attachments */}
               <div>
@@ -881,11 +782,19 @@ export const DoctorDashboard: React.FC = () => {
                 {tab === 'past' ? `Final status · ${queueStatus[item.id] ?? '—'}` : 'Actions'}
               </div>
 
-              {/* Video consult — primary action when mode is VID. Also available on past
-                  tab as a "Join summary" entry point. */}
-              {item.mode === 'VID' && (
+              {/* Video consult — primary action on active tab; summary modal on completed past visits. */}
+              {item.mode === 'VID' && (tab === 'active' || queueStatus[item.id] === 'COMPLETED') && (
                 <button
-                  onClick={() => navigate(`/consultation/${item.id}`)}
+                  onClick={() => {
+                    if (tab === 'past') {
+                      const appt = rawPastAppts.find(a => a.id === item.id);
+                      if (appt) {
+                        setSelectedSummaryAppt(appt);
+                        return;
+                      }
+                    }
+                    navigate(`/consultation/${item.id}`);
+                  }}
                   style={{
                     width: '100%',
                     background: '#0f766e', color: '#ffffff',
@@ -899,7 +808,7 @@ export const DoctorDashboard: React.FC = () => {
                   onMouseEnter={e => (e.currentTarget.style.backgroundColor = '#0d655e')}
                   onMouseLeave={e => (e.currentTarget.style.backgroundColor = '#0f766e')}
                 >
-                  <Video size={16} strokeWidth={1.75} />
+                  {tab === 'past' ? <FileText size={16} strokeWidth={1.75} /> : <Video size={16} strokeWidth={1.75} />}
                   {tab === 'past' ? 'View summary' : 'Start video consult'}
                 </button>
               )}
@@ -1032,6 +941,33 @@ export const DoctorDashboard: React.FC = () => {
       fontFamily: "'Space Grotesk', ui-sans-serif, system-ui, sans-serif",
       color: '#0b3f3a',
     }}>
+      {hasSchedule === false && (
+        <div style={{
+          backgroundColor: '#fffbeb', border: '1px solid #fde68a', color: '#92400e',
+          borderRadius: 12, padding: '12px 16px', marginBottom: 20,
+          display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+          flexWrap: 'wrap', gap: 10, fontSize: 13,
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <AlertTriangle size={16} />
+            <span>
+              <strong>Patients can't book you yet.</strong> Set up your weekly
+              availability in your profile to start accepting appointments.
+            </span>
+          </div>
+          <button
+            onClick={() => navigate('/doctor/profile')}
+            style={{
+              background: '#92400e', color: '#fff', border: 'none',
+              padding: '7px 14px', borderRadius: 9999, fontSize: 12, fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            Set up schedule
+          </button>
+        </div>
+      )}
+
       {currentSection === 'queue' && (
       <>
       {/* PAGE HEADER: Today's queue + Timestamp + SSE */}
@@ -1687,314 +1623,285 @@ export const DoctorDashboard: React.FC = () => {
             </div>
           </section>
 
-          {/* Availability Overview Cards */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '20px', marginBottom: '28px' }}>
-            <div style={{ backgroundColor: '#ffffff', borderRadius: '16px', padding: '18px 22px', border: '1px solid #d9ece7', boxShadow: '0 4px 16px rgba(20, 60, 55, 0.05)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#0f766e', marginBottom: '8px' }}>
-                <Clock size={16} />
-                <span style={{ fontSize: '12px', fontWeight: 500, color: '#8aa39d' }}>Consultation hours</span>
-              </div>
-              <div style={{ fontSize: '20px', fontWeight: 600, color: '#0b3f3a' }}>09:30 AM – 05:30 PM</div>
-              <div style={{ fontSize: '13px', color: '#52736d', marginTop: '4px' }}>Mon – Sat &middot; 30 min per visit</div>
+          {hasSchedule === false && (
+            <div style={{
+              backgroundColor: '#ffffff',
+              borderRadius: '18px',
+              border: '1.5px dashed #c2e2db',
+              padding: '48px 32px',
+              textAlign: 'center',
+              boxShadow: '0 4px 16px rgba(20, 60, 55, 0.05)',
+            }}>
+              <Calendar size={42} color="#0f766e" style={{ margin: '0 auto 14px', opacity: 0.7 }} />
+              <h2 style={{ fontSize: '20px', fontWeight: 700, color: '#0b3f3a', margin: '0 0 8px 0' }}>
+                You haven't set up your availability yet
+              </h2>
+              <p style={{ fontSize: '14px', color: '#52736d', margin: '0 auto 22px', maxWidth: 520, lineHeight: 1.55 }}>
+                Patients can't see or book you until you tell us which days and hours
+                you see patients. Set it up once in your profile — slots for the next
+                30 days are generated automatically every time you save.
+              </p>
+              <button
+                onClick={() => navigate('/doctor/profile')}
+                style={{
+                  background: '#0f766e', color: '#fff', border: 'none',
+                  padding: '12px 24px', borderRadius: 9999, fontSize: 14, fontWeight: 700,
+                  cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 8,
+                }}
+              >
+                Set up my schedule <ExternalLink size={14} />
+              </button>
             </div>
+          )}
 
-            <div style={{ backgroundColor: '#ffffff', borderRadius: '16px', padding: '18px 22px', border: '1px solid #d9ece7', boxShadow: '0 4px 16px rgba(20, 60, 55, 0.05)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#059669', marginBottom: '8px' }}>
-                <CheckCircle2 size={16} />
-                <span style={{ fontSize: '12px', fontWeight: 500, color: '#8aa39d' }}>Forward inventory</span>
-              </div>
-              <div style={{ fontSize: '20px', fontWeight: 600, color: '#0b3f3a', fontVariantNumeric: 'tabular-nums' }}>
-                {totalOpenSlots} active slots
-              </div>
-              <div style={{ fontSize: '13px', color: '#52736d', marginTop: '4px' }}>
-                {totalClosedSlots > 0 ? `${totalClosedSlots} closed · ` : ''}{calendarHorizon}-day rolling window
-              </div>
-            </div>
+          {hasSchedule !== false && (() => {
+            // Build the (date, time) entries the weekly template says the doctor
+            // should work. Match each against the backend's live open-slot list
+            // to decide open vs closed. Only days with at least one template
+            // entry are rendered — days where the template doesn't cover the
+            // weekday are dropped entirely so the grid stays compact.
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const now = new Date();
 
-            <div style={{ backgroundColor: '#ffffff', borderRadius: '16px', padding: '18px 22px', border: '1px solid #d9ece7', boxShadow: '0 4px 16px rgba(20, 60, 55, 0.05)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#0f766e', marginBottom: '8px' }}>
-                <Calendar size={16} />
-                <span style={{ fontSize: '12px', fontWeight: 500, color: '#8aa39d' }}>Telehealth and in-person</span>
-              </div>
-              <div style={{ fontSize: '20px', fontWeight: 600, color: '#059669', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                <span style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: '#059669' }} />
-                Online and active
-              </div>
-              <div style={{ fontSize: '13px', color: '#52736d', marginTop: '4px' }}>Accepting video and clinic visits</div>
-            </div>
-          </div>
+            type SlotCell = {
+              key: string;              // "YYYY-MM-DD_HH:MM" — stable id for pending state
+              dateISO: string;
+              slotAt: Date;             // resolved local date-time
+              label: string;            // "09:00 AM"
+              slotId: string | null;    // backend slot id when open
+            };
+            type DayCell = {
+              dateISO: string;
+              dateLabel: string;
+              dayLabel: string;
+              isToday: boolean;
+              leave: DoctorLeave | undefined;
+              cells: SlotCell[];
+            };
 
-          {/* 14-Day Rolling Calendar View */}
-          <div style={{ backgroundColor: '#ffffff', borderRadius: '18px', border: '1px solid #d9ece7', padding: '24px', boxShadow: '0 4px 16px rgba(20, 60, 55, 0.05)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '18px' }}>
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <h2 style={{ fontSize: '18px', fontWeight: 600, color: '#0b3f3a', margin: 0 }}>Upcoming {calendarHorizon} days</h2>
-                  <div style={{ display: 'inline-flex', background: '#f0fdfa', border: '1px solid #ccfbf1', borderRadius: '8px', padding: '2px' }}>
-                    <button
-                      type="button"
-                      onClick={() => setCalendarHorizon(7)}
-                      style={{
-                        border: 'none',
-                        background: calendarHorizon === 7 ? '#0f766e' : 'transparent',
-                        color: calendarHorizon === 7 ? '#ffffff' : '#0f766e',
-                        borderRadius: '6px',
-                        padding: '3px 8px',
-                        fontSize: '11px',
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      7 days
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setCalendarHorizon(14)}
-                      style={{
-                        border: 'none',
-                        background: calendarHorizon === 14 ? '#0f766e' : 'transparent',
-                        color: calendarHorizon === 14 ? '#ffffff' : '#0f766e',
-                        borderRadius: '6px',
-                        padding: '3px 8px',
-                        fontSize: '11px',
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      14 days (Full horizon)
-                    </button>
-                  </div>
-                </div>
-                <div style={{ fontSize: '13px', color: '#52736d', marginTop: '4px' }}>
-                  Click any slot to toggle between <strong style={{ fontWeight: 600 }}>open</strong> and <strong style={{ fontWeight: 600 }}>closed</strong>. Days on leave automatically suppress slot creation.
-                </div>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <span style={{
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  color: '#0f766e',
-                  backgroundColor: '#eaf6f2',
-                  padding: '5px 12px',
-                  borderRadius: '9999px',
-                  border: '1px solid #d9ece7'
+            // Index backend slots by "YYYY-MM-DD_HH:MM" for O(1) match.
+            const openByKey = new Map<string, Slot>();
+            for (const s of ownSlots) {
+              const d = new Date(s.slotAt);
+              const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}_${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+              openByKey.set(key, s);
+            }
+
+            const days: DayCell[] = [];
+            for (let i = 0; i < AVAILABILITY_HORIZON_DAYS; i++) {
+              const d = new Date(today);
+              d.setDate(d.getDate() + i);
+              const isoDay = d.getDay() === 0 ? 7 : d.getDay();   // JS Sun=0 → ISO Sun=7
+              const templatesForDay = scheduleTemplate.filter(t => t.dayOfWeek === isoDay);
+              if (templatesForDay.length === 0) continue;         // skip days the template doesn't cover
+
+              const dateISO = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+              const cells: SlotCell[] = [];
+
+              for (const tpl of templatesForDay) {
+                const [sh, sm] = tpl.startTime.split(':').map(Number);
+                const [eh, em] = tpl.endTime.split(':').map(Number);
+                const endMin = eh * 60 + em;
+                let curMin = sh * 60 + sm;
+                while (curMin + tpl.slotDurationMinutes <= endMin) {
+                  const hh = Math.floor(curMin / 60);
+                  const mm = curMin % 60;
+                  const slotDate = new Date(d);
+                  slotDate.setHours(hh, mm, 0, 0);
+                  // Skip times already in the past for today
+                  if (slotDate < now) { curMin += tpl.slotDurationMinutes; continue; }
+                  const key = `${dateISO}_${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+                  const live = openByKey.get(key);
+                  cells.push({
+                    key, dateISO, slotAt: slotDate,
+                    label: slotDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true }),
+                    slotId: live ? live.id : null,
+                  });
+                  curMin += tpl.slotDurationMinutes;
+                }
+              }
+
+              if (cells.length === 0) continue;   // no future cells left for this day
+              days.push({
+                dateISO,
+                dateLabel: d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+                dayLabel: i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : d.toLocaleDateString(undefined, { weekday: 'short' }),
+                isToday: i === 0,
+                leave: leaves.find(l => dateISO >= l.startDate && dateISO <= l.endDate),
+                cells,
+              });
+            }
+
+            const totalOpen = ownSlots.length;
+            const nextSlot = ownSlots
+              .slice()
+              .sort((a, b) => new Date(a.slotAt).getTime() - new Date(b.slotAt).getTime())[0];
+            const nextSlotLabel = nextSlot
+              ? new Date(nextSlot.slotAt).toLocaleString(undefined, {
+                  weekday: 'short', month: 'short', day: 'numeric',
+                  hour: 'numeric', minute: '2-digit',
+                })
+              : '—';
+
+            const toggleCell = async (cell: SlotCell, onLeave: boolean) => {
+              if (onLeave) return;
+              if (pendingSlotKey) return;
+              setSlotActionError(null);
+              setPendingSlotKey(cell.key);
+              try {
+                if (cell.slotId) {
+                  await doctorProfileApi.deleteSlot(cell.slotId);
+                } else {
+                  // Build an ISO string that preserves local wall time.
+                  const pad = (n: number) => String(n).padStart(2, '0');
+                  const offsetMin = -cell.slotAt.getTimezoneOffset();
+                  const sign = offsetMin >= 0 ? '+' : '-';
+                  const abs = Math.abs(offsetMin);
+                  const iso = `${cell.slotAt.getFullYear()}-${pad(cell.slotAt.getMonth() + 1)}-${pad(cell.slotAt.getDate())}T${pad(cell.slotAt.getHours())}:${pad(cell.slotAt.getMinutes())}:00${sign}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`;
+                  await doctorProfileApi.addSlot(iso);
+                }
+                if (doctorId) await new Promise<void>(resolve => {
+                  reloadOwnSlots(doctorId); resolve();
+                });
+              } catch (e: unknown) {
+                setSlotActionError(e instanceof Error ? e.message : 'Could not update slot');
+              } finally {
+                setPendingSlotKey(null);
+              }
+            };
+
+            return (
+              <>
+                {/* Compact summary strip */}
+                <div style={{
+                  display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'center',
+                  justifyContent: 'space-between', marginBottom: 20,
+                  padding: '14px 18px', background: '#ffffff',
+                  border: '1px solid #d9ece7', borderRadius: 14,
+                  boxShadow: '0 4px 16px rgba(20, 60, 55, 0.05)',
                 }}>
-                  {totalOpenSlots} / {totalPossibleSlots} Slots Open
-                </span>
-                {totalClosedSlots > 0 && (
-                  <button
-                    type="button"
-                    onClick={openAllSlots}
-                    style={{
-                      background: '#ffffff',
-                      border: '1px solid #d9ece7',
-                      borderRadius: '8px',
-                      padding: '5px 12px',
-                      fontSize: '12px',
-                      fontWeight: 600,
-                      color: '#0f766e',
-                      cursor: 'pointer',
-                      fontFamily: "'Space Grotesk', sans-serif",
-                      transition: 'background-color 0.15s ease',
-                    }}
-                    onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#eaf6f2')}
-                    onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#ffffff')}
-                  >
-                    Open All Available Slots
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {leaves.length > 0 && (
-              <div style={{
-                backgroundColor: '#fffbeb',
-                border: '1px solid #fef3c7',
-                color: '#92400e',
-                borderRadius: '10px',
-                padding: '10px 14px',
-                fontSize: '12px',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginBottom: '16px',
-              }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <Calendar size={15} />
-                  <span>
-                    You have <strong>{leaves.length}</strong> scheduled leave period(s). Slots on leave dates are automatically suppressed and unavailable.
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => navigate('/doctor/profile')}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    color: '#0f766e',
-                    fontSize: '12px',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    textDecoration: 'underline',
-                  }}
-                >
-                  Manage Leaves & Schedule &rarr;
-                </button>
-              </div>
-            )}
-
-            {/* Notification Toast */}
-            <AnimatePresence>
-              {slotToast && (
-                <motion.div
-                  initial={{ opacity: 0, y: -6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -6 }}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    backgroundColor: slotToast.type === 'open' ? '#ecfdf5' : '#fff1f2',
-                    border: `1px solid ${slotToast.type === 'open' ? '#a7f3d0' : '#fecdd3'}`,
-                    color: slotToast.type === 'open' ? '#065f46' : '#9f1239',
-                    borderRadius: '10px',
-                    padding: '8px 14px',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    marginBottom: '16px',
-                  }}
-                >
-                  <CheckCircle2 size={15} />
-                  <span>{slotToast.message}</span>
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '14px' }}>
-              {next7Days.map((day) => {
-                const isLeaveDay = !!day.leave;
-                const dayHasClosed = isLeaveDay || DEFAULT_TIMES.some(t => !isSlotOpen(`${day.dateISO}_${t}`, day.dateISO));
-                return (
-                  <div
-                    key={day.idx}
-                    style={{
-                      backgroundColor: isLeaveDay ? '#fff1f2' : day.isWeekend ? '#fafbfb' : day.idx === 0 ? '#eaf6f2' : '#ffffff',
-                      border: isLeaveDay ? '1px solid #fecdd3' : day.idx === 0 ? '1px solid #0f766e' : day.isWeekend ? '1px dashed #d1d5db' : '1px solid #d9ece7',
-                      borderRadius: '14px',
-                      padding: '14px 12px',
-                      display: 'flex',
-                      flexDirection: 'column',
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '4px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <span style={{ fontWeight: 700, fontSize: '14px', color: isLeaveDay ? '#9f1239' : day.idx === 0 ? '#0f766e' : '#0b3f3a' }}>
-                          {day.dayName}
-                        </span>
-                        {isLeaveDay ? (
-                          <span style={{
-                            fontSize: '9px',
-                            fontWeight: 700,
-                            backgroundColor: '#fee2e2',
-                            color: '#dc2626',
-                            borderRadius: '4px',
-                            padding: '1px 5px',
-                            letterSpacing: '0.02em',
-                          }}>
-                            Leave
-                          </span>
-                        ) : day.isWeekend ? (
-                          <span style={{
-                            fontSize: '9px',
-                            fontWeight: 700,
-                            backgroundColor: 'rgba(239, 68, 68, 0.1)',
-                            color: '#dc2626',
-                            borderRadius: '4px',
-                            padding: '1px 5px',
-                            letterSpacing: '0.02em',
-                          }}>
-                            Holiday
-                          </span>
-                        ) : null}
+                  <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap' }}>
+                    <div>
+                      <div style={{ fontSize: 11, color: '#8aa39d', fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Open slots</div>
+                      <div style={{ fontSize: 18, fontWeight: 700, color: '#0b3f3a' }}>{totalOpen}</div>
+                    </div>
+                    <div>
+                      <div style={{ fontSize: 11, color: '#8aa39d', fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Next</div>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: '#0b3f3a' }}>{nextSlotLabel}</div>
+                    </div>
+                    <div>
+                      <div style={{ fontSize: 11, color: '#8aa39d', fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Fee</div>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: '#0b3f3a' }}>{consultationFee != null ? `₹${consultationFee}` : '—'}</div>
+                    </div>
+                    {leaves.length > 0 && (
+                      <div>
+                        <div style={{ fontSize: 11, color: '#8aa39d', fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Leaves</div>
+                        <div style={{ fontSize: 14, fontWeight: 700, color: '#0b3f3a' }}>{leaves.length} scheduled</div>
                       </div>
-                      <button
-                        type="button"
-                        disabled={isLeaveDay}
-                        onClick={() => toggleDaySlots(day.dateISO, day.dayName)}
-                        title={isLeaveDay ? 'Doctor is on scheduled leave' : `Click to ${dayHasClosed ? 'open' : 'close'} all slots for ${day.dayName}`}
-                        style={{
-                          background: 'none',
-                          border: 'none',
-                          padding: '1px 4px',
-                          color: isLeaveDay ? '#9ca3af' : '#0f766e',
-                          fontSize: '10px',
-                          fontWeight: 600,
-                          cursor: isLeaveDay ? 'not-allowed' : 'pointer',
-                          textDecoration: isLeaveDay ? 'none' : 'underline',
-                          fontFamily: "'Space Grotesk', sans-serif",
-                        }}
-                      >
-                        {isLeaveDay ? 'Unavailable' : dayHasClosed ? 'Open All' : 'Close All'}
-                      </button>
-                    </div>
-                    <div style={{ fontSize: '12px', color: isLeaveDay ? '#be123c' : '#52736d', marginBottom: '12px' }}>
-                      {day.dateStr}
-                    </div>
-
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
-                      {DEFAULT_TIMES.map((time, tIdx) => {
-                        const slotKey = `${day.dateISO}_${time}`;
-                        const isOpen = !isLeaveDay && isSlotOpen(slotKey, day.dateISO);
-                        return (
-                          <button
-                            key={tIdx}
-                            type="button"
-                            disabled={isLeaveDay}
-                            onClick={() => toggleSlot(slotKey, time, day.dayName, day.dateISO)}
-                            title={isLeaveDay ? `Leave: ${day.leave?.reason || 'Unavailable'}` : `Click to mark as ${isOpen ? 'CLOSED (Unavailable)' : 'OPEN (Available)'}`}
-                            style={{
-                              fontSize: '11px',
-                              fontWeight: 600,
-                              padding: '5px 7px',
-                              borderRadius: '7px',
-                              backgroundColor: isLeaveDay ? '#fff1f2' : isOpen ? '#ffffff' : '#f8faf9',
-                              border: isLeaveDay ? '1px dashed #fecdd3' : isOpen ? '1px solid #d9ece7' : '1px dashed #d1d5db',
-                              color: isLeaveDay ? '#9f1239' : isOpen ? '#0b3f3a' : '#8aa39d',
-                              display: 'flex',
-                              justifyContent: 'space-between',
-                              alignItems: 'center',
-                              cursor: isLeaveDay ? 'not-allowed' : 'pointer',
-                              fontFamily: "'Space Grotesk', sans-serif",
-                              transition: 'all 0.15s ease',
-                              boxShadow: isOpen ? '0 1px 3px rgba(20, 60, 55, 0.04)' : 'none',
-                              opacity: isLeaveDay ? 0.7 : isOpen ? 1 : 0.8,
-                            }}
-                            onMouseEnter={(e) => {
-                              if (!isLeaveDay) {
-                                e.currentTarget.style.borderColor = isOpen ? '#0f766e' : '#dc2626';
-                                e.currentTarget.style.transform = 'translateY(-1px)';
-                              }
-                            }}
-                            onMouseLeave={(e) => {
-                              if (!isLeaveDay) {
-                                e.currentTarget.style.borderColor = isOpen ? '#d9ece7' : '#d1d5db';
-                                e.currentTarget.style.transform = 'translateY(0)';
-                              }
-                            }}
-                          >
-                            <span>{time}</span>
-                            <span style={{ fontSize: '9px', fontWeight: 700 }}>
-                              {isLeaveDay ? 'LEAVE' : isOpen ? 'OPEN' : 'CLOSED'}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
+                    )}
                   </div>
-                );
-              })}
-            </div>
-          </div>
+                  <button type="button" onClick={() => navigate('/doctor/profile')} style={{
+                    background: '#ffffff', border: '1px solid #d9ece7', borderRadius: '9999px',
+                    padding: '6px 14px', fontSize: 12, fontWeight: 700, color: '#0f766e',
+                    cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6,
+                  }}>
+                    Edit schedule <ExternalLink size={12} />
+                  </button>
+                </div>
+
+                {slotActionError && (
+                  <div style={{
+                    backgroundColor: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c',
+                    borderRadius: 10, padding: '8px 12px', fontSize: 12, marginBottom: 12,
+                  }}>{slotActionError}</div>
+                )}
+
+                {ownSlotsLoading && days.length === 0 && (
+                  <div style={{ color: '#52736d', fontSize: 13, marginBottom: 12 }}>
+                    <Loader2 size={14} className="animate-spin" style={{ display: 'inline', marginRight: 6, verticalAlign: 'middle' }} />
+                    Loading slots…
+                  </div>
+                )}
+
+                {/* Compact day cards — only days the template covers */}
+                <div style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))',
+                  gap: 12,
+                }}>
+                  {days.map(day => {
+                    const onLeave = !!day.leave;
+                    return (
+                      <div key={day.dateISO} style={{
+                        backgroundColor: onLeave ? '#fff1f2' : day.isToday ? '#eaf6f2' : '#ffffff',
+                        border: onLeave ? '1px solid #fecdd3' : day.isToday ? '1px solid #0f766e' : '1px solid #d9ece7',
+                        borderRadius: 12, padding: '10px 10px 12px',
+                      }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 2 }}>
+                          <span style={{ fontWeight: 700, fontSize: 13, color: onLeave ? '#9f1239' : day.isToday ? '#0f766e' : '#0b3f3a' }}>
+                            {day.dayLabel}
+                          </span>
+                          <span style={{ fontSize: 11, color: onLeave ? '#be123c' : '#8aa39d' }}>{day.dateLabel}</span>
+                        </div>
+                        {onLeave ? (
+                          <div style={{ fontSize: 11, color: '#9f1239', fontStyle: 'italic', marginTop: 6 }}>
+                            {day.leave?.reason || 'On leave'}
+                          </div>
+                        ) : (
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+                            {day.cells.map(cell => {
+                              const isOpen = !!cell.slotId;
+                              const isPending = pendingSlotKey === cell.key;
+                              return (
+                                <button
+                                  key={cell.key}
+                                  type="button"
+                                  onClick={() => toggleCell(cell, onLeave)}
+                                  disabled={isPending || !!pendingSlotKey}
+                                  title={isOpen ? 'Click to close this slot' : 'Click to re-open this slot'}
+                                  style={{
+                                    padding: '3px 8px',
+                                    borderRadius: 999,
+                                    fontSize: 11,
+                                    fontWeight: 700,
+                                    cursor: isPending ? 'wait' : 'pointer',
+                                    border: isOpen ? '1px solid #99f6e4' : '1px dashed #d1d5db',
+                                    backgroundColor: isOpen ? '#ecfdf5' : '#f8faf9',
+                                    color: isOpen ? '#065f46' : '#9ca3af',
+                                    opacity: isPending ? 0.6 : 1,
+                                    transition: 'all 0.15s ease',
+                                  }}
+                                >
+                                  {cell.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {days.length === 0 && !ownSlotsLoading && (
+                  <div style={{
+                    marginTop: 12, padding: '18px', borderRadius: 12,
+                    border: '1px dashed #d7e8e5', textAlign: 'center',
+                    color: '#52736d', fontSize: 13, background: '#f3faf8',
+                  }}>
+                    No availability in the next {AVAILABILITY_HORIZON_DAYS} days.
+                    Edit your weekly schedule in the profile to cover more days.
+                  </div>
+                )}
+
+                <div style={{ marginTop: 14, fontSize: 11, color: '#8aa39d', textAlign: 'center' }}>
+                  <span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 999, background: '#ecfdf5', border: '1px solid #99f6e4', verticalAlign: 'middle', marginRight: 4 }} /> open
+                  <span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 999, background: '#f8faf9', border: '1px dashed #d1d5db', verticalAlign: 'middle', margin: '0 4px 0 12px' }} /> closed · click any slot to toggle
+                </div>
+              </>
+            );
+          })()}
         </div>
       )}
 
@@ -2013,10 +1920,24 @@ export const DoctorDashboard: React.FC = () => {
           <div style={{ backgroundColor: '#ffffff', borderRadius: '18px', border: '1px solid #d9ece7', overflow: 'hidden', boxShadow: '0 4px 16px rgba(20, 60, 55, 0.05)' }}>
             <div style={{ padding: '18px 24px', borderBottom: '1px solid #d9ece7', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
               <div style={{ fontWeight: 700, fontSize: '16px', color: '#0b3f3a' }}>
-                All Patients ({[...activeQueue, ...pastQueue].length > 0 ? [...activeQueue, ...pastQueue].length : 3})
+                All Patients ({[...activeQueue, ...pastQueue].length})
               </div>
             </div>
 
+            {[...activeQueue, ...pastQueue].length === 0 ? (
+              <div style={{
+                padding: '48px 24px', textAlign: 'center', color: '#52736d',
+              }}>
+                <FileText size={36} color="#0f766e" style={{ margin: '0 auto 12px', opacity: 0.6 }} />
+                <div style={{ fontSize: 15, fontWeight: 700, color: '#0b3f3a', marginBottom: 6 }}>
+                  No patients yet
+                </div>
+                <div style={{ fontSize: 13, maxWidth: 480, margin: '0 auto', lineHeight: 1.55 }}>
+                  Patients you consult with will appear here with their chief complaint,
+                  urgency and the last time you saw them.
+                </div>
+              </div>
+            ) : (
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
                 <thead>
@@ -2030,11 +1951,7 @@ export const DoctorDashboard: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {([...activeQueue, ...pastQueue].length > 0 ? [...activeQueue, ...pastQueue] : [
-                    { id: '1', patientName: 'Hari Patel', patientId: '#8b17', chiefComplaint: 'Persistent fever and mild throat pain', urgency: 'URG' as const, slot: 'Today · 07:30 PM' },
-                    { id: '2', patientName: 'Sarah Jenkins', patientId: '#4500', chiefComplaint: 'Follow-up for asthma and bronchial review', urgency: 'RTN' as const, slot: 'Yesterday · 11:30 AM' },
-                    { id: '3', patientName: 'Avi Patel', patientId: '#3a21', chiefComplaint: 'Acute chest tightness during exertion', urgency: 'EMG' as const, slot: '2 days ago · 09:30 AM' },
-                  ]).map((p, idx) => (
+                  {[...activeQueue, ...pastQueue].map((p, idx) => (
                     <tr key={idx} style={{ borderBottom: '1px solid #d9ece7' }}>
                       <td style={{ padding: '14px 20px', fontWeight: 600, color: '#0b3f3a' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -2072,6 +1989,7 @@ export const DoctorDashboard: React.FC = () => {
                 </tbody>
               </table>
             </div>
+            )}
           </div>
         </div>
       )}
@@ -2084,7 +2002,7 @@ export const DoctorDashboard: React.FC = () => {
               Consultation Transcripts & Clinical Notes
             </h1>
             <div style={{ fontSize: '14px', color: '#52736d', marginTop: '4px' }}>
-              Deepgram speech-to-text transcripts, AI-generated advisory summaries, and verified clinician notes (DR-11, DR-15).
+              Live browser speech-to-text transcripts (Web Speech API), AI-generated advisory summaries, and verified clinician notes (DR-11, DR-15).
             </div>
           </section>
 
@@ -2094,7 +2012,7 @@ export const DoctorDashboard: React.FC = () => {
             gap: '16px',
             width: '100%',
           }}>
-            {rawPastAppts.length === 0 ? (
+            {completedVideoPastAppts.length === 0 ? (
               <div
                 style={{
                   gridColumn: '1 / -1',
@@ -2115,7 +2033,7 @@ export const DoctorDashboard: React.FC = () => {
                 </p>
               </div>
             ) : (
-              rawPastAppts.map(item => {
+              completedVideoPastAppts.map(item => {
                 const sess = doctorPastSessions[item.id];
                 const isTranscriptOpen = expandedDoctorTranscriptId === item.id;
                 const formattedDate = item.slotAt ? new Date(item.slotAt).toLocaleDateString(undefined, {
@@ -2125,11 +2043,18 @@ export const DoctorDashboard: React.FC = () => {
                   minute: '2-digit',
                 }) : 'Past Consultation';
 
-                const wholeSummary = (item.notes && !item.notes.startsWith('Video consultation completed. Summary generated'))
-                  ? item.notes
-                  : (sess?.summaryObservations
-                      ? sess.summaryObservations.split('\n\nClinical Observations')[0]
-                      : `Video telehealth consultation conducted with ${item.patientName || 'Patient'}. Clinical evaluation and treatment guidance recorded.`);
+                const isAuditOrPlaceholderNote = Boolean(
+                  item.notes &&
+                    (item.notes.startsWith('Video consultation completed. Summary generated') ||
+                      /^\[(OVERRIDE|ACCEPT|COMPLETE|START|NO_SHOW)(\]|\s)/.test(item.notes))
+                );
+                const wholeSummary =
+                  sess?.summaryCommunication ||
+                  (!isAuditOrPlaceholderNote && item.notes ? item.notes : '') ||
+                  (sess?.summaryObservations && sess.summaryObservations.includes('\n\nClinical Observations')
+                    ? sess.summaryObservations.split('\n\nClinical Observations')[0]
+                    : '') ||
+                  `Video telehealth consultation conducted with ${item.patientName || 'Patient'}. Clinical evaluation and treatment guidance recorded.`;
 
                 return (
                   <div key={item.id} style={{
@@ -2500,45 +2425,12 @@ export const DoctorDashboard: React.FC = () => {
                   </ul>
                 </div>
 
-                {/* Questionnaire responses */}
-                <div style={{
-                  border: '1px solid #d9ece7',
-                  borderRadius: '16px',
-                  padding: '16px',
-                  backgroundColor: '#ffffff',
-                }}>
-                  <div style={{ fontSize: '13px', fontWeight: 700, color: '#0b3f3a', marginBottom: '8px' }}>
-                    Questionnaire responses
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '12px' }}>
-                    {selectedItem.questionnaire.map((q, idx) => (
-                      <div key={idx} style={{ borderBottom: '1px solid #d9ece7', paddingBottom: '6px' }}>
-                        <div style={{ color: '#52736d' }}>{q.q}</div>
-                        <div style={{ fontWeight: 600, color: '#0b3f3a', marginTop: '2px' }}>{q.a}</div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Past Visits */}
-                <div style={{
-                  border: '1px solid #d9ece7',
-                  borderRadius: '16px',
-                  padding: '16px',
-                  backgroundColor: '#ffffff',
-                }}>
-                  <div style={{ fontSize: '13px', fontWeight: 700, color: '#0b3f3a', marginBottom: '8px' }}>
-                    Past visits ({selectedItem.pastVisits.length})
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '12px' }}>
-                    {selectedItem.pastVisits.map((pv, idx) => (
-                      <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', color: '#0b3f3a' }}>
-                        <span>{pv.date} · {pv.doctor}</span>
-                        <span style={{ color: '#52736d' }}>{pv.diagnosis}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
+                {/* AI Pre-Visit Patient History Summary, Questionnaires & Past Visits (FR-07 / FR-15) */}
+                <PreVisitHistorySection
+                  summary={historySummaries[selectedItem.id]}
+                  loading={loadingHistoryId === selectedItem.id}
+                  error={historyErrorId[selectedItem.id]}
+                />
 
                 {/* Attached Images / Documents */}
                 <div>
@@ -2713,9 +2605,9 @@ export const DoctorDashboard: React.FC = () => {
                       <Sparkles size={14} color="#0f766e" /> Whole Video Call Communication Summary
                     </div>
                     <p style={{ margin: 0, fontSize: '13px', lineHeight: 1.6, color: '#134e48', fontWeight: 500 }}>
-                      {doctorPastSessions[selectedItem.id]?.summaryObservations ||
-                        rawPastAppts.find(a => a.id === selectedItem.id)?.notes ||
-                        'Consultation concluded. Clinical evaluation, symptoms, and treatment plan recorded in visit summary.'}
+                      {doctorPastSessions[selectedItem.id]?.summaryCommunication ||
+                        doctorPastSessions[selectedItem.id]?.summaryObservations ||
+                        'Consultation concluded. Clinical evaluation and treatment plan recorded in visit summary.'}
                     </p>
                     {doctorPastSessions[selectedItem.id]?.transcript && (
                       <div style={{ marginTop: '12px', borderTop: '1px dashed #99f6e4', paddingTop: '10px' }}>
@@ -2757,7 +2649,7 @@ export const DoctorDashboard: React.FC = () => {
                     <strong style={{ color: '#0b3f3a' }}>{queueStatus[selectedItem.id] ?? '—'}</strong>
                   </div>
                   <div style={{ display: 'flex', gap: '10px' }}>
-                    {selectedItem.mode === 'VID' && (
+                    {selectedItem.mode === 'VID' && queueStatus[selectedItem.id] === 'COMPLETED' && (
                       <button
                         onClick={() => {
                           const appt = rawPastAppts.find(a => a.id === selectedItem.id);
@@ -2923,5 +2815,219 @@ export const DoctorDashboard: React.FC = () => {
         />
       )}
     </PageTransition>
+  );
+};
+
+const PreVisitHistorySection: React.FC<{
+  summary?: PatientHistorySummary;
+  loading: boolean;
+  error?: string;
+}> = ({ summary, loading, error }) => {
+  if (loading && !summary) {
+    return (
+      <div style={{
+        background: '#ffffff',
+        border: '1px solid #d9ece7',
+        borderRadius: 14,
+        padding: 16,
+        display: 'flex',
+        alignItems: 'center',
+        gap: 8,
+        fontSize: 13,
+        color: '#52736d',
+      }}>
+        <Loader2 size={15} className="animate-spin" color="#0f766e" />
+        <span>Generating plain-language patient history brief…</span>
+      </div>
+    );
+  }
+
+  if (error && !summary) {
+    return (
+      <div style={{
+        background: '#fef2f2',
+        border: '1px solid #fecaca',
+        borderRadius: 12,
+        padding: '10px 14px',
+        fontSize: 12.5,
+        color: '#b91c1c',
+      }}>
+        {error}
+      </div>
+    );
+  }
+
+  if (!summary) return null;
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      {/* AI Plain-Language Summary Card */}
+      <div style={{
+        background: 'linear-gradient(135deg, #f0faf7 0%, #ffffff 100%)',
+        border: '1px solid #bfe3da',
+        borderRadius: 14,
+        padding: 16,
+      }}>
+        <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 8,
+          marginBottom: 8,
+          flexWrap: 'wrap',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <Sparkles size={15} color="#0f766e" />
+            <span style={{ fontSize: 12.5, fontWeight: 700, color: '#0b3f3a', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              Pre-Visit AI History Brief
+            </span>
+          </div>
+          <span style={{
+            fontSize: 11,
+            fontWeight: 600,
+            padding: '2px 8px',
+            borderRadius: 999,
+            backgroundColor: summary.aiPowered ? '#dcfce7' : '#eef5f3',
+            color: summary.aiPowered ? '#15803d' : '#52736d',
+          }}>
+            {summary.aiPowered ? 'LLM Summary' : 'Clinical Brief'}
+          </span>
+        </div>
+
+        {(summary.age !== undefined || summary.gender || summary.bloodGroup || summary.allergies || summary.conditions) && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
+            {summary.age !== undefined && summary.age !== null && (
+              <span style={{ fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 999, background: '#ffffff', border: '1px solid #d9ece7', color: '#0b3f3a' }}>
+                Age {summary.age}
+              </span>
+            )}
+            {summary.gender && summary.gender !== 'PREFER_NOT_TO_SAY' && (
+              <span style={{ fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 999, background: '#ffffff', border: '1px solid #d9ece7', color: '#0b3f3a' }}>
+                {summary.gender}
+              </span>
+            )}
+            {summary.bloodGroup && (
+              <span style={{ fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 999, background: '#ffffff', border: '1px solid #d9ece7', color: '#0b3f3a' }}>
+                Blood: {summary.bloodGroup}
+              </span>
+            )}
+            {summary.allergies && (
+              <span style={{ fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 999, background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c' }}>
+                Allergy: {summary.allergies}
+              </span>
+            )}
+            {summary.conditions && (
+              <span style={{ fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 999, background: '#fef3c7', border: '1px solid #fde68a', color: '#92400e' }}>
+                Conditions: {summary.conditions}
+              </span>
+            )}
+          </div>
+        )}
+
+        <p style={{ margin: '0 0 10px 0', fontSize: 13.5, lineHeight: 1.6, color: '#0b3f3a' }}>
+          {summary.plainLanguageSummary}
+        </p>
+
+        {summary.keyHighlights && summary.keyHighlights.length > 0 && (
+          <ul style={{ margin: '0 0 10px 0', paddingLeft: 18, fontSize: 12.5, color: '#335c55', lineHeight: 1.55 }}>
+            {summary.keyHighlights.map((hl, idx) => (
+              <li key={idx}>{hl}</li>
+            ))}
+          </ul>
+        )}
+
+        <div style={{ fontSize: 11, color: '#6b8c85', borderTop: '1px solid #d9ece7', paddingTop: 6 }}>
+          {summary.disclaimer}
+        </div>
+      </div>
+
+      {/* Questionnaires */}
+      <div style={{
+        background: '#ffffff',
+        border: '1px solid #d9ece7',
+        borderRadius: 14,
+        padding: 16,
+      }}>
+        <div style={{ fontSize: 12, fontWeight: 600, color: '#8aa39d', marginBottom: 10 }}>
+          Pre-visit questionnaires &middot; {summary.questionnaires.length}
+        </div>
+        {summary.questionnaires.length === 0 ? (
+          <div style={{ fontSize: 12.5, color: '#8aa39d' }}>No triage questionnaires submitted yet.</div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {summary.questionnaires.slice(0, 4).map((q, idx) => (
+              <div
+                key={q.assessmentId}
+                style={{
+                  paddingBottom: 10,
+                  borderBottom: idx < Math.min(4, summary.questionnaires.length) - 1 ? '1px solid #eef5f3' : 'none',
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12 }}>
+                  <span style={{ fontWeight: 600, color: '#0b3f3a' }}>{q.chiefComplaint}</span>
+                  <span style={{ color: '#8aa39d' }}>
+                    {q.submittedAt ? new Date(q.submittedAt).toLocaleDateString() : ''}
+                  </span>
+                </div>
+                <div style={{ fontSize: 12, color: '#52736d', marginTop: 3 }}>
+                  Duration: {q.durationDays}d &middot; Pain: {q.painLevel}/10 &middot; Urgency: <strong>{q.urgency}</strong>
+                  {q.fever ? ' · Fever' : ''}
+                  {q.chestPain ? ' · Chest pain' : ''}
+                  {q.shortnessOfBreath ? ' · Shortness of breath' : ''}
+                </div>
+                {q.symptoms && q.symptoms.length > 0 && (
+                  <div style={{ fontSize: 11.5, color: '#0f766e', marginTop: 3 }}>
+                    Symptoms: {q.symptoms.join(', ')}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Past Visits */}
+      <div style={{
+        background: '#ffffff',
+        border: '1px solid #d9ece7',
+        borderRadius: 14,
+        padding: 16,
+      }}>
+        <div style={{ fontSize: 12, fontWeight: 600, color: '#8aa39d', marginBottom: 10 }}>
+          Past visits &middot; {summary.pastVisits.length}
+        </div>
+        {summary.pastVisits.length === 0 ? (
+          <div style={{ fontSize: 12.5, color: '#8aa39d' }}>No previous consultations on record.</div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {summary.pastVisits.slice(0, 5).map((pv, idx) => (
+              <div
+                key={pv.appointmentId}
+                style={{
+                  paddingBottom: 10,
+                  borderBottom: idx < Math.min(5, summary.pastVisits.length) - 1 ? '1px solid #eef5f3' : 'none',
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, color: '#0b3f3a', fontWeight: 600 }}>
+                  <span>
+                    {pv.visitedAt ? new Date(pv.visitedAt).toLocaleDateString() : '—'} &middot; {pv.doctorName} ({pv.specialty})
+                  </span>
+                  <span style={{ color: '#0f766e', fontWeight: 500 }}>{pv.status}</span>
+                </div>
+                <div style={{ fontSize: 12, color: '#52736d', marginTop: 3 }}>
+                  {pv.chiefComplaint || 'Follow-up consultation'}
+                  {pv.summaryAdvice ? ` — Advice: ${pv.summaryAdvice}` : ''}
+                </div>
+                {pv.prescribedMedications && pv.prescribedMedications.length > 0 && (
+                  <div style={{ fontSize: 11.5, color: '#0b3f3a', marginTop: 3 }}>
+                    Rx: {pv.prescribedMedications.join(', ')}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
   );
 };

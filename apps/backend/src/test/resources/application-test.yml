@@ -36,6 +36,13 @@ app:
       access-token-validity-minutes: 15
       refresh-token-validity-days: 7
       issuer: smart-healthcare-test
+  # Keep the payment gate off under tests — the existing fixtures construct
+  # bookings directly through AppointmentService without routing through
+  # Razorpay. BookingPaymentGateTest explicitly flips this on at runtime to
+  # exercise the gate.
+  booking:
+    require-paid-order: false
+    expire-grace-minutes: 45
 
 logging:
   level:

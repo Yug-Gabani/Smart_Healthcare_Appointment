@@ -16,6 +16,9 @@ class ConsultationState(TypedDict):
     chief_complaint: str
     transcript: str
     doctor_notes: str
+    clinician_observations: str
+    clinician_prescribed_actions: str
+    clinician_follow_up: str
     communication_summary: Optional[str]
     observations: Optional[str]
     doctor_advice: Optional[str]
@@ -34,40 +37,63 @@ def get_llm():
     )
 
 
+def _deterministic_communication_summary(state: ConsultationState) -> str:
+    complaint = (state.get("chief_complaint") or "Teleconsultation follow-up").strip()
+    patient_name = (state.get("patient_name") or "Patient").strip()
+    doctor_name = (state.get("doctor_name") or "Doctor").strip()
+    notes = (state.get("doctor_notes") or "").strip()
+    obs = (state.get("clinician_observations") or "").strip()
+    actions = (state.get("clinician_prescribed_actions") or "").strip()
+    follow_up = (state.get("clinician_follow_up") or "").strip()
+    transcript = (state.get("transcript") or "").strip()
+
+    parts = [f"Video telehealth consultation conducted between {patient_name} and {doctor_name} regarding '{complaint}'."]
+    if obs:
+        parts.append(f"Recorded observations: {obs}")
+    if notes:
+        parts.append(f"Clinician advice: {notes}")
+    if actions:
+        parts.append(f"Prescribed actions: {actions}")
+    if follow_up:
+        parts.append(f"Follow-up plan: {follow_up}")
+    if transcript and not (obs or notes or actions or follow_up):
+        parts.append("In-call conversation dialogue was captured and archived for clinician review.")
+    return " ".join(parts)
+
+
 # Node 1: Synthesize a comprehensive overview of the entire video consultation communication
 def synthesize_communication_summary(state: ConsultationState) -> dict:
     llm = get_llm()
-    notes = state.get("doctor_notes") or ""
-    transcript = state.get("transcript") or ""
-    complaint = state.get("chief_complaint") or "Teleconsultation follow-up"
-    patient_name = state.get("patient_name") or "Patient"
-    doctor_name = state.get("doctor_name") or "Doctor"
+    notes = (state.get("doctor_notes") or "").strip()
+    transcript = (state.get("transcript") or "").strip()
+    obs = (state.get("clinician_observations") or "").strip()
+    actions = (state.get("clinician_prescribed_actions") or "").strip()
+    follow_up = (state.get("clinician_follow_up") or "").strip()
+    complaint = (state.get("chief_complaint") or "Teleconsultation follow-up").strip()
+    patient_name = (state.get("patient_name") or "Patient").strip()
+    doctor_name = (state.get("doctor_name") or "Doctor").strip()
 
     if not llm:
-        return {
-            "communication_summary": (
-                f"Video telehealth consultation conducted between {patient_name} and {doctor_name}. "
-                f"The patient reported symptoms concerning '{complaint}'. The clinician reviewed symptom onset and severity, "
-                f"evaluated visual and vital telemetry, and discussed immediate symptomatic management. "
-                f"A tailored medical treatment plan and digital prescription were authorized, with clear follow-up instructions."
-            )
-        }
+        return {"communication_summary": _deterministic_communication_summary(state)}
 
     prompt = ChatPromptTemplate.from_messages([
         ("system", (
-            "You are a clinical documentation specialist. Based on the complete video consultation transcript "
-            "and doctor notes, write a clear, professional narrative (4-6 sentences) summarizing the whole "
-            "communication between the doctor and patient.\n"
-            "Include:\n"
-            "1. Patient's reported symptoms, timeline, and main concerns voiced during the call.\n"
-            "2. Clinician's diagnostic assessment, questions, and vital sign evaluations.\n"
-            "3. Mutual agreement on lifestyle guidance, prescribed medications, and next steps."
+            "You are a clinical documentation specialist. Based solely on the consultation transcript "
+            "and clinician-entered records below, write a clear, accurate narrative (3-5 sentences) summarizing "
+            "the consultation communication. Do not invent vitals, diagnoses, or prescriptions that are not present.\n"
+            "Include only facts supported by the provided inputs:\n"
+            "1. Patient's reported symptoms and concerns.\n"
+            "2. Clinician's recorded observations, advice, and evaluations.\n"
+            "3. Agreed prescribed actions and follow-up plan."
         )),
         ("user", (
             "Patient: {patient_name}\n"
             "Doctor: {doctor_name}\n"
             "Chief Complaint: {chief_complaint}\n"
-            "Doctor Notes: {doctor_notes}\n"
+            "Clinician Observations / Vitals: {clinician_observations}\n"
+            "Doctor Notes / Advice: {doctor_notes}\n"
+            "Prescribed Actions: {clinician_prescribed_actions}\n"
+            "Follow-Up Plan: {clinician_follow_up}\n"
             "Call Transcript: {transcript}\n\n"
             "Generate Complete Communication Summary:"
         )),
@@ -78,41 +104,41 @@ def synthesize_communication_summary(state: ConsultationState) -> dict:
             "patient_name": patient_name,
             "doctor_name": doctor_name,
             "chief_complaint": complaint,
-            "doctor_notes": notes,
-            "transcript": transcript,
+            "clinician_observations": obs or "(none recorded)",
+            "doctor_notes": notes or "(none recorded)",
+            "clinician_prescribed_actions": actions or "(none recorded)",
+            "clinician_follow_up": follow_up or "(none recorded)",
+            "transcript": transcript or "(no transcript captured)",
         })
         return {"communication_summary": result.strip()}
     except Exception:
-        return {
-            "communication_summary": (
-                f"Video telehealth consultation conducted between {patient_name} and {doctor_name} for '{complaint}'. "
-                f"Clinical evaluation and symptom assessment completed over secure WebRTC. "
-                f"Patient advised on treatment adherence, hydration, and follow-up care."
-            )
-        }
+        return {"communication_summary": _deterministic_communication_summary(state)}
 
 
-# Node 2: Extract clinical observations and evaluate symptoms from transcript + notes
+# Node 2: Preserve clinician observations/vitals or synthesize from transcript + notes if absent
 def extract_observations(state: ConsultationState) -> dict:
-    llm = get_llm()
-    notes = state.get("doctor_notes") or "Standard video evaluation."
-    transcript = state.get("transcript") or "Live WebRTC audio/video call completed."
-    complaint = state.get("chief_complaint") or "Teleconsultation follow-up"
+    clinician_obs = (state.get("clinician_observations") or "").strip()
+    notes = (state.get("doctor_notes") or "").strip()
+    transcript = (state.get("transcript") or "").strip()
+    complaint = (state.get("chief_complaint") or "Teleconsultation follow-up").strip()
 
+    # Always preserve explicit clinician-recorded vitals and exam observations verbatim
+    if clinician_obs:
+        return {"observations": clinician_obs}
+
+    llm = get_llm()
     if not llm:
-        # Resilient offline/key-free clinical fallback
-        return {
-            "observations": (
-                f"Patient appeared alert and oriented during the telehealth session for {complaint}. "
-                f"Clinical notes recorded: {notes}. Telecommunication evaluation revealed stable vital parameters with no acute distress."
-            )
-        }
+        if notes:
+            return {"observations": f"Telehealth assessment for {complaint}. Clinician notes: {notes}"}
+        if transcript:
+            return {"observations": f"Visual and symptom assessment conducted over secure telehealth for {complaint}."}
+        return {"observations": ""}
 
     prompt = ChatPromptTemplate.from_messages([
         ("system", (
-            "You are a clinical documentation specialist. Based on the doctor notes and call transcript, "
-            "provide an objective, professional clinical observation paragraph. Note patient presentation, "
-            "evaluated symptoms, and vital assessments. Be concise, clinical, and factual (3-4 sentences)."
+            "You are a clinical documentation specialist. Summarize only factual clinical observations "
+            "explicitly supported by the doctor notes and transcript (2-3 sentences). "
+            "Do NOT invent blood pressure, heart rate, temperature, or physical exam values not mentioned."
         )),
         ("user", (
             "Patient: {patient_name}\n"
@@ -129,45 +155,45 @@ def extract_observations(state: ConsultationState) -> dict:
             "patient_name": state.get("patient_name", "Patient"),
             "doctor_name": state.get("doctor_name", "Doctor"),
             "chief_complaint": complaint,
-            "doctor_notes": notes,
-            "transcript": transcript,
+            "doctor_notes": notes or "(none recorded)",
+            "transcript": transcript or "(no transcript captured)",
         })
         return {"observations": result.strip()}
-    except Exception as e:
-        return {
-            "observations": f"Clinical observation synthesized: {notes}. Condition assessed stable over secure telehealth."
-        }
+    except Exception:
+        return {"observations": notes if notes else ""}
 
 
-# Node 2: Synthesize patient advice, prescribed actions & medication routine
+# Node 3: Preserve clinician advice/actions or synthesize carefully when absent
 def generate_advice_and_actions(state: ConsultationState) -> dict:
-    llm = get_llm()
-    notes = state.get("doctor_notes") or ""
-    transcript = state.get("transcript") or ""
-    obs = state.get("observations") or ""
+    notes = (state.get("doctor_notes") or "").strip()
+    clinician_actions = (state.get("clinician_prescribed_actions") or "").strip()
+    transcript = (state.get("transcript") or "").strip()
+    obs = (state.get("observations") or "").strip()
 
+    # If clinician provided both advice and prescribed actions explicitly, keep them intact
+    if notes and clinician_actions:
+        return {"doctor_advice": notes, "prescribed_actions": clinician_actions}
+
+    llm = get_llm()
     if not llm:
         return {
-            "doctor_advice": (
-                "Continue hydration and symptomatic relief. Monitor symptoms twice daily. "
-                "Adhere strictly to the dietary and rest regimen discussed during the consultation."
+            "doctor_advice": notes or (
+                "Follow clinician guidance discussed during the consultation."
+                if transcript else ""
             ),
-            "prescribed_actions": (
-                "Review digital prescription in the portal. Complete any recommended diagnostic tests "
-                "or laboratory work ordered by the doctor."
-            ),
+            "prescribed_actions": clinician_actions,
         }
 
     prompt = ChatPromptTemplate.from_messages([
         ("system", (
-            "You are an expert physician communicator. Based on the clinical observations and consultation record, "
-            "produce two separate sections in JSON or clear labeled format:\n"
-            "1. DOCTOR_ADVICE: Clear, reassuring, patient-friendly guidance on lifestyle, symptom management, and rest.\n"
-            "2. PRESCRIBED_ACTIONS: Bullet-style specific actions (medication reminders, tests, hydration, physical care)."
+            "You are an expert physician communicator. Based ONLY on the consultation inputs, produce two sections:\n"
+            "1. DOCTOR_ADVICE: Concise guidance reflecting the clinician's notes and dialogue.\n"
+            "2. PRESCRIBED_ACTIONS: Only medications, tests, or care steps discussed (do not invent drugs or lab tests)."
         )),
         ("user", (
             "Observations: {observations}\n"
             "Doctor Notes: {doctor_notes}\n"
+            "Clinician Prescribed Actions: {clinician_prescribed_actions}\n"
             "Transcript: {transcript}\n\n"
             "Format your answer exactly with:\n"
             "DOCTOR_ADVICE: <text>\n"
@@ -177,36 +203,42 @@ def generate_advice_and_actions(state: ConsultationState) -> dict:
     chain = prompt | llm | StrOutputParser()
     try:
         raw = chain.invoke({
-            "observations": obs,
-            "doctor_notes": notes,
-            "transcript": transcript,
+            "observations": obs or "(none recorded)",
+            "doctor_notes": notes or "(none recorded)",
+            "clinician_prescribed_actions": clinician_actions or "(none recorded)",
+            "transcript": transcript or "(no transcript captured)",
         })
-        advice = "Continue recommended rest, hydration, and prescribed treatment."
-        actions = "Follow the digital prescription issued in your portal."
+        advice = notes
+        actions = clinician_actions
         if "DOCTOR_ADVICE:" in raw and "PRESCRIBED_ACTIONS:" in raw:
             parts = raw.split("PRESCRIBED_ACTIONS:")
-            advice = parts[0].replace("DOCTOR_ADVICE:", "").strip()
-            actions = parts[1].strip()
-        elif "DOCTOR_ADVICE:" in raw:
+            if not advice:
+                advice = parts[0].replace("DOCTOR_ADVICE:", "").strip()
+            if not actions:
+                actions = parts[1].strip()
+        elif "DOCTOR_ADVICE:" in raw and not advice:
             advice = raw.replace("DOCTOR_ADVICE:", "").strip()
         return {"doctor_advice": advice, "prescribed_actions": actions}
     except Exception:
+        return {"doctor_advice": notes, "prescribed_actions": clinician_actions}
+
+
+# Node 4: Safety audit, red flags & follow-up care instructions
+def safety_and_follow_up(state: ConsultationState) -> dict:
+    clinician_follow_up = (state.get("clinician_follow_up") or "").strip()
+    if clinician_follow_up:
         return {
-            "doctor_advice": "Maintain hydration and follow clinical guidance as discussed.",
-            "prescribed_actions": "Review and adhere to your digital prescription.",
+            "follow_up": clinician_follow_up,
+            "safety_disclaimer": "Clinician-recorded follow-up instructions preserved cleanly.",
         }
 
-
-# Node 3: Safety audit, red flags & follow-up care instructions
-def safety_and_follow_up(state: ConsultationState) -> dict:
     llm = get_llm()
-    complaint = state.get("chief_complaint") or "routine consultation"
+    complaint = (state.get("chief_complaint") or "routine consultation").strip()
 
     if not llm:
         return {
             "follow_up": (
-                "Schedule a follow-up consultation in 7–10 days if symptoms persist. "
-                "WARNING: Seek immediate emergency medical care if you experience chest tightness, "
+                "Seek immediate emergency medical care if you experience chest tightness, "
                 "severe shortness of breath, sustained high fever above 102°F, or sudden dizziness."
             ),
             "safety_disclaimer": "This meeting summary was generated with AI assistance (LangChain + LangGraph) and verified for clinical compliance.",
@@ -214,8 +246,8 @@ def safety_and_follow_up(state: ConsultationState) -> dict:
 
     prompt = ChatPromptTemplate.from_messages([
         ("system", (
-            "You are a patient safety officer. Provide a clear follow-up schedule and specific red-flag warning signs "
-            "relevant to the condition: when to seek immediate emergency department care versus routine review in 7-10 days."
+            "You are a patient safety officer. Provide concise red-flag warning signs and follow-up guidance "
+            "relevant to the condition without overriding explicit clinician instructions."
         )),
         ("user", (
             "Chief Complaint: {chief_complaint}\n"
@@ -237,7 +269,7 @@ def safety_and_follow_up(state: ConsultationState) -> dict:
         }
     except Exception:
         return {
-            "follow_up": "Schedule follow-up review in 7–10 days if symptoms do not improve. Seek immediate emergency care for acute respiratory difficulty or severe chest discomfort.",
+            "follow_up": "Seek immediate emergency care for acute respiratory difficulty or severe chest discomfort.",
             "safety_disclaimer": "PulseCare Telehealth AI Meeting Summary",
         }
 

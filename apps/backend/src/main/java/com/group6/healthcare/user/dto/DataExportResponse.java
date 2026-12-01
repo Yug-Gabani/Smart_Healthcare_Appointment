@@ -17,6 +17,7 @@ public record DataExportResponse(
         OffsetDateTime accountCreatedAt,
         OffsetDateTime exportGeneratedAt,
         List<Map<String, Object>> appointments,
+        List<Map<String, Object>> consultationSessions,
         List<Map<String, Object>> prescriptions,
         List<Map<String, Object>> triageAssessments,
         List<Map<String, Object>> medicalAttachments,
