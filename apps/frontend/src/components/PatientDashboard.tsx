@@ -82,10 +82,10 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({ currentUser 
       .sort((a, b) => (a.slotAt && b.slotAt ? b.slotAt.localeCompare(a.slotAt) : 0)),
     [appointments]);
 
-  // Completed visits (for consultation notes and AI session summaries)
+  // Completed video visits (for consultation notes and AI session summaries)
   const completedVisits = useMemo(
     () => appointments
-      .filter(a => a.status === 'COMPLETED')
+      .filter(a => a.status === 'COMPLETED' && a.consultationType === 'VIDEO')
       .sort((a, b) => (a.slotAt && b.slotAt ? b.slotAt.localeCompare(a.slotAt) : 0)),
     [appointments]);
 

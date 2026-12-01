@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Video, Bell, X, ArrowRight, Clock } from 'lucide-react';
 import { appointmentsApi } from '../services/api';
+import { isAppointmentLive } from '../utils/appointmentStatus';
 import type { Appointment, User } from '../types';
 
 interface AppointmentReminderBannerProps {
@@ -137,19 +138,12 @@ export const AppointmentReminderBanner: React.FC<AppointmentReminderBannerProps>
 
       const now = new Date().getTime();
 
-      // Find upcoming or active video appointments:
-      // Condition: Consultation is VIDEO, not cancelled/completed,
-      // and scheduled within next 15 minutes OR past by less than 60 minutes.
+      // Find active/imminent video appointments using the shared status window (-15 min to +45 min),
+      // excluding CANCELLED, COMPLETED, EXPIRED, and NO_SHOW.
       const candidate = appointments.find(appt => {
         if (appt.consultationType !== 'VIDEO') return false;
-        if (appt.status === 'CANCELLED' || appt.status === 'COMPLETED') return false;
         if (!appt.slotAt) return false;
-
-        const slotTime = new Date(appt.slotAt).getTime();
-        const diffMinutes = (slotTime - now) / (1000 * 60);
-
-        // Within 15 minutes before slot time OR up to 90 minutes after slot time
-        return diffMinutes <= 15 && diffMinutes >= -90;
+        return isAppointmentLive(appt.slotAt, appt.status);
       });
 
       if (!candidate) {

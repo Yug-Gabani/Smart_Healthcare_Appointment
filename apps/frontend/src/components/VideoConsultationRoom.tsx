@@ -269,7 +269,8 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
 
   // Auto-activation & arrival countdown
   const [countdownRemaining, setCountdownRemaining] = useState<number | null>(null);
-  const [hasNotifiedArrival, setHasNotifiedArrival] = useState<boolean>(false);
+  const hasNotifiedArrivalRef = useRef<boolean>(false);
+  const hasAutoStartedRef = useRef<boolean>(false);
   const prevPeerStatusRef = useRef<PeerConnectionStatus>('waiting');
 
   // Right sidebar tab: 'chat' | 'transcript' | 'notes'
@@ -356,9 +357,16 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
 
       if (sess.canJoin && sess.status !== 'COMPLETED') {
         setCallActive(true);
-        // If session was still SCHEDULED, automatically advance to WAITING/IN_PROGRESS
-        if (sess.status === 'SCHEDULED') {
-          consultationsApi.start(appointmentId).then(setSession).catch(console.warn);
+        // Only auto-start once when room is joinable and approved (never let a patient auto-confirm BOOKED)
+        if (
+          sess.status === 'SCHEDULED' &&
+          !hasAutoStartedRef.current &&
+          (isDoctor || appt.status === 'CONFIRMED')
+        ) {
+          hasAutoStartedRef.current = true;
+          consultationsApi.start(appointmentId).then(setSession).catch(() => {
+            hasAutoStartedRef.current = false;
+          });
         }
       }
     } catch (err: any) {
@@ -372,9 +380,11 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
     } finally {
       setLoading(false);
     }
-  }, [appointmentId, navigate]);
+  }, [appointmentId, isDoctor, navigate]);
 
   useEffect(() => {
+    hasAutoStartedRef.current = false;
+    hasNotifiedArrivalRef.current = false;
     fetchSession();
   }, [fetchSession]);
 
@@ -387,66 +397,69 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
     return () => clearInterval(interval);
   }, [callActive]);
 
-  // Real-time countdown & auto-activation poller for waiting patients
+  // Real-time countdown to the -15 min room unlock window & low-frequency approval poller
   useEffect(() => {
     if (!session || session.status === 'COMPLETED' || session.canJoin) {
       setCountdownRemaining(null);
       return;
     }
 
+    const activateFromFreshSession = (fresh: ConsultationSession) => {
+      setSession(fresh);
+      if (!fresh.canJoin) return;
+      if (!hasNotifiedArrivalRef.current) {
+        hasNotifiedArrivalRef.current = true;
+        playNotificationChime();
+        if ('Notification' in window && Notification.permission === 'granted') {
+          try {
+            new Notification('PulseCare Consultation Active', {
+              body: `Your video consultation with ${fresh.doctorName || 'Doctor'} is now open.`,
+              icon: '/favicon.ico',
+            });
+          } catch {
+            // ignore
+          }
+        }
+      }
+      setCallActive(true);
+      if (fresh.status === 'SCHEDULED' && !hasAutoStartedRef.current && appointmentId) {
+        hasAutoStartedRef.current = true;
+        consultationsApi.start(appointmentId).then(setSession).catch(() => {
+          hasAutoStartedRef.current = false;
+        });
+      }
+    };
+
     const calculateRemaining = () => {
       const slotMs = session.slotAt ? new Date(session.slotAt).getTime() : null;
       if (!slotMs) return null;
-      const nowMs = Date.now();
-      return Math.max(0, Math.floor((slotMs - nowMs) / 1000));
+      // Room unlocks 15 minutes before scheduled slot time
+      const unlockMs = slotMs - 15 * 60 * 1000;
+      return Math.max(0, Math.floor((unlockMs - Date.now()) / 1000));
     };
 
+    let unlockCheckSent = false;
     setCountdownRemaining(calculateRemaining());
 
-    // 1-second interval to tick countdown and auto-activate when time arrives
     const timer = setInterval(() => {
       const remaining = calculateRemaining();
       setCountdownRemaining(remaining);
 
-      // When the appointment time arrives (remaining <= 0)
-      if (remaining !== null && remaining <= 0) {
-        if (!hasNotifiedArrival) {
-          setHasNotifiedArrival(true);
-          playNotificationChime();
-          if ('Notification' in window && Notification.permission === 'granted') {
-            try {
-              new Notification('PulseCare Consultation Active', {
-                body: `Your video appointment time with ${session.doctorName || 'Doctor'} has arrived! Room is now active.`,
-                icon: '/favicon.ico',
-              });
-            } catch (e) {
-              // ignore
-            }
-          }
-        }
-        // Automatically activate the call
-        setCallActive(true);
-        if (appointmentId) {
-          consultationsApi.start(appointmentId).then(setSession).catch(console.warn);
-        }
+      if (remaining !== null && remaining <= 0 && !unlockCheckSent && appointmentId) {
+        unlockCheckSent = true;
+        consultationsApi
+          .getSession(appointmentId)
+          .then(activateFromFreshSession)
+          .catch(console.warn);
       }
     }, 1000);
 
-    // Also poll backend every 4 seconds in case doctor started the room early
+    // Poll backend every 4 seconds for clinician confirmation / early start or window unlock
     const poller = setInterval(() => {
       if (appointmentId) {
         consultationsApi
           .getSession(appointmentId)
-          .then(fresh => {
-            setSession(fresh);
-            if (fresh.canJoin) {
-              playNotificationChime();
-              setCallActive(true);
-              if (fresh.status === 'SCHEDULED') {
-                consultationsApi.start(appointmentId).then(setSession).catch(console.warn);
-              }
-            }
-          })
+          .then(activateFromFreshSession)
           .catch(console.warn);
       }
     }, 4000);
@@ -455,7 +468,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
       clearInterval(timer);
       clearInterval(poller);
     };
-  }, [session?.canJoin, session?.status, session?.slotAt, appointmentId, hasNotifiedArrival]);
+  }, [session?.canJoin, session?.status, session?.slotAt, appointmentId]);
 
   const updatePeerStatus = useCallback(
     (next: PeerConnectionStatus | ((prev: PeerConnectionStatus) => PeerConnectionStatus)) => {
@@ -1621,14 +1634,22 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
     }
   };
 
-  // Start consultation explicitly
+  // Start consultation explicitly (used by doctor to open/confirm early)
   const handleStartConsultation = async () => {
     if (!appointmentId) return;
     try {
-      const updated = await consultationsApi.start(appointmentId);
+      hasAutoStartedRef.current = true;
+      const [updated, freshAppt] = await Promise.all([
+        consultationsApi.start(appointmentId),
+        appointmentsApi.get(appointmentId).catch(() => null),
+      ]);
+      if (freshAppt) setAppointment(freshAppt);
       setSession(updated);
-      setCallActive(true);
+      if (updated.canJoin) {
+        setCallActive(true);
+      }
     } catch (err: any) {
+      hasAutoStartedRef.current = false;
       setMediaNotice(err?.message || 'Failed to start consultation');
     }
   };
@@ -1882,17 +1903,17 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
               display: 'inline-block',
             }}
           >
-            SCHEDULED CONSULTATION
+            {appointment?.status === 'BOOKED' ? 'AWAITING CLINICIAN CONFIRMATION' : 'SCHEDULED CONSULTATION'}
           </span>
 
           <h1 style={{ fontSize: '24px', fontWeight: 700, color: '#0b3f3a', marginBottom: '10px' }}>
-            Consultation Room Opens Soon
+            {appointment?.status === 'BOOKED' ? 'Waiting for Doctor Approval' : 'Consultation Room Opens Soon'}
           </h1>
           <p style={{ fontSize: '14px', color: '#52736d', lineHeight: 1.6, marginBottom: '20px' }}>
             {session.joinMessage}
           </p>
 
-          {countdownRemaining !== null && (
+          {countdownRemaining !== null && countdownRemaining > 0 && (
             <div
               style={{
                 background: 'linear-gradient(135deg, #065f46 0%, #047857 50%, #0d9488 100%)',
@@ -1918,7 +1939,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
                 }}
               >
                 <Clock size={16} />
-                <span>Starts in</span>
+                <span>Room unlocks in</span>
               </div>
               <div
                 style={{
@@ -1955,7 +1976,11 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
                 }}
               >
                 <Radio size={14} color="#a7f3d0" />
-                <span>Auto-activates when time arrives · Chime alert enabled</span>
+                <span>
+                  {appointment?.status === 'BOOKED'
+                    ? 'Waiting for clinician confirmation · Chime alert ready'
+                    : 'Auto-opens 15 min before scheduled slot · Chime alert enabled'}
+                </span>
               </div>
             </div>
           )}
@@ -1979,6 +2004,12 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
               <span style={{ color: '#52736d' }}>Patient:</span>
               <strong style={{ color: '#0b3f3a' }}>{session.patientName}</strong>
             </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
+              <span style={{ color: '#52736d' }}>Scheduled Slot:</span>
+              <strong style={{ color: '#0b3f3a' }}>
+                {session.slotAt ? new Date(session.slotAt).toLocaleString() : 'TBA'}
+              </strong>
+            </div>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
               <span style={{ color: '#52736d' }}>Encrypted Room ID:</span>
               <strong style={{ color: '#0f766e' }}>{session.roomId}</strong>
@@ -1991,7 +2022,8 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
             </button>
             {isDoctor && (
               <button onClick={handleStartConsultation} className="btn btn-primary hover-lift">
-                <Video size={16} /> Start Consultation Early
+                <Video size={16} />{' '}
+                {appointment?.status === 'BOOKED' ? 'Confirm & Start Consultation' : 'Start Consultation Early'}
               </button>
             )}
             <button

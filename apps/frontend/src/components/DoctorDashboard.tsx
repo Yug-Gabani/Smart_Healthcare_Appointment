@@ -385,10 +385,15 @@ export const DoctorDashboard: React.FC = () => {
       .finally(() => setLoading(false));
   }, []);
 
-  // Fetch consultation sessions for completed appointments to show whole communication summary
+  const completedVideoPastAppts = useMemo(
+    () => rawPastAppts.filter(a => a.consultationType === 'VIDEO' && a.status === 'COMPLETED'),
+    [rawPastAppts]
+  );
+
+  // Fetch consultation sessions only for completed video appointments
   useEffect(() => {
-    if (rawPastAppts.length === 0) return;
-    rawPastAppts.forEach(a => {
+    if (completedVideoPastAppts.length === 0) return;
+    completedVideoPastAppts.forEach(a => {
       if (!doctorPastSessions[a.id]) {
         consultationsApi.getSession(a.id)
           .then(sess => {
@@ -397,7 +402,7 @@ export const DoctorDashboard: React.FC = () => {
           .catch(() => {});
       }
     });
-  }, [rawPastAppts]);
+  }, [completedVideoPastAppts]);
 
   // What the table shows is derived from the active tab.
   const queue = tab === 'active' ? activeQueue : pastQueue;
@@ -873,11 +878,19 @@ export const DoctorDashboard: React.FC = () => {
                 {tab === 'past' ? `Final status · ${queueStatus[item.id] ?? '—'}` : 'Actions'}
               </div>
 
-              {/* Video consult — primary action when mode is VID. Also available on past
-                  tab as a "Join summary" entry point. */}
-              {item.mode === 'VID' && (
+              {/* Video consult — primary action on active tab; summary modal on completed past visits. */}
+              {item.mode === 'VID' && (tab === 'active' || queueStatus[item.id] === 'COMPLETED') && (
                 <button
-                  onClick={() => navigate(`/consultation/${item.id}`)}
+                  onClick={() => {
+                    if (tab === 'past') {
+                      const appt = rawPastAppts.find(a => a.id === item.id);
+                      if (appt) {
+                        setSelectedSummaryAppt(appt);
+                        return;
+                      }
+                    }
+                    navigate(`/consultation/${item.id}`);
+                  }}
                   style={{
                     width: '100%',
                     background: '#0f766e', color: '#ffffff',
@@ -891,7 +904,7 @@ export const DoctorDashboard: React.FC = () => {
                   onMouseEnter={e => (e.currentTarget.style.backgroundColor = '#0d655e')}
                   onMouseLeave={e => (e.currentTarget.style.backgroundColor = '#0f766e')}
                 >
-                  <Video size={16} strokeWidth={1.75} />
+                  {tab === 'past' ? <FileText size={16} strokeWidth={1.75} /> : <Video size={16} strokeWidth={1.75} />}
                   {tab === 'past' ? 'View summary' : 'Start video consult'}
                 </button>
               )}
@@ -2086,7 +2099,7 @@ export const DoctorDashboard: React.FC = () => {
             gap: '16px',
             width: '100%',
           }}>
-            {rawPastAppts.length === 0 ? (
+            {completedVideoPastAppts.length === 0 ? (
               <div
                 style={{
                   gridColumn: '1 / -1',
@@ -2107,7 +2120,7 @@ export const DoctorDashboard: React.FC = () => {
                 </p>
               </div>
             ) : (
-              rawPastAppts.map(item => {
+              completedVideoPastAppts.map(item => {
                 const sess = doctorPastSessions[item.id];
                 const isTranscriptOpen = expandedDoctorTranscriptId === item.id;
                 const formattedDate = item.slotAt ? new Date(item.slotAt).toLocaleDateString(undefined, {
@@ -2723,7 +2736,7 @@ export const DoctorDashboard: React.FC = () => {
                     <strong style={{ color: '#0b3f3a' }}>{queueStatus[selectedItem.id] ?? '—'}</strong>
                   </div>
                   <div style={{ display: 'flex', gap: '10px' }}>
-                    {selectedItem.mode === 'VID' && (
+                    {selectedItem.mode === 'VID' && queueStatus[selectedItem.id] === 'COMPLETED' && (
                       <button
                         onClick={() => {
                           const appt = rawPastAppts.find(a => a.id === selectedItem.id);
