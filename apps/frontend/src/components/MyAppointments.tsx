@@ -5,7 +5,7 @@ import { PageTransition } from '../motion/PageTransition';
 import { listItem } from '../motion/presets';
 import { Calendar, Clock, Loader2, MapPin, Video, FileText, XCircle, Star, AlertCircle } from 'lucide-react';
 import type { Appointment } from '../types';
-import { appointmentsApi } from '../services/api';
+import { appointmentsApi, earlyInvitationsApi } from '../services/api';
 import { DoctorReviewModal } from './DoctorReviewModal';
 import { CancelRefundModal } from './CancelRefundModal';
 import { MeetingSummaryModal } from './MeetingSummaryModal';
@@ -25,6 +25,40 @@ function tabFor(a: Appointment): Tab {
 
 function formatSlot(iso?: string): string {
   return formatAppointmentSlot(iso);
+}
+
+function formatTimeOnly(iso?: string): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return '';
+  return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
+
+function getCheckInOpenTimeIso(appt: Appointment): string | undefined {
+  if (appt.checkInOpenAt) return appt.checkInOpenAt;
+  const anchor = appt.windowStart || appt.slotAt;
+  if (!anchor) return undefined;
+  const t = new Date(anchor).getTime();
+  if (isNaN(t)) return undefined;
+  return new Date(t - 15 * 60 * 1000).toISOString();
+}
+
+function queueBadgeLabel(queueStatus?: Appointment['queueStatus']): string | null {
+  switch (queueStatus) {
+    case 'SCHEDULED':
+      return 'Queue: Scheduled';
+    case 'CHECK_IN_OPEN':
+      return 'Queue: Check-in Open';
+    case 'WAITING':
+      return 'In Waiting Queue';
+    case 'CLAIMED':
+    case 'DOCTOR_READY':
+      return 'Doctor Ready';
+    case 'IN_PROGRESS':
+      return 'In Consultation';
+    default:
+      return null;
+  }
 }
 
 function urgencyColor(u: Appointment['urgency']): string {
@@ -48,20 +82,103 @@ export const MyAppointments: React.FC = () => {
   const [reviewingAppt, setReviewingAppt] = useState<Appointment | null>(null);
   const [cancelModalAppt, setCancelModalAppt] = useState<Appointment | null>(null);
   const [summaryAppt, setSummaryAppt] = useState<Appointment | null>(null);
+  const [pendingInvitesByAppt, setPendingInvitesByAppt] = useState<Record<string, string>>({});
+  const [busyActionId, setBusyActionId] = useState<string | null>(null);
+  const [actionBanner, setActionBanner] = useState<string | null>(null);
 
   const reload = useCallback(() => {
     setLoading(true);
     setError(null);
-    appointmentsApi
-      .mine()
-      .then(setAppointments)
+    Promise.all([
+      appointmentsApi.mine(),
+      earlyInvitationsApi.mine().catch(() => []),
+    ])
+      .then(([appts, invites]) => {
+        setAppointments(appts);
+        const map: Record<string, string> = {};
+        for (const inv of invites || []) {
+          if (inv.status === 'PENDING' && inv.appointmentId) {
+            map[inv.appointmentId] = inv.id;
+          }
+        }
+        setPendingInvitesByAppt(map);
+      })
       .catch(err => setError(err.message || 'Failed to load appointments'))
       .finally(() => setLoading(false));
   }, []);
 
   useEffect(() => {
     reload();
+    const interval = window.setInterval(reload, 15000);
+    return () => window.clearInterval(interval);
   }, [reload]);
+
+  const showBanner = (msg: string) => {
+    setActionBanner(msg);
+    window.setTimeout(() => setActionBanner(prev => (prev === msg ? null : prev)), 4000);
+  };
+
+  const handleCheckIn = async (appointmentId: string) => {
+    setBusyActionId(appointmentId);
+    try {
+      const res = await appointmentsApi.checkIn(appointmentId);
+      showBanner(res.message || 'Checked in! You are now in the waiting queue.');
+      reload();
+    } catch (err: any) {
+      showBanner(err?.message || 'Could not check in right now.');
+    } finally {
+      setBusyActionId(null);
+    }
+  };
+
+  const handleJoinConsultation = async (appt: Appointment) => {
+    const isDoctorReady = appt.queueStatus === 'DOCTOR_READY' || appt.queueStatus === 'CLAIMED' || appt.queueStatus === 'IN_PROGRESS';
+    const isWaiting = appt.queueStatus === 'WAITING';
+    const isCheckInOpen = Boolean(appt.eligibleForWaitingRoom || appt.queueStatus === 'CHECK_IN_OPEN');
+
+    if (isDoctorReady) {
+      if (appt.consultationType === 'VIDEO') {
+        navigate(`/consultation/${appt.id}`);
+      } else {
+        showBanner('Your doctor is ready for your in-person consultation!');
+      }
+      return;
+    }
+
+    if (isWaiting) {
+      showBanner('You are in the waiting queue. Please wait for your doctor to call you.');
+      return;
+    }
+
+    if (isCheckInOpen) {
+      await handleCheckIn(appt.id);
+      return;
+    }
+
+    const openIso = getCheckInOpenTimeIso(appt);
+    showBanner(
+      openIso
+        ? `Queue check-in opens 15 minutes before your window (at ${formatSlot(openIso)}). Please wait until then or wait for an early invitation from your doctor.`
+        : 'Queue check-in is not open yet. It opens 15 minutes before your appointment window.'
+    );
+  };
+
+  const handleRespondEarlyInvite = async (inviteId: string, accept: boolean) => {
+    setBusyActionId(inviteId);
+    try {
+      await (accept ? earlyInvitationsApi.accept(inviteId) : earlyInvitationsApi.decline(inviteId));
+      showBanner(
+        accept
+          ? 'Earlier consultation accepted! You are now in the waiting queue.'
+          : 'Original appointment window preserved.'
+      );
+      reload();
+    } catch (err: any) {
+      showBanner(err?.message || 'Could not respond to invitation.');
+    } finally {
+      setBusyActionId(null);
+    }
+  };
 
   const filtered = appointments.filter(a => tabFor(a) === tab);
   const counts = {
@@ -88,6 +205,17 @@ export const MyAppointments: React.FC = () => {
           <Calendar size={16} /> Book New Consultation
         </button>
       </div>
+
+      {actionBanner && (
+        <div style={{
+          marginBottom: '20px', padding: '12px 16px', borderRadius: '12px',
+          backgroundColor: '#ecfdf5', border: '1px solid #a7f3d0', color: '#065f46',
+          fontSize: '13.5px', fontWeight: 600, display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+        }}>
+          <span>{actionBanner}</span>
+          <button onClick={() => setActionBanner(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#065f46', fontWeight: 700 }}>✕</button>
+        </div>
+      )}
 
       <div style={{
         display: 'flex', gap: '8px', marginBottom: '24px',
@@ -224,7 +352,7 @@ export const MyAppointments: React.FC = () => {
                           </div>
                         </div>
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                         <span
                           className="badge-morph"
                           style={{
@@ -233,6 +361,21 @@ export const MyAppointments: React.FC = () => {
                             color: urgencyColor(appt.urgency), backgroundColor: urgencyBg(appt.urgency),
                           }}
                         >{appt.urgency}</span>
+                        {!details.isPast && details.key !== 'CANCELLED' && queueBadgeLabel(appt.queueStatus) && (
+                          <span
+                            style={{
+                              padding: '3px 10px',
+                              borderRadius: '9999px',
+                              fontSize: '12px',
+                              fontWeight: 600,
+                              color: appt.queueStatus === 'WAITING' || appt.queueStatus === 'DOCTOR_READY' || appt.queueStatus === 'CLAIMED' ? '#0f766e' : '#475569',
+                              backgroundColor: appt.queueStatus === 'WAITING' || appt.queueStatus === 'DOCTOR_READY' || appt.queueStatus === 'CLAIMED' ? '#ccfbf1' : '#f1f5f9',
+                              border: '1px solid rgba(15, 118, 110, 0.2)',
+                            }}
+                          >
+                            {queueBadgeLabel(appt.queueStatus)}
+                          </span>
+                        )}
                         <span
                           className="badge-morph"
                           style={{
@@ -262,7 +405,12 @@ export const MyAppointments: React.FC = () => {
                     }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <Clock size={16} color="#0f766e" />
-                        <span><strong>Slot:</strong> {formatSlot(appt.slotAt)}</span>
+                        <span>
+                          <strong>Appointment window:</strong>{' '}
+                          {appt.windowStart
+                            ? `${formatSlot(appt.windowStart)}${appt.windowEnd ? `–${formatTimeOnly(appt.windowEnd)}` : ''}`
+                            : formatSlot(appt.slotAt)}
+                        </span>
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         {appt.consultationType === 'VIDEO' ? (
@@ -277,6 +425,59 @@ export const MyAppointments: React.FC = () => {
                         <span><strong>Ref:</strong> {appt.id.slice(0, 8)}</span>
                       </div>
                     </div>
+
+                    {!details.isPast && details.key !== 'CANCELLED' && (!appt.queueStatus || appt.queueStatus === 'SCHEDULED') && !appt.eligibleForWaitingRoom && !appt.checkedInAt && (
+                      <div style={{ padding: '10px 14px', marginBottom: 12, borderRadius: '10px', border: '1px solid #cbd5e1', background: '#f8fafc', color: '#334155', fontSize: 13 }}>
+                        <strong>Waiting queue:</strong> Check-in opens 15 minutes before your window
+                        {getCheckInOpenTimeIso(appt) ? ` (at ${formatSlot(getCheckInOpenTimeIso(appt))})` : ''}.
+                      </div>
+                    )}
+                    {!details.isPast && details.key !== 'CANCELLED' && (appt.eligibleForWaitingRoom || appt.queueStatus === 'CHECK_IN_OPEN') && !appt.checkedInAt && (
+                      <div style={{ padding: '10px 14px', marginBottom: 12, borderRadius: '10px', border: '1px solid #5eead4', background: '#f0fdfa', color: '#0f766e', fontSize: 13, fontWeight: 500 }}>
+                        Check-in is open! Click <strong>Check in</strong> below to join the doctor&apos;s waiting queue.
+                      </div>
+                    )}
+                    {appt.queueStatus === 'WAITING' && (
+                      <div style={{ padding: '10px 14px', marginBottom: 12, borderRadius: '10px', border: '1px solid #99f6e4', background: '#f0fdfa', color: '#115e59', fontSize: 13 }}>
+                        You are checked in and in the waiting queue for the doctor.
+                      </div>
+                    )}
+                    {(appt.queueStatus === 'DOCTOR_READY' || appt.queueStatus === 'CLAIMED') && (
+                      <div style={{ padding: '10px 14px', marginBottom: 12, borderRadius: '10px', border: '1px solid #86efac', background: '#f0fdf4', color: '#166534', fontSize: 13, fontWeight: 600 }}>
+                        Your doctor is ready. Join the consultation now.
+                      </div>
+                    )}
+                    {!details.isPast && details.key !== 'CANCELLED' && appt.earlyInvitationStatus === 'PENDING' && (() => {
+                      const inviteId = appt.pendingInvitationId || pendingInvitesByAppt[appt.id];
+                      if (!inviteId) return null;
+                      const busy = busyActionId === inviteId;
+                      return (
+                        <div style={{ padding: '12px 14px', marginBottom: 12, borderRadius: '10px', border: '1px solid #fbbf24', background: '#fffbeb', color: '#78350f', fontSize: 13 }}>
+                          <div style={{ fontWeight: 700, marginBottom: '4px' }}>Earlier Consultation Offer</div>
+                          <div style={{ marginBottom: '10px', lineHeight: 1.45 }}>
+                            Your doctor has offered an earlier consultation. Accept to open queue check-in now, or decline to keep your original window.
+                          </div>
+                          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                            <button
+                              onClick={() => handleRespondEarlyInvite(inviteId, true)}
+                              disabled={busy}
+                              className="btn btn-primary"
+                              style={{ padding: '6px 12px', fontSize: '12.5px' }}
+                            >
+                              {busy ? 'Processing…' : 'Accept & Join Queue'}
+                            </button>
+                            <button
+                              onClick={() => handleRespondEarlyInvite(inviteId, false)}
+                              disabled={busy}
+                              className="btn btn-secondary"
+                              style={{ padding: '6px 12px', fontSize: '12.5px' }}
+                            >
+                              Keep Original Window
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })()}
 
                     {details.key === 'EXPIRED' && (
                       <div style={{
@@ -298,16 +499,34 @@ export const MyAppointments: React.FC = () => {
                   </div>
 
                   <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: 'auto', paddingTop: '16px' }}>
-                    {details.canJoinCall && appt.consultationType === 'VIDEO' && (
+                    {!details.isPast && details.key !== 'CANCELLED' && (
                       <button
-                        onClick={() => navigate(`/consultation/${appt.id}`)}
+                        onClick={() => handleJoinConsultation(appt)}
+                        disabled={busyActionId === appt.id}
                         className="btn btn-primary hover-lift"
                         style={{
-                          backgroundColor: '#10b981', borderColor: '#10b981',
-                          display: 'inline-flex', alignItems: 'center', gap: '6px',
+                          backgroundColor:
+                            appt.queueStatus === 'DOCTOR_READY' || appt.queueStatus === 'CLAIMED'
+                              ? '#10b981'
+                              : appt.eligibleForWaitingRoom || appt.queueStatus === 'CHECK_IN_OPEN' || appt.queueStatus === 'WAITING'
+                              ? '#0f766e'
+                              : '#475569',
+                          borderColor: 'transparent',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '6px',
                         }}
                       >
-                        <Video size={14} /> Join Video
+                        {appt.consultationType === 'VIDEO' ? <Video size={14} /> : <Clock size={14} />}
+                        {busyActionId === appt.id
+                          ? 'Joining Queue…'
+                          : appt.queueStatus === 'DOCTOR_READY' || appt.queueStatus === 'CLAIMED'
+                          ? 'Join Consultation'
+                          : appt.queueStatus === 'WAITING'
+                          ? 'In Queue (Waiting)'
+                          : appt.eligibleForWaitingRoom || appt.queueStatus === 'CHECK_IN_OPEN'
+                          ? 'Join Queue'
+                          : 'Join Consultation'}
                       </button>
                     )}
                     {details.key === 'COMPLETED' && appt.consultationType === 'VIDEO' && (
