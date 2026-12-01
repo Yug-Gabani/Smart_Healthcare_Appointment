@@ -1,0 +1,4 @@
+package com.group6.healthcare.clinic.entity;
+import jakarta.persistence.*; import lombok.*; import java.time.*; import java.util.UUID;
+@Entity @Table(name="queue_audit_events") @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
+public class QueueAuditEvent { @Id @GeneratedValue(strategy=GenerationType.UUID) private UUID id; @Column(name="appointment_id",nullable=false) private UUID appointmentId; @Column(name="doctor_id",nullable=false) private UUID doctorId; @Column(name="actor_user_id") private UUID actorUserId; @Column(name="event_type",nullable=false) private String eventType; private String previousStatus; private String newStatus; private String reason; @Column(name="metadata_json") private String metadataJson; @Column(name="created_at",nullable=false) private OffsetDateTime createdAt; @PrePersist void create(){if(createdAt==null)createdAt=OffsetDateTime.now();} }

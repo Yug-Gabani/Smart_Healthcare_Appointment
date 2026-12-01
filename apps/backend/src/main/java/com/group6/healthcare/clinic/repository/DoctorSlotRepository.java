@@ -28,6 +28,11 @@ public interface DoctorSlotRepository extends JpaRepository<DoctorSlot, UUID> {
                                           @Param("from") OffsetDateTime from,
                                           org.springframework.data.domain.Pageable pageable);
 
+    @Query("SELECT s FROM DoctorSlot s WHERE s.doctorId = :doctorId AND s.slotAt >= :from ORDER BY s.slotAt ASC")
+    List<DoctorSlot> findSlotsLimited(@Param("doctorId") UUID doctorId,
+                                      @Param("from") OffsetDateTime from,
+                                      org.springframework.data.domain.Pageable pageable);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT s FROM DoctorSlot s WHERE s.id = :id")
     Optional<DoctorSlot> findForUpdate(@Param("id") UUID id);
