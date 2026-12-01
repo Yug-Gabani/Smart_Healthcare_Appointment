@@ -5,6 +5,7 @@ import { ArrowLeft, Calendar, Clock, Loader2, MapPin, Video, XCircle, FileText, 
 import type { Appointment, Prescription } from '../types';
 import { appointmentsApi, prescriptionsApi, paymentsApi } from '../services/api';
 import { CancelRefundModal } from './CancelRefundModal';
+import { MeetingSummaryModal } from './MeetingSummaryModal';
 import { SlotPickerModal } from './SlotPickerModal';
 import { getAppointmentStatusDetails, formatAppointmentSlot } from '../utils/appointmentStatus';
 import { addPrescriptionToCart, downloadPdfBlob } from '../utils/pharmacyCartUtils';
@@ -35,6 +36,7 @@ export const AppointmentDetail: React.FC = () => {
   const [busyActionId, setBusyActionId] = useState<string | null>(null);
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
   const [isRescheduleModalOpen, setIsRescheduleModalOpen] = useState(false);
+  const [showSummaryModal, setShowSummaryModal] = useState(false);
   const [refundSummary, setRefundSummary] = useState<string | null>(null);
 
   useEffect(() => {
@@ -250,7 +252,7 @@ export const AppointmentDetail: React.FC = () => {
             )}
             {appt.consultationType === 'VIDEO' && appt.status === 'COMPLETED' && (
               <button
-                onClick={() => navigate(`/consultation/${appt.id}`)}
+                onClick={() => setShowSummaryModal(true)}
                 className="btn btn-primary hover-lift"
                 style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}
               >
@@ -394,6 +396,13 @@ export const AppointmentDetail: React.FC = () => {
             const updated = await appointmentsApi.reschedule(appt.id, newSlotId);
             setAppt(updated);
           }}
+        />
+      )}
+
+      {appt && showSummaryModal && (
+        <MeetingSummaryModal
+          appointment={appt}
+          onClose={() => setShowSummaryModal(false)}
         />
       )}
     </PageTransition>
