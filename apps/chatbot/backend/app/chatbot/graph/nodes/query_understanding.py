@@ -18,7 +18,7 @@ NON_NAME_TERMS = {
 def _doctor_name_from_query(query: str) -> str | None:
     
     explicit = re.search(
-        r"\b(?:dr\.?|doctor)\s+([A-Za-z][A-Za-z'-]*(?:\s+[A-Za-z][A-Za-z'-]*){0,2}?)(?=\s*(?:['’]s\b|[.,?!;:]|\s|$))",
+        r"\b(?:dr\.?|doctor)\s+([A-Za-z][A-Za-z'-]*(?:\s+[A-Za-z][A-Za-z'-]*){0,2})(?=\s*(?:['’]s\b|[.,?!;:\]]|\s|$))",
         query,
         re.IGNORECASE,
     )
@@ -59,7 +59,12 @@ def _recent_doctor_context(history: List[Dict[str, str]], current_query: str) ->
     if prior_turns and prior_turns[-1].get("role") == "user" and prior_turns[-1].get("content", "").strip().casefold() == current_query.strip().casefold():
         prior_turns = prior_turns[:-1]
     context = " ".join(turn.get("content", "") for turn in prior_turns)
-    return bool(re.search(r"\b(?:dr\.?\s+[A-Za-z]+|doctor directory|verified specialists|doctor:)\b", context, re.IGNORECASE))
+    return bool(re.search(
+        r"\b(?:dr\.?\s+[A-Za-z]+|doctor directory|verified specialists|doctor:|physician profile)\b|"
+        r"\*\*[A-Z][A-Za-z'-]+\s+[A-Z][A-Za-z'-]+\*\*\s*[—-]",
+        context,
+        re.IGNORECASE,
+    ))
 
 
 

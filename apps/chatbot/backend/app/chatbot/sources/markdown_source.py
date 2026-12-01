@@ -32,6 +32,14 @@ class MarkdownKnowledgeSource:
             term for term in re.findall(r"[\w]+", request.query.lower())
             if len(term) > 2 and term not in _STOP_WORDS
         ]
+        q_lower = request.query.lower()
+        if "bp" in re.findall(r"[\w]+", q_lower):
+            terms.extend(["blood", "pressure", "hypertension"])
+        if "diabetic" in q_lower:
+            terms.extend(["diabetes", "hba1c", "metformin"])
+        if "mole" in q_lower or "melanoma" in q_lower:
+            terms.extend(["melanoma", "dermatology", "abcde"])
+        terms = list(dict.fromkeys(terms))
         finding_doctor = self.category == "application" and bool(re.search(
             r"\b(find|search|locate)\b.{0,50}\bdoctor|\bdoctor\b.{0,50}\b(find|search|locate)\b",
             request.query.lower(),

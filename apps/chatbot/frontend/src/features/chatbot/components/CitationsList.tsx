@@ -11,47 +11,60 @@ export const CitationsList: React.FC<CitationsListProps> = ({ citations }) => {
   if (!citations || citations.length === 0) return null;
 
   return (
-    <div className="mt-2.5 pt-2 border-t border-slate-200/60 dark:border-slate-700/60 text-xs">
+    <div className="mt-3 pt-3 border-t border-[#e5f1ed] text-xs">
       <button
+        type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-1.5 text-teal-600 dark:text-teal-400 hover:text-teal-700 font-medium transition-colors focus:outline-none focus:ring-1 focus:ring-teal-500 rounded px-1.5 py-0.5"
+        className="inline-flex items-center gap-2 rounded-full bg-[#f2faf7] hover:bg-[#e5f4ee] border border-[#d2e8e1] px-3 py-1.5 text-[11px] font-bold text-[#0d7a70] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0d7a70]"
         aria-expanded={isOpen}
       >
         <svg
           className={`w-3.5 h-3.5 transition-transform duration-200 ${isOpen ? 'rotate-90' : ''}`}
           fill="none"
           stroke="currentColor"
+          strokeWidth="2.2"
           viewBox="0 0 24 24"
+          aria-hidden="true"
         >
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
+          <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
         </svg>
         <span>
-          {citations.length} Verified {citations.length === 1 ? 'Source' : 'Sources'} & Citations
+          {citations.length} Verified {citations.length === 1 ? 'Source' : 'Sources'} &amp; Citations
         </span>
       </button>
 
       {isOpen && (
-        <div className="mt-2 space-y-2 pl-2">
+        <div className="mt-2.5 space-y-2">
           {citations.map((c, idx) => (
             <div
               key={idx}
-              className="p-2.5 bg-slate-50 dark:bg-slate-800/80 rounded-lg border border-slate-200 dark:border-slate-700 shadow-sm"
+              className="p-3 bg-[#f6fbf9] rounded-xl border border-[#dcece7]"
             >
-              <div className="flex items-center justify-between text-slate-800 dark:text-slate-200 font-medium">
-                <span className="truncate">{c.title}</span>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[#103f3b] font-bold text-xs">
+                <span className="break-words">{c.title}</span>
                 {c.last_updated && (
-                  <span className="text-[10px] text-slate-400 font-normal ml-2 flex-shrink-0">
+                  <span className="rounded-full bg-white border border-[#dcece7] px-2 py-0.5 text-[10px] text-[#5c7d77] font-semibold shrink-0">
                     Updated: {c.last_updated}
                   </span>
                 )}
               </div>
-              <div className="text-[11px] text-teal-600 dark:text-teal-400 mt-0.5">
+              <div className="text-[11px] font-semibold text-[#0d7a70] mt-1">
                 Section: {c.section}
               </div>
               {c.snippet && (
-                <div className="text-[11px] text-slate-600 dark:text-slate-300 mt-1 italic line-clamp-2">
-                  "{c.snippet}"
-                </div>
+                <p className="text-[11px] text-[#456761] mt-1.5 italic leading-relaxed line-clamp-3">
+                  &ldquo;{c.snippet}&rdquo;
+                </p>
+              )}
+              {c.source_url && /^(https?:\/\/|\/)/i.test(c.source_url) && (
+                <a
+                  href={c.source_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 mt-1.5 text-[11px] font-semibold text-[#0d7a70] underline hover:text-[#095d55]"
+                >
+                  View source
+                </a>
               )}
             </div>
           ))}

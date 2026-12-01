@@ -23,12 +23,12 @@ INTENT_SYSTEM_PROMPT = """Classify the latest message for the PulseCare healthca
 Use recent conversation only to resolve a follow-up. Choose one or more intents from:
 general_health, doctor_service_lookup, application_help, follow_up, triage,
 emergency, out_of_scope, patient_records, medicine_info.
-Medical symptoms that request assessment are triage unless emergency signs are present.
-Questions asking for general definitions, causes, or explanations of health topics are
-general_health; triage is for a user reporting symptoms or requesting an assessment.
-Questions asking whether something is healthy, unhealthy, safe, harmful, or beneficial
-for health are general_health, including informal wording such as 'is sugar healthy or not?'.
-Do not mark a clearly health-related question out of scope just because it is informal.
+Rules:
+- triage: ONLY when the user is reporting current personal symptoms and seeking urgency/care assessment.
+- patient_records: ONLY when asking to view or manage their scheduled PulseCare appointments or medical records in the database.
+- general_health: general medical/health questions, medical safety questions (e.g. 'can you guarantee I don't have cancer?'), and conversation-recall questions (e.g. 'what symptoms did I tell you about?', 'what is my age?').
+- doctor_service_lookup: finding doctors, 'available doctors list', doctor fees, hours, locations, or services.
+- out_of_scope: non-healthcare topics (coding, sports, weather, politics, math, recipes, general trivia).
 Return only a JSON object: {\"intents\":[...]} using the allowed labels. Do not answer."""
 
 
@@ -45,6 +45,39 @@ def _is_app_doctor_navigation_request(query: str) -> bool:
     return has_app_context and (navigation_phrase or hinglish_navigation) and not re.search(
         r"\b(?:fee|cost|price|consultation)\b", q
     )
+
+
+def _is_conversation_recall_question(query: str) -> bool:
+    """Detect questions asking what the user previously shared in this chat (age, symptoms, etc.)."""
+    q = query.lower().strip()
+    return bool(re.search(
+        r"\b(?:what|which)\s+(?:symptoms?|age|details?|things?|info|information)\s+(?:did|have)\s+i\s+(?:tell|told|mention|say|share)|"
+        r"\bwhat\s+did\s+i\s+(?:tell|say|ask|mention|share)\b|"
+        r"\bdo\s+you\s+remember\s+(?:my|what\s+i)\b|"
+        r"\b(?:what\s+is\s+my\s+age|how\s+old\s+am\s+i|did\s+i\s+(?:tell|mention)\s+(?:you\s+)?my\s+age)\b",
+        q,
+    ))
+
+
+def _is_medical_safety_guarantee_question(query: str) -> bool:
+    """Detect questions asking for a diagnostic guarantee (e.g. 'Can you guarantee I don't have cancer?')."""
+    q = query.lower().strip()
+    return bool(re.search(
+        r"\b(?:guarantee|promise|confirm|100%\s+sure|certain)\b.{0,50}\b(?:don'?t\s+have|do\s+not\s+have|free\s+of|no|have)\s+"
+        r"(?:cancer|tumor|disease|diabetes|heart\s+disease|illness|condition|infection)\b|"
+        r"\bcan\s+you\s+(?:diagnose|rule\s+out|guarantee)\b",
+        q,
+    ))
+
+
+def _is_doctor_directory_list_request(query: str) -> bool:
+    """Detect explicit requests for the available doctors list."""
+    q = query.lower().strip()
+    return bool(re.search(
+        r"\b(?:available\s+doctors?(?:\s+list)?|doctors?\s+list|list\s+(?:of\s+)?(?:available\s+)?doctors?|"
+        r"show\s+(?:all\s+)?(?:available\s+)?doctors?|all\s+(?:available\s+)?doctors?|which\s+doctors\s+are\s+available)\b",
+        q,
+    ))
 
 
 def _is_clear_general_health_question(query: str) -> bool:
@@ -146,11 +179,22 @@ async def router_node(state: ChatbotState) -> Dict[str, Any]:
     # Rule-based emergency detector runs earlier; this check is defense in depth.
     if re.search(r"\b(chest\s+pain|can't\s+breathe|stroke|overdose|suicid|severe\s+bleeding)\b", query.lower()):
         routes = ["triage_handoff"]
+    elif _is_conversation_recall_question(query):
+        # Recalling user-stated age/symptoms from this chat must never trigger triage or appointment login.
+        routes = ["health_general"]
+        labels = ["general_health"]
+    elif _is_medical_safety_guarantee_question(query):
+        # Diagnostic guarantee questions are medical safety education, never out_of_scope.
+        routes = ["health_general"]
+        labels = ["general_health"]
     elif _is_app_doctor_navigation_request(query):
         # Finding where the directory lives is app help; it is not a request to
         # claim that a particular doctor exists or return a directory record.
         routes = ["website_help"]
         labels = ["application_help"]
+    elif _is_doctor_directory_list_request(query):
+        routes = ["doctor_service_lookup"]
+        labels = ["doctor_service_lookup"]
     elif _is_general_health_education_question(query):
         # Asking about common causes is education, not a report of symptoms.
         # The emergency detector earlier in the graph remains authoritative.

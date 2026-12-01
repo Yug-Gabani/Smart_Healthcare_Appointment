@@ -23,10 +23,15 @@ async def search_doctors(
     result = await db.execute(query)
     doctors = result.scalars().all()
     
+    clean_name = None
+    if name:
+        import re
+        clean_name = re.sub(r"^(?:dr\.?|doctor)\s+", "", name.strip(), flags=re.IGNORECASE).strip()
+
     matched = []
     for d in doctors:
         doc_name = d.user.full_name if d.user else "Unknown Doctor"
-        if name and name.lower() not in doc_name.lower():
+        if clean_name and clean_name.lower() not in doc_name.lower():
             continue
         matched.append({
             "doctor_id": d.id,

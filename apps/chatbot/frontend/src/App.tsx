@@ -57,7 +57,7 @@ export default function App() {
         </section>
       </main>
       <footer className="mt-4 border-t border-[#e3ebf3] bg-white px-5 py-5 text-center text-[11px] text-slate-500"><p>© 2026 PulseCare Healthcare System. All rights reserved.</p><p className="mt-1 text-slate-400">For medical emergencies, call 911 or visit your nearest Emergency Department.</p></footer>
-      <ChatWidget authToken={authToken} />
+      <ChatWidget authToken={authToken} userName={currentUser} />
     </div>
   );
 }
