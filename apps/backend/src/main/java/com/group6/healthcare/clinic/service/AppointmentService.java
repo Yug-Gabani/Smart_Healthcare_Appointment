@@ -18,9 +18,19 @@ import com.group6.healthcare.clinic.repository.ConsultationSessionRepository;
 import com.group6.healthcare.clinic.repository.DoctorRepository;
 import com.group6.healthcare.clinic.repository.DoctorSlotRepository;
 import com.group6.healthcare.clinic.repository.TriageAssessmentRepository;
+import com.group6.healthcare.clinic.repository.AppointmentWindowRepository;
+import com.group6.healthcare.clinic.repository.EarlyConsultationInvitationRepository;
+import com.group6.healthcare.clinic.entity.AppointmentWindow;
+import com.group6.healthcare.clinic.entity.AppointmentWindowStatus;
+import com.group6.healthcare.clinic.entity.EarlyConsultationInvitation;
+import com.group6.healthcare.clinic.entity.EarlyInvitationStatus;
+import com.group6.healthcare.clinic.entity.QueueStatus;
+import com.group6.healthcare.clinic.entity.ClinicalPriority;
 import com.group6.healthcare.common.exception.BusinessRuleException;
 import com.group6.healthcare.common.exception.ConflictException;
 import com.group6.healthcare.common.exception.ResourceNotFoundException;
+import com.group6.healthcare.notification.entity.NotificationType;
+import com.group6.healthcare.notification.service.UserNotificationService;
 import com.group6.healthcare.payment.entity.PaymentOrder;
 import com.group6.healthcare.payment.repository.PaymentOrderRepository;
 import com.group6.healthcare.payment.service.RefundService;
@@ -33,6 +43,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.time.OffsetDateTime;
 
 @Service
 public class AppointmentService {
@@ -51,6 +62,9 @@ public class AppointmentService {
     private RedisSlotReservationService redisSlotReservationService;
 
     @Autowired(required = false)
+    private UserNotificationService notificationService;
+
+    @Autowired(required = false)
     private PaymentOrderRepository paymentOrderRepository;
 
     @Autowired(required = false)
@@ -58,6 +72,12 @@ public class AppointmentService {
 
     @Autowired(required = false)
     private ConsultationSessionRepository consultationSessionRepository;
+
+    @Autowired(required = false)
+    private AppointmentWindowRepository appointmentWindowRepository;
+
+    @Autowired(required = false)
+    private EarlyConsultationInvitationRepository earlyConsultationInvitationRepository;
 
     public AppointmentService(AppointmentRepository appointmentRepository,
                               DoctorRepository doctorRepository,
@@ -91,10 +111,6 @@ public class AppointmentService {
         if (!slot.getDoctorId().equals(doctor.getId())) {
             throw new BusinessRuleException("Slot does not belong to the selected doctor");
         }
-        if (slot.isBooked()) {
-            throw new ConflictException("Slot already booked");
-        }
-
         // Redis 2-Phase Concurrency Guard: Check if slot has an active soft hold by another patient
         if (redisSlotReservationService != null && !redisSlotReservationService.isSlotAvailableForPatient(req.slotId(), patientId)) {
             RedisSlotReservationService.HoldMetadata holdMeta = redisSlotReservationService.getHoldMetadata(req.slotId(), patientId);
@@ -112,8 +128,21 @@ public class AppointmentService {
             }
         }
 
-        slot.setBooked(true);
-        slotRepository.save(slot);
+        AppointmentWindow window = null;
+        if (appointmentWindowRepository != null) {
+            OffsetDateTime start = slot.getSlotAt().withMinute(0).withSecond(0).withNano(0);
+            OffsetDateTime end = start.plusHours(1);
+            window = appointmentWindowRepository.findByDoctorIdAndWindowStartAndWindowEnd(doctor.getId(), start, end)
+                    .orElseGet(() -> appointmentWindowRepository.save(AppointmentWindow.builder()
+                            .doctorId(doctor.getId()).windowDate(start.toLocalDate()).windowStart(start).windowEnd(end)
+                            .capacity(bookingProperties != null ? bookingProperties.getDefaultWindowCapacity() : 6)
+                            .bookedCount(0).status(AppointmentWindowStatus.OPEN).timezone(start.getOffset().getId()).build()));
+            window = appointmentWindowRepository.findForUpdate(window.getId()).orElse(window);
+            if (window.getBookedCount() >= window.getCapacity()) throw new ConflictException("Appointment window is full");
+            window.setBookedCount(window.getBookedCount() + 1);
+            if (window.getBookedCount() >= window.getCapacity()) window.setStatus(AppointmentWindowStatus.FULL);
+            appointmentWindowRepository.save(window);
+        }
 
         Urgency urgency = assessment != null ? assessment.getUrgency() : Urgency.ROUTINE;
         String complaint = assessment != null ? assessment.getChiefComplaint() : null;
@@ -128,6 +157,12 @@ public class AppointmentService {
                 .status(AppointmentStatus.BOOKED)
                 .chiefComplaint(complaint)
                 .paymentOrderId(paidOrder != null ? paidOrder.getId() : null)
+                .appointmentWindowId(window != null ? window.getId() : null)
+                .originalWindowStart(window != null ? window.getWindowStart() : slot.getSlotAt())
+                .originalWindowEnd(window != null ? window.getWindowEnd() : slot.getSlotAt().plusHours(1))
+                .checkInOpenAt((window != null ? window.getWindowStart() : slot.getSlotAt()).minusMinutes(bookingProperties != null ? bookingProperties.getCheckInOpenMinutesBeforeWindow() : 15))
+                .queueStatus(QueueStatus.SCHEDULED)
+                .clinicalPriority(ClinicalPriority.ROUTINE)
                 .build();
         appt = appointmentRepository.save(appt);
 
@@ -149,6 +184,17 @@ public class AppointmentService {
         }
 
         User patient = userRepository.findById(patientId).orElse(null);
+        if (notificationService != null && doctor.getUserId() != null) {
+            String patName = patient != null ? patient.getFullName() : "A patient";
+            notificationService.notifyOnce(
+                    doctor.getUserId(),
+                    NotificationType.APPOINTMENT_UPDATE,
+                    "New appointment booked",
+                    patName + " scheduled a " + req.consultationType().name().toLowerCase() + " consultation.",
+                    "/doctor#my-queue",
+                    appt.getId().toString() + ":BOOKED"
+            );
+        }
         return toResponse(appt, doctor, slot, patient);
     }
 
@@ -267,6 +313,8 @@ public class AppointmentService {
                     throw new BusinessRuleException("Appointment is already " + appt.getStatus());
                 }
                 appt.setStatus(AppointmentStatus.COMPLETED);
+                appt.setQueueStatus(QueueStatus.COMPLETED);
+                appt.setEligibleForWaitingRoom(false);
                 if (appt.getConsultationType() == ConsultationType.VIDEO && consultationSessionRepository != null) {
                     consultationSessionRepository.findByAppointmentId(appt.getId()).ifPresent(session -> {
                         if (session.getStatus() != ConsultationSessionStatus.COMPLETED) {
@@ -293,6 +341,8 @@ public class AppointmentService {
                     throw new BusinessRuleException("Appointment is already " + appt.getStatus());
                 }
                 appt.setStatus(AppointmentStatus.NO_SHOW);
+                appt.setQueueStatus(QueueStatus.NO_SHOW);
+                appt.setEligibleForWaitingRoom(false);
             }
             case OVERRIDE_URGENCY -> {
                 if (req.urgency() == null) {
@@ -322,6 +372,32 @@ public class AppointmentService {
 
         DoctorSlot slot = slotRepository.findById(appt.getSlotId()).orElse(null);
         User patient = userRepository.findById(appt.getPatientId()).orElse(null);
+
+        if (notificationService != null) {
+            String docName = doctor.getFullName() != null && doctor.getFullName().toLowerCase().startsWith("dr. ")
+                    ? doctor.getFullName()
+                    : "Dr. " + (doctor.getFullName() != null ? doctor.getFullName() : "Doctor");
+            if (req.action() == PatchAppointmentRequest.Action.ACCEPT) {
+                notificationService.notifyOnce(
+                        appt.getPatientId(),
+                        NotificationType.APPOINTMENT_UPDATE,
+                        "Appointment confirmed",
+                        docName + " confirmed your consultation.",
+                        "/appointments",
+                        appt.getId().toString() + ":CONFIRMED"
+                );
+            } else if (req.action() == PatchAppointmentRequest.Action.START) {
+                notificationService.notifyOnce(
+                        appt.getPatientId(),
+                        NotificationType.CALL_INVITATION,
+                        docName + " started your video call",
+                        "Your consultation room is active now. Click to join.",
+                        "/consultation/" + appt.getId(),
+                        appt.getId().toString()
+                );
+            }
+        }
+
         return toResponse(appt, doctor, slot, patient);
     }
 
@@ -342,6 +418,7 @@ public class AppointmentService {
         if (refundService != null) {
             refundService.processCancelAndRefund(appointmentId, patientId, null);
             Appointment updated = appointmentRepository.findById(appointmentId).orElse(appt);
+            releaseWindowSeat(updated);
             Doctor doctor = doctorRepository.findById(updated.getDoctorId()).orElse(null);
             DoctorSlot slot = slotRepository.findById(updated.getSlotId()).orElse(null);
             User patient = userRepository.findById(patientId).orElse(null);
@@ -349,7 +426,10 @@ public class AppointmentService {
         }
 
         appt.setStatus(AppointmentStatus.CANCELLED);
+        appt.setQueueStatus(QueueStatus.CANCELLED);
+        appt.setEligibleForWaitingRoom(false);
         appointmentRepository.save(appt);
+        releaseWindowSeat(appt);
 
         // free the slot
         slotRepository.findById(appt.getSlotId()).ifPresent(s -> {
@@ -361,6 +441,22 @@ public class AppointmentService {
         DoctorSlot slot = slotRepository.findById(appt.getSlotId()).orElse(null);
         User patient = userRepository.findById(patientId).orElse(null);
         return toResponse(appt, doctor, slot, patient);
+    }
+
+    private void releaseWindowSeat(Appointment appt) {
+        if (appointmentWindowRepository == null || appt == null || appt.getAppointmentWindowId() == null) {
+            return;
+        }
+        appointmentWindowRepository.findForUpdate(appt.getAppointmentWindowId()).ifPresent(window -> {
+            if (window.getBookedCount() > 0) {
+                window.setBookedCount(window.getBookedCount() - 1);
+            }
+            if (window.getStatus() == AppointmentWindowStatus.FULL
+                    && window.getBookedCount() < window.getCapacity()) {
+                window.setStatus(AppointmentWindowStatus.OPEN);
+            }
+            appointmentWindowRepository.save(window);
+        });
     }
 
     /**
@@ -542,6 +638,11 @@ public class AppointmentService {
         return toResponse(appt, doctor, slot, patient);
     }
 
+    @Transactional(readOnly = true)
+    public List<AppointmentResponse> hydrateList(List<Appointment> appointments) {
+        return hydrate(appointments, null, null);
+    }
+
     private List<AppointmentResponse> hydrate(List<Appointment> appointments,
                                               UUID forcedPatientId,
                                               UUID forcedDoctorId) {
@@ -586,6 +687,36 @@ public class AppointmentService {
 
     private AppointmentResponse toResponse(Appointment a, Doctor doctor, DoctorSlot slot, User patient) {
         List<AttachmentResponse> attachments = fileStorageService.getAttachmentsForAppointment(a.getId());
+        java.time.OffsetDateTime windowStart = a.getOriginalWindowStart() != null
+                ? a.getOriginalWindowStart()
+                : (slot != null ? slot.getSlotAt() : null);
+        java.time.OffsetDateTime windowEnd = a.getOriginalWindowEnd() != null
+                ? a.getOriginalWindowEnd()
+                : (slot != null ? slot.getSlotAt().plusHours(1) : null);
+        int openMinutes = bookingProperties != null ? bookingProperties.getCheckInOpenMinutesBeforeWindow() : 15;
+        java.time.OffsetDateTime checkInOpenAt = a.getCheckInOpenAt() != null
+                ? a.getCheckInOpenAt()
+                : (windowStart != null ? windowStart.minusMinutes(openMinutes) : null);
+
+        QueueStatus effectiveQueueStatus = a.getQueueStatus();
+        boolean effectiveEligible = a.isEligibleForWaitingRoom();
+        if (effectiveQueueStatus == QueueStatus.SCHEDULED
+                && (a.getStatus() == AppointmentStatus.BOOKED || a.getStatus() == AppointmentStatus.CONFIRMED)
+                && checkInOpenAt != null
+                && !java.time.OffsetDateTime.now().isBefore(checkInOpenAt)) {
+            effectiveQueueStatus = QueueStatus.CHECK_IN_OPEN;
+            effectiveEligible = true;
+        }
+
+        UUID pendingInvitationId = null;
+        if (earlyConsultationInvitationRepository != null
+                && a.getEarlyInvitationStatus() == EarlyInvitationStatus.PENDING) {
+            pendingInvitationId = earlyConsultationInvitationRepository
+                    .findByAppointmentIdAndStatus(a.getId(), EarlyInvitationStatus.PENDING)
+                    .map(EarlyConsultationInvitation::getId)
+                    .orElse(null);
+        }
+
         return new AppointmentResponse(
                 a.getId(),
                 a.getPatientId(),
@@ -610,9 +741,14 @@ public class AppointmentService {
                 a.getCancelledAt(),
                 a.getRefundPercentage(),
                 a.getRefundAmountPaise(),
-                a.getRescheduleCount(),
-                a.getLastRescheduledAt(),
-                a.getParentAppointmentId()
-        );
+                 a.getRescheduleCount(),
+                 a.getLastRescheduledAt(),
+                 a.getParentAppointmentId(),
+                 windowStart,
+                 windowEnd,
+                 checkInOpenAt,
+                 a.getCheckedInAt(), effectiveQueueStatus, a.getClinicalPriority(), effectiveEligible, a.getJoinDeadline(),
+                 a.getEarlyInvitationStatus(), pendingInvitationId
+         );
     }
 }

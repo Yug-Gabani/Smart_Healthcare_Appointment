@@ -26,10 +26,65 @@ public class BookingProperties {
      * scheduler. Matches the existing per-request fallback in AppointmentService.
      */
     private int expireGraceMinutes = 45;
+    private int defaultWindowCapacity = 6;
+    private int checkInOpenMinutesBeforeWindow = 15;
+    private int checkInCloseMinutesAfterWindowStart = 30;
+    private int doctorClaimTimeoutMinutes = 10;
+    private int earlyInvitationExpiryMinutes = 5;
 
-    public boolean isRequirePaidOrder() { return requirePaidOrder; }
-    public void setRequirePaidOrder(boolean requirePaidOrder) { this.requirePaidOrder = requirePaidOrder; }
+    public boolean isRequirePaidOrder() {
+        return requirePaidOrder;
+    }
 
-    public int getExpireGraceMinutes() { return expireGraceMinutes; }
-    public void setExpireGraceMinutes(int expireGraceMinutes) { this.expireGraceMinutes = expireGraceMinutes; }
+    public void setRequirePaidOrder(boolean requirePaidOrder) {
+        this.requirePaidOrder = requirePaidOrder;
+    }
+
+    public int getExpireGraceMinutes() {
+        return expireGraceMinutes;
+    }
+
+    public void setExpireGraceMinutes(int expireGraceMinutes) {
+        this.expireGraceMinutes = expireGraceMinutes;
+    }
+
+    public int getDefaultWindowCapacity() {
+        return defaultWindowCapacity;
+    }
+
+    public void setDefaultWindowCapacity(int value) {
+        this.defaultWindowCapacity = value;
+    }
+
+    public int getCheckInOpenMinutesBeforeWindow() {
+        return checkInOpenMinutesBeforeWindow;
+    }
+
+    public void setCheckInOpenMinutesBeforeWindow(int value) {
+        this.checkInOpenMinutesBeforeWindow = value;
+    }
+
+    public int getCheckInCloseMinutesAfterWindowStart() {
+        return checkInCloseMinutesAfterWindowStart;
+    }
+
+    public void setCheckInCloseMinutesAfterWindowStart(int value) {
+        this.checkInCloseMinutesAfterWindowStart = value;
+    }
+
+    public int getDoctorClaimTimeoutMinutes() {
+        return doctorClaimTimeoutMinutes;
+    }
+
+    public void setDoctorClaimTimeoutMinutes(int value) {
+        this.doctorClaimTimeoutMinutes = value;
+    }
+
+    public int getEarlyInvitationExpiryMinutes() {
+        return earlyInvitationExpiryMinutes;
+    }
+
+    public void setEarlyInvitationExpiryMinutes(int value) {
+        this.earlyInvitationExpiryMinutes = value;
+    }
 }

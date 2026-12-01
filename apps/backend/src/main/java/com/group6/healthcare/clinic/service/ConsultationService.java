@@ -12,12 +12,15 @@ import com.group6.healthcare.clinic.entity.ConsultationSessionStatus;
 import com.group6.healthcare.clinic.entity.ConsultationType;
 import com.group6.healthcare.clinic.entity.Doctor;
 import com.group6.healthcare.clinic.entity.DoctorSlot;
+import com.group6.healthcare.clinic.entity.QueueStatus;
 import com.group6.healthcare.clinic.repository.AppointmentRepository;
 import com.group6.healthcare.clinic.repository.ConsultationSessionRepository;
 import com.group6.healthcare.clinic.repository.DoctorRepository;
 import com.group6.healthcare.clinic.repository.DoctorSlotRepository;
 import com.group6.healthcare.common.exception.BusinessRuleException;
 import com.group6.healthcare.common.exception.ResourceNotFoundException;
+import com.group6.healthcare.notification.entity.NotificationType;
+import com.group6.healthcare.notification.service.UserNotificationService;
 import com.group6.healthcare.user.entity.User;
 import com.group6.healthcare.user.repository.UserRepository;
 import org.slf4j.Logger;
@@ -99,6 +102,9 @@ public class ConsultationService {
 
     @Autowired(required = false)
     private PlatformTransactionManager transactionManager;
+
+    @Autowired(required = false)
+    private UserNotificationService notificationService;
 
     @Value("${app.ai.service-url:http://localhost:8001}")
     private String aiServiceUrl;
@@ -373,7 +379,23 @@ public class ConsultationService {
             session.setStartedAt(OffsetDateTime.now());
         }
 
-        sessionRepository.save(session);
+        session = sessionRepository.save(session);
+
+        // Notify patient when the doctor starts the video consultation
+        if (notificationService != null && appt != null) {
+            Doctor doc = doctorRepository.findById(appt.getDoctorId()).orElse(null);
+            if (doc != null && doc.getUserId().equals(requesterId)) {
+                String docName = current.doctorName() != null ? current.doctorName() : "Your doctor";
+                notificationService.notifyOnce(
+                        appt.getPatientId(),
+                        NotificationType.CALL_INVITATION,
+                        docName + " started your video call",
+                        "Your consultation room is active now. Click to join.",
+                        "/consultation/" + appointmentId,
+                        appointmentId.toString()
+                );
+            }
+        }
         return getOrCreateSession(appointmentId, requesterId);
     }
 
@@ -493,6 +515,8 @@ public class ConsultationService {
 
         // Advance appointment status while preserving any existing [OVERRIDE ...] / [ACCEPT] audit notes
         appt.setStatus(AppointmentStatus.COMPLETED);
+        appt.setQueueStatus(QueueStatus.COMPLETED);
+        appt.setEligibleForWaitingRoom(false);
         appointmentRepository.save(appt);
 
         // Broadcast END_CALL so connected peers immediately transition to summary screen

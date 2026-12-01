@@ -24,6 +24,9 @@ import { PatientHistoryPage } from './components/PatientHistoryPage';
 import { PatientRecordsVault } from './components/PatientRecordsVault';
 import { VideoConsultationRoom } from './components/VideoConsultationRoom';
 import { AppointmentReminderBanner } from './components/AppointmentReminderBanner';
+import { NotificationProvider } from './context/NotificationContext';
+import { NotificationDrawer } from './components/NotificationDrawer';
+import { NotificationOptInPrompt } from './components/NotificationOptInPrompt';
 import { AuthPage } from './components/AuthPage';
 import { ForgotPasswordPage } from './components/ForgotPasswordPage';
 import { ResetPasswordPage } from './components/ResetPasswordPage';
@@ -95,33 +98,36 @@ export const App: React.FC = () => {
   const isConsultationRoute = location.pathname.startsWith('/consultation');
 
   return (
-    <div
-      data-surface="warm"
-      data-theme="light"
-      style={{
-        minHeight: '100vh',
-        height: isConsultationRoute ? '100vh' : undefined,
-        overflow: isConsultationRoute ? 'hidden' : undefined,
-        display: 'flex',
-        flexDirection: 'column',
-        backgroundColor: '#eaf6f2',
-        color: '#0b3f3a',
-        fontFamily: "'Space Grotesk', ui-sans-serif, system-ui, sans-serif",
-      }}
-    >
-      {!isAuthRoute && !isConsultationRoute && (
-        <>
-          <AppointmentReminderBanner currentUser={currentUser} />
-          <Header
-            currentUser={currentUser}
-            onOpenAuth={() => navigate('/login')}
-            onOpenRegister={() => navigate('/signup')}
-            onLogout={handleLogout}
-            onGetCare={handleGetCare}
-            onGoHome={() => navigate('/')}
-          />
-        </>
-      )}
+    <NotificationProvider currentUser={currentUser}>
+      <div
+        data-surface="warm"
+        data-theme="light"
+        style={{
+          minHeight: '100vh',
+          height: isConsultationRoute ? '100vh' : undefined,
+          overflow: isConsultationRoute ? 'hidden' : undefined,
+          display: 'flex',
+          flexDirection: 'column',
+          backgroundColor: '#eaf6f2',
+          color: '#0b3f3a',
+          fontFamily: "'Space Grotesk', ui-sans-serif, system-ui, sans-serif",
+        }}
+      >
+        {!isAuthRoute && !isConsultationRoute && (
+          <>
+            <AppointmentReminderBanner currentUser={currentUser} />
+            <Header
+              currentUser={currentUser}
+              onOpenAuth={() => navigate('/login')}
+              onOpenRegister={() => navigate('/signup')}
+              onLogout={handleLogout}
+              onGetCare={handleGetCare}
+              onGoHome={() => navigate('/')}
+            />
+            <NotificationDrawer />
+            <NotificationOptInPrompt currentUser={currentUser} />
+          </>
+        )}
 
       <main style={{ flex: 1, display: 'flex', flexDirection: 'column', width: '100%', overflow: isConsultationRoute ? 'hidden' : undefined }}>
         <Routes>
@@ -390,7 +396,8 @@ export const App: React.FC = () => {
           userName={currentUser?.fullName ?? null}
         />
       )}
-    </div>
+      </div>
+    </NotificationProvider>
   );
 };
 

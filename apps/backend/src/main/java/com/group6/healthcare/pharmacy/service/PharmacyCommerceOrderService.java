@@ -4,6 +4,8 @@ import com.group6.healthcare.clinic.entity.Prescription;
 import com.group6.healthcare.clinic.entity.PrescriptionStatus;
 import com.group6.healthcare.clinic.repository.PrescriptionRepository;
 import com.group6.healthcare.common.exception.ResourceNotFoundException;
+import com.group6.healthcare.notification.entity.NotificationType;
+import com.group6.healthcare.notification.service.UserNotificationService;
 import com.group6.healthcare.pharmacy.dto.CommerceOrderResponse;
 import com.group6.healthcare.pharmacy.dto.PharmacyCheckoutRequest;
 import com.group6.healthcare.pharmacy.dto.PharmacyCheckoutResponse;
@@ -56,6 +58,9 @@ public class PharmacyCommerceOrderService {
 
     @Autowired(required = false)
     private RazorpayClient razorpayClient;
+
+    @Autowired(required = false)
+    private UserNotificationService notificationService;
 
     @Value("${razorpay.key-id:rzp_test_placeholder}")
     private String razorpayKeyId;
@@ -309,6 +314,16 @@ public class PharmacyCommerceOrderService {
         });
 
         log.info("Pharmacy order {} successfully paid and placed (OrderNumber: {})", order.getId(), order.getOrderNumber());
+        if (notificationService != null) {
+            notificationService.notifyOnce(
+                    userId,
+                    NotificationType.PHARMACY_DISPATCH,
+                    "Pharmacy order confirmed",
+                    "Order #" + order.getOrderNumber() + " has been placed and is being prepared for dispatch.",
+                    "/orders/pharmacy",
+                    order.getId().toString() + ":PLACED"
+            );
+        }
         return CommerceOrderResponse.from(order);
     }
 
