@@ -394,6 +394,18 @@ export const appointmentsApi = {
     }),
   getPatientHistorySummary: (id: string): Promise<PatientHistorySummary> =>
     request<PatientHistorySummary>(`/v1/appointments/${id}/patient-history-summary`),
+  checkIn: (id: string) => request<{ appointmentId: string; queueStatus: string; message: string }>(`/v1/appointments/${id}/check-in`, { method: 'POST' }),
+  claim: (id: string) => request<{ appointmentId: string; queueStatus: string; message: string }>(`/v1/appointments/${id}/claim`, { method: 'POST' }),
+  release: (id: string) => request<{ appointmentId: string; queueStatus: string; message: string }>(`/v1/appointments/${id}/release`, { method: 'POST' }),
+  activeWaitingRoom: (): Promise<Appointment[]> =>
+    request<Appointment[]>('/v1/appointments/queue/active-waiting-room'),
+};
+
+export const earlyInvitationsApi = {
+  mine: () => request<{ id: string; appointmentId: string; status: string; expiresAt: string }[]>('/v1/early-invitations'),
+  send: (appointmentId: string) => request<unknown>('/v1/early-invitations', { method: 'POST', body: JSON.stringify({ appointmentId }) }),
+  accept: (id: string) => request<unknown>(`/v1/early-invitations/${id}/accept`, { method: 'POST' }),
+  decline: (id: string) => request<unknown>(`/v1/early-invitations/${id}/decline`, { method: 'POST' }),
 };
 
 export interface CreatePrescriptionBody {
@@ -1024,5 +1036,3 @@ export const notificationsApi = {
       method: 'PATCH',
     }),
 };
-
-

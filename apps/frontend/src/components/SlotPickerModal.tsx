@@ -67,7 +67,9 @@ export const SlotPickerModal: React.FC<Props> = ({
     doctorsApi
       .slots(doctorId)
       .then(fetched => {
-        const future = fetched.filter(s => !s.booked && s.id !== excludeSlotId);
+        const future = fetched.filter(
+          s => (s.remainingCapacity ?? (s.booked ? 0 : 1)) > 0 && s.id !== excludeSlotId
+        );
         setSlots(future);
       })
       .catch(e => setError(e instanceof Error ? e.message : 'Could not load slots'))
@@ -227,7 +229,18 @@ export const SlotPickerModal: React.FC<Props> = ({
                       }}
                     >
                       <Clock size={12} />
-                      {formatTime(s.slotAt)}
+                      <span>{formatTime(s.slotAt)}</span>
+                      {typeof s.capacity === 'number' && typeof s.remainingCapacity === 'number' && (
+                        <span
+                          style={{
+                            fontSize: 11,
+                            opacity: selected ? 0.9 : 0.75,
+                            marginLeft: 2,
+                          }}
+                        >
+                          ({s.remainingCapacity}/{s.capacity} left)
+                        </span>
+                      )}
                     </button>
                   );
                 })}
