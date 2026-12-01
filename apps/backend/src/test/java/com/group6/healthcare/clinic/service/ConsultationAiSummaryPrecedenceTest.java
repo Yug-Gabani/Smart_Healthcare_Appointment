@@ -218,4 +218,32 @@ class ConsultationAiSummaryPrecedenceTest {
         assertThat(completed.summaryPrescribedActions()).isEqualTo("Schedule Holter monitor");
         assertThat(completed.summaryFollowUp()).isEqualTo("Return in 1 week or sooner for chest pain.");
     }
+
+    @Test
+    @DisplayName("Fallback summary condenses dialogue takeaways and strips filler when AI service is disabled")
+    void fallbackSummaryCondensesDialogueAndStripsFiller() {
+        ReflectionTestUtils.setField(consultationService, "aiServiceUrl", "");
+        consultationService.startConsultation(videoAppointment.getId(), doctorUser.getId());
+
+        String noisyDialogue = String.join("\n",
+                "[10:00] Avery Patient (PATIENT): Hello doctor",
+                "[10:00] Avery Patient (PATIENT): Can you hear me?",
+                "[10:01] Avery Patient (PATIENT): Palpitations started two days ago after coffee.",
+                "[10:01] Avery Patient (PATIENT): Palpitations started two days ago after coffee.",
+                "[10:02] Dr. Morgan Clinician (DOCTOR): Reduce caffeine and schedule an ECG."
+        );
+
+        ConsultationSessionResponse completed = consultationService.endConsultation(
+                videoAppointment.getId(),
+                doctorUser.getId(),
+                new ConsultationEndRequest(noisyDialogue, "Reduce caffeine intake.", "", "", "")
+        );
+
+        assertThat(completed.summaryCommunication())
+                .contains("Key Takeaways:")
+                .contains("Palpitations started two days ago after coffee.")
+                .contains("Reduce caffeine and schedule an ECG.")
+                .doesNotContain("Can you hear me")
+                .doesNotContain("Hello doctor");
+    }
 }
