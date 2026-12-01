@@ -1,6 +1,11 @@
 import type {
+  AdminAnalyticsData,
+  AdminAppointmentItem,
+  AdminOverviewData,
+  AdminPaymentItem,
   Appointment,
   Attachment,
+  AttachmentCategory,
   ConsultationType,
   Doctor,
   DoctorMe,
@@ -15,11 +20,19 @@ import type {
   ConsultationSession,
   ConsultationSignalMessage,
   ConsultationEndRequest,
+  CreateDoctorLeaveRequest,
+  DoctorLeave,
+  QueueAdvisorResponse,
   Role,
   ScheduleTemplate,
   Slot,
   TriageAssessment,
   User,
+  Medicine,
+  MedicineCategory,
+  Cart,
+  CommerceOrder,
+  PharmacyCheckoutResponse,
 } from '../types';
 
 export interface TokenResponseData {
@@ -42,7 +55,57 @@ function getToken(): string | null {
   return localStorage.getItem('pulsecare_token');
 }
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+// --------------------------------------------------------------------------
+// Silent refresh-on-401
+//
+// Access tokens expire after ~15 minutes. Without this, every request after
+// that window gets a 401, UIs throw "unauthorized", and the user ends up
+// back at /login mid-booking. To avoid that we intercept 401s here, swap
+// the stored refresh token for a fresh access token via /auth/refresh, and
+// transparently replay the original request.
+//
+// `refreshPromise` deduplicates concurrent 401s — if 5 API calls hit a
+// stale token at once we only run one refresh, everyone else awaits it.
+// `isRetry` guards against infinite loops: a 401 on the retry is treated
+// as a real auth failure (user needs to log in again).
+// --------------------------------------------------------------------------
+let refreshPromise: Promise<string | null> | null = null;
+
+async function performRefresh(): Promise<string | null> {
+  const refreshToken = localStorage.getItem('pulsecare_refresh');
+  if (!refreshToken) return null;
+  try {
+    const res = await fetch(`${API_BASE}/auth/refresh`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refreshToken }),
+    });
+    if (!res.ok) {
+      // Refresh token itself is dead; wipe session so user sees /login cleanly.
+      localStorage.removeItem('pulsecare_token');
+      localStorage.removeItem('pulsecare_refresh');
+      localStorage.removeItem('pulsecare_user');
+      return null;
+    }
+    const json = await res.json();
+    const data = json?.data ?? json;
+    if (data?.accessToken) {
+      localStorage.setItem('pulsecare_token', data.accessToken);
+      if (data.refreshToken) {
+        localStorage.setItem('pulsecare_refresh', data.refreshToken);
+      }
+      if (data.user) {
+        localStorage.setItem('pulsecare_user', JSON.stringify(data.user));
+      }
+      return data.accessToken as string;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+async function request<T>(path: string, init: RequestInit = {}, isRetry = false): Promise<T> {
   const token = getToken();
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -51,6 +114,19 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (token) headers.Authorization = `Bearer ${token}`;
 
   const res = await fetch(`${API_BASE}${path}`, { ...init, headers });
+
+  // 401 on a request that had a token AND wasn't already a retry attempt:
+  // try a silent refresh and replay. Skip for auth endpoints themselves.
+  if (res.status === 401 && !isRetry && token && !path.startsWith('/auth/')) {
+    if (!refreshPromise) {
+      refreshPromise = performRefresh().finally(() => { refreshPromise = null; });
+    }
+    const newToken = await refreshPromise;
+    if (newToken) {
+      return request<T>(path, init, true);
+    }
+  }
+
   const text = await res.text();
   const json = text ? JSON.parse(text) : {};
 
@@ -96,6 +172,22 @@ export const authApi = {
 
   async getMe(_accessToken?: string): Promise<User> {
     return request<User>('/auth/me');
+  },
+
+  async requestPasswordReset(email: string): Promise<void> {
+    // The server intentionally returns the same success response whether or not the
+    // email is registered, so we don't branch on the body here.
+    await request<null>('/auth/password-reset/request', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    });
+  },
+
+  async confirmPasswordReset(token: string, newPassword: string): Promise<void> {
+    await request<null>('/auth/password-reset/confirm', {
+      method: 'POST',
+      body: JSON.stringify({ token, newPassword }),
+    });
   },
 
   async logout(_accessToken?: string): Promise<void> {
@@ -272,6 +364,20 @@ export const appointmentsApi = {
   get: (id: string): Promise<Appointment> => request<Appointment>(`/v1/appointments/${id}`),
   cancel: (id: string): Promise<Appointment> =>
     request<Appointment>(`/v1/appointments/${id}/cancel`, { method: 'PATCH' }),
+  reschedule: (id: string, newSlotId: string): Promise<Appointment> =>
+    request<Appointment>(`/v1/appointments/${id}/reschedule`, {
+      method: 'PATCH',
+      body: JSON.stringify({ newSlotId }),
+    }),
+  bookFollowUp: (body: {
+    originalAppointmentId: string;
+    slotId: string;
+    consultationType: ConsultationType;
+  }): Promise<Appointment> =>
+    request<Appointment>('/v1/appointments/follow-up', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
   doctorQueue: (scope: 'active' | 'past' | 'all' = 'active'): Promise<Appointment[]> =>
     request<Appointment[]>(`/v1/appointments/queue?scope=${scope}`),
   doctorAction: (id: string, body: PatchAppointmentBody): Promise<Appointment> =>
@@ -284,10 +390,14 @@ export const appointmentsApi = {
 export interface CreatePrescriptionBody {
   appointmentId: string;
   notes?: string;
+  followUpAfterDays?: number;
+  followUpNotes?: string;
   items: PrescriptionItem[];
 }
 export interface UpdatePrescriptionBody {
   notes?: string;
+  followUpAfterDays?: number;
+  followUpNotes?: string;
   items: PrescriptionItem[];
 }
 
@@ -340,6 +450,12 @@ export const doctorProfileApi = {
     request<Slot>('/v1/doctors/me/slots', { method: 'POST', body: JSON.stringify({ slotAt }) }),
   deleteSlot: (slotId: string): Promise<void> =>
     request<void>(`/v1/doctors/me/slots/${slotId}`, { method: 'DELETE' }),
+  listLeaves: (): Promise<DoctorLeave[]> =>
+    request<DoctorLeave[]>('/v1/doctors/me/leaves'),
+  createLeave: (body: CreateDoctorLeaveRequest): Promise<DoctorLeave> =>
+    request<DoctorLeave>('/v1/doctors/me/leaves', { method: 'POST', body: JSON.stringify(body) }),
+  deleteLeave: (leaveId: string): Promise<void> =>
+    request<void>(`/v1/doctors/me/leaves/${leaveId}`, { method: 'DELETE' }),
 };
 
 // ---------- Admin — doctor verification ----------
@@ -377,8 +493,10 @@ export const patientOrdersApi = {
 };
 
 export const adminDoctorsApi = {
-  list: (status: DoctorStatus = 'PENDING'): Promise<DoctorMe[]> =>
-    request<DoctorMe[]>(`/v1/admin/doctors?status=${status}`),
+  list: (status?: DoctorStatus | 'ALL'): Promise<DoctorMe[]> => {
+    const query = status && status !== 'ALL' ? `?status=${status}` : '';
+    return request<DoctorMe[]>(`/v1/admin/doctors${query}`);
+  },
   approve: (id: string): Promise<DoctorMe> =>
     request<DoctorMe>(`/v1/admin/doctors/${id}/approve`, { method: 'POST' }),
   reject: (id: string, reason: string): Promise<DoctorMe> =>
@@ -386,6 +504,72 @@ export const adminDoctorsApi = {
       method: 'POST',
       body: JSON.stringify({ reason }),
     }),
+  suspend: (id: string, reason: string): Promise<DoctorMe> =>
+    request<DoctorMe>(`/v1/admin/doctors/${id}/suspend`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    }),
+  reinstate: (id: string): Promise<DoctorMe> =>
+    request<DoctorMe>(`/v1/admin/doctors/${id}/reinstate`, { method: 'POST' }),
+};
+
+// ---------- Admin — Platform Dashboard & Finance Operations ----------
+
+async function downloadCsv(path: string, fallbackFilename: string): Promise<void> {
+  const token = localStorage.getItem('pulsecare_token');
+  const res = await fetch(`${API_BASE}${path}`, {
+    headers: {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+  });
+  if (!res.ok) {
+    let message = 'CSV export failed';
+    try {
+      const body = await res.json();
+      if (body?.message) message = body.message;
+    } catch {
+      // ignore non-JSON body
+    }
+    throw new Error(message);
+  }
+  const blob = await res.blob();
+  const url = window.URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fallbackFilename;
+  document.body.appendChild(a);
+  a.click();
+  window.URL.revokeObjectURL(url);
+  document.body.removeChild(a);
+}
+
+export const adminApi = {
+  getOverview: (): Promise<AdminOverviewData> =>
+    request<AdminOverviewData>('/v1/admin/overview'),
+  getAnalytics: (months: number = 6): Promise<AdminAnalyticsData> =>
+    request<AdminAnalyticsData>(`/v1/admin/analytics?months=${months}`),
+  getAppointments: (): Promise<AdminAppointmentItem[]> =>
+    request<AdminAppointmentItem[]>('/v1/admin/appointments'),
+  getPayments: (): Promise<AdminPaymentItem[]> =>
+    request<AdminPaymentItem[]>('/v1/admin/payments'),
+  exportAppointmentsCsv: (params?: { from?: string; to?: string; status?: string }): Promise<void> => {
+    const qs = new URLSearchParams();
+    if (params?.from) qs.set('from', params.from);
+    if (params?.to) qs.set('to', params.to);
+    if (params?.status && params.status !== 'ALL') qs.set('status', params.status);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    const dateTag = new Date().toISOString().slice(0, 10);
+    return downloadCsv(`/v1/admin/exports/appointments.csv${suffix}`, `pulsecare-appointments-${dateTag}.csv`);
+  },
+  exportTransactionsCsv: (params?: { from?: string; to?: string; status?: string }): Promise<void> => {
+    const qs = new URLSearchParams();
+    if (params?.from) qs.set('from', params.from);
+    if (params?.to) qs.set('to', params.to);
+    if (params?.status && params.status !== 'ALL') qs.set('status', params.status);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    const dateTag = new Date().toISOString().slice(0, 10);
+    return downloadCsv(`/v1/admin/exports/transactions.csv${suffix}`, `pulsecare-transactions-${dateTag}.csv`);
+  },
 };
 
 // ---------- Files & Medical Attachments ----------
@@ -393,7 +577,7 @@ export const adminDoctorsApi = {
 export const filesApi = {
   upload: async (
     file: File,
-    category: 'SYMPTOM_IMAGE' | 'PRIOR_PRESCRIPTION' | 'LAB_REPORT' | 'OTHER' = 'SYMPTOM_IMAGE',
+    category: AttachmentCategory | string = 'OTHER',
     assessmentId?: string,
     appointmentId?: string
   ): Promise<Attachment> => {
@@ -424,6 +608,10 @@ export const filesApi = {
     return json.data as Attachment;
   },
   myAttachments: (): Promise<Attachment[]> => request<Attachment[]>('/v1/files/my'),
+  getPatientAttachments: (patientId: string): Promise<Attachment[]> =>
+    request<Attachment[]>(`/v1/files/patient/${patientId}`),
+  deleteAttachment: (id: string): Promise<void> =>
+    request<void>(`/v1/files/${id}`, { method: 'DELETE' }),
 };
 
 // ---------- Doctor Reviews & Ratings ----------
@@ -507,6 +695,67 @@ export const consultationsApi = {
     request<ConsultationSignalMessage[]>(
       `/v1/consultations/appointments/${appointmentId}/signals?since=${since}`
     ),
+};
+
+// ---------- AI Clinical Queue Advisor ----------
+
+export const aiAdvisorApi = {
+  getQueueAdvice: async (payload: {
+    doctor_name: string;
+    queue: Array<{
+      id: string;
+      patient_id?: string;
+      patient_name: string;
+      chief_complaint?: string;
+      urgency: string;
+      confidence?: number;
+      slot?: string;
+      mode?: string;
+    }>;
+  }): Promise<QueueAdvisorResponse> => {
+    try {
+      const res = await fetch('/ai/queue-advisor', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.json();
+    } catch {
+      // Deterministic fallback if ai-service port is offline or not yet started
+      const queue = payload.queue || [];
+      const emgCount = queue.filter(q => q.urgency === 'EMG' || q.urgency === 'EMERGENCY').length;
+      const urgCount = queue.filter(q => q.urgency === 'URG' || q.urgency === 'URGENT').length;
+      const rtnCount = queue.filter(q => q.urgency === 'RTN' || q.urgency === 'ROUTINE').length;
+
+      const priorityOrder = [...queue].sort((a, b) => {
+        const rank: Record<string, number> = { EMG: 0, EMERGENCY: 0, URG: 1, URGENT: 1, RTN: 2, ROUTINE: 2 };
+        return (rank[a.urgency] ?? 2) - (rank[b.urgency] ?? 2);
+      });
+
+      const topEmg = priorityOrder.find(q => q.urgency === 'EMG' || q.urgency === 'EMERGENCY');
+
+      return {
+        overall_assessment: emgCount > 0
+          ? `High alert: ${emgCount} emergency and ${urgCount} urgent case(s) detected in current queue.`
+          : urgCount > 0
+          ? `Moderate triage workload: ${urgCount} urgent case(s) identified.`
+          : 'Queue is clinically stable. All patients are routine reviews.',
+        priority_recommendation: topEmg
+          ? `Immediate evaluation recommended: Prioritize ${topEmg.patient_name} (${topEmg.patient_id}) presenting with '${topEmg.chief_complaint}'.`
+          : urgCount > 0
+          ? `Attend to urgent patient ${priorityOrder[0]?.patient_name} before routine appointments.`
+          : 'Follow standard slot timetable. No emergency escalations detected.',
+        suggested_order_ids: priorityOrder.map(q => q.id),
+        emergency_count: emgCount,
+        urgent_count: urgCount,
+        routine_count: rtnCount,
+        clinical_alerts: topEmg
+          ? [`🚨 Immediate Emergency: ${topEmg.patient_name} - ${topEmg.chief_complaint}`]
+          : [],
+      };
+    }
+  },
 };
 
 // ---------- Payments & Razorpay Gateway ----------
@@ -630,6 +879,7 @@ export const paymentsApi = {
       body: JSON.stringify(body),
     }),
   receiptPdfUrl: (orderId: string): string => '/api/v1/payments/receipt/' + orderId + '/pdf',
+  appointmentReceiptPdfUrl: (appointmentId: string): string => '/api/v1/payments/receipt/appointment/' + appointmentId + '/pdf',
   getNotificationAudit: (orderId: string): Promise<NotificationAuditLog[]> =>
     request<NotificationAuditLog[]>(`/v1/payments/${orderId}/notifications`),
   getGlobalAudit: (): Promise<NotificationAuditLog[]> =>
@@ -646,3 +896,97 @@ export const paymentsApi = {
   getRefundStatus: (appointmentId: string): Promise<PaymentRefund | null> =>
     request<PaymentRefund | null>(`/v1/payments/appointments/${appointmentId}/refund-status`),
 };
+
+export const pharmacyCommerceApi = {
+  getCategories: (): Promise<MedicineCategory[]> =>
+    request<MedicineCategory[]>('/v1/pharmacy/categories'),
+
+  getMedicines: (params?: {
+    categoryId?: string;
+    search?: string;
+    requiresPrescription?: boolean;
+    page?: number;
+    size?: number;
+  }): Promise<{ content: Medicine[]; totalElements: number; totalPages: number }> => {
+    const query = new URLSearchParams();
+    if (params?.categoryId) query.append('categoryId', params.categoryId);
+    if (params?.search) query.append('search', params.search);
+    if (params?.requiresPrescription !== undefined) {
+      query.append('requiresPrescription', String(params.requiresPrescription));
+    }
+    if (params?.page !== undefined) query.append('page', String(params.page));
+    if (params?.size !== undefined) query.append('size', String(params.size));
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    return request<{ content: Medicine[]; totalElements: number; totalPages: number }>(`/v1/pharmacy/medicines${qs}`);
+  },
+
+  getFeaturedMedicines: (): Promise<Medicine[]> =>
+    request<Medicine[]>('/v1/pharmacy/medicines/featured'),
+
+  getMedicine: (id: string): Promise<Medicine> =>
+    request<Medicine>(`/v1/pharmacy/medicines/${id}`),
+
+  getCart: (): Promise<Cart> =>
+    request<Cart>('/v1/pharmacy/cart'),
+
+  addToCart: (medicineId: string, quantity: number = 1): Promise<Cart> =>
+    request<Cart>('/v1/pharmacy/cart/items', {
+      method: 'POST',
+      body: JSON.stringify({ medicineId, quantity }),
+    }),
+
+  updateCartItem: (cartItemId: string, quantity: number): Promise<Cart> =>
+    request<Cart>(`/v1/pharmacy/cart/items/${cartItemId}`, {
+      method: 'PUT',
+      body: JSON.stringify({ quantity }),
+    }),
+
+  removeCartItem: (cartItemId: string): Promise<Cart> =>
+    request<Cart>(`/v1/pharmacy/cart/items/${cartItemId}`, {
+      method: 'DELETE',
+    }),
+
+  clearCart: (): Promise<Cart> =>
+    request<Cart>('/v1/pharmacy/cart', {
+      method: 'DELETE',
+    }),
+
+  createCheckoutOrder: (body: {
+    deliveryName: string;
+    deliveryPhone: string;
+    deliveryStreet: string;
+    deliveryCity: string;
+    deliveryState: string;
+    deliveryPincode: string;
+    prescriptionId?: string;
+    notes?: string;
+    forceBuy?: boolean;
+  }): Promise<PharmacyCheckoutResponse> =>
+    request<PharmacyCheckoutResponse>('/v1/pharmacy/checkout/create-order', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+
+  verifyPayment: (body: {
+    razorpayOrderId: string;
+    razorpayPaymentId: string;
+    razorpaySignature: string;
+  }): Promise<CommerceOrder> =>
+    request<CommerceOrder>('/v1/pharmacy/checkout/verify', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+
+  getMyOrders: (): Promise<CommerceOrder[]> =>
+    request<CommerceOrder[]>('/v1/pharmacy/me/orders'),
+
+  getOrderDetails: (orderId: string): Promise<CommerceOrder> =>
+    request<CommerceOrder>(`/v1/pharmacy/me/orders/${orderId}`),
+
+  invoicePdfUrl: (orderId: string): string =>
+    `/api/v1/pharmacy/me/orders/${orderId}/invoice/pdf`,
+
+  invoicePdfPublicUrl: (orderId: string): string =>
+    `/api/v1/payments/receipt/pharmacy/${orderId}/pdf`,
+};
+
