@@ -70,7 +70,7 @@ class DoctorScheduleAndLeaveTest {
 
     @Test
     @Transactional
-    void testWeeklyScheduleAndAutomaticSlotGenerationFor14Days() {
+    void testWeeklyScheduleAndAutomaticSlotGenerationFor30Days() {
         // 1. Doctor defines default weekly working hours: Monday (1) & Wednesday (3), 09:00 to 11:00, 30-min slots
         List<ScheduleTemplateDto> templates = List.of(
                 new ScheduleTemplateDto(null, 1, LocalTime.of(9, 0), LocalTime.of(11, 0), 30),
@@ -80,11 +80,13 @@ class DoctorScheduleAndLeaveTest {
         DoctorMeResponse me = doctorProfileService.replaceSchedule(doctorUser.getId(), new ReplaceScheduleRequest(templates));
         assertThat(me.scheduleTemplate()).hasSize(2);
 
-        // 2. Slots are automatically generated for the next 14 days
+        // 2. Slots are automatically generated for the DoctorProfileService forward horizon.
+        //    Was 14 days originally; unified to 30 so the replenish cron and the save-schedule
+        //    path produce the same window and patients stop seeing availability vanish after day 14.
         List<DoctorSlot> openSlots = slotRepository.findOpenSlots(doctor.getId(), OffsetDateTime.now());
         assertThat(openSlots).isNotEmpty();
 
-        LocalDate horizonLimit = LocalDate.now().plusDays(14);
+        LocalDate horizonLimit = LocalDate.now().plusDays(com.group6.healthcare.clinic.service.DoctorProfileService.SLOT_HORIZON_DAYS);
         for (DoctorSlot slot : openSlots) {
             LocalDate slotDate = slot.getSlotAt().toLocalDate();
             assertThat(slotDate).isBeforeOrEqualTo(horizonLimit);
@@ -102,8 +104,11 @@ class DoctorScheduleAndLeaveTest {
         );
         doctorProfileService.replaceSchedule(doctorUser.getId(), new ReplaceScheduleRequest(templates));
 
-        // Find the next Monday
-        LocalDate nextMonday = LocalDate.now();
+        // Find the next Monday strictly in the future. Starting from today would
+        // pick today when the test runs on a Monday, and by the time the slot
+        // repository filters by OffsetDateTime.now() every 09:00-11:00 slot
+        // for today is already in the past, leaving the list empty.
+        LocalDate nextMonday = LocalDate.now().plusDays(1);
         while (nextMonday.getDayOfWeek().getValue() != 1) {
             nextMonday = nextMonday.plusDays(1);
         }

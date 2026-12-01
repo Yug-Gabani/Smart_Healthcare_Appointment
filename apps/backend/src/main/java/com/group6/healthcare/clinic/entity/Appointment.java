@@ -89,6 +89,15 @@ public class Appointment {
     @Column(name = "parent_appointment_id")
     private UUID parentAppointmentId;
 
+    /**
+     * Payment order that funded this appointment. Nullable so legacy rows
+     * (created before the payment gate) and test fixtures that bypass payment
+     * can still exist, but every live booking that flows through the API
+     * carries the paying order so refunds and receipts never have to guess.
+     */
+    @Column(name = "payment_order_id")
+    private UUID paymentOrderId;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt;
 

@@ -19,6 +19,7 @@ public record ConsultationSessionResponse(
         OffsetDateTime endedAt,
         String transcript,
         String summaryChiefComplaint,
+        String summaryCommunication,
         String summaryObservations,
         String summaryDoctorAdvice,
         String summaryPrescribedActions,

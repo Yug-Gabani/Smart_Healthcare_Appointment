@@ -63,7 +63,7 @@ public class DoctorProfileController {
     }
 
     @PutMapping("/schedule")
-    @Operation(summary = "Replace the weekly template and regenerate slots for the next 14 days")
+    @Operation(summary = "Replace the weekly template and regenerate slots for the next 30 days")
     public ApiResponse<DoctorMeResponse> replaceSchedule(@AuthenticationPrincipal AppUserPrincipal principal,
                                                          @Valid @RequestBody ReplaceScheduleRequest req) {
         return ApiResponse.ok(profileService.replaceSchedule(principal.getId(), req));

@@ -125,7 +125,7 @@ export const DoctorProfile: React.FC = () => {
       const saved = await doctorProfileApi.replaceSchedule(payload);
       setMe(saved);
       setSchedule(saved.scheduleTemplate ?? []);
-      flashBanner('Schedule saved — slots regenerated for the next 14 days');
+      flashBanner('Schedule saved — slots regenerated for the next 30 days');
     } catch (e: any) {
       setError(e?.message || 'Could not save schedule');
     } finally {
@@ -155,7 +155,7 @@ export const DoctorProfile: React.FC = () => {
       setLeaveStart('');
       setLeaveEnd('');
       setLeaveReason('');
-      flashBanner('Vacation/Leave marked — existing unbooked slots removed & slot creation suppressed for 14-day window');
+      flashBanner('Vacation/Leave marked — existing unbooked slots removed & slot creation suppressed for the 30-day window');
     } catch (e: any) {
       setError(e?.message || 'Could not schedule leave');
     } finally {
@@ -170,7 +170,7 @@ export const DoctorProfile: React.FC = () => {
       await doctorProfileApi.deleteLeave(leaveId);
       const updated = await doctorProfileApi.listLeaves();
       setLeaves(updated);
-      flashBanner('Leave removed — 14-day availability slots restored');
+      flashBanner('Leave removed — 30-day availability slots restored');
     } catch (e: any) {
       setError(e?.message || 'Could not cancel leave');
     } finally {
@@ -312,14 +312,15 @@ export const DoctorProfile: React.FC = () => {
 
       <SectionCard title="Weekly availability" icon={<Calendar size={16} />}>
         <p style={{ fontSize: 13, color: '#6b7280', margin: '0 0 14px 0' }}>
-          Add one row per block of time you see patients. The system generates concrete slots for the next 14 days when you save.
+          Add one row per block of time you see patients. The system generates concrete slots for the next 30 days when you save.
         </p>
         {schedule.length === 0 && (
           <div style={{
             padding: '20px', border: '1px dashed #d7e8e5', borderRadius: 12,
             color: '#6b7280', fontSize: 13, textAlign: 'center', background: '#f3faf8',
           }}>
-            No weekly blocks yet. Add one below.
+            <strong style={{ color: '#0b3f3a' }}>You have no availability yet.</strong><br />
+            Patients can't book you until you add at least one weekly block below and save.
           </div>
         )}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -393,7 +394,7 @@ export const DoctorProfile: React.FC = () => {
 
       <SectionCard title="Vacation & Leave Calendar" icon={<CalendarClock size={16} />}>
         <p style={{ fontSize: 13, color: '#6b7280', margin: '0 0 16px 0', lineHeight: 1.5 }}>
-          Mark upcoming vacation or leave days. During leave periods, automatic 14-day slot generation is suppressed and any existing unbooked slots in this period are immediately marked unavailable.
+          Mark upcoming vacation or leave days. During leave periods, automatic 30-day slot generation is suppressed and any existing unbooked slots in this period are immediately marked unavailable. Leaves that cover already-booked appointments are rejected — cancel those patients first.
         </p>
 
         {/* Add Leave Form */}

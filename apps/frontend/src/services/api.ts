@@ -12,6 +12,7 @@ import type {
   DoctorReview,
   DoctorStatus,
   Hospital,
+  PatientHistorySummary,
   PatientProfile,
   PharmacyOrder,
   PharmacyOrderStatus,
@@ -340,6 +341,10 @@ export interface BookAppointmentBody {
   assessmentId?: string;
   consultationType: ConsultationType;
   attachmentIds?: string[];
+  // DB id of the PaymentOrder that funded this booking. Required by the
+  // backend payment gate in prod; we take it from createOrder's response
+  // (paymentOrderId) or verify's response, whichever the flow produced last.
+  paymentOrderId?: string;
 }
 
 export type DoctorAction =
@@ -387,6 +392,8 @@ export const appointmentsApi = {
       method: 'PATCH',
       body: JSON.stringify(body),
     }),
+  getPatientHistorySummary: (id: string): Promise<PatientHistorySummary> =>
+    request<PatientHistorySummary>(`/v1/appointments/${id}/patient-history-summary`),
 };
 
 export interface CreatePrescriptionBody {
@@ -697,6 +704,11 @@ export const consultationsApi = {
     request<ConsultationSignalMessage[]>(
       `/v1/consultations/appointments/${appointmentId}/signals?since=${since}`
     ),
+
+  getDialogue: (appointmentId: string): Promise<ConsultationSignalMessage[]> =>
+    request<ConsultationSignalMessage[]>(
+      `/v1/consultations/appointments/${appointmentId}/dialogue`
+    ),
 };
 
 // ---------- AI Clinical Queue Advisor ----------
@@ -793,6 +805,10 @@ export interface VerifyPaymentResponse {
   status: string;
   razorpayOrderId: string;
   razorpayPaymentId: string;
+  // DB id of the PaymentOrder, needed to satisfy the booking payment gate
+  // when the order was auto-created inside verify (e.g. free-consultation,
+  // Instant Pass) and not through the earlier createOrder call.
+  paymentOrderId?: string;
 }
 
 export interface NotificationAuditLog {

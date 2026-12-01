@@ -1,16 +1,20 @@
 package com.group6.healthcare.clinic.service;
 
+import com.group6.healthcare.clinic.config.BookingProperties;
 import com.group6.healthcare.clinic.dto.AppointmentResponse;
 import com.group6.healthcare.clinic.dto.AttachmentResponse;
 import com.group6.healthcare.clinic.dto.BookAppointmentRequest;
 import com.group6.healthcare.clinic.dto.PatchAppointmentRequest;
 import com.group6.healthcare.clinic.entity.Appointment;
 import com.group6.healthcare.clinic.entity.AppointmentStatus;
+import com.group6.healthcare.clinic.entity.ConsultationSessionStatus;
+import com.group6.healthcare.clinic.entity.ConsultationType;
 import com.group6.healthcare.clinic.entity.Doctor;
 import com.group6.healthcare.clinic.entity.DoctorSlot;
 import com.group6.healthcare.clinic.entity.TriageAssessment;
 import com.group6.healthcare.clinic.entity.Urgency;
 import com.group6.healthcare.clinic.repository.AppointmentRepository;
+import com.group6.healthcare.clinic.repository.ConsultationSessionRepository;
 import com.group6.healthcare.clinic.repository.DoctorRepository;
 import com.group6.healthcare.clinic.repository.DoctorSlotRepository;
 import com.group6.healthcare.clinic.repository.TriageAssessmentRepository;
@@ -19,6 +23,8 @@ import com.group6.healthcare.common.exception.ConflictException;
 import com.group6.healthcare.common.exception.ResourceNotFoundException;
 import com.group6.healthcare.notification.entity.NotificationType;
 import com.group6.healthcare.notification.service.UserNotificationService;
+import com.group6.healthcare.payment.entity.PaymentOrder;
+import com.group6.healthcare.payment.repository.PaymentOrderRepository;
 import com.group6.healthcare.payment.service.RefundService;
 import com.group6.healthcare.user.entity.User;
 import com.group6.healthcare.user.repository.UserRepository;
@@ -49,6 +55,15 @@ public class AppointmentService {
     @Autowired(required = false)
     private UserNotificationService notificationService;
 
+    @Autowired(required = false)
+    private PaymentOrderRepository paymentOrderRepository;
+
+    @Autowired(required = false)
+    private BookingProperties bookingProperties;
+
+    @Autowired(required = false)
+    private ConsultationSessionRepository consultationSessionRepository;
+
     public AppointmentService(AppointmentRepository appointmentRepository,
                               DoctorRepository doctorRepository,
                               DoctorSlotRepository slotRepository,
@@ -67,6 +82,12 @@ public class AppointmentService {
     public AppointmentResponse book(UUID patientId, BookAppointmentRequest req) {
         Doctor doctor = doctorRepository.findById(req.doctorId())
                 .orElseThrow(() -> new ResourceNotFoundException("Doctor", req.doctorId()));
+
+        // Payment gate — verify the booking is backed by a PAID order for this
+        // same patient, not yet linked to another appointment. Off under the
+        // test profile so legacy fixtures that build bookings in-process
+        // without routing through Razorpay still work.
+        PaymentOrder paidOrder = verifyPaymentOrderOrThrow(patientId, req.paymentOrderId());
 
         // Pessimistic lock prevents two patients racing on the same slot row.
         DoctorSlot slot = slotRepository.findForUpdate(req.slotId())
@@ -111,8 +132,17 @@ public class AppointmentService {
                 .urgency(urgency)
                 .status(AppointmentStatus.BOOKED)
                 .chiefComplaint(complaint)
+                .paymentOrderId(paidOrder != null ? paidOrder.getId() : null)
                 .build();
         appt = appointmentRepository.save(appt);
+
+        // Write the appointment id back on the payment order so refund lookups,
+        // receipt generation, and the Kafka receipt event all resolve from
+        // either side. Same transaction → either both land or neither does.
+        if (paidOrder != null) {
+            paidOrder.setAppointmentId(appt.getId());
+            paymentOrderRepository.save(paidOrder);
+        }
 
         // Phase 2: Hard Commit completed — release Redis soft reservation
         if (redisSlotReservationService != null) {
@@ -136,6 +166,44 @@ public class AppointmentService {
             );
         }
         return toResponse(appt, doctor, slot, patient);
+    }
+
+    /**
+     * Validates the payment gate and returns the paid order (or null when the
+     * gate is disabled and no order id was supplied). Throws a user-facing
+     * exception whenever the gate is on but the order is missing, not paid,
+     * owned by someone else, or already attached to another appointment.
+     */
+    private PaymentOrder verifyPaymentOrderOrThrow(UUID patientId, UUID paymentOrderId) {
+        boolean required = bookingProperties != null && bookingProperties.isRequirePaidOrder();
+
+        if (!required) {
+            if (paymentOrderId == null || paymentOrderRepository == null) return null;
+            // Gate off, but an id was provided — honour the link if we can resolve it.
+            return paymentOrderRepository.findById(paymentOrderId).orElse(null);
+        }
+
+        if (paymentOrderId == null) {
+            throw new BusinessRuleException("paymentOrderId is required — complete payment before booking");
+        }
+        if (paymentOrderRepository == null) {
+            // Defensive: payment module should always be present when gate is on.
+            throw new BusinessRuleException("Payment module unavailable; cannot verify booking");
+        }
+
+        PaymentOrder po = paymentOrderRepository.findById(paymentOrderId)
+                .orElseThrow(() -> new ResourceNotFoundException("PaymentOrder", paymentOrderId));
+
+        if (po.getStatus() != PaymentOrder.Status.PAID) {
+            throw new BusinessRuleException("Payment is not completed (status: " + po.getStatus() + ")");
+        }
+        if (po.getPatientId() != null && !po.getPatientId().equals(patientId)) {
+            throw new BusinessRuleException("Payment order belongs to a different patient");
+        }
+        if (po.getAppointmentId() != null) {
+            throw new ConflictException("Payment order is already linked to another appointment");
+        }
+        return po;
     }
 
     @Transactional
@@ -215,6 +283,24 @@ public class AppointmentService {
                     throw new BusinessRuleException("Appointment is already " + appt.getStatus());
                 }
                 appt.setStatus(AppointmentStatus.COMPLETED);
+                if (appt.getConsultationType() == ConsultationType.VIDEO && consultationSessionRepository != null) {
+                    consultationSessionRepository.findByAppointmentId(appt.getId()).ifPresent(session -> {
+                        if (session.getStatus() != ConsultationSessionStatus.COMPLETED) {
+                            session.setStatus(ConsultationSessionStatus.COMPLETED);
+                            if (session.getEndedAt() == null) {
+                                session.setEndedAt(java.time.OffsetDateTime.now());
+                            }
+                            if (session.getSummaryChiefComplaint() == null || session.getSummaryChiefComplaint().isBlank()) {
+                                session.setSummaryChiefComplaint(appt.getChiefComplaint());
+                            }
+                            if ((session.getSummaryDoctorAdvice() == null || session.getSummaryDoctorAdvice().isBlank())
+                                    && req.notes() != null && !req.notes().isBlank()) {
+                                session.setSummaryDoctorAdvice(req.notes().trim());
+                            }
+                            consultationSessionRepository.save(session);
+                        }
+                    });
+                }
             }
             case NO_SHOW -> {
                 if (appt.getStatus() == AppointmentStatus.COMPLETED
