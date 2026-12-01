@@ -141,6 +141,11 @@ app:
   booking:
     require-paid-order: ${BOOKING_REQUIRE_PAID_ORDER:true}
     expire-grace-minutes: ${BOOKING_EXPIRE_GRACE_MINUTES:45}
+    default-window-capacity: ${BOOKING_DEFAULT_WINDOW_CAPACITY:6}
+    check-in-open-minutes-before-window: ${BOOKING_CHECK_IN_OPEN_MINUTES:15}
+    check-in-close-minutes-after-window-start: ${BOOKING_CHECK_IN_CLOSE_MINUTES:30}
+    doctor-claim-timeout-minutes: ${BOOKING_DOCTOR_CLAIM_TIMEOUT_MINUTES:10}
+    early-invitation-expiry-minutes: ${BOOKING_EARLY_INVITATION_EXPIRY_MINUTES:5}
 
 logging:
   level:

@@ -11,8 +11,19 @@ import org.springframework.data.repository.query.Param;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
+import com.group6.healthcare.clinic.entity.QueueStatus;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 
 public interface AppointmentRepository extends JpaRepository<Appointment, UUID> {
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select a from Appointment a where a.id = :id")
+    java.util.Optional<Appointment> findForUpdate(@Param("id") UUID id);
+
+    List<Appointment> findByDoctorIdAndQueueStatusInOrderByClinicalPriorityDescCheckedInAtAsc(UUID doctorId, List<com.group6.healthcare.clinic.entity.QueueStatus> statuses);
+
+    @Query("select a from Appointment a where a.queueStatus = :status and a.checkInOpenAt <= :now")
+    List<Appointment> findQueueStatusBefore(@Param("status") QueueStatus status, @Param("now") OffsetDateTime now);
 
     /**
      * Appointments that are still BOOKED or CONFIRMED but whose slot time has

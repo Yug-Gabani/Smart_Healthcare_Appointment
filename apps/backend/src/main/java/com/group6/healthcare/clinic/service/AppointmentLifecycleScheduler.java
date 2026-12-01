@@ -3,6 +3,7 @@ package com.group6.healthcare.clinic.service;
 import com.group6.healthcare.clinic.config.BookingProperties;
 import com.group6.healthcare.clinic.entity.Appointment;
 import com.group6.healthcare.clinic.entity.AppointmentStatus;
+import com.group6.healthcare.clinic.entity.QueueStatus;
 import com.group6.healthcare.clinic.repository.AppointmentRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -34,13 +35,23 @@ public class AppointmentLifecycleScheduler {
     @Autowired(required = false)
     private BookingProperties bookingProperties;
 
-    public AppointmentLifecycleScheduler(AppointmentRepository appointmentRepository) {
+    private final EarlyInvitationService earlyInvitationService;
+
+    public AppointmentLifecycleScheduler(AppointmentRepository appointmentRepository, EarlyInvitationService earlyInvitationService) {
         this.appointmentRepository = appointmentRepository;
+        this.earlyInvitationService = earlyInvitationService;
     }
 
-    @Scheduled(fixedDelayString = "${app.booking.expire-sweep-ms:300000}", initialDelay = 60000)
+    @Scheduled(fixedDelayString = "${app.booking.expire-sweep-ms:60000}", initialDelay = 30000)
     @Transactional
     public void sweepElapsedAppointments() {
+        earlyInvitationService.expire();
+        OffsetDateTime now = OffsetDateTime.now();
+        List<Appointment> readyForCheckIn = appointmentRepository.findQueueStatusBefore(QueueStatus.SCHEDULED, now);
+        for (Appointment appointment : readyForCheckIn) {
+            appointment.setQueueStatus(QueueStatus.CHECK_IN_OPEN);
+        }
+        if (!readyForCheckIn.isEmpty()) appointmentRepository.saveAll(readyForCheckIn);
         int grace = bookingProperties != null ? bookingProperties.getExpireGraceMinutes() : 45;
         OffsetDateTime cutoff = OffsetDateTime.now().minusMinutes(grace);
 

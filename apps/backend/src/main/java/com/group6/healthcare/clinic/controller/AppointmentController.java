@@ -10,6 +10,8 @@ import com.group6.healthcare.clinic.dto.RescheduleAppointmentRequest;
 import com.group6.healthcare.clinic.service.AppointmentService;
 import com.group6.healthcare.clinic.service.AppointmentService.DoctorQueueScope;
 import com.group6.healthcare.clinic.service.PatientHistorySummaryService;
+import com.group6.healthcare.clinic.service.QueueManagerService;
+import com.group6.healthcare.clinic.dto.QueueActionResponse;
 import org.springframework.web.bind.annotation.RequestParam;
 import com.group6.healthcare.common.dto.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -39,12 +41,38 @@ public class AppointmentController {
 
     private final AppointmentService appointmentService;
     private final PatientHistorySummaryService patientHistorySummaryService;
+    private final QueueManagerService queueManagerService;
 
     public AppointmentController(
             AppointmentService appointmentService,
-            PatientHistorySummaryService patientHistorySummaryService) {
+            PatientHistorySummaryService patientHistorySummaryService,
+            QueueManagerService queueManagerService) {
         this.appointmentService = appointmentService;
         this.patientHistorySummaryService = patientHistorySummaryService;
+        this.queueManagerService = queueManagerService;
+    }
+
+    @PostMapping("/{id}/check-in")
+    @PreAuthorize("hasRole('PATIENT')")
+    @Operation(summary = "Check in to an eligible appointment without starting the consultation")
+    public ApiResponse<QueueActionResponse> checkIn(@AuthenticationPrincipal AppUserPrincipal principal,
+            @PathVariable UUID id) {
+        return ApiResponse.ok(queueManagerService.checkIn(principal.getId(), id), "Checked in");
+    }
+
+    @PostMapping("/{id}/claim")
+    @PreAuthorize("hasRole('DOCTOR')")
+    @Operation(summary = "Atomically claim a checked-in patient")
+    public ApiResponse<QueueActionResponse> claim(@AuthenticationPrincipal AppUserPrincipal principal,
+            @PathVariable UUID id) {
+        return ApiResponse.ok(queueManagerService.claim(principal.getId(), id), "Patient claimed");
+    }
+
+    @PostMapping("/{id}/release")
+    @PreAuthorize("hasRole('DOCTOR')")
+    public ApiResponse<QueueActionResponse> release(@AuthenticationPrincipal AppUserPrincipal principal,
+            @PathVariable UUID id) {
+        return ApiResponse.ok(queueManagerService.release(principal.getId(), id), "Patient returned to queue");
     }
 
     @PostMapping
@@ -80,6 +108,14 @@ public class AppointmentController {
         return ApiResponse.ok(appointmentService.listForDoctor(principal.getId(), s));
     }
 
+    @GetMapping("/queue/active-waiting-room")
+    @PreAuthorize("hasRole('DOCTOR')")
+    @Operation(summary = "List only checked-in patients in the active waiting room")
+    public ApiResponse<List<AppointmentResponse>> activeWaitingRoom(
+            @AuthenticationPrincipal AppUserPrincipal principal) {
+        return ApiResponse.ok(appointmentService.hydrateList(queueManagerService.active(principal.getId())));
+    }
+
     @GetMapping("/{id}")
     @Operation(summary = "Fetch a single appointment (patients see their own, doctors see theirs)")
     public ApiResponse<AppointmentResponse> get(
@@ -108,8 +144,7 @@ public class AppointmentController {
             @Valid @RequestBody RescheduleAppointmentRequest req) {
         return ApiResponse.ok(
                 appointmentService.reschedule(principal.getId(), id, req.newSlotId()),
-                "Appointment rescheduled"
-        );
+                "Appointment rescheduled");
     }
 
     @PostMapping("/follow-up")
@@ -123,8 +158,7 @@ public class AppointmentController {
                 principal.getId(),
                 req.originalAppointmentId(),
                 req.slotId(),
-                req.consultationType()
-        );
+                req.consultationType());
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(resp, "Follow-up booked"));
     }
 
@@ -137,8 +171,7 @@ public class AppointmentController {
             @Valid @RequestBody PatchAppointmentRequest req) {
         return ApiResponse.ok(
                 appointmentService.doctorAction(principal.getId(), id, req),
-                "Appointment updated"
-        );
+                "Appointment updated");
     }
 
     @GetMapping("/{id}/patient-history-summary")

@@ -6,6 +6,7 @@ import com.group6.healthcare.clinic.entity.ConsultationType;
 import com.group6.healthcare.clinic.entity.Doctor;
 import com.group6.healthcare.clinic.entity.DoctorSlot;
 import com.group6.healthcare.clinic.repository.AppointmentRepository;
+import com.group6.healthcare.clinic.repository.AppointmentWindowRepository;
 import com.group6.healthcare.clinic.repository.DoctorRepository;
 import com.group6.healthcare.clinic.repository.DoctorSlotRepository;
 import com.group6.healthcare.clinic.service.AppointmentService;
@@ -47,6 +48,7 @@ class BookingPaymentGateTest {
 
     @Autowired AppointmentService appointmentService;
     @Autowired AppointmentRepository appointmentRepository;
+    @Autowired AppointmentWindowRepository windowRepository;
     @Autowired DoctorRepository doctorRepository;
     @Autowired DoctorSlotRepository slotRepository;
     @Autowired PaymentOrderRepository paymentOrderRepository;
@@ -180,7 +182,9 @@ class BookingPaymentGateTest {
         // And the order points back at the appointment
         var reloadedOrder = paymentOrderRepository.findById(paid.getId()).orElseThrow();
         assertThat(reloadedOrder.getAppointmentId()).isEqualTo(booked.id());
-        // Slot is locked
-        assertThat(slotRepository.findById(slot.getId()).orElseThrow().isBooked()).isTrue();
+        // Appointment is linked to an appointment window with 1 seat booked
+        assertThat(savedAppt.getAppointmentWindowId()).isNotNull();
+        var window = windowRepository.findById(savedAppt.getAppointmentWindowId()).orElseThrow();
+        assertThat(window.getBookedCount()).isEqualTo(1);
     }
 }
