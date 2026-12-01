@@ -59,6 +59,9 @@ public class ConsultationSession {
     @Column(name = "summary_chief_complaint", columnDefinition = "TEXT")
     private String summaryChiefComplaint;
 
+    @Column(name = "summary_communication", columnDefinition = "TEXT")
+    private String summaryCommunication;
+
     @Column(name = "summary_observations", columnDefinition = "TEXT")
     private String summaryObservations;
 

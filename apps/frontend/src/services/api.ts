@@ -12,6 +12,7 @@ import type {
   DoctorReview,
   DoctorStatus,
   Hospital,
+  PatientHistorySummary,
   PatientProfile,
   PharmacyOrder,
   PharmacyOrderStatus,
@@ -389,6 +390,8 @@ export const appointmentsApi = {
       method: 'PATCH',
       body: JSON.stringify(body),
     }),
+  getPatientHistorySummary: (id: string): Promise<PatientHistorySummary> =>
+    request<PatientHistorySummary>(`/v1/appointments/${id}/patient-history-summary`),
 };
 
 export interface CreatePrescriptionBody {
@@ -698,6 +701,11 @@ export const consultationsApi = {
   ): Promise<ConsultationSignalMessage[]> =>
     request<ConsultationSignalMessage[]>(
       `/v1/consultations/appointments/${appointmentId}/signals?since=${since}`
+    ),
+
+  getDialogue: (appointmentId: string): Promise<ConsultationSignalMessage[]> =>
+    request<ConsultationSignalMessage[]>(
+      `/v1/consultations/appointments/${appointmentId}/dialogue`
     ),
 };
 

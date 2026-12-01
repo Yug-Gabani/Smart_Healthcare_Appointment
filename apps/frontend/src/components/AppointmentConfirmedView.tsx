@@ -1079,7 +1079,7 @@ export const AppointmentConfirmedView: React.FC<AppointmentConfirmedViewProps> =
                       boxShadow: '0 4px 12px rgba(15, 118, 110, 0.25)',
                     }}
                   >
-                    <Video size={17} /> Enter Video Consultation Room Now
+                    <Video size={17} /> Open Video Consultation Room
                   </button>
 
                   <button
@@ -1189,7 +1189,7 @@ export const AppointmentConfirmedView: React.FC<AppointmentConfirmedViewProps> =
                   <CheckCircle2 size={15} color="#0f766e" style={{ flexShrink: 0, marginTop: '2px' }} />
                   <div>
                     <strong style={{ color: '#0b3f3a' }}>Early Check-In:</strong> Please connect 5 minutes early. The
-                    waiting room unlocks 10 minutes before the scheduled time.
+                    waiting room unlocks 15 minutes before the scheduled time.
                   </div>
                 </div>
               </div>

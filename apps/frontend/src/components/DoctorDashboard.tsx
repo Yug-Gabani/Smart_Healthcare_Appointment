@@ -10,8 +10,6 @@ import {
   X,
   Loader2,
   RefreshCw,
-  Clock,
-  CheckCircle2,
   Calendar,
   ShieldCheck,
   FileText,
@@ -25,7 +23,7 @@ import {
   MessageSquare,
   Eye,
 } from 'lucide-react';
-import type { Appointment, DoctorStatus, Attachment, QueueAdvisorResponse, ConsultationSession, DoctorLeave, Slot, ScheduleTemplate } from '../types';
+import type { Appointment, DoctorStatus, Attachment, QueueAdvisorResponse, ConsultationSession, DoctorLeave, Slot, ScheduleTemplate, PatientHistorySummary } from '../types';
 import { appointmentsApi, doctorProfileApi, aiAdvisorApi, consultationsApi, filesApi, doctorsApi } from '../services/api';
 import { PrescriptionEditor } from './PrescriptionEditor';
 import { MeetingSummaryModal } from './MeetingSummaryModal';
@@ -187,6 +185,11 @@ export const DoctorDashboard: React.FC = () => {
   const [aiAdvice, setAiAdvice] = useState<QueueAdvisorResponse | null>(null);
   const [loadingAiAdvice, setLoadingAiAdvice] = useState<boolean>(false);
 
+  // Pre-visit AI plain-language history & questionnaire summaries keyed by appointment ID
+  const [historySummaries, setHistorySummaries] = useState<Record<string, PatientHistorySummary>>({});
+  const [loadingHistoryId, setLoadingHistoryId] = useState<string | null>(null);
+  const [historyErrorId, setHistoryErrorId] = useState<Record<string, string>>({});
+
   const fetchAiQueueAdvice = useCallback(async (currentQueue: QueueItem[]) => {
     if (!currentQueue || currentQueue.length === 0) {
       setAiAdvice(null);
@@ -286,10 +289,15 @@ export const DoctorDashboard: React.FC = () => {
       .finally(() => setLoading(false));
   }, []);
 
-  // Fetch consultation sessions for completed appointments to show whole communication summary
+  const completedVideoPastAppts = useMemo(
+    () => rawPastAppts.filter(a => a.consultationType === 'VIDEO' && a.status === 'COMPLETED'),
+    [rawPastAppts]
+  );
+
+  // Fetch consultation sessions only for completed video appointments
   useEffect(() => {
-    if (rawPastAppts.length === 0) return;
-    rawPastAppts.forEach(a => {
+    if (completedVideoPastAppts.length === 0) return;
+    completedVideoPastAppts.forEach(a => {
       if (!doctorPastSessions[a.id]) {
         consultationsApi.getSession(a.id)
           .then(sess => {
@@ -298,7 +306,7 @@ export const DoctorDashboard: React.FC = () => {
           .catch(() => {});
       }
     });
-  }, [rawPastAppts]);
+  }, [completedVideoPastAppts]);
 
   // What the table shows is derived from the active tab.
   const queue = tab === 'active' ? activeQueue : pastQueue;
@@ -331,6 +339,28 @@ export const DoctorDashboard: React.FC = () => {
     setOverrideScore(item.urgency === 'EMG' ? 'Emergency' : item.urgency === 'URG' ? 'Urgent' : 'Routine');
     setOverrideReason('');
     setSaveBanner(false);
+
+    if (!historySummaries[item.id]) {
+      setLoadingHistoryId(item.id);
+      setHistoryErrorId(prev => {
+        const next = { ...prev };
+        delete next[item.id];
+        return next;
+      });
+      appointmentsApi.getPatientHistorySummary(item.id)
+        .then(summary => {
+          setHistorySummaries(prev => ({ ...prev, [item.id]: summary }));
+        })
+        .catch(err => {
+          setHistoryErrorId(prev => ({
+            ...prev,
+            [item.id]: err?.message || 'Could not load patient history brief',
+          }));
+        })
+        .finally(() => {
+          setLoadingHistoryId(prev => (prev === item.id ? null : prev));
+        });
+    }
   };
 
   const [actionBusy, setActionBusy] = useState<string | null>(null);
@@ -646,47 +676,12 @@ export const DoctorDashboard: React.FC = () => {
                 </ul>
               </div>
 
-              {/* Questionnaire */}
-              {item.questionnaire.length > 0 && (
-                <div style={{
-                  background: '#ffffff',
-                  border: '1px solid #d9ece7',
-                  borderRadius: 14, padding: 16,
-                }}>
-                  <div style={{ fontSize: 12, fontWeight: 500, color: '#8aa39d', marginBottom: 10 }}>
-                    Questionnaire responses
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                    {item.questionnaire.map((q, idx) => (
-                      <div key={idx} style={{ paddingBottom: 10, borderBottom: idx < item.questionnaire.length - 1 ? '1px solid #eef5f3' : 'none' }}>
-                        <div style={{ fontSize: 12, color: '#52736d' }}>{q.q}</div>
-                        <div style={{ fontSize: 13, fontWeight: 500, color: '#0b3f3a', marginTop: 4 }}>{q.a}</div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Past visits */}
-              {item.pastVisits.length > 0 && (
-                <div style={{
-                  background: '#ffffff',
-                  border: '1px solid #d9ece7',
-                  borderRadius: 14, padding: 16,
-                }}>
-                  <div style={{ fontSize: 12, fontWeight: 500, color: '#8aa39d', marginBottom: 10 }}>
-                    Past visits &middot; {item.pastVisits.length}
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    {item.pastVisits.map((pv, idx) => (
-                      <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: '#0b3f3a' }}>
-                        <span>{pv.date} &middot; {pv.doctor}</span>
-                        <span style={{ color: '#52736d' }}>{pv.diagnosis}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
+              {/* AI Pre-Visit Patient History Summary, Questionnaires & Past Visits (FR-07 / FR-15) */}
+              <PreVisitHistorySection
+                summary={historySummaries[item.id]}
+                loading={loadingHistoryId === item.id}
+                error={historyErrorId[item.id]}
+              />
 
               {/* Attachments */}
               <div>
@@ -787,11 +782,19 @@ export const DoctorDashboard: React.FC = () => {
                 {tab === 'past' ? `Final status · ${queueStatus[item.id] ?? '—'}` : 'Actions'}
               </div>
 
-              {/* Video consult — primary action when mode is VID. Also available on past
-                  tab as a "Join summary" entry point. */}
-              {item.mode === 'VID' && (
+              {/* Video consult — primary action on active tab; summary modal on completed past visits. */}
+              {item.mode === 'VID' && (tab === 'active' || queueStatus[item.id] === 'COMPLETED') && (
                 <button
-                  onClick={() => navigate(`/consultation/${item.id}`)}
+                  onClick={() => {
+                    if (tab === 'past') {
+                      const appt = rawPastAppts.find(a => a.id === item.id);
+                      if (appt) {
+                        setSelectedSummaryAppt(appt);
+                        return;
+                      }
+                    }
+                    navigate(`/consultation/${item.id}`);
+                  }}
                   style={{
                     width: '100%',
                     background: '#0f766e', color: '#ffffff',
@@ -805,7 +808,7 @@ export const DoctorDashboard: React.FC = () => {
                   onMouseEnter={e => (e.currentTarget.style.backgroundColor = '#0d655e')}
                   onMouseLeave={e => (e.currentTarget.style.backgroundColor = '#0f766e')}
                 >
-                  <Video size={16} strokeWidth={1.75} />
+                  {tab === 'past' ? <FileText size={16} strokeWidth={1.75} /> : <Video size={16} strokeWidth={1.75} />}
                   {tab === 'past' ? 'View summary' : 'Start video consult'}
                 </button>
               )}
@@ -1999,7 +2002,7 @@ export const DoctorDashboard: React.FC = () => {
               Consultation Transcripts & Clinical Notes
             </h1>
             <div style={{ fontSize: '14px', color: '#52736d', marginTop: '4px' }}>
-              Deepgram speech-to-text transcripts, AI-generated advisory summaries, and verified clinician notes (DR-11, DR-15).
+              Live browser speech-to-text transcripts (Web Speech API), AI-generated advisory summaries, and verified clinician notes (DR-11, DR-15).
             </div>
           </section>
 
@@ -2009,7 +2012,7 @@ export const DoctorDashboard: React.FC = () => {
             gap: '16px',
             width: '100%',
           }}>
-            {rawPastAppts.length === 0 ? (
+            {completedVideoPastAppts.length === 0 ? (
               <div
                 style={{
                   gridColumn: '1 / -1',
@@ -2030,7 +2033,7 @@ export const DoctorDashboard: React.FC = () => {
                 </p>
               </div>
             ) : (
-              rawPastAppts.map(item => {
+              completedVideoPastAppts.map(item => {
                 const sess = doctorPastSessions[item.id];
                 const isTranscriptOpen = expandedDoctorTranscriptId === item.id;
                 const formattedDate = item.slotAt ? new Date(item.slotAt).toLocaleDateString(undefined, {
@@ -2040,11 +2043,18 @@ export const DoctorDashboard: React.FC = () => {
                   minute: '2-digit',
                 }) : 'Past Consultation';
 
-                const wholeSummary = (item.notes && !item.notes.startsWith('Video consultation completed. Summary generated'))
-                  ? item.notes
-                  : (sess?.summaryObservations
-                      ? sess.summaryObservations.split('\n\nClinical Observations')[0]
-                      : `Video telehealth consultation conducted with ${item.patientName || 'Patient'}. Clinical evaluation and treatment guidance recorded.`);
+                const isAuditOrPlaceholderNote = Boolean(
+                  item.notes &&
+                    (item.notes.startsWith('Video consultation completed. Summary generated') ||
+                      /^\[(OVERRIDE|ACCEPT|COMPLETE|START|NO_SHOW)(\]|\s)/.test(item.notes))
+                );
+                const wholeSummary =
+                  sess?.summaryCommunication ||
+                  (!isAuditOrPlaceholderNote && item.notes ? item.notes : '') ||
+                  (sess?.summaryObservations && sess.summaryObservations.includes('\n\nClinical Observations')
+                    ? sess.summaryObservations.split('\n\nClinical Observations')[0]
+                    : '') ||
+                  `Video telehealth consultation conducted with ${item.patientName || 'Patient'}. Clinical evaluation and treatment guidance recorded.`;
 
                 return (
                   <div key={item.id} style={{
@@ -2415,45 +2425,12 @@ export const DoctorDashboard: React.FC = () => {
                   </ul>
                 </div>
 
-                {/* Questionnaire responses */}
-                <div style={{
-                  border: '1px solid #d9ece7',
-                  borderRadius: '16px',
-                  padding: '16px',
-                  backgroundColor: '#ffffff',
-                }}>
-                  <div style={{ fontSize: '13px', fontWeight: 700, color: '#0b3f3a', marginBottom: '8px' }}>
-                    Questionnaire responses
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '12px' }}>
-                    {selectedItem.questionnaire.map((q, idx) => (
-                      <div key={idx} style={{ borderBottom: '1px solid #d9ece7', paddingBottom: '6px' }}>
-                        <div style={{ color: '#52736d' }}>{q.q}</div>
-                        <div style={{ fontWeight: 600, color: '#0b3f3a', marginTop: '2px' }}>{q.a}</div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Past Visits */}
-                <div style={{
-                  border: '1px solid #d9ece7',
-                  borderRadius: '16px',
-                  padding: '16px',
-                  backgroundColor: '#ffffff',
-                }}>
-                  <div style={{ fontSize: '13px', fontWeight: 700, color: '#0b3f3a', marginBottom: '8px' }}>
-                    Past visits ({selectedItem.pastVisits.length})
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '12px' }}>
-                    {selectedItem.pastVisits.map((pv, idx) => (
-                      <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', color: '#0b3f3a' }}>
-                        <span>{pv.date} · {pv.doctor}</span>
-                        <span style={{ color: '#52736d' }}>{pv.diagnosis}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
+                {/* AI Pre-Visit Patient History Summary, Questionnaires & Past Visits (FR-07 / FR-15) */}
+                <PreVisitHistorySection
+                  summary={historySummaries[selectedItem.id]}
+                  loading={loadingHistoryId === selectedItem.id}
+                  error={historyErrorId[selectedItem.id]}
+                />
 
                 {/* Attached Images / Documents */}
                 <div>
@@ -2628,9 +2605,9 @@ export const DoctorDashboard: React.FC = () => {
                       <Sparkles size={14} color="#0f766e" /> Whole Video Call Communication Summary
                     </div>
                     <p style={{ margin: 0, fontSize: '13px', lineHeight: 1.6, color: '#134e48', fontWeight: 500 }}>
-                      {doctorPastSessions[selectedItem.id]?.summaryObservations ||
-                        rawPastAppts.find(a => a.id === selectedItem.id)?.notes ||
-                        'Consultation concluded. Clinical evaluation, symptoms, and treatment plan recorded in visit summary.'}
+                      {doctorPastSessions[selectedItem.id]?.summaryCommunication ||
+                        doctorPastSessions[selectedItem.id]?.summaryObservations ||
+                        'Consultation concluded. Clinical evaluation and treatment plan recorded in visit summary.'}
                     </p>
                     {doctorPastSessions[selectedItem.id]?.transcript && (
                       <div style={{ marginTop: '12px', borderTop: '1px dashed #99f6e4', paddingTop: '10px' }}>
@@ -2672,7 +2649,7 @@ export const DoctorDashboard: React.FC = () => {
                     <strong style={{ color: '#0b3f3a' }}>{queueStatus[selectedItem.id] ?? '—'}</strong>
                   </div>
                   <div style={{ display: 'flex', gap: '10px' }}>
-                    {selectedItem.mode === 'VID' && (
+                    {selectedItem.mode === 'VID' && queueStatus[selectedItem.id] === 'COMPLETED' && (
                       <button
                         onClick={() => {
                           const appt = rawPastAppts.find(a => a.id === selectedItem.id);
@@ -2838,5 +2815,219 @@ export const DoctorDashboard: React.FC = () => {
         />
       )}
     </PageTransition>
+  );
+};
+
+const PreVisitHistorySection: React.FC<{
+  summary?: PatientHistorySummary;
+  loading: boolean;
+  error?: string;
+}> = ({ summary, loading, error }) => {
+  if (loading && !summary) {
+    return (
+      <div style={{
+        background: '#ffffff',
+        border: '1px solid #d9ece7',
+        borderRadius: 14,
+        padding: 16,
+        display: 'flex',
+        alignItems: 'center',
+        gap: 8,
+        fontSize: 13,
+        color: '#52736d',
+      }}>
+        <Loader2 size={15} className="animate-spin" color="#0f766e" />
+        <span>Generating plain-language patient history brief…</span>
+      </div>
+    );
+  }
+
+  if (error && !summary) {
+    return (
+      <div style={{
+        background: '#fef2f2',
+        border: '1px solid #fecaca',
+        borderRadius: 12,
+        padding: '10px 14px',
+        fontSize: 12.5,
+        color: '#b91c1c',
+      }}>
+        {error}
+      </div>
+    );
+  }
+
+  if (!summary) return null;
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      {/* AI Plain-Language Summary Card */}
+      <div style={{
+        background: 'linear-gradient(135deg, #f0faf7 0%, #ffffff 100%)',
+        border: '1px solid #bfe3da',
+        borderRadius: 14,
+        padding: 16,
+      }}>
+        <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 8,
+          marginBottom: 8,
+          flexWrap: 'wrap',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <Sparkles size={15} color="#0f766e" />
+            <span style={{ fontSize: 12.5, fontWeight: 700, color: '#0b3f3a', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              Pre-Visit AI History Brief
+            </span>
+          </div>
+          <span style={{
+            fontSize: 11,
+            fontWeight: 600,
+            padding: '2px 8px',
+            borderRadius: 999,
+            backgroundColor: summary.aiPowered ? '#dcfce7' : '#eef5f3',
+            color: summary.aiPowered ? '#15803d' : '#52736d',
+          }}>
+            {summary.aiPowered ? 'LLM Summary' : 'Clinical Brief'}
+          </span>
+        </div>
+
+        {(summary.age !== undefined || summary.gender || summary.bloodGroup || summary.allergies || summary.conditions) && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
+            {summary.age !== undefined && summary.age !== null && (
+              <span style={{ fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 999, background: '#ffffff', border: '1px solid #d9ece7', color: '#0b3f3a' }}>
+                Age {summary.age}
+              </span>
+            )}
+            {summary.gender && summary.gender !== 'PREFER_NOT_TO_SAY' && (
+              <span style={{ fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 999, background: '#ffffff', border: '1px solid #d9ece7', color: '#0b3f3a' }}>
+                {summary.gender}
+              </span>
+            )}
+            {summary.bloodGroup && (
+              <span style={{ fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 999, background: '#ffffff', border: '1px solid #d9ece7', color: '#0b3f3a' }}>
+                Blood: {summary.bloodGroup}
+              </span>
+            )}
+            {summary.allergies && (
+              <span style={{ fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 999, background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c' }}>
+                Allergy: {summary.allergies}
+              </span>
+            )}
+            {summary.conditions && (
+              <span style={{ fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 999, background: '#fef3c7', border: '1px solid #fde68a', color: '#92400e' }}>
+                Conditions: {summary.conditions}
+              </span>
+            )}
+          </div>
+        )}
+
+        <p style={{ margin: '0 0 10px 0', fontSize: 13.5, lineHeight: 1.6, color: '#0b3f3a' }}>
+          {summary.plainLanguageSummary}
+        </p>
+
+        {summary.keyHighlights && summary.keyHighlights.length > 0 && (
+          <ul style={{ margin: '0 0 10px 0', paddingLeft: 18, fontSize: 12.5, color: '#335c55', lineHeight: 1.55 }}>
+            {summary.keyHighlights.map((hl, idx) => (
+              <li key={idx}>{hl}</li>
+            ))}
+          </ul>
+        )}
+
+        <div style={{ fontSize: 11, color: '#6b8c85', borderTop: '1px solid #d9ece7', paddingTop: 6 }}>
+          {summary.disclaimer}
+        </div>
+      </div>
+
+      {/* Questionnaires */}
+      <div style={{
+        background: '#ffffff',
+        border: '1px solid #d9ece7',
+        borderRadius: 14,
+        padding: 16,
+      }}>
+        <div style={{ fontSize: 12, fontWeight: 600, color: '#8aa39d', marginBottom: 10 }}>
+          Pre-visit questionnaires &middot; {summary.questionnaires.length}
+        </div>
+        {summary.questionnaires.length === 0 ? (
+          <div style={{ fontSize: 12.5, color: '#8aa39d' }}>No triage questionnaires submitted yet.</div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {summary.questionnaires.slice(0, 4).map((q, idx) => (
+              <div
+                key={q.assessmentId}
+                style={{
+                  paddingBottom: 10,
+                  borderBottom: idx < Math.min(4, summary.questionnaires.length) - 1 ? '1px solid #eef5f3' : 'none',
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12 }}>
+                  <span style={{ fontWeight: 600, color: '#0b3f3a' }}>{q.chiefComplaint}</span>
+                  <span style={{ color: '#8aa39d' }}>
+                    {q.submittedAt ? new Date(q.submittedAt).toLocaleDateString() : ''}
+                  </span>
+                </div>
+                <div style={{ fontSize: 12, color: '#52736d', marginTop: 3 }}>
+                  Duration: {q.durationDays}d &middot; Pain: {q.painLevel}/10 &middot; Urgency: <strong>{q.urgency}</strong>
+                  {q.fever ? ' · Fever' : ''}
+                  {q.chestPain ? ' · Chest pain' : ''}
+                  {q.shortnessOfBreath ? ' · Shortness of breath' : ''}
+                </div>
+                {q.symptoms && q.symptoms.length > 0 && (
+                  <div style={{ fontSize: 11.5, color: '#0f766e', marginTop: 3 }}>
+                    Symptoms: {q.symptoms.join(', ')}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Past Visits */}
+      <div style={{
+        background: '#ffffff',
+        border: '1px solid #d9ece7',
+        borderRadius: 14,
+        padding: 16,
+      }}>
+        <div style={{ fontSize: 12, fontWeight: 600, color: '#8aa39d', marginBottom: 10 }}>
+          Past visits &middot; {summary.pastVisits.length}
+        </div>
+        {summary.pastVisits.length === 0 ? (
+          <div style={{ fontSize: 12.5, color: '#8aa39d' }}>No previous consultations on record.</div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {summary.pastVisits.slice(0, 5).map((pv, idx) => (
+              <div
+                key={pv.appointmentId}
+                style={{
+                  paddingBottom: 10,
+                  borderBottom: idx < Math.min(5, summary.pastVisits.length) - 1 ? '1px solid #eef5f3' : 'none',
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, color: '#0b3f3a', fontWeight: 600 }}>
+                  <span>
+                    {pv.visitedAt ? new Date(pv.visitedAt).toLocaleDateString() : '—'} &middot; {pv.doctorName} ({pv.specialty})
+                  </span>
+                  <span style={{ color: '#0f766e', fontWeight: 500 }}>{pv.status}</span>
+                </div>
+                <div style={{ fontSize: 12, color: '#52736d', marginTop: 3 }}>
+                  {pv.chiefComplaint || 'Follow-up consultation'}
+                  {pv.summaryAdvice ? ` — Advice: ${pv.summaryAdvice}` : ''}
+                </div>
+                {pv.prescribedMedications && pv.prescribedMedications.length > 0 && (
+                  <div style={{ fontSize: 11.5, color: '#0b3f3a', marginTop: 3 }}>
+                    Rx: {pv.prescribedMedications.join(', ')}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
   );
 };
