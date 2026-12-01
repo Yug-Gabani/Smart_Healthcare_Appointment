@@ -10,7 +10,6 @@ import {
   Printer,
   Copy,
   Check,
-  MessageSquare,
   ShieldCheck,
   Loader2,
 } from 'lucide-react';
@@ -26,7 +25,6 @@ export const MeetingSummaryModal: React.FC<MeetingSummaryModalProps> = ({ appoin
   const [session, setSession] = useState<ConsultationSession | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [copied, setCopied] = useState<boolean>(false);
-  const [showTranscript, setShowTranscript] = useState<boolean>(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -244,9 +242,9 @@ Verified Telehealth Medical Summary
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#0f766e', fontWeight: 700, fontSize: '14px', marginBottom: '6px' }}>
                     <Sparkles size={16} />
-                    <span>Consultation Communication Summary</span>
+                    <span>Optimal Consultation Summary</span>
                   </div>
-                  <p style={{ margin: 0, fontSize: '14px', color: '#134e48', lineHeight: 1.55 }}>
+                  <p style={{ margin: 0, fontSize: '14px', color: '#134e48', lineHeight: 1.55, whiteSpace: 'pre-line' }}>
                     {communicationSummary}
                   </p>
                 </div>
@@ -342,58 +340,6 @@ Verified Telehealth Medical Summary
                   {followUp}
                 </p>
               </div>
-
-              {/* Collapsible Transcript */}
-              {session?.transcript && (
-                <div
-                  style={{
-                    borderRadius: '16px',
-                    border: '1px solid #e2ece9',
-                    overflow: 'hidden',
-                  }}
-                >
-                  <button
-                    onClick={() => setShowTranscript(!showTranscript)}
-                    style={{
-                      width: '100%',
-                      padding: '12px 18px',
-                      backgroundColor: '#f8fafc',
-                      border: 'none',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      fontSize: '13px',
-                      fontWeight: 600,
-                      color: '#475569',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <MessageSquare size={15} />
-                      In-Call Discussion Transcript ({showTranscript ? 'Hide' : 'Show'})
-                    </span>
-                    <span style={{ fontSize: '12px', color: '#94a3b8' }}>{showTranscript ? '▲' : '▼'}</span>
-                  </button>
-
-                  {showTranscript && (
-                    <div
-                      style={{
-                        padding: '16px',
-                        backgroundColor: '#ffffff',
-                        fontSize: '12px',
-                        color: '#334155',
-                        lineHeight: 1.6,
-                        maxHeight: '200px',
-                        overflowY: 'auto',
-                        whiteSpace: 'pre-wrap',
-                        fontFamily: 'monospace',
-                      }}
-                    >
-                      {session.transcript}
-                    </div>
-                  )}
-                </div>
-              )}
             </div>
           )}
         </div>

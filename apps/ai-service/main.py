@@ -42,6 +42,8 @@ class ConsultationSummaryRequest(BaseModel):
 class ConsultationSummaryResponse(BaseModel):
     chief_complaint: str
     communication_summary: Optional[str] = Field("", description="Full holistic summary of the video call communication")
+    condensed_transcript: str = Field("", description="Cleaned and condensed dialogue digest")
+    key_points: List[str] = Field(default_factory=list, description="Concise clinical takeaways from the transcript")
     observations: str
     doctor_advice: str
     prescribed_actions: str
@@ -74,6 +76,10 @@ def summarize_consultation(payload: ConsultationSummaryRequest):
             "clinician_observations": payload.observations or "",
             "clinician_prescribed_actions": payload.prescribed_actions or "",
             "clinician_follow_up": payload.follow_up or "",
+            "cleaned_transcript": "",
+            "condensed_transcript": "",
+            "key_points": [],
+            "needs_ai_synthesis": False,
             "communication_summary": None,
             "observations": None,
             "doctor_advice": None,
@@ -88,6 +94,8 @@ def summarize_consultation(payload: ConsultationSummaryRequest):
         return ConsultationSummaryResponse(
             chief_complaint=payload.chief_complaint or "Teleconsultation follow-up",
             communication_summary=final_state.get("communication_summary") or "",
+            condensed_transcript=final_state.get("condensed_transcript") or "",
+            key_points=final_state.get("key_points") or [],
             observations=final_state.get("observations") or "",
             doctor_advice=final_state.get("doctor_advice") or "",
             prescribed_actions=final_state.get("prescribed_actions") or "",
