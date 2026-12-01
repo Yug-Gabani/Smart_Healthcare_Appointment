@@ -31,6 +31,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
@@ -40,6 +41,18 @@ import java.util.stream.Collectors;
 public class ConsultationService {
 
     private static final Logger log = LoggerFactory.getLogger(ConsultationService.class);
+    private static final int MAX_SIGNAL_PAYLOAD_CHARS = 65_536;
+    private static final Set<String> ALLOWED_CLIENT_SIGNAL_TYPES = Set.of(
+            "PEER_READY",
+            "SDP_OFFER",
+            "SDP_ANSWER",
+            "OFFER",
+            "ANSWER",
+            "ICE_CANDIDATE",
+            "MEDIA_STATE",
+            "CHAT",
+            "TRANSCRIPT_CHUNK"
+    );
 
     private final ConsultationSessionRepository sessionRepository;
     private final AppointmentRepository appointmentRepository;
@@ -73,8 +86,13 @@ public class ConsultationService {
         this.restClient = RestClient.builder().build();
     }
 
-    @Transactional
-    public ConsultationSessionResponse getOrCreateSession(UUID appointmentId, UUID requesterId) {
+    private record ParticipantContext(Appointment appointment, Doctor doctor, boolean isDoctor, boolean isPatient) {}
+
+    /**
+     * Verifies that the appointment exists, is a VIDEO consultation, and that the
+     * caller is either the assigned patient or the assigned doctor.
+     */
+    private ParticipantContext authorizeParticipant(UUID appointmentId, UUID requesterId) {
         Appointment appt = appointmentRepository.findById(appointmentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Appointment", appointmentId));
 
@@ -82,15 +100,37 @@ public class ConsultationService {
             throw new BusinessRuleException("Appointment " + appointmentId + " is an in-person clinic visit, not a video consultation.");
         }
 
-        // Verify that requester is either the patient or the doctor
         Doctor doctor = doctorRepository.findById(appt.getDoctorId())
                 .orElseThrow(() -> new ResourceNotFoundException("Doctor", appt.getDoctorId()));
-        boolean isDoctor = doctor.getUserId().equals(requesterId);
-        boolean isPatient = appt.getPatientId().equals(requesterId);
+        boolean isDoctor = requesterId != null && doctor.getUserId() != null && doctor.getUserId().equals(requesterId);
+        boolean isPatient = requesterId != null && appt.getPatientId().equals(requesterId);
 
         if (!isDoctor && !isPatient) {
             throw new BusinessRuleException("You are not an authorized participant in this consultation.");
         }
+        return new ParticipantContext(appt, doctor, isDoctor, isPatient);
+    }
+
+    /**
+     * Rejects room initialization, signaling, and completion for cancelled, expired, or no-show appointments.
+     */
+    private void ensureNotTerminatedOrCancelled(Appointment appt) {
+        if (appt.getStatus() == AppointmentStatus.CANCELLED
+                || appt.getStatus() == AppointmentStatus.EXPIRED
+                || appt.getStatus() == AppointmentStatus.NO_SHOW) {
+            throw new BusinessRuleException(
+                    "Consultation room is unavailable because this appointment is "
+                            + appt.getStatus().name().toLowerCase().replace('_', '-') + "."
+            );
+        }
+    }
+
+    @Transactional
+    public ConsultationSessionResponse getOrCreateSession(UUID appointmentId, UUID requesterId) {
+        ParticipantContext ctx = authorizeParticipant(appointmentId, requesterId);
+        Appointment appt = ctx.appointment();
+        Doctor doctor = ctx.doctor();
+        ensureNotTerminatedOrCancelled(appt);
 
         DoctorSlot slot = slotRepository.findById(appt.getSlotId())
                 .orElseThrow(() -> new ResourceNotFoundException("Slot", appt.getSlotId()));
@@ -100,6 +140,43 @@ public class ConsultationService {
 
         String patientName = patientUser != null ? patientUser.getFullName() : "Patient";
         String doctorName = doctorUser != null ? "Dr. " + doctorUser.getFullName() : "Doctor";
+        OffsetDateTime slotAt = slot.getSlotAt();
+
+        // If the appointment was already completed (e.g. via dashboard "Mark complete"), do not create
+        // a new joinable SCHEDULED session; return a read-only completed view instead.
+        if (appt.getStatus() == AppointmentStatus.COMPLETED) {
+            ConsultationSession existing = sessionRepository.findByAppointmentId(appointmentId).orElse(null);
+            if (existing == null) {
+                return new ConsultationSessionResponse(
+                        null,
+                        appointmentId,
+                        "pc-room-" + appointmentId.toString().substring(0, 8),
+                        ConsultationSessionStatus.COMPLETED,
+                        false,
+                        "This consultation has concluded. The clinical summary is saved below.",
+                        slotAt,
+                        doctorName,
+                        patientName,
+                        null,
+                        appt.getUpdatedAt(),
+                        null,
+                        appt.getChiefComplaint(),
+                        appt.getNotes(),
+                        null,
+                        null,
+                        null,
+                        appt.getCreatedAt()
+                );
+            }
+            return toResponse(
+                    existing,
+                    slotAt,
+                    doctorName,
+                    patientName,
+                    false,
+                    "This consultation has concluded. The clinical summary is saved below."
+            );
+        }
 
         ConsultationSession session = sessionRepository.findByAppointmentId(appointmentId)
                 .orElseGet(() -> {
@@ -113,7 +190,6 @@ public class ConsultationService {
                 });
 
         OffsetDateTime now = OffsetDateTime.now();
-        OffsetDateTime slotAt = slot.getSlotAt();
 
         // Timing activation rule:
         // Room opens 30 mins before slotAt until slotAt + 12 hours.
@@ -123,10 +199,11 @@ public class ConsultationService {
         boolean roomAlreadyStarted = session.getStatus() == ConsultationSessionStatus.WAITING
                 || session.getStatus() == ConsultationSessionStatus.IN_PROGRESS;
         boolean isDevOrTest = "dev".equalsIgnoreCase(activeProfile) || "test".equalsIgnoreCase(activeProfile);
-        boolean canJoin = isDoctor || inWindow || roomAlreadyStarted || isDevOrTest;
+        boolean isNotCompleted = session.getStatus() != ConsultationSessionStatus.COMPLETED;
+        boolean canJoin = isNotCompleted && (ctx.isDoctor() || inWindow || roomAlreadyStarted || isDevOrTest);
 
         String joinMessage;
-        if (session.getStatus() == ConsultationSessionStatus.COMPLETED) {
+        if (!isNotCompleted) {
             joinMessage = "This consultation has concluded. The clinical summary is saved below.";
         } else if (canJoin) {
             joinMessage = "Consultation room is active. Click to join the video session.";
@@ -141,6 +218,13 @@ public class ConsultationService {
     @Transactional
     public ConsultationSessionResponse startConsultation(UUID appointmentId, UUID requesterId) {
         ConsultationSessionResponse current = getOrCreateSession(appointmentId, requesterId);
+        if (current.status() == ConsultationSessionStatus.COMPLETED) {
+            throw new BusinessRuleException("Consultation has already been completed.");
+        }
+        if (!current.canJoin()) {
+            throw new BusinessRuleException(current.joinMessage());
+        }
+
         ConsultationSession session = sessionRepository.findByAppointmentId(appointmentId)
                 .orElseThrow(() -> new ResourceNotFoundException("ConsultationSession", appointmentId));
 
@@ -161,19 +245,30 @@ public class ConsultationService {
             appointmentRepository.save(appt);
         }
 
-        session = sessionRepository.save(session);
+        sessionRepository.save(session);
         return getOrCreateSession(appointmentId, requesterId);
     }
 
     @Transactional
     public ConsultationSessionResponse endConsultation(UUID appointmentId, UUID requesterId, ConsultationEndRequest req) {
-        Appointment appt = appointmentRepository.findById(appointmentId)
-                .orElseThrow(() -> new ResourceNotFoundException("Appointment", appointmentId));
+        ParticipantContext ctx = authorizeParticipant(appointmentId, requesterId);
+        if (!ctx.isDoctor()) {
+            throw new BusinessRuleException("Only the assigned clinician can conclude this consultation and generate the clinical summary.");
+        }
+
+        Appointment appt = ctx.appointment();
+        ensureNotTerminatedOrCancelled(appt);
+        if (appt.getStatus() == AppointmentStatus.COMPLETED) {
+            throw new BusinessRuleException("Consultation has already been completed.");
+        }
 
         ConsultationSession session = sessionRepository.findByAppointmentId(appointmentId)
                 .orElseThrow(() -> new ResourceNotFoundException("ConsultationSession", appointmentId));
+        if (session.getStatus() == ConsultationSessionStatus.COMPLETED) {
+            throw new BusinessRuleException("Consultation session has already concluded.");
+        }
 
-        Doctor doctor = doctorRepository.findById(appt.getDoctorId()).orElse(null);
+        Doctor doctor = ctx.doctor();
         User patient = userRepository.findById(appt.getPatientId()).orElse(null);
 
         // Build structured clinical summary
@@ -231,7 +326,7 @@ public class ConsultationService {
         session.setSummaryPrescribedActions(actions);
         session.setSummaryFollowUp(followUp);
 
-        session = sessionRepository.save(session);
+        sessionRepository.save(session);
 
         // Automatically advance the appointment status to COMPLETED and save the whole communication summary in notes
         appt.setStatus(AppointmentStatus.COMPLETED);
@@ -239,10 +334,10 @@ public class ConsultationService {
         appointmentRepository.save(appt);
 
         // Broadcast an END_CALL message so connected peers immediately transition to summary screen
-        pushSignal(appointmentId, new ConsultationSignalMessage(
+        enqueueSignal(appointmentId, new ConsultationSignalMessage(
                 "END_CALL",
                 requesterId,
-                doctor != null && doctor.getUserId().equals(requesterId) ? "DOCTOR" : "PATIENT",
+                "DOCTOR",
                 "Consultation completed by clinician",
                 System.currentTimeMillis()
         ));
@@ -250,7 +345,43 @@ public class ConsultationService {
         return getOrCreateSession(appointmentId, requesterId);
     }
 
+    @Transactional(readOnly = true)
     public void pushSignal(UUID appointmentId, ConsultationSignalMessage message) {
+        if (message == null || message.senderId() == null) {
+            throw new BusinessRuleException("Signal sender is required.");
+        }
+        if (message.type() == null || message.type().isBlank()) {
+            throw new BusinessRuleException("Signal type is required.");
+        }
+        String normalizedType = message.type().trim().toUpperCase();
+        if (!ALLOWED_CLIENT_SIGNAL_TYPES.contains(normalizedType)) {
+            throw new BusinessRuleException("Unsupported or restricted signal type: " + message.type());
+        }
+        if (message.payload() == null) {
+            throw new BusinessRuleException("Signal payload is required.");
+        }
+        if (message.payload().length() > MAX_SIGNAL_PAYLOAD_CHARS) {
+            throw new BusinessRuleException("Signal payload exceeds maximum allowed size.");
+        }
+
+        ParticipantContext ctx = authorizeParticipant(appointmentId, message.senderId());
+        Appointment appt = ctx.appointment();
+        ensureNotTerminatedOrCancelled(appt);
+        if (appt.getStatus() == AppointmentStatus.COMPLETED) {
+            throw new BusinessRuleException("Cannot send signals to a completed consultation.");
+        }
+
+        String canonicalRole = ctx.isDoctor() ? "DOCTOR" : "PATIENT";
+        enqueueSignal(appointmentId, new ConsultationSignalMessage(
+                normalizedType,
+                message.senderId(),
+                canonicalRole,
+                message.payload(),
+                message.timestamp()
+        ));
+    }
+
+    private void enqueueSignal(UUID appointmentId, ConsultationSignalMessage message) {
         long now = System.currentTimeMillis();
         long monotonicTs = lastSignalTimestamp.updateAndGet(prev -> Math.max(now, prev + 1));
         ConsultationSignalMessage stamped = new ConsultationSignalMessage(
@@ -271,7 +402,11 @@ public class ConsultationService {
         });
     }
 
+    @Transactional(readOnly = true)
     public List<ConsultationSignalMessage> pollSignals(UUID appointmentId, UUID requesterId, long since) {
+        ParticipantContext ctx = authorizeParticipant(appointmentId, requesterId);
+        ensureNotTerminatedOrCancelled(ctx.appointment());
+
         List<ConsultationSignalMessage> q = signalQueues.get(appointmentId);
         if (q == null) return List.of();
         synchronized (q) {
