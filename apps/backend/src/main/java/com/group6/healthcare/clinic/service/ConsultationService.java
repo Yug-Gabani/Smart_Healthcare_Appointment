@@ -1,5 +1,6 @@
 package com.group6.healthcare.clinic.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.group6.healthcare.clinic.dto.ConsultationEndRequest;
 import com.group6.healthcare.clinic.dto.ConsultationSessionResponse;
 import com.group6.healthcare.clinic.dto.ConsultationSignalMessage;
@@ -20,11 +21,16 @@ import com.group6.healthcare.user.entity.User;
 import com.group6.healthcare.user.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.ZSetOperations;
+import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestClient;
 
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -35,13 +41,22 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
-import java.util.stream.Collectors;
 
 @Service
 public class ConsultationService {
 
     private static final Logger log = LoggerFactory.getLogger(ConsultationService.class);
     private static final int MAX_SIGNAL_PAYLOAD_CHARS = 65_536;
+    private static final long SIGNAL_RETENTION_MS = 120_000L;
+    private static final long SIGNAL_TTL_SECONDS = 180L;
+    private static final String SIGNAL_KEY_PREFIX = "consultation:signals:";
+    private static final String SIGNAL_TS_KEY_PREFIX = "consultation:signals:ts:";
+    private static final String NEXT_SIGNAL_TS_LUA =
+            "local now = tonumber(ARGV[1]) " +
+            "local last = tonumber(redis.call('get', KEYS[1]) or '0') " +
+            "local ts = math.max(now, last + 1) " +
+            "redis.call('set', KEYS[1], tostring(ts), 'EX', tonumber(ARGV[2])) " +
+            "return ts";
     private static final Set<String> ALLOWED_CLIENT_SIGNAL_TYPES = Set.of(
             "PEER_READY",
             "SDP_OFFER",
@@ -60,6 +75,10 @@ public class ConsultationService {
     private final DoctorSlotRepository slotRepository;
     private final UserRepository userRepository;
     private final RestClient restClient;
+    private final ObjectMapper signalObjectMapper = new ObjectMapper();
+
+    @Autowired(required = false)
+    private StringRedisTemplate redisTemplate;
 
     @Value("${app.ai.service-url:http://localhost:8001}")
     private String aiServiceUrl;
@@ -67,8 +86,8 @@ public class ConsultationService {
     @Value("${spring.profiles.active:dev}")
     private String activeProfile;
 
-    // In-memory signaling bus for peer-to-peer WebRTC SDP & ICE candidate exchange.
-    // Key: appointmentId, Value: synchronized list of recent signal messages with monotonic timestamps.
+    // Resilient local fallback signaling bus when Redis is offline or unconfigured (e.g. test profile).
+    // Empty/expired appointment rooms are automatically evicted so long-running processes do not leak memory.
     private final Map<UUID, List<ConsultationSignalMessage>> signalQueues = new ConcurrentHashMap<>();
     private final AtomicLong lastSignalTimestamp = new AtomicLong(0);
 
@@ -383,6 +402,41 @@ public class ConsultationService {
 
     private void enqueueSignal(UUID appointmentId, ConsultationSignalMessage message) {
         long now = System.currentTimeMillis();
+        if (redisTemplate != null) {
+            try {
+                String signalKey = SIGNAL_KEY_PREFIX + appointmentId;
+                String tsKey = SIGNAL_TS_KEY_PREFIX + appointmentId;
+                DefaultRedisScript<Long> tsScript = new DefaultRedisScript<>(NEXT_SIGNAL_TS_LUA, Long.class);
+                Long monotonicTs = redisTemplate.execute(
+                        tsScript,
+                        Collections.singletonList(tsKey),
+                        String.valueOf(now),
+                        String.valueOf(SIGNAL_TTL_SECONDS)
+                );
+                ZSetOperations<String, String> zSet = redisTemplate.opsForZSet();
+                if (monotonicTs != null && zSet != null) {
+                    ConsultationSignalMessage stamped = new ConsultationSignalMessage(
+                            message.type(),
+                            message.senderId(),
+                            message.senderRole(),
+                            message.payload(),
+                            monotonicTs
+                    );
+                    String serialized = signalObjectMapper.writeValueAsString(stamped);
+                    long cutoff = monotonicTs - SIGNAL_RETENTION_MS;
+                    zSet.removeRangeByScore(signalKey, Double.NEGATIVE_INFINITY, cutoff - 1);
+                    zSet.add(signalKey, serialized, monotonicTs);
+                    redisTemplate.expire(signalKey, Duration.ofSeconds(SIGNAL_TTL_SECONDS));
+                    return;
+                }
+            } catch (Exception ex) {
+                log.debug("[SIGNAL REDIS] Redis signaling push unavailable ({}); falling back to local signal queue.", ex.getMessage());
+            }
+        }
+        enqueueSignalLocal(appointmentId, message, now);
+    }
+
+    private void enqueueSignalLocal(UUID appointmentId, ConsultationSignalMessage message, long now) {
         long monotonicTs = lastSignalTimestamp.updateAndGet(prev -> Math.max(now, prev + 1));
         ConsultationSignalMessage stamped = new ConsultationSignalMessage(
                 message.type(),
@@ -391,15 +445,26 @@ public class ConsultationService {
                 message.payload(),
                 monotonicTs
         );
+        long cutoff = monotonicTs - SIGNAL_RETENTION_MS;
         signalQueues.compute(appointmentId, (k, list) -> {
             List<ConsultationSignalMessage> q = (list == null) ? Collections.synchronizedList(new ArrayList<>()) : list;
-            long cutoff = System.currentTimeMillis() - 120_000; // retain for 2 minutes
             synchronized (q) {
                 q.removeIf(m -> m.timestamp() < cutoff);
                 q.add(stamped);
             }
             return q;
         });
+        purgeExpiredLocalQueues(cutoff);
+    }
+
+    private void purgeExpiredLocalQueues(long cutoff) {
+        signalQueues.keySet().forEach(roomId ->
+                signalQueues.computeIfPresent(roomId, (k, list) -> {
+                    synchronized (list) {
+                        list.removeIf(m -> m.timestamp() < cutoff);
+                        return list.isEmpty() ? null : list;
+                    }
+                }));
     }
 
     @Transactional(readOnly = true)
@@ -407,13 +472,50 @@ public class ConsultationService {
         ParticipantContext ctx = authorizeParticipant(appointmentId, requesterId);
         ensureNotTerminatedOrCancelled(ctx.appointment());
 
-        List<ConsultationSignalMessage> q = signalQueues.get(appointmentId);
-        if (q == null) return List.of();
-        synchronized (q) {
-            return q.stream()
-                    .filter(m -> m.timestamp() > since && !requesterId.equals(m.senderId()))
-                    .collect(Collectors.toList());
+        if (redisTemplate != null) {
+            try {
+                ZSetOperations<String, String> zSet = redisTemplate.opsForZSet();
+                if (zSet != null) {
+                    String signalKey = SIGNAL_KEY_PREFIX + appointmentId;
+                    double minScore = Math.max(0L, since) + 1.0;
+                    Set<String> raw = zSet.rangeByScore(signalKey, minScore, Double.POSITIVE_INFINITY);
+                    if (raw != null) {
+                        List<ConsultationSignalMessage> messages = new ArrayList<>();
+                        for (String entry : raw) {
+                            ConsultationSignalMessage msg = signalObjectMapper.readValue(entry, ConsultationSignalMessage.class);
+                            if (msg.timestamp() > since && !requesterId.equals(msg.senderId())) {
+                                messages.add(msg);
+                            }
+                        }
+                        return messages;
+                    }
+                }
+            } catch (Exception ex) {
+                log.debug("[SIGNAL REDIS] Redis signaling poll unavailable ({}); falling back to local signal queue.", ex.getMessage());
+            }
         }
+
+        return pollSignalsLocal(appointmentId, requesterId, since);
+    }
+
+    private List<ConsultationSignalMessage> pollSignalsLocal(UUID appointmentId, UUID requesterId, long since) {
+        long cutoff = System.currentTimeMillis() - SIGNAL_RETENTION_MS;
+        List<ConsultationSignalMessage> matches = new ArrayList<>();
+        signalQueues.computeIfPresent(appointmentId, (k, q) -> {
+            synchronized (q) {
+                q.removeIf(m -> m.timestamp() < cutoff);
+                if (q.isEmpty()) {
+                    return null;
+                }
+                for (ConsultationSignalMessage m : q) {
+                    if (m.timestamp() > since && !requesterId.equals(m.senderId())) {
+                        matches.add(m);
+                    }
+                }
+                return q;
+            }
+        });
+        return matches;
     }
 
     private ConsultationSessionResponse toResponse(
