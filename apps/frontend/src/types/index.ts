@@ -787,6 +787,5 @@ export interface PatientHistorySummary {
   pastVisits: PastVisitSummaryItem[];
   questionnaires: PatientQuestionnaireItem[];
 }
->>>>>>> 84e2d1ca24ac4197843505a11c125377a5e358d0
 
 
