@@ -37,7 +37,7 @@ concurrency:
 env:
   # Backend Render URL — matches apps/frontend/vercel.json's rewrite destination.
   # If the Render service is ever renamed, update this value.
-  RENDER_URL: https://smart-healthcare-appointment-lp91.onrender.com
+  RENDER_URL: https://smart-healthcare-appointment-1-gsjm.onrender.com
   # AI service Render URL — matches apps/frontend/vercel.json's /ai rewrite.
   AI_SERVICE_URL: https://pulsecare-ai-5s2a.onrender.com
 
