@@ -3,6 +3,9 @@ package com.group6.healthcare.clinic.dto;
 import com.group6.healthcare.clinic.entity.AppointmentStatus;
 import com.group6.healthcare.clinic.entity.ConsultationType;
 import com.group6.healthcare.clinic.entity.Urgency;
+import com.group6.healthcare.clinic.entity.QueueStatus;
+import com.group6.healthcare.clinic.entity.ClinicalPriority;
+import com.group6.healthcare.clinic.entity.EarlyInvitationStatus;
 
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -34,7 +37,17 @@ public record AppointmentResponse(
         Long refundAmountPaise,
         Integer rescheduleCount,
         OffsetDateTime lastRescheduledAt,
-        UUID parentAppointmentId
+        UUID parentAppointmentId,
+        OffsetDateTime windowStart,
+        OffsetDateTime windowEnd,
+        OffsetDateTime checkInOpenAt,
+        OffsetDateTime checkedInAt,
+        QueueStatus queueStatus,
+        ClinicalPriority clinicalPriority,
+        boolean eligibleForWaitingRoom,
+        OffsetDateTime joinDeadline,
+        EarlyInvitationStatus earlyInvitationStatus,
+        UUID pendingInvitationId
 ) {
     public AppointmentResponse(
             UUID id,
@@ -62,7 +75,7 @@ public record AppointmentResponse(
                 doctorHospital, doctorAvatarUrl, slotId, slotAt, assessmentId,
                 consultationType, urgency, status, chiefComplaint, notes,
                 createdAt, updatedAt, attachments, null, null, null, null,
-                0, null, null
+                0, null, null, null, null, null, null, null, null, false, null, null, null
         );
     }
 
@@ -91,7 +104,7 @@ public record AppointmentResponse(
                 doctorHospital, doctorAvatarUrl, slotId, slotAt, assessmentId,
                 consultationType, urgency, status, chiefComplaint, notes,
                 createdAt, updatedAt, List.of(), null, null, null, null,
-                0, null, null
+                0, null, null, null, null, null, null, null, null, false, null, null, null
         );
     }
 
@@ -126,7 +139,7 @@ public record AppointmentResponse(
                 doctorHospital, doctorAvatarUrl, slotId, slotAt, assessmentId,
                 consultationType, urgency, status, chiefComplaint, notes,
                 createdAt, updatedAt, attachments, cancellationReason, cancelledAt,
-                refundPercentage, refundAmountPaise, 0, null, null
+                refundPercentage, refundAmountPaise, 0, null, null, null, null, null, null, null, null, false, null, null, null
         );
     }
 }
