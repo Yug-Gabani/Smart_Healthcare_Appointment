@@ -1,0 +1,107 @@
+<mxfile host="app.diagrams.net" agent="PulseCare">
+  <diagram id="s6-class" name="Sprint 6 - Class Diagram">
+    <mxGraphModel dx="1596" dy="667" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1500" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;fontSize=18;fontStyle=1" value="Sprint 6 — AI Triage, Session Continuity, Patient Flows (Class Diagram)" vertex="1">
+          <mxGeometry height="30" width="1100" x="200" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="tsvc" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;" value="&lt;b&gt;TriageService (extended)&lt;/b&gt;&lt;hr&gt;- repository: TriageAssessmentRepository&lt;br&gt;- restClient: RestClient&lt;br&gt;- aiServiceUrl: String&lt;hr&gt;+ assess(patientId, req): TriageResponse&lt;br&gt;- tryAiAssessment(req, symptoms): AiTriageResult&lt;br&gt;- computeSafetyFloor(req, symptoms): Urgency&lt;br&gt;- max(a, b): Urgency  // AI output never downgrades floor&lt;br&gt;- classifyWithRules(req, symptoms): Classification" vertex="1">
+          <mxGeometry height="220" width="360" x="60" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="llmfact" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;" value="&lt;b&gt;llm_factory.py (ai-service)&lt;/b&gt;&lt;hr&gt;+ active_provider(): &#39;google&#39;|&#39;openrouter&#39;|&#39;none&#39;&lt;br&gt;+ active_model(): str&lt;br&gt;+ get_llm(temp, max_tokens, title): BaseChatModel&lt;br&gt;+ extract_text(resp): str  // list|str normaliser" vertex="1">
+          <mxGeometry height="160" width="360" x="460" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="trpy" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;" value="&lt;b&gt;triage.py (ai-service)&lt;/b&gt;&lt;hr&gt;assess_triage(req: TriageAssessRequest):&lt;br&gt;&amp;nbsp;&amp;nbsp;TriageAssessResult&lt;br&gt;&amp;nbsp;&amp;nbsp;1. deterministic = _deterministic_assessment(req)&lt;br&gt;&amp;nbsp;&amp;nbsp;2. llm = get_llm()  // from factory&lt;br&gt;&amp;nbsp;&amp;nbsp;3. if llm: invoke ChatPromptTemplate → JSON&lt;br&gt;&amp;nbsp;&amp;nbsp;4. if parse/invoke fails → deterministic&lt;br&gt;&amp;nbsp;&amp;nbsp;5. return result with ai_powered flag" vertex="1">
+          <mxGeometry height="200" width="340" x="860" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="trext" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;" value="&lt;b&gt;TriageAssessment (extended V24)&lt;/b&gt;&lt;hr&gt;+ aiPowered: boolean&lt;br&gt;+ confidence: BigDecimal (0..1)&lt;br&gt;+ redFlagsJson: String&lt;br&gt;+ recommendedActionsJson: String" vertex="1">
+          <mxGeometry height="130" width="360" x="60" y="360" as="geometry" />
+        </mxCell>
+        <mxCell id="asvc" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;" value="&lt;b&gt;AppointmentService (extended)&lt;/b&gt;&lt;hr&gt;+ reschedule(patientId, appointmentId, newSlotId):&lt;br&gt;&amp;nbsp;&amp;nbsp;AppointmentResponse&lt;br&gt;&amp;nbsp;&amp;nbsp;// atomic slot swap, same doctor&lt;br&gt;+ bookFollowUp(patientId, originalId, slotId, type):&lt;br&gt;&amp;nbsp;&amp;nbsp;AppointmentResponse&lt;br&gt;&amp;nbsp;&amp;nbsp;// links parent_appointment_id" vertex="1">
+          <mxGeometry height="190" width="360" x="460" y="360" as="geometry" />
+        </mxCell>
+        <mxCell id="apptext" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;" value="&lt;b&gt;Appointment (V23 columns)&lt;/b&gt;&lt;hr&gt;+ rescheduleCount: int&lt;br&gt;+ lastRescheduledAt: OffsetDateTime&lt;br&gt;+ parentAppointmentId: UUID" vertex="1">
+          <mxGeometry height="120" width="340" x="870" y="320" as="geometry" />
+        </mxCell>
+        <mxCell id="rxext" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;" value="&lt;b&gt;Prescription (V23 columns)&lt;/b&gt;&lt;hr&gt;+ followUpAfterDays: Integer (1..365)&lt;br&gt;+ followUpNotes: String" vertex="1">
+          <mxGeometry height="110" width="340" x="830" y="590" as="geometry" />
+        </mxCell>
+        <mxCell id="api" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;" value="&lt;b&gt;api.ts (frontend) — silent refresh&lt;/b&gt;&lt;hr&gt;- refreshPromise: Promise&amp;lt;string|null&amp;gt; | null&lt;hr&gt;- performRefresh(): newAccessToken&lt;br&gt;request&amp;lt;T&amp;gt;(path, init, isRetry=false):&lt;br&gt;&amp;nbsp;&amp;nbsp;// on 401 (not auth path, not retry): performRefresh()&lt;br&gt;&amp;nbsp;&amp;nbsp;// → replay original request with new token" vertex="1">
+          <mxGeometry height="180" width="360" x="40" y="620" as="geometry" />
+        </mxCell>
+        <mxCell id="draft" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;" value="&lt;b&gt;bookingDraft.ts (frontend)&lt;/b&gt;&lt;hr&gt;BOOKING_DRAFT_TTL_MS = 24h&lt;hr&gt;+ saveBookingDraft(userId, draft): void&lt;br&gt;+ loadBookingDraft(userId): BookingDraft|null&lt;br&gt;+ clearBookingDraft(userId): void&lt;br&gt;&lt;br&gt;Stored in localStorage key:&lt;br&gt;&amp;nbsp;&amp;nbsp;pulsecare_booking_draft:{userId}" vertex="1">
+          <mxGeometry height="200" width="360" x="490" y="770" as="geometry" />
+        </mxCell>
+        <mxCell id="slotpick" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;" value="&lt;b&gt;SlotPickerModal (frontend)&lt;/b&gt;&lt;hr&gt;- doctorId, excludeSlotId, defaultConsultationType&lt;br&gt;- showConsultationTypeToggle: boolean&lt;hr&gt;+ onConfirm(slotId, consultationType)&lt;br&gt;&lt;br&gt;Reused by:&lt;br&gt;&amp;nbsp;&amp;nbsp;• AppointmentDetail.reschedule&lt;br&gt;&amp;nbsp;&amp;nbsp;• MyPrescriptions.bookFollowUp" vertex="1">
+          <mxGeometry height="190" width="340" x="1010" y="740" as="geometry" />
+        </mxCell>
+        <mxCell id="hist" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;" value="&lt;b&gt;PatientHistoryPage (frontend)&lt;/b&gt;&lt;hr&gt;- appointments: Appointment[]&lt;br&gt;- prescriptions: Prescription[]&lt;hr&gt;+ timeline: merge + sort by slotAt desc&lt;br&gt;+ KPIs: total, completed, upcoming, uniqueDoctors&lt;br&gt;+ renders follow-up badges on parent-linked rows" vertex="1">
+          <mxGeometry height="200" width="260" x="1240" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="trreq" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;" value="&lt;b&gt;RescheduleAppointmentRequest&lt;/b&gt;&lt;hr&gt;newSlotId: UUID" vertex="1">
+          <mxGeometry height="80" width="260" x="1240" y="360" as="geometry" />
+        </mxCell>
+        <mxCell id="fureq" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;" value="&lt;b&gt;BookFollowUpRequest&lt;/b&gt;&lt;hr&gt;originalAppointmentId: UUID&lt;br&gt;slotId: UUID&lt;br&gt;consultationType: ConsultationType" vertex="1">
+          <mxGeometry height="110" width="260" x="1240" y="480" as="geometry" />
+        </mxCell>
+        <mxCell id="r1" edge="1" parent="1" source="tsvc" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endSize=12;dashed=1;" target="trpy">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="650" y="260" />
+              <mxPoint x="650" y="260" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r1l" connectable="0" parent="r1" style="edgeLabel;html=1;" value="HTTP /triage-assess" vertex="1">
+          <mxGeometry relative="1" x="-0.0773" as="geometry" />
+        </mxCell>
+        <mxCell id="r2" edge="1" parent="1" source="trpy" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endSize=12;dashed=1;" target="llmfact">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r3" edge="1" parent="1" source="tsvc" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endSize=12;dashed=1;" target="trext">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r4" edge="1" parent="1" source="asvc" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endSize=12;dashed=1;" target="apptext">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r5" edge="1" parent="1" source="asvc" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endSize=12;dashed=1;" target="rxext">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1000" y="500" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r6" edge="1" parent="1" source="asvc" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endSize=12;dashed=1;" target="trreq">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1370" y="455" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r7" edge="1" parent="1" source="asvc" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endSize=12;dashed=1;" target="fureq">
+          <mxGeometry relative="1" x="-0.0549" as="geometry">
+            <Array as="points">
+              <mxPoint x="1030" y="480" />
+              <mxPoint x="1030" y="515" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r8" edge="1" parent="1" source="slotpick" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endSize=12;dashed=1;" target="asvc">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="640" y="730" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r9" edge="1" parent="1" source="draft" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endSize=12;dashed=1;" target="api">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="legend" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;fontSize=11;" value="&lt;b&gt;Legend&lt;/b&gt;&lt;br&gt;Blue  = Entity (extended in Sprint 6)&lt;br&gt;Green = Backend Service&lt;br&gt;Red   = ai-service (Python)&lt;br&gt;Purple = Frontend component&lt;br&gt;Yellow = DTO&lt;br&gt;&lt;br&gt;&lt;b&gt;FR/DR:&lt;/b&gt; FR-05, FR-07, FR-17, FR-18, FR-19, NFR-05&lt;br&gt;DR-15 (AI advisory + safety floor)" vertex="1">
+          <mxGeometry height="160" width="360" x="60" y="860" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
