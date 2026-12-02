@@ -1,5 +1,6 @@
 package com.group6.healthcare.clinic.service;
 
+import com.group6.healthcare.config.HttpsEmailService;
 import com.group6.healthcare.user.entity.User;
 import jakarta.mail.internet.MimeMessage;
 import org.slf4j.Logger;
@@ -24,6 +25,9 @@ public class QueueEmailService {
     @Autowired(required = false)
     private JavaMailSender mailSender;
 
+    @Autowired(required = false)
+    private HttpsEmailService httpsEmailService;
+
     @Value("${spring.mail.username:}")
     private String mailUsername;
 
@@ -45,17 +49,33 @@ public class QueueEmailService {
 
         log.info("[QUEUE EMAIL] To={} | Subject={} | Action={}", recipient.getEmail(), subject, actionUrl);
 
-        if (mailSender == null || mailUsername == null || mailUsername.isBlank()) {
+        boolean hasSmtp = mailSender != null && mailUsername != null && !mailUsername.isBlank();
+        boolean hasHttps = httpsEmailService != null && httpsEmailService.isConfigured();
+
+        if (!hasSmtp && !hasHttps) {
             log.warn("[QUEUE EMAIL] SMTP credentials not configured (tempCreds mode); email logged above without live SMTP delivery.");
             return;
+        }
+
+        String sender = (mailFrom != null && !mailFrom.isBlank() && !mailFrom.equalsIgnoreCase("no-reply@pulsecare.app"))
+                ? mailFrom
+                : (mailUsername != null ? mailUsername : "no-reply@pulsecare.app");
+        String html = buildHtml(recipient.getFullName(), headline, bodyText, actionUrl, ctaLabel);
+
+        if (hasHttps && (!hasSmtp || httpsEmailService.preferHttps())) {
+            try {
+                httpsEmailService.sendEmail(sender, productName, recipient.getEmail(), subject, html, null, null);
+                log.info("[QUEUE EMAIL] Sent via HTTPS to user id={}", recipient.getId());
+                return;
+            } catch (Exception e) {
+                log.error("[QUEUE EMAIL] Failed to send email via HTTPS to user id={}", recipient.getId(), e);
+                return;
+            }
         }
 
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, false, "UTF-8");
-            String sender = (mailFrom != null && !mailFrom.isBlank() && !mailFrom.equalsIgnoreCase("no-reply@pulsecare.app"))
-                    ? mailFrom
-                    : mailUsername;
             try {
                 helper.setFrom(sender, productName);
             } catch (Exception ex) {
@@ -63,10 +83,20 @@ public class QueueEmailService {
             }
             helper.setTo(recipient.getEmail());
             helper.setSubject(subject);
-            helper.setText(buildHtml(recipient.getFullName(), headline, bodyText, actionUrl, ctaLabel), true);
+            helper.setText(html, true);
             mailSender.send(message);
             log.info("[QUEUE EMAIL] Sent to user id={}", recipient.getId());
         } catch (Exception e) {
+            if (hasHttps) {
+                try {
+                    httpsEmailService.sendEmail(sender, productName, recipient.getEmail(), subject, html, null, null);
+                    log.info("[QUEUE EMAIL] Sent via HTTPS fallback to user id={}", recipient.getId());
+                    return;
+                } catch (Exception httpsEx) {
+                    log.error("[QUEUE EMAIL] Failed to send email via HTTPS fallback to user id={}", recipient.getId(), httpsEx);
+                    return;
+                }
+            }
             log.error("[QUEUE EMAIL] Failed to send email to user id={}", recipient.getId(), e);
         }
     }
