@@ -6,8 +6,14 @@ from typing import Dict, List, Optional, Tuple, TypedDict
 from dotenv import load_dotenv
 from langchain_core.prompts import ChatPromptTemplate
 from langgraph.graph import END, START, StateGraph
+from pydantic import BaseModel, Field, ValidationError, field_validator
 
-from llm_factory import extract_text as _factory_extract_text, get_llm as _factory_get_llm
+from llm_factory import (
+    active_model,
+    active_provider,
+    extract_text as _factory_extract_text,
+    get_llm as _factory_get_llm,
+)
 
 load_dotenv()
 
@@ -16,6 +22,9 @@ log = logging.getLogger("pulsecare.consultation_graph")
 LONG_TRANSCRIPT_CHAR_THRESHOLD = 2800
 SHORT_TRANSCRIPT_CHAR_THRESHOLD = 450
 CHUNK_MAX_CHARS = 2000
+SAFETY_DISCLAIMER = (
+    "AI-generated consultation summary. This is not a substitute for professional medical judgment."
+)
 
 _STRUCTURED_LINE_RE = re.compile(
     r"^\s*(?:\[(\d{1,2}:\d{2}(?::\d{2})?)\]\s*)?([^:()\n]+?)\s*\((DOCTOR|PATIENT)\)\s*:\s*(.+)$",
@@ -82,9 +91,44 @@ class ConsultationState(TypedDict):
     communication_summary: Optional[str]
     observations: Optional[str]
     doctor_advice: Optional[str]
-    prescribed_actions: Optional[str]
+    prescribed_actions: Optional[List[str]]
     follow_up: Optional[str]
     safety_disclaimer: Optional[str]
+
+
+class ClinicalSummaryLLMOutput(BaseModel):
+    """Strict Pydantic schema for validating the final LLM JSON summary."""
+
+    communication_summary: str
+    key_points: List[str] = Field(default_factory=list)
+    observations: str
+    doctor_advice: str
+    prescribed_actions: List[str] = Field(default_factory=list)
+    follow_up: str
+
+    @field_validator("communication_summary", "observations", "doctor_advice", "follow_up", mode="before")
+    @classmethod
+    def _require_string(cls, v):
+        if not isinstance(v, str):
+            raise ValueError(f"Expected string, got {type(v).__name__}")
+        cleaned = v.strip()
+        if cleaned in {"NONE_PREFILLED", "(none recorded)"}:
+            return ""
+        return cleaned
+
+    @field_validator("key_points", "prescribed_actions", mode="before")
+    @classmethod
+    def _require_string_list(cls, v):
+        if not isinstance(v, list):
+            raise ValueError(f"Expected array of strings, got {type(v).__name__}")
+        out: List[str] = []
+        for item in v:
+            if not isinstance(item, str):
+                raise ValueError(f"Expected string item in array, got {type(item).__name__}")
+            s = item.strip()
+            if s and s not in {"NONE_PREFILLED", "(none recorded)"}:
+                out.append(s)
+        return out
 
 
 def get_llm():
@@ -294,6 +338,13 @@ def clean_and_normalize_transcript(state: ConsultationState) -> dict:
         cleaned_turns.append(dict(turn))
 
     cleaned_text = "\n".join(_format_turn(t) for t in cleaned_turns)
+    log.info(
+        "Transcript normalized | provider=%s model=%s original_chars=%d cleaned_chars=%d",
+        active_provider(),
+        active_model() or "none",
+        len(raw_transcript),
+        len(cleaned_text),
+    )
     return {
         "cleaned_transcript": cleaned_text,
         "condensed_transcript": "",
@@ -305,10 +356,21 @@ def clean_and_normalize_transcript(state: ConsultationState) -> dict:
 def route_transcript_compression(state: ConsultationState) -> str:
     cleaned = (state.get("cleaned_transcript") or "").strip()
     if not cleaned:
+        log.info("Routing path selected: skip_empty (cleaned_chars=0)")
         return "skip_empty"
-    if len(cleaned) > LONG_TRANSCRIPT_CHAR_THRESHOLD and get_llm() is not None:
+    if len(cleaned) > LONG_TRANSCRIPT_CHAR_THRESHOLD:
+        log.info(
+            "Routing path selected: map_reduce_condense (cleaned_chars=%d > threshold=%d)",
+            len(cleaned),
+            LONG_TRANSCRIPT_CHAR_THRESHOLD,
+        )
         return "map_reduce_condense"
-    return "condense"
+    log.info(
+        "Routing path selected: direct_synthesis (cleaned_chars=%d <= threshold=%d; condensation bypassed)",
+        len(cleaned),
+        LONG_TRANSCRIPT_CHAR_THRESHOLD,
+    )
+    return "direct_synthesis"
 
 
 # Node 2A: Map-reduce transcript compression for long consultations
@@ -319,10 +381,16 @@ def map_reduce_condense_transcript(state: ConsultationState) -> dict:
 
     llm = get_llm()
     if not llm:
+        log.warning(
+            "LLM not configured (provider=%s) for long transcript (%d chars); using extractive condensation fallback",
+            active_provider(),
+            len(cleaned),
+        )
         condensed, points = _extractive_condense(cleaned)
         return {"condensed_transcript": condensed, "key_points": points}
 
     chunks = _split_transcript_chunks(cleaned, max_chars=CHUNK_MAX_CHARS)
+    log.info("Map-reduce condensation started | cleaned_chars=%d chunks=%d", len(cleaned), len(chunks))
     if len(chunks) <= 1:
         return condense_transcript(state)
 
@@ -379,9 +447,11 @@ def map_reduce_condense_transcript(state: ConsultationState) -> dict:
         if not points:
             raise ValueError("No reduced bullet points parsed")
         condensed = "\n".join(f"- {pt}" for pt in points)
+        log.info("Map-reduce condensation succeeded | bullets=%d condensed_chars=%d", len(points), len(condensed))
+        log.debug("Map-reduce condensed output:\n%s", condensed)
         return {"condensed_transcript": condensed, "key_points": points}
     except Exception as exc:
-        log.warning("Map-reduce transcript condensation failed (%s); falling back to extractive condensation", exc)
+        log.error("Map-reduce transcript condensation failed (%s); falling back to extractive condensation", exc)
         condensed, points = _extractive_condense(cleaned)
         return {"condensed_transcript": condensed, "key_points": points}
 
@@ -460,6 +530,14 @@ def _deterministic_communication_summary(state: ConsultationState) -> str:
     return " ".join(parts)
 
 
+def _split_clinician_actions(raw_actions: str) -> List[str]:
+    text = (raw_actions or "").strip()
+    if not text:
+        return []
+    lines = [line.strip(" \t-•*") for line in text.splitlines() if line.strip(" \t-•*")]
+    return lines if lines else [text]
+
+
 def _deterministic_synthesis(state: ConsultationState) -> dict:
     notes = (state.get("doctor_notes") or "").strip()
     clinician_obs = (state.get("clinician_observations") or "").strip()
@@ -481,88 +559,98 @@ def _deterministic_synthesis(state: ConsultationState) -> dict:
         "Follow clinician guidance discussed during the consultation." if cleaned else ""
     )
 
-    if clinician_follow_up:
-        follow_up = clinician_follow_up
-    elif cleaned or notes or clinician_obs or clinician_actions:
-        follow_up = (
-            "Seek immediate emergency medical care if you experience chest tightness, "
-            "severe shortness of breath, sustained high fever above 102°F, or sudden dizziness."
-        )
-    else:
-        follow_up = ""
+    follow_up = clinician_follow_up
 
+    log.info("Summary generated via deterministic fallback (source=deterministic_fallback)")
     return {
         "communication_summary": _deterministic_communication_summary(state),
         "observations": observations,
         "doctor_advice": doctor_advice,
-        "prescribed_actions": clinician_actions,
+        "prescribed_actions": _split_clinician_actions(clinician_actions),
         "follow_up": follow_up,
     }
 
 
+def _strip_markdown_fences(raw: str) -> str:
+    text = (raw or "").strip()
+    text = re.sub(r"^```(?:json|text)?\s*", "", text, flags=re.IGNORECASE)
+    text = re.sub(r"\s*```$", "", text)
+    return text.strip()
+
+
+def _validate_summary_response(raw: str) -> Tuple[Optional[dict], Optional[str]]:
+    """
+    Parse and strictly validate LLM JSON output using ClinicalSummaryLLMOutput.
+    Returns (validated_dict, error_reason). Never silently coerces invalid types.
+    """
+    if not raw or not raw.strip():
+        return None, "Empty LLM response"
+
+    stripped = _strip_markdown_fences(raw)
+    json_match = re.search(r"\{.*\}", stripped, re.DOTALL)
+    if not json_match:
+        return None, "No JSON object found in LLM response"
+
+    try:
+        payload = json.loads(json_match.group(0))
+    except json.JSONDecodeError as exc:
+        return None, f"Malformed JSON: {exc}"
+
+    try:
+        model = ClinicalSummaryLLMOutput.model_validate(payload)
+    except ValidationError as exc:
+        return None, f"Schema validation failed: {exc}"
+
+    return {
+        "communication_summary": model.communication_summary,
+        "key_points": model.key_points[:5],
+        "observations": model.observations,
+        "doctor_advice": model.doctor_advice,
+        "prescribed_actions": model.prescribed_actions,
+        "follow_up": model.follow_up,
+    }, None
+
+
 def _parse_summary_response(raw: str, state: ConsultationState) -> Optional[dict]:
-    if not raw:
-        return None
-
-    json_match = re.search(r"\{.*\}", raw, re.DOTALL)
-    if json_match:
-        try:
-            parsed = json.loads(json_match.group(0))
-            raw_points = parsed.get("key_points")
-            parsed_points = (
-                [str(p).strip() for p in raw_points if str(p).strip()]
-                if isinstance(raw_points, list)
-                else (state.get("key_points") or [])
-            )
-            return {
-                "communication_summary": str(parsed.get("communication_summary") or "").strip(),
-                "key_points": parsed_points[:6],
-                "observations": str(parsed.get("observations") or "").strip(),
-                "doctor_advice": str(parsed.get("doctor_advice") or "").strip(),
-                "prescribed_actions": str(parsed.get("prescribed_actions") or "").strip(),
-                "follow_up": str(parsed.get("follow_up") or "").strip(),
-            }
-        except json.JSONDecodeError:
-            pass
-
-    # Graceful fallback for labeled key-value text responses
-    fields: Dict[str, str] = {}
-    label_re = re.compile(
-        r"^(COMMUNICATION_SUMMARY|OBSERVATIONS|DOCTOR_ADVICE|PRESCRIBED_ACTIONS|FOLLOW_UP)\s*:\s*(.*)$",
-        re.IGNORECASE,
-    )
-    current_key: Optional[str] = None
-    for line in raw.splitlines():
-        m = label_re.match(line.strip())
-        if m:
-            current_key = m.group(1).lower()
-            fields[current_key] = m.group(2).strip()
-        elif current_key:
-            fields[current_key] = f"{fields[current_key]} {line.strip()}".strip()
-
-    if fields:
-        return {
-            "communication_summary": fields.get("communication_summary") or _deterministic_communication_summary(state),
-            "key_points": state.get("key_points") or [],
-            "observations": fields.get("observations", ""),
-            "doctor_advice": fields.get("doctor_advice", ""),
-            "prescribed_actions": fields.get("prescribed_actions", ""),
-            "follow_up": fields.get("follow_up", ""),
-        }
-
-    return None
+    parsed, err = _validate_summary_response(raw)
+    if err:
+        log.warning("Summary JSON validation rejected output: %s", err)
+    return parsed
 
 
-# Node 3: Single consolidated structured synthesis using the condensed transcript
+# Node 3: Single consolidated structured synthesis (full cleaned transcript or map-reduce bullets)
 def synthesize_clinical_summary(state: ConsultationState) -> dict:
     if not state.get("needs_ai_synthesis"):
+        log.info("Skipping LLM synthesis: no transcript or clinician inputs (source=deterministic_fallback)")
         return _deterministic_synthesis(state)
 
     llm = get_llm()
     if not llm:
+        log.warning(
+            "LLM unavailable (provider=%s model=%s); using deterministic fallback (source=deterministic_fallback)",
+            active_provider(),
+            active_model() or "none",
+        )
         return _deterministic_synthesis(state)
 
-    condensed = (state.get("condensed_transcript") or state.get("cleaned_transcript") or "").strip()
+    cleaned = (state.get("cleaned_transcript") or "").strip()
+    condensed_bullets = (state.get("condensed_transcript") or "").strip()
+    if cleaned and len(cleaned) <= LONG_TRANSCRIPT_CHAR_THRESHOLD:
+        synthesis_input = cleaned
+        input_mode = "full_cleaned_transcript"
+    else:
+        synthesis_input = condensed_bullets or cleaned
+        input_mode = "map_reduce_condensed" if condensed_bullets else "full_cleaned_transcript"
+
+    log.info(
+        "Final synthesis input prepared | provider=%s model=%s mode=%s input_chars=%d",
+        active_provider(),
+        active_model() or "none",
+        input_mode,
+        len(synthesis_input),
+    )
+    log.debug("Final synthesis input payload:\n%s", synthesis_input)
+
     notes = (state.get("doctor_notes") or "").strip()
     obs = (state.get("clinician_observations") or "").strip()
     actions = (state.get("clinician_prescribed_actions") or "").strip()
@@ -574,15 +662,24 @@ def synthesize_clinical_summary(state: ConsultationState) -> dict:
     prompt = ChatPromptTemplate.from_messages([
         (
             "system",
-            "You are a clinical documentation specialist. Using ONLY the condensed consultation dialogue "
-            "and clinician-entered records below, return a single valid JSON object (no markdown fences) with:\n"
-            '- "communication_summary": concise 2-4 sentence holistic summary of the consultation (symptoms, clinician evaluation, and agreed plan)\n'
-            '- "key_points": array of 2-5 concise bullet strings of key clinical takeaways from the dialogue\n'
-            '- "observations": factual clinical observations (ONLY if Clinician Observations is "(none recorded)"; otherwise repeat it verbatim)\n'
-            '- "doctor_advice": concise clinician advice (ONLY if Doctor Notes is "(none recorded)"; otherwise repeat it verbatim)\n'
-            '- "prescribed_actions": medications/tests explicitly discussed (ONLY if Prescribed Actions is "(none recorded)"; otherwise repeat verbatim)\n'
-            '- "follow_up": concise follow-up plan and red-flag signs (ONLY if Follow-Up Plan is "(none recorded)"; otherwise repeat verbatim)\n'
-            "CRITICAL: Never invent vitals (BP, HR, temperature), medications, or lab tests not present in the inputs.",
+            "You are a clinical documentation specialist for a telehealth platform. Accuracy is strictly more important than sounding comprehensive.\n"
+            "Using ONLY the consultation dialogue and clinician-entered records below, return a single valid JSON object (no markdown fences) with exact types:\n"
+            '- "communication_summary": string — one concise natural-language paragraph summarizing the consultation (NO bullet points and NO "Key Takeaways" section inside this field)\n'
+            '- "key_points": array of 3-5 concise bullet strings capturing distinct clinical takeaways (not a repetition of communication_summary)\n'
+            '- "observations": string — if Clinician Observations is NONE_PREFILLED, extract patient-reported symptoms, duration, severity, medical history, and pertinent negative findings clearly attributed as patient-reported; otherwise repeat Clinician Observations verbatim\n'
+            '- "doctor_advice": string — if Doctor Notes is NONE_PREFILLED, summarize recommendations and cautious clinical reasoning explicitly stated by the doctor; otherwise repeat Doctor Notes verbatim\n'
+            '- "prescribed_actions": array of strings — if Prescribed Actions is NONE_PREFILLED, list only medications, tests, or self-care actions explicitly recommended by the doctor (exact names, dosages, frequencies); otherwise split Prescribed Actions into an array of strings. Return [] if none were discussed\n'
+            '- "follow_up": string — if Follow-Up Plan is NONE_PREFILLED, state only follow-up instructions and emergency warning signs explicitly discussed in the conversation; otherwise repeat Follow-Up Plan verbatim. Return "" if none were discussed\n'
+            "CLINICAL ACCURACY RULES:\n"
+            "1. Never invent symptoms, medical history, diagnoses, medications, test results, or vital signs (BP, HR, SpO2, temperature).\n"
+            "2. Clearly distinguish patient-reported information from doctor observations and recommendations.\n"
+            '3. Never present possible contributing factors as confirmed causes; use cautious phrasing like "may contribute to" or "potential contributing factors".\n'
+            "4. Preserve important negative findings explicitly discussed (e.g. no fever, no vomiting, no known drug allergies).\n"
+            "5. Preserve exact medication names, dosages, frequencies, durations, severity ratings, and numerical values.\n"
+            "6. Do not convert a doctor suggestion (e.g. considering a test in-person) into a confirmed prescription.\n"
+            '7. Use "" for empty string fields and [] for empty array fields. Never output NONE_PREFILLED or (none recorded).\n'
+            "8. Never invent follow-up timelines or red-flag warning signs not discussed in the dialogue.\n"
+            "9. Never state a definitive diagnosis unless explicitly established by the clinician.",
         ),
         (
             "user",
@@ -593,38 +690,65 @@ def synthesize_clinical_summary(state: ConsultationState) -> dict:
             "Doctor Notes / Advice: {doctor_notes}\n"
             "Prescribed Actions: {clinician_prescribed_actions}\n"
             "Follow-Up Plan: {clinician_follow_up}\n"
-            "Condensed Consultation Dialogue:\n{condensed_transcript}\n\n"
+            "Consultation Dialogue:\n{condensed_transcript}\n\n"
             "Return JSON:",
         ),
     ])
 
-    try:
-        resp = (prompt | llm).invoke({
-            "patient_name": patient_name,
-            "doctor_name": doctor_name,
-            "chief_complaint": complaint,
-            "clinician_observations": obs or "(none recorded)",
-            "doctor_notes": notes or "(none recorded)",
-            "clinician_prescribed_actions": actions or "(none recorded)",
-            "clinician_follow_up": follow_up or "(none recorded)",
-            "condensed_transcript": condensed or "(no transcript captured)",
-        })
-        raw = _extract_llm_text(resp)
-        parsed = _parse_summary_response(raw, state)
-        if not parsed:
-            return _deterministic_synthesis(state)
+    invoke_vars = {
+        "patient_name": patient_name,
+        "doctor_name": doctor_name,
+        "chief_complaint": complaint,
+        "clinician_observations": obs or "NONE_PREFILLED",
+        "doctor_notes": notes or "NONE_PREFILLED",
+        "clinician_prescribed_actions": actions or "NONE_PREFILLED",
+        "clinician_follow_up": follow_up or "NONE_PREFILLED",
+        "condensed_transcript": synthesis_input or "(no transcript captured)",
+    }
 
+    try:
+        resp = (prompt | llm).invoke(invoke_vars)
+        raw = _extract_llm_text(resp)
+        log.info("Raw final LLM response received | chars=%d", len(raw))
+        log.debug("Raw final LLM response:\n%s", raw)
+
+        parsed, err = _validate_summary_response(raw)
+        if err:
+            log.warning("Initial LLM JSON validation failed (%s); attempting controlled retry", err)
+            repair_prompt = ChatPromptTemplate.from_messages([
+                (
+                    "system",
+                    "Your previous response failed strict JSON schema validation: {error_reason}.\n"
+                    "Return ONLY a single valid JSON object (no markdown fences) with keys: "
+                    "communication_summary (string), key_points (array of strings), observations (string), "
+                    "doctor_advice (string), prescribed_actions (array of strings), follow_up (string).",
+                ),
+                ("user", "Previous invalid output:\n{bad_output}\n\nReturn valid JSON:"),
+            ])
+            retry_resp = (repair_prompt | llm).invoke({
+                "error_reason": err,
+                "bad_output": raw[:3000],
+            })
+            retry_raw = _extract_llm_text(retry_resp)
+            log.info("Retry raw LLM response received | chars=%d", len(retry_raw))
+            log.debug("Retry raw LLM response:\n%s", retry_raw)
+            parsed, retry_err = _validate_summary_response(retry_raw)
+            if retry_err:
+                log.error("Retry JSON validation also failed (%s); using deterministic fallback (source=deterministic_fallback)", retry_err)
+                return _deterministic_synthesis(state)
+
+        log.info("JSON parsing and Pydantic validation succeeded (source=llm)")
         fallback = _deterministic_synthesis(state)
         return {
-            "communication_summary": parsed.get("communication_summary") or fallback["communication_summary"],
-            "key_points": parsed.get("key_points") or (state.get("key_points") or []),
-            "observations": parsed.get("observations") or fallback["observations"],
-            "doctor_advice": parsed.get("doctor_advice") or fallback["doctor_advice"],
-            "prescribed_actions": parsed.get("prescribed_actions") or fallback["prescribed_actions"],
-            "follow_up": parsed.get("follow_up") or fallback["follow_up"],
+            "communication_summary": parsed["communication_summary"] or fallback["communication_summary"],
+            "key_points": parsed["key_points"] or (state.get("key_points") or []),
+            "observations": parsed["observations"],
+            "doctor_advice": parsed["doctor_advice"],
+            "prescribed_actions": parsed["prescribed_actions"],
+            "follow_up": parsed["follow_up"],
         }
     except Exception as exc:
-        log.warning("Consolidated consultation synthesis failed (%s); using deterministic fallback", exc)
+        log.error("Consolidated consultation synthesis failed (%s); using deterministic fallback (source=deterministic_fallback)", exc)
         return _deterministic_synthesis(state)
 
 
@@ -653,6 +777,7 @@ def verify_and_enforce_guardrails(state: ConsultationState) -> dict:
 
     observations = clinician_obs if clinician_obs else (state.get("observations") or "").strip()
     if not clinician_obs and _contains_unverified_vitals(observations, source_text):
+        log.warning("Guardrail blocked unverified vital signs in observations")
         observations = (
             f"Visual and symptom assessment conducted over secure telehealth for {complaint}."
             if cleaned
@@ -660,41 +785,32 @@ def verify_and_enforce_guardrails(state: ConsultationState) -> dict:
         )
 
     doctor_advice = notes if notes else (state.get("doctor_advice") or "").strip()
-    prescribed_actions = (
-        clinician_actions if clinician_actions else (state.get("prescribed_actions") or "").strip()
-    )
+
+    if clinician_actions:
+        prescribed_actions = _split_clinician_actions(clinician_actions)
+    else:
+        raw_pa = state.get("prescribed_actions")
+        if isinstance(raw_pa, list):
+            prescribed_actions = [str(item).strip() for item in raw_pa if str(item).strip()]
+        else:
+            prescribed_actions = []
+
     follow_up = (
         clinician_follow_up if clinician_follow_up else (state.get("follow_up") or "").strip()
     )
 
     comm_summary = (state.get("communication_summary") or "").strip()
     comm_summary = re.sub(r"^```(?:json|text)?\s*|\s*```$", "", comm_summary, flags=re.IGNORECASE).strip()
+    # Strip any duplicate "Key Takeaways:" section if an LLM included one inside communication_summary
+    comm_summary = re.split(r"\n\s*(?:Key Takeaways|Key discussion highlights)\s*:", comm_summary, maxsplit=1, flags=re.IGNORECASE)[0].strip()
     if not comm_summary:
         comm_summary = _deterministic_communication_summary(state)
 
     key_points = [str(p).strip() for p in (state.get("key_points") or []) if str(p).strip()][:5]
 
-    # Attach concise Key Takeaways when dialogue points exist and aren't already listed as bullets
-    if (
-        key_points
-        and cleaned
-        and "Key Takeaways:" not in comm_summary
-        and "• " not in comm_summary
-        and "\n- " not in comm_summary
-        and "Key discussion highlights:" not in comm_summary
-    ):
-        bullets = "\n".join(f"• {pt}" for pt in key_points)
-        comm_summary = f"{comm_summary}\n\nKey Takeaways:\n{bullets}"
-
     condensed = (state.get("condensed_transcript") or "").strip()
     if not condensed and key_points:
         condensed = "\n".join(f"- {pt}" for pt in key_points)
-
-    disclaimer = (
-        "Clinician-recorded follow-up instructions preserved cleanly."
-        if clinician_follow_up
-        else "Optimal clinical summary generated by LangChain + LangGraph pipeline and verified for clinical compliance."
-    )
 
     return {
         "condensed_transcript": condensed,
@@ -704,7 +820,7 @@ def verify_and_enforce_guardrails(state: ConsultationState) -> dict:
         "doctor_advice": doctor_advice,
         "prescribed_actions": prescribed_actions,
         "follow_up": follow_up,
-        "safety_disclaimer": disclaimer,
+        "safety_disclaimer": SAFETY_DISCLAIMER,
     }
 
 
@@ -723,6 +839,7 @@ def build_consultation_summary_graph():
         route_transcript_compression,
         {
             "map_reduce_condense": "map_reduce_condense_transcript",
+            "direct_synthesis": "synthesize_clinical_summary",
             "condense": "condense_transcript",
             "skip_empty": "synthesize_clinical_summary",
         },
