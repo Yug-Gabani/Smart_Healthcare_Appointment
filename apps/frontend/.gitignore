@@ -25,3 +25,5 @@ dist-ssr
 .vercel
 .stryker-tmp/
 reports/
+test-results/
+playwright-report/
