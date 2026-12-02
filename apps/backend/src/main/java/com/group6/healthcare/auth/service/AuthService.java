@@ -11,6 +11,7 @@ import com.group6.healthcare.clinic.repository.DoctorRepository;
 import com.group6.healthcare.common.exception.BusinessRuleException;
 import com.group6.healthcare.common.exception.ConflictException;
 import com.group6.healthcare.common.exception.ResourceNotFoundException;
+import com.group6.healthcare.common.exception.TooManyRequestsException;
 import com.group6.healthcare.user.entity.Role;
 import com.group6.healthcare.user.entity.User;
 import com.group6.healthcare.user.repository.UserRepository;
@@ -36,18 +37,21 @@ public class AuthService {
     private final DoctorRepository doctorRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final LoginRateLimiter loginRateLimiter;
     private final SecureRandom random = new SecureRandom();
 
     public AuthService(UserRepository userRepository,
                        RefreshTokenRepository refreshTokenRepository,
                        DoctorRepository doctorRepository,
                        PasswordEncoder passwordEncoder,
-                       JwtService jwtService) {
+                       JwtService jwtService,
+                       LoginRateLimiter loginRateLimiter) {
         this.userRepository = userRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.doctorRepository = doctorRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.loginRateLimiter = loginRateLimiter;
     }
 
     @Transactional
@@ -55,9 +59,12 @@ public class AuthService {
         if (userRepository.existsByEmailIgnoreCase(req.email())) {
             throw new ConflictException("Email already registered: " + req.email());
         }
-        // Admin and pharmacist self-signup is not allowed from the public endpoint.
+        // Admin, pharmacist, and staff self-signup is not allowed from the public endpoint.
         if (req.role() == Role.ADMIN) {
             throw new BusinessRuleException("Admin accounts cannot self-register");
+        }
+        if (req.role() == Role.PHARMACIST || req.role() == Role.STAFF) {
+            throw new BusinessRuleException(req.role().name() + " accounts cannot self-register");
         }
         if (req.role() == Role.DOCTOR) {
             if (isBlank(req.specialty())) {
@@ -99,14 +106,23 @@ public class AuthService {
 
     @Transactional
     public TokenResponse login(LoginRequest req) {
-        User user = userRepository.findByEmailIgnoreCase(req.email())
-                .orElseThrow(() -> new BadCredentialsException("Invalid email or password"));
+        if (loginRateLimiter.isBlocked(req.email())) {
+            throw new TooManyRequestsException("Too many failed login attempts. Please try again later.");
+        }
+        User user = userRepository.findByEmailIgnoreCase(req.email()).orElse(null);
+        if (user == null) {
+            loginRateLimiter.recordFailure(req.email());
+            throw new BadCredentialsException("Invalid email or password");
+        }
         if (!user.isEnabled() || user.isDeleted()) {
+            loginRateLimiter.recordFailure(req.email());
             throw new BadCredentialsException("Account is deactivated or deleted");
         }
         if (!passwordEncoder.matches(req.password(), user.getPasswordHash())) {
+            loginRateLimiter.recordFailure(req.email());
             throw new BadCredentialsException("Invalid email or password");
         }
+        loginRateLimiter.reset(req.email());
         return issueTokens(user);
     }
 
