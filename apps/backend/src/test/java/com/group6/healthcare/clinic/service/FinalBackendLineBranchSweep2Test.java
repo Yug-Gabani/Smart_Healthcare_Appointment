@@ -234,7 +234,7 @@ class FinalBackendLineBranchSweep2Test {
         assertThatThrownBy(() -> dps.addAdHocSlot(docUserId, pastSlot)).isInstanceOf(BusinessRuleException.class);
         OffsetDateTime futureSlot = OffsetDateTime.now().plusDays(2);
         when(slotRepo.existsByDoctorIdAndSlotAt(docId, futureSlot)).thenReturn(false);
-        when(leaveRepo.isDoctorOnLeave(docId, futureSlot.toLocalDate())).thenReturn(true);
+        when(leaveRepo.isDoctorOnLeave(docId, futureSlot.atZoneSameInstant(java.time.ZoneId.of("Asia/Kolkata")).toLocalDate())).thenReturn(true);
         assertThatThrownBy(() -> dps.addAdHocSlot(docUserId, futureSlot)).isInstanceOf(BusinessRuleException.class);
 
         // Leave validation guards & deleteLeave wrong doctor
