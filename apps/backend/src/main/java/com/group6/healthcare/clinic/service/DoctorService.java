@@ -45,12 +45,29 @@ public class DoctorService {
 
     @Transactional(readOnly = true)
     public List<DoctorResponse> listDoctors(String specialtyQuery, UUID hospitalId) {
-        String spec = (specialtyQuery == null || specialtyQuery.isBlank()) ? null : specialtyQuery;
-        List<Doctor> doctors = (spec == null && hospitalId == null)
+        return listDoctors(specialtyQuery, hospitalId, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<DoctorResponse> listDoctors(String specialtyQuery, UUID hospitalId, String query) {
+        String spec = (specialtyQuery == null || specialtyQuery.isBlank()) ? null : specialtyQuery.trim();
+        String q = (query == null || query.isBlank()) ? null : query.trim();
+        List<Doctor> doctors = (spec == null && hospitalId == null && q == null)
                 ? doctorRepository.findApprovedOrderByRatingDescFullNameAsc()
-                : doctorRepository.searchByFilters(spec, hospitalId);
+                : doctorRepository.searchByFiltersAndQuery(spec, hospitalId, q);
         OffsetDateTime now = OffsetDateTime.now();
         return doctors.stream().map(d -> toResponse(d, now, 3)).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<DoctorResponse> publicSearch(String query, int limit) {
+        String q = (query == null || query.isBlank()) ? null : query.trim();
+        int bounded = Math.max(1, Math.min(limit, 20));
+        OffsetDateTime now = OffsetDateTime.now();
+        return doctorRepository.searchByFiltersAndQuery(null, null, q).stream()
+                .limit(bounded)
+                .map(d -> toResponse(d, now, 3))
+                .toList();
     }
 
     /** Backwards-compatible single-arg overload. */
