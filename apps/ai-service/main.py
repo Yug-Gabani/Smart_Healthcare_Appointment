@@ -3,7 +3,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from typing import Optional, List
-from graph import consultation_graph, ConsultationState
+from graph import consultation_graph, ConsultationState, SAFETY_DISCLAIMER
 from queue_advisor import QueuePatientItem, QueueAdvisorResult, analyze_doctor_queue
 from triage import TriageAssessRequest, TriageAssessResult, assess_triage
 from history_summary import (
@@ -49,7 +49,7 @@ class ConsultationSummaryResponse(BaseModel):
     key_points: List[str] = Field(default_factory=list, description="Concise clinical takeaways from the transcript")
     observations: str
     doctor_advice: str
-    prescribed_actions: str
+    prescribed_actions: List[str] = Field(default_factory=list, description="Clinician prescribed actions, medications, or tests")
     follow_up: str
     safety_disclaimer: str
 
@@ -101,9 +101,9 @@ def summarize_consultation(payload: ConsultationSummaryRequest):
             key_points=final_state.get("key_points") or [],
             observations=final_state.get("observations") or "",
             doctor_advice=final_state.get("doctor_advice") or "",
-            prescribed_actions=final_state.get("prescribed_actions") or "",
+            prescribed_actions=final_state.get("prescribed_actions") or [],
             follow_up=final_state.get("follow_up") or "",
-            safety_disclaimer=final_state.get("safety_disclaimer") or "PulseCare Telehealth AI Meeting Summary",
+            safety_disclaimer=final_state.get("safety_disclaimer") or SAFETY_DISCLAIMER,
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"LangGraph summarization error: {str(e)}")
