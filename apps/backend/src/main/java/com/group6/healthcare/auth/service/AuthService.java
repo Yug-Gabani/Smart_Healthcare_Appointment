@@ -36,18 +36,21 @@ public class AuthService {
     private final DoctorRepository doctorRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final AuthRateLimitService authRateLimitService;
     private final SecureRandom random = new SecureRandom();
 
     public AuthService(UserRepository userRepository,
                        RefreshTokenRepository refreshTokenRepository,
                        DoctorRepository doctorRepository,
                        PasswordEncoder passwordEncoder,
-                       JwtService jwtService) {
+                       JwtService jwtService,
+                       AuthRateLimitService authRateLimitService) {
         this.userRepository = userRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.doctorRepository = doctorRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.authRateLimitService = authRateLimitService;
     }
 
     @Transactional
@@ -99,14 +102,28 @@ public class AuthService {
 
     @Transactional
     public TokenResponse login(LoginRequest req) {
-        User user = userRepository.findByEmailIgnoreCase(req.email())
-                .orElseThrow(() -> new BadCredentialsException("Invalid email or password"));
+        return login(req, null);
+    }
+
+    @Transactional
+    public TokenResponse login(LoginRequest req, String clientIp) {
+        authRateLimitService.checkLoginAllowed(req.email(), clientIp);
+
+        User user = userRepository.findByEmailIgnoreCase(req.email()).orElse(null);
+        if (user == null) {
+            authRateLimitService.recordLoginFailure(req.email());
+            throw new BadCredentialsException("Invalid email or password");
+        }
         if (!user.isEnabled() || user.isDeleted()) {
+            authRateLimitService.recordLoginFailure(req.email());
             throw new BadCredentialsException("Account is deactivated or deleted");
         }
         if (!passwordEncoder.matches(req.password(), user.getPasswordHash())) {
+            authRateLimitService.recordLoginFailure(req.email());
             throw new BadCredentialsException("Invalid email or password");
         }
+
+        authRateLimitService.recordLoginSuccess(req.email());
         return issueTokens(user);
     }
 
