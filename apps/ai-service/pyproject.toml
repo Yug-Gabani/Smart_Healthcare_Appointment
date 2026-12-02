@@ -1,0 +1,13 @@
+[tool.pytest.ini_options]
+norecursedirs = ["mutants", "venv", ".pytest_cache", "__pycache__"]
+
+[tool.mutmut]
+source_paths = [
+    "chatbot.py",
+    "graph.py",
+    "history_summary.py",
+    "llm_factory.py",
+    "main.py",
+    "queue_advisor.py",
+    "triage.py",
+]

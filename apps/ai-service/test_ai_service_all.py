@@ -22,6 +22,7 @@ from main import app
 class LlmFactoryTests(unittest.TestCase):
     def test_extract_text_variants(self):
         self.assertEqual(llm_factory.extract_text(None), "")
+        self.assertEqual(llm_factory.extract_text(object()), "")
         self.assertEqual(llm_factory.extract_text(SimpleNamespace(content=None)), "")
         self.assertEqual(llm_factory.extract_text(SimpleNamespace(content="hello")), "hello")
         self.assertEqual(
@@ -31,8 +32,10 @@ class LlmFactoryTests(unittest.TestCase):
                         "a",
                         {"text": "b"},
                         {"content": "c"},
+                        {"text": 123},
                         {"type": "empty"},
                         SimpleNamespace(text="d"),
+                        SimpleNamespace(text=123),
                         SimpleNamespace(text=""),
                     ]
                 )
@@ -42,7 +45,12 @@ class LlmFactoryTests(unittest.TestCase):
         self.assertEqual(llm_factory.extract_text(SimpleNamespace(content=42)), "42")
 
     def test_provider_selection_and_get_llm(self):
-        with patch.dict(os.environ, {"GOOGLE_API_KEY": "", "OPENROUTER_API_KEY": ""}, clear=False):
+        with patch.dict(os.environ, {}, clear=True):
+            self.assertEqual(llm_factory.active_provider(), "none")
+            self.assertEqual(llm_factory.active_model(), "")
+            self.assertIsNone(llm_factory.get_llm())
+
+        with patch.dict(os.environ, {"GOOGLE_API_KEY": "   ", "OPENROUTER_API_KEY": "  "}, clear=True):
             self.assertEqual(llm_factory.active_provider(), "none")
             self.assertEqual(llm_factory.active_model(), "")
             self.assertIsNone(llm_factory.get_llm())
@@ -53,19 +61,59 @@ class LlmFactoryTests(unittest.TestCase):
         fake_openai.ChatOpenAI = lambda **kw: ("openrouter", kw)
 
         with patch.dict(sys.modules, {"langchain_google_genai": fake_google, "langchain_openai": fake_openai}):
-            with patch.dict(os.environ, {"GOOGLE_API_KEY": "g-key", "OPENROUTER_API_KEY": ""}, clear=False):
+            with patch.dict(os.environ, {"GOOGLE_API_KEY": "g-key"}, clear=True):
                 self.assertEqual(llm_factory.active_provider(), "google")
-                self.assertIn("gemini", llm_factory.active_model())
-                tag, kw = llm_factory.get_llm(temperature=0.2, max_tokens=256)
+                self.assertEqual(llm_factory.active_model(), "gemini-2.5-flash-lite")
+                tag, kw = llm_factory.get_llm()
                 self.assertEqual(tag, "google")
-                self.assertEqual(kw["google_api_key"], "g-key")
+                self.assertEqual(
+                    kw,
+                    {
+                        "model": "gemini-2.5-flash-lite",
+                        "google_api_key": "g-key",
+                        "temperature": 0.1,
+                        "max_output_tokens": 512,
+                    },
+                )
 
-            with patch.dict(os.environ, {"GOOGLE_API_KEY": "", "OPENROUTER_API_KEY": "or-key"}, clear=False):
+            with patch.dict(os.environ, {"GOOGLE_API_KEY": "g-key", "GOOGLE_MODEL": "custom-gem"}, clear=True):
+                self.assertEqual(llm_factory.active_model(), "custom-gem")
+                _, kw = llm_factory.get_llm(temperature=0.2, max_tokens=256)
+                self.assertEqual(kw["model"], "custom-gem")
+                self.assertEqual(kw["temperature"], 0.2)
+                self.assertEqual(kw["max_output_tokens"], 256)
+
+            with patch.dict(os.environ, {"OPENROUTER_API_KEY": "or-key"}, clear=True):
                 self.assertEqual(llm_factory.active_provider(), "openrouter")
-                self.assertIn("claude", llm_factory.active_model())
-                tag, kw = llm_factory.get_llm(temperature=0.3, max_tokens=128, title="TestTitle")
+                self.assertEqual(llm_factory.active_model(), "anthropic/claude-haiku-4.5")
+                tag, kw = llm_factory.get_llm()
                 self.assertEqual(tag, "openrouter")
-                self.assertEqual(kw["openai_api_key"], "or-key")
+                self.assertEqual(
+                    kw,
+                    {
+                        "model": "anthropic/claude-haiku-4.5",
+                        "openai_api_key": "or-key",
+                        "openai_api_base": "https://openrouter.ai/api/v1",
+                        "default_headers": {
+                            "HTTP-Referer": "https://pulsecare.local",
+                            "X-Title": "PulseCare",
+                        },
+                        "temperature": 0.1,
+                        "max_tokens": 512,
+                    },
+                )
+
+            with patch.dict(
+                os.environ,
+                {"OPENROUTER_API_KEY": "or-key", "OPENROUTER_MODEL": "custom-or"},
+                clear=True,
+            ):
+                self.assertEqual(llm_factory.active_model(), "custom-or")
+                _, kw = llm_factory.get_llm(temperature=0.3, max_tokens=128, title="TestTitle")
+                self.assertEqual(kw["model"], "custom-or")
+                self.assertEqual(kw["default_headers"]["X-Title"], "TestTitle")
+                self.assertEqual(kw["temperature"], 0.3)
+                self.assertEqual(kw["max_tokens"], 128)
 
 
 class TriageModuleTests(unittest.TestCase):
@@ -558,9 +606,19 @@ class ChatbotTests(unittest.TestCase):
         from langchain_core.runnables import RunnableLambda
         from starlette.requests import Request as StarletteRequest
 
+        # Direct graph builder invocation
+        built = graph.build_consultation_summary_graph()
+        out_built = built.invoke({"transcript": "[10:00] Dr. A (DOCTOR): Checkup.\n[10:01] Pat (PATIENT): Mild cough."})
+        self.assertIn("observations", out_built)
+
         # Reset state
         chatbot._sessions.clear()
         chatbot._feedback_log.clear()
+
+        # _next_message_id increments strictly by 1
+        id1 = chatbot._next_message_id()
+        id2 = chatbot._next_message_id()
+        self.assertEqual(id2, id1 + 1)
 
         # Session LRU eviction when >= _MAX_SESSIONS
         orig_max = chatbot._MAX_SESSIONS
@@ -569,17 +627,39 @@ class ChatbotTests(unittest.TestCase):
             sid1, _ = chatbot._get_or_create_session("s1")
             chatbot._get_or_create_session("s2")
             chatbot._get_or_create_session(sid1)  # move_to_end
-            chatbot._get_or_create_session("")    # auto-uuid & pop oldest ('s2')
+            sid_rand, _ = chatbot._get_or_create_session("   ")    # whitespace -> auto-uuid & pop oldest ('s2')
+            self.assertTrue(len(sid_rand) > 0)
             self.assertNotIn("s2", chatbot._sessions)
         finally:
             chatbot._MAX_SESSIONS = orig_max
             chatbot._sessions.clear()
 
-        # _extract_specialty_hint coverage
-        self.assertEqual(chatbot._extract_specialty_hint("Need a heart specialist"), "Cardiology")
+        # _extract_specialty_hint coverage for all stems
+        for q_text, expected_spec in [
+            ("Need a cardio check", "Cardiology"),
+            ("Need a heart specialist", "Cardiology"),
+            ("derma consult", "Dermatology"),
+            ("skin rash", "Dermatology"),
+            ("neuro consult", "Neurology"),
+            ("ortho doctor", "Orthopedics"),
+            ("bone pain", "Orthopedics"),
+            ("pediat visit", "Pediatrics"),
+            ("child fever", "Pediatrics"),
+            ("psych consult", "Psychiatry"),
+            ("mental health", "Psychiatry"),
+            ("ent doctor", "ENT"),
+            ("ear pain", "ENT"),
+            ("gynec consult", "Gynecology"),
+            ("ophthalm check", "Ophthalmology"),
+            ("eye check", "Ophthalmology"),
+            ("general doctor", "General Medicine"),
+        ]:
+            self.assertEqual(chatbot._extract_specialty_hint(q_text), expected_spec)
         self.assertIsNone(chatbot._extract_specialty_hint("hello greeting without specialty"))
 
-        # _fetch_backend_json: 200 wrapped/raw, non-200, and exception
+        # _fetch_backend_json: 200 wrapped/raw, non-200, and exception + URL/headers/timeout checks
+        captured_calls = []
+
         class _FakeResp:
             def __init__(self, code, payload):
                 self.status_code = code
@@ -589,8 +669,9 @@ class ChatbotTests(unittest.TestCase):
                 return self._payload
 
         class _FakeClient:
-            def __init__(self, res):
+            def __init__(self, res, timeout=None):
                 self._res = res
+                self._timeout = timeout
 
             def __enter__(self):
                 return self
@@ -599,17 +680,20 @@ class ChatbotTests(unittest.TestCase):
                 return False
 
             def get(self, url, headers=None):
+                captured_calls.append((url, headers, self._timeout))
                 if isinstance(self._res, Exception):
                     raise self._res
                 return self._res
 
-        with patch.object(chatbot.httpx, "Client", return_value=_FakeClient(_FakeResp(200, {"data": [{"a": 1}]}))):
+        with patch.object(chatbot.httpx, "Client", side_effect=lambda timeout=None: _FakeClient(_FakeResp(200, {"data": [{"a": 1}]}), timeout=timeout)):
             self.assertEqual(chatbot._fetch_backend_json("/ok", auth_header="Bearer tok"), [{"a": 1}])
-        with patch.object(chatbot.httpx, "Client", return_value=_FakeClient(_FakeResp(200, [1, 2]))):
+            self.assertEqual(captured_calls[-1], (f"{chatbot.BACKEND_URL}/ok", {"Authorization": "Bearer tok"}, 4.0))
+        with patch.object(chatbot.httpx, "Client", side_effect=lambda timeout=None: _FakeClient(_FakeResp(200, [1, 2]), timeout=timeout)):
             self.assertEqual(chatbot._fetch_backend_json("/raw"), [1, 2])
-        with patch.object(chatbot.httpx, "Client", return_value=_FakeClient(_FakeResp(500, {}))):
+            self.assertEqual(captured_calls[-1], (f"{chatbot.BACKEND_URL}/raw", {}, 4.0))
+        with patch.object(chatbot.httpx, "Client", side_effect=lambda timeout=None: _FakeClient(_FakeResp(500, {}), timeout=timeout)):
             self.assertIsNone(chatbot._fetch_backend_json("/err"))
-        with patch.object(chatbot.httpx, "Client", return_value=_FakeClient(RuntimeError("net err"))):
+        with patch.object(chatbot.httpx, "Client", side_effect=lambda timeout=None: _FakeClient(RuntimeError("net err"), timeout=timeout)):
             self.assertIsNone(chatbot._fetch_backend_json("/exc"))
 
         # _build_live_db_context: doctors (with & without hint), hospitals, pharmacy, my appointments + unavailable
