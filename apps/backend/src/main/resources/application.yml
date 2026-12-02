@@ -104,6 +104,8 @@ springdoc:
     path: /swagger-ui.html
 
 app:
+  clinic:
+    timezone: ${CLINIC_TIMEZONE:Asia/Kolkata}
   # Public URL of the frontend. The backend embeds this in password-reset emails
   # (and any future transactional mail with a deep link). Point it at the Vercel
   # production domain in prod; localhost is fine for dev.

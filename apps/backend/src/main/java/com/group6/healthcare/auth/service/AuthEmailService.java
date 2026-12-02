@@ -76,6 +76,50 @@ public class AuthEmailService {
         }
     }
 
+    public void sendPasswordResetOtpEmail(User user, String otp, int validityMinutes) {
+        log.info("🔑 [PASSWORD RESET OTP] For {} => {}", user.getEmail(), otp);
+
+        if (mailSender == null || mailUsername == null || mailUsername.isBlank()) {
+            log.warn("SMTP credentials not configured; check the OTP logged above for testing.");
+            return;
+        }
+
+        try {
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, false, "UTF-8");
+            String sender = (mailFrom != null && !mailFrom.isBlank() && !mailFrom.equalsIgnoreCase("no-reply@pulsecare.app"))
+                    ? mailFrom
+                    : mailUsername;
+            try {
+                helper.setFrom(sender, productName);
+            } catch (Exception ex) {
+                helper.setFrom(sender);
+            }
+            helper.setTo(user.getEmail());
+            helper.setSubject("Your " + productName + " password reset OTP");
+            String firstName = user.getFullName() == null ? "there" : user.getFullName().split(" ")[0];
+            String html = """
+                    <!doctype html>
+                    <html>
+                    <body style="font-family: Arial, sans-serif; background: #f3f7f6; padding: 24px; color: #0b3f3a;">
+                      <div style="max-width: 480px; margin: 0 auto; background: #ffffff; border-radius: 12px; padding: 24px; border: 1px solid #d9ece7;">
+                        <div style="font-size: 13px; font-weight: 700; color: #0f766e; text-transform: uppercase;">%s</div>
+                        <h2 style="margin: 10px 0 8px;">Password Reset OTP</h2>
+                        <p>Hi %s, use the verification code below to reset your password. This code expires in %d minutes.</p>
+                        <div style="font-size: 28px; font-weight: 800; letter-spacing: 6px; padding: 14px 18px; background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 10px; text-align: center; color: #0f766e; margin: 18px 0;">%s</div>
+                        <p style="font-size: 12px; color: #64748b;">If you did not request this, you can safely ignore this email.</p>
+                      </div>
+                    </body>
+                    </html>
+                    """.formatted(productName, firstName, validityMinutes, otp);
+            helper.setText(html, true);
+            mailSender.send(message);
+            log.info("Password reset OTP email sent to user id={}", user.getId());
+        } catch (Exception e) {
+            log.error("Failed to send password reset OTP email to user id={}", user.getId(), e);
+        }
+    }
+
     private String buildResetUrl(String rawToken) {
         String base = appBaseUrl.endsWith("/") ? appBaseUrl.substring(0, appBaseUrl.length() - 1) : appBaseUrl;
         String encoded = URLEncoder.encode(rawToken, StandardCharsets.UTF_8);
