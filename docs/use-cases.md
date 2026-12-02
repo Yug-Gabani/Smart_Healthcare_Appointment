@@ -1,336 +1,310 @@
 # Use Cases — PulseCare
 
-**Project:** Smart Healthcare Appointment and Triage System
-**Course:** IT314 Software Engineering · Autumn 2026–27
-**Group:** 6
+**Project:** Smart Healthcare Appointment and Triage System (PulseCare)  
+**Course:** IT314 Software Engineering · Autumn 2026–27  
+**Group:** 6  
+**Live Deployment:** [https://smart-healthcare-appointment-wheat.vercel.app](https://smart-healthcare-appointment-wheat.vercel.app)
 
-Each use case follows the **fully-dressed format** (Cockburn) with: ID, name, actors, stakeholders, preconditions, trigger, main success scenario, extensions / alternate flows, post-conditions, and linked FRs.
+Each use case follows the **fully-dressed format** (Cockburn) with ID, actors, stakeholders, preconditions, trigger, main success scenario, extensions, post-conditions, and linked requirements.
 
 ---
 
-## Actor catalogue
+## Actor Catalogue
 
 | Actor | Description |
 |---|---|
-| **Patient** | End user who books appointments and receives care |
-| **Doctor** | Medical practitioner reviewing patients and issuing prescriptions |
-| **Admin** | Platform operator overseeing doctor approvals and KPIs |
-| **Pharmacist** | Platform operator dispensing prescriptions |
-| **Razorpay** | External payment gateway |
-| **Gemini (Google AI Studio)** | External LLM service for advisory output |
-| **Daily.co + Deepgram** | External telehealth + transcription services |
-| **SMTP / WhatsApp / Cloudinary** | External notification and storage services |
+| **Patient** | End user who completes triage, books appointments, attends video calls, manages health records, and orders medicines |
+| **Doctor** | Verified (`APPROVED`) clinician managing schedules/leaves, live waiting queues, consultations, and prescriptions |
+| **Admin** | Platform operator overseeing doctor verification (`PENDING -> APPROVED/REJECTED/SUSPENDED`), KPIs, analytics, and CSV exports |
+| **Pharmacist** | Dispensary staff fulfilling prescription-linked orders (`NEW -> DISPENSED -> PICKED_UP`) |
+| **Razorpay** | External payment & refund gateway (with test/simulation fallback) |
+| **AI Service / LLM (Gemini · OpenRouter)** | FastAPI + LangGraph microservice (`apps/ai-service`) and RAG Chatbot (`apps/chatbot`) |
+| **WebRTC + Browser Speech API** | Direct P2P browser media (`RTCPeerConnection` + Google STUN/TURN) + `SpeechRecognition` live captions |
+| **SMTP / WhatsApp / Cloudinary** | External email, WhatsApp (`Meta v21 / Twilio`), and object-storage providers (with local/log fallbacks) |
 
 ---
 
-## Use case catalogue (full list)
+## Use Case Catalogue (`UC-01` – `UC-12`)
 
-| ID | Name | Primary actor | Priority |
+| ID | Name | Primary Actor | Priority |
 |---|---|---|---|
-| UC-01 | Patient registers and signs in | Patient | M |
-| UC-02 | Patient searches for a doctor | Patient | M |
-| UC-03 | Patient completes pre-visit triage | Patient | M |
-| UC-04 | Patient books and pays for an appointment | Patient | M |
-| UC-05 | Patient and doctor conduct a video consultation | Patient, Doctor | S |
-| UC-06 | Doctor issues a prescription | Doctor | M |
-| UC-07 | Patient cancels and receives a tiered refund | Patient | M |
-| UC-08 | Admin approves a doctor sign-up | Admin | M |
-
-Below, the fully-dressed descriptions.
+| **UC-01** | Patient / Doctor registers, signs in & resets password | Patient, Doctor | M |
+| **UC-02** | Patient searches for doctors & hospitals | Patient | M |
+| **UC-03** | Patient completes pre-visit AI triage | Patient | M |
+| **UC-04** | Patient holds slot, pays via Razorpay & books appointment | Patient | M |
+| **UC-05** | Patient & Doctor conduct WebRTC video consultation + AI summary | Patient, Doctor | S |
+| **UC-06** | Doctor creates, signs & voids prescriptions | Doctor | M |
+| **UC-07** | Patient cancels & receives 4-tier refund | Patient | M |
+| **UC-08** | Admin verifies doctors & reviews platform analytics | Admin | M |
+| **UC-09** | Patient manages medical records vault & GDPR compliance export | Patient | S |
+| **UC-10** | Patient checks in to live waiting room & accepts early invitation | Patient, Doctor | S |
+| **UC-11** | Patient orders from Pharmacy Store & Pharmacist fulfills Rx orders | Patient, Pharmacist | S |
+| **UC-12** | User consults PulseCare RAG AI Chatbot | Patient / Guest | C |
 
 ---
 
-## UC-01 · Patient registers and signs in
+## UC-01 · Patient / Doctor registers, signs in & resets password
 
 | Field | Value |
 |---|---|
 | **ID** | UC-01 |
-| **Primary actor** | Patient |
-| **Stakeholders and interests** | Patient — wants an account with minimum friction. PulseCare — wants only genuine patients to register. |
-| **Preconditions** | The patient has internet access and is on the landing page. |
-| **Trigger** | Patient clicks "Sign up" from the landing page. |
-| **Linked FRs / NFRs** | FR-01, NFR-01 |
+| **Primary Actor** | Patient / Doctor |
+| **Stakeholders** | Patient wants quick onboarding; Doctor requires license capture (`PENDING`); PulseCare enforces strong credentials & JWT security |
+| **Preconditions** | User is on `/login`, `/signup`, or `/auth/forgot-password` |
+| **Trigger** | User submits login, registration, or password reset form |
+| **Linked FRs / NFRs** | FR-01, FR-20, NFR-01 |
 
-### Main success scenario
-1. Patient clicks **Sign up** on the landing page.
-2. System displays the registration form with fields: full name, email, phone (optional), password, role (defaulting to PATIENT).
-3. Patient fills the form and submits.
-4. System validates inputs: email format, password ≥ 8 characters, phone format if provided.
-5. System checks that the email is not already registered.
-6. System creates a new `user` record with BCrypt-hashed password, role=PATIENT, enabled=true.
-7. System issues an access token (JWT, 15-min TTL) and a refresh token (opaque, 7-day TTL).
-8. System saves the refresh-token hash in `refresh_tokens`.
-9. System returns the tokens and user summary to the browser.
-10. Browser stores tokens in `localStorage` and redirects the patient to the landing page in a signed-in state.
+### Main Success Scenario
+1. User enters full name, email, optional phone (`7–15` digits), strong password (`>=8` chars, upper, lower, digit, symbol via `PasswordStrengthMeter`), and selects `PATIENT` or `DOCTOR`.
+2. If `DOCTOR`, user supplies specialty, hospital (`HospitalAutocomplete`), and medical registration number.
+3. Frontend sends `POST /api/auth/register`; `AuthService` checks email uniqueness (`409` if duplicate), blocks `ADMIN`, hashes password with BCrypt, and inserts `users` (plus `doctors` in `PENDING` status if doctor).
+4. Backend issues `15-min` JWT `accessToken` + `7-day` opaque `refreshToken` (stored as SHA-256 hash in `refresh_tokens`).
+5. Frontend persists session in `localStorage` and routes to role portal (`/patient` or `/doctor/profile`).
 
 ### Extensions
-- **4a. Validation fails** — System returns 400 with per-field errors; form re-renders with messages. Flow returns to step 2.
-- **5a. Email already registered** — System returns 409 Conflict. Patient is shown "An account with that email already exists. Try signing in instead." Flow ends.
-- **9a. Network failure during token issue** — Client shows "Something went wrong — please try again." Flow ends without creating a session, but the user record IS created (step 6), so the patient can sign in normally next.
-
-### Post-conditions
-On success: a new signed-in session exists for the patient. The user row and refresh-token row are committed in the DB.
+- **1a. Forgot Password (`FR-20`):** User clicks `"Forgot password?"` → `/auth/forgot-password` → `POST /api/auth/password-reset/request` returns `200` (anti-enumeration) and creates a 60-min token (`password_reset_tokens`); `/auth/reset-password?token=...` updates password and revokes all refresh tokens. *(Email sending requires SMTP credentials; otherwise link logs on server.)*
+- **3a. Weak password / invalid phone / duplicate email:** Returns `400` or `409` with inline error message.
+- **4a. Access token expires mid-session:** `api.ts` performs single-flight `POST /api/auth/refresh` and replays failed requests silently.
 
 ---
 
-## UC-02 · Patient searches for a doctor
+## UC-02 · Patient searches for doctors & hospitals
 
 | Field | Value |
 |---|---|
 | **ID** | UC-02 |
-| **Primary actor** | Patient |
-| **Stakeholders and interests** | Patient — wants to find a relevant specialist quickly. PulseCare — wants to surface ACTIVE doctors who match the patient's need. |
-| **Preconditions** | Patient is on the landing page or `/doctors` route. |
-| **Trigger** | Patient types a specialty into the search bar or clicks a specialty tile. |
-| **Linked FRs / NFRs** | FR-03 |
+| **Primary Actor** | Patient (or Guest on `/doctors` & `/`) |
+| **Preconditions** | User visits `/`, `/doctors`, or `/hospitals` |
+| **Trigger** | User filters by specialty, city/state, or hospital name |
+| **Linked FRs / NFRs / DRs** | FR-03, NFR-06, DR-07 |
 
-### Main success scenario
-1. Patient types "Cardiology" into the specialty search input.
-2. System sends `GET /api/v1/doctors?specialty=Cardiology`.
-3. Backend queries `doctor` table joined with `hospital` for status=ACTIVE and specialty LIKE %Cardiology%.
-4. Backend returns a list of matching doctors with name, specialty, hospital, rating, review count, avatar URL, and next-N open slots.
-5. Frontend renders each doctor as a card with a "View profile" + "Book" button.
-6. Patient scrolls through the list.
+### Main Success Scenario
+1. On `/` or `/hospitals`, user searches PMJAY hospital directory (`GET /api/v1/hospitals/public/search` or `/api/v1/hospitals`).
+2. On `/doctors`, user selects a specialty tile or hospital filter (`GET /api/v1/doctors`).
+3. Backend returns `APPROVED` doctors with hospital, consultation fee, rating, review count, and open slot count.
+4. User opens doctor slide-over profile drawer and clicks **Book Appointment** → `/book?doctorId=...&specialty=...`.
 
 ### Extensions
-- **1a. Patient also picks a hospital filter** — Query includes `hospitalId=X`; only doctors at that hospital returned.
-- **4a. No matching doctors** — System returns `[]`. Frontend shows "No doctors found for this specialty in your filter. Try another specialty or hospital."
-- **6a. Patient clicks a doctor card** — Flow continues into UC-03 (if they want to triage first) or UC-04 (if they shortcut to booking).
-
-### Post-conditions
-Patient has seen a list of candidate doctors. No DB write.
+- **3a. Unaffiliated hospital or zero matching doctors:** UI clearly shows empty-state filter reset prompt.
 
 ---
 
-## UC-03 · Patient completes pre-visit triage
+## UC-03 · Patient completes pre-visit AI triage
 
 | Field | Value |
 |---|---|
 | **ID** | UC-03 |
-| **Primary actor** | Patient |
-| **Supporting actor** | Gemini (Google AI Studio) |
-| **Stakeholders and interests** | Patient — wants a reliable urgency assessment. Doctor — wants structured intake data in the queue. PulseCare — wants a deterministic safety floor so a chest-pain report is never mis-classified as routine. |
-| **Preconditions** | Patient is signed in and on the `/book` page. |
-| **Trigger** | Patient clicks "Start triage". |
-| **Linked FRs / NFRs / DRs** | FR-05, FR-06, FR-07, DR-15 |
+| **Primary Actor** | Patient |
+| **Supporting Actor** | FastAPI `ai-service` (Gemini / OpenRouter) |
+| **Preconditions** | Patient is signed in and opens `/book` (or selects a region on `BodyMapHero`) |
+| **Trigger** | Patient completes 6-step symptom intake |
+| **Linked FRs / NFRs / DRs** | FR-05, FR-06, FR-07, NFR-09, DR-15, DR-16 |
 
-### Main success scenario
-1. System displays triage question 1 of 6: "What's bothering you?" (chief complaint text).
-2. Patient types a sentence and clicks Next.
-3. System advances to question 2: symptoms selection, then 3: duration, 4: pain level (0-10), 5: fever / chest pain / shortness-of-breath checkboxes, 6: review.
-4. Patient reviews and clicks **Get recommendation**.
-5. Frontend POSTs `/api/v1/triage/assess` with the structured intake.
-6. Backend's `TriageService` calls `ai-service` at `POST /triage-assess`.
-7. `ai-service` invokes Gemini with a structured prompt; Gemini returns JSON with urgency, rationale, suggested specialty, red flags, recommended actions, confidence.
-8. `TriageService` applies the **safety floor**: computes deterministic minimum urgency from raw intake (chest pain, SOB, pain ≥ 8, red-flag keywords → EMERGENCY).
-9. `TriageService` sets final urgency = max(AI urgency, safety floor). If upgrade happened, rationale is prefixed `[Safety upgrade from X to Y]`.
-10. `TriageService` persists a `triage_assessment` row with `ai_powered=true`, confidence, final urgency, specialty, red flags, actions.
-11. Backend returns the full assessment to the frontend.
-12. Frontend renders the result card with urgency badge, "AI assessed · N% confidence" pill, rationale, signals, recommended actions, and DR-15 disclaimer.
+### Main Success Scenario
+1. Patient steps through 6 single-question screens (`chiefComplaint`, `symptoms`, `durationDays`, `painLevel` 0–10, `fever`/`chestPain`/`shortnessOfBreath`, review + optional file attachments `<=10 MB`).
+2. Draft progress autosaves per user (`24h` TTL) via `bookingDraft.ts`.
+3. Frontend calls `POST /api/v1/triage/assess`; `TriageService` queries `ai-service /triage-assess`.
+4. `TriageService.computeSafetyFloor()` checks raw intake (`chestPain`, `shortnessOfBreath`, `painLevel >= 8`, red-flag keywords → `EMERGENCY`; `fever`, `painLevel >= 5`, `durationDays >= 3` → `URGENT`).
+5. `finalUrgency = max(aiUrgency, safetyFloor)`; if upgraded, rationale receives `[Safety upgrade from X to Y ...]` prefix.
+6. Backend saves `triage_assessments` and returns urgency, specialty, rationale, red flags, recommended actions, and confidence.
+7. Frontend renders urgency badge, `"Call 108 / 112"` banner if `EMERGENCY`, and `DR-15` advisory disclaimer.
 
 ### Extensions
-- **7a. Gemini call fails or returns invalid JSON** — `ai-service` falls back to its deterministic classifier and returns `ai_powered=false`. Flow continues from step 8.
-- **8a. Safety floor equals AI urgency** — No upgrade; rationale is used as-is.
-- **8b. Safety floor > AI urgency** — Urgency is upgraded; the `[Safety upgrade from …]` prefix is applied.
-- **7b. `ai-service` unreachable entirely** — Backend logs `AI triage fallback invoked`, uses its own rule engine, stores `ai_powered=false`. Patient still sees a complete assessment.
-
-### Post-conditions
-A new `triage_assessment` row exists. The patient can proceed to UC-04 with the assessment ID attached, or go back and re-triage.
+- **3a. `ai-service` or LLM unreachable:** `TriageService` runs deterministic `classifyWithRules()` + `suggestSpecialty()` (`aiPowered=false`, `confidence=0.70`) and still enforces the safety floor.
 
 ---
 
-## UC-04 · Patient books and pays for an appointment
+## UC-04 · Patient holds slot, pays via Razorpay & books appointment
 
 | Field | Value |
 |---|---|
 | **ID** | UC-04 |
-| **Primary actor** | Patient |
-| **Supporting actors** | Razorpay, SMTP, WhatsApp (optional), the doctor's slot row |
-| **Stakeholders and interests** | Patient — wants a confirmed slot with a payment receipt. Doctor — wants the patient to actually turn up. PulseCare — wants only verified payments to confirm bookings; must prevent double-booking. |
-| **Preconditions** | Patient is signed in, has a valid `assessmentId` from UC-03 (or has provided a shortcut intake), and has selected a doctor. |
-| **Trigger** | Patient picks a slot and clicks "Proceed to payment". |
-| **Linked FRs / NFRs** | FR-04, FR-13, FR-21, NFR-03, NFR-04 |
+| **Primary Actor** | Patient |
+| **Supporting Actors** | Razorpay, Redis 7, SMTP / WhatsApp |
+| **Preconditions** | Patient has `assessmentId` (or shortcut intake) and selects an open doctor slot |
+| **Trigger** | Patient selects slot and proceeds to payment |
+| **Linked FRs / NFRs / DRs** | FR-04, FR-13, FR-21, FR-22, NFR-03, NFR-04, DR-17 |
 
-### Main success scenario
-1. Patient picks a doctor and selects an open slot.
-2. Frontend places a 10-minute Redis soft hold on the slot (`POST /api/v1/slots/{slotId}/hold`).
-3. Patient (optionally) applies a promo code; system validates and returns discounted amount.
-4. Frontend requests a Razorpay payment order: `POST /api/v1/payments/orders` with amount in paise.
-5. Backend creates a `payment_order` row and calls Razorpay API; returns order ID.
-6. Frontend opens Razorpay checkout widget with the order ID.
-7. Patient completes payment in the widget.
-8. Razorpay returns `payment_id`, `order_id`, `signature`.
-9. Frontend POSTs these to `/api/v1/payments/verify`.
-10. Backend verifies the HMAC-SHA256 signature against the shared secret.
-11. Backend marks `payment_order.status = PAID`.
-12. Backend transactions-and-locks: SELECT `doctor_slot` FOR UPDATE, verify `booked=false`, set `booked=true`, create `appointment` with status BOOKED linked to patient, doctor, slot, assessment, consultation type.
-13. Backend releases the Redis soft hold.
-14. Backend writes a `payment_outbox` row for the receipt email + WhatsApp.
-15. Backend returns the appointment to the frontend.
-16. Frontend shows the "Appointment confirmed" page.
-17. Asynchronously, the outbox publisher reads the row and sends the email + WhatsApp receipt with a PDF attachment.
+### Main Success Scenario
+1. Frontend acquires a `600s` Redis soft hold (`POST /api/v1/slots/{slotId}/hold`).
+2. Patient chooses `VIDEO` or `IN_PERSON`, optionally applies promo code (`PULSE50`, `HEALTH1`, etc.), and initiates `POST /api/v1/payments/create-order`.
+3. Patient completes Razorpay widget (or test-mode checkout), posting signature to `POST /api/v1/payments/verify`.
+4. `PaymentService` verifies HMAC-SHA256 & replay check, sets `PaymentOrder.status = PAID`, and inserts a `payment_outbox` row.
+5. Frontend calls `POST /api/v1/appointments`; `AppointmentService.book()` validates paid order, acquires `PESSIMISTIC_WRITE` locks on `DoctorSlot` and 1-hour `AppointmentWindow` (`bookedCount < capacity`), creates `Appointment` (`BOOKED`), releases Redis hold, and clears booking draft.
+6. `OutboxPublisherService` dispatches PDF receipt via Kafka or direct email + WhatsApp fallback and logs `notification_audit_logs`.
+7. `AppointmentConfirmedView` shows booking pass, `.ics`/Google Calendar links, PDF receipt, and live delivery audit tracker.
 
 ### Extensions
-- **2a. Slot already on hold by another patient** — Backend returns 409 with hold's remaining seconds. Frontend shows "Someone else is booking this slot — try another." Flow returns to step 1.
-- **10a. Signature verification fails** — Backend marks the payment FAILED, releases the hold, returns 400. Frontend shows payment failed. Flow ends; slot remains available.
-- **12a. Slot got booked by another transaction between hold and confirm** — Pessimistic lock loses the race; backend returns 409 Conflict. Refund triggered automatically.
-- **17a. Email send fails (Gmail throttled)** — Logged, outbox row marked RETRY, no user-facing error. Retried for up to 3 attempts.
-
-### Post-conditions
-On success: a new `appointment` in status BOOKED; `doctor_slot.booked=true`; `payment_order.status=PAID`; receipt is queued for async delivery. On signature failure: nothing committed.
+- **1a / 5a. Slot held or window capacity full:** Backend returns `409 Conflict`; patient picks another slot.
+- **4a. Signature invalid or `paymentId` replay:** `PaymentService` persists `FAILED` status and rejects `400`.
 
 ---
 
-## UC-05 · Patient and doctor conduct a video consultation
+## UC-05 · Patient & Doctor conduct WebRTC video consultation + AI summary
 
 | Field | Value |
 |---|---|
 | **ID** | UC-05 |
-| **Primary actors** | Patient, Doctor |
-| **Supporting actors** | Daily.co (WebRTC), Deepgram (transcription), ai-service / Gemini (summary) |
-| **Stakeholders and interests** | Patient — wants a smooth telehealth session with clear audio and consent. Doctor — wants a summary and transcript without manual note-taking. |
-| **Preconditions** | Appointment is in CONFIRMED status; current time is within the join window (15 min before to 45 min after slot time); both parties have a working camera/microphone. |
-| **Trigger** | Patient or doctor clicks "Join video consultation". |
+| **Primary Actors** | Patient, Doctor |
+| **Supporting Actors** | Browser WebRTC (`RTCPeerConnection`), Browser Web Speech API, FastAPI `ai-service` (5-node LangGraph) |
+| **Preconditions** | `VIDEO` appointment exists; current time is within `-15 min` to `+45 min` of `slotAt` |
+| **Trigger** | Participant opens `/consultation/:appointmentId` |
 | **Linked FRs / DRs** | FR-10, FR-11, DR-09, DR-15 |
 
-### Main success scenario
-1. Patient clicks **Join video consultation**.
-2. System displays the consent + safety disclaimer; patient clicks **I agree**.
-3. System requests a Daily.co room token and renders the video grid.
-4. Doctor joins on their side; session status transitions to IN_PROGRESS.
-5. Both parties grant camera + microphone permissions.
-6. Live Deepgram transcription appears in a sidebar panel.
-7. Doctor types private notes in the notes panel.
-8. Doctor clicks **End consultation** when done.
-9. Backend marks session as ENDED.
-10. Backend calls `ai-service` at `POST /summarize-consultation` with transcript + doctor notes + patient details.
-11. `ai-service` runs the LangGraph 5-node pipeline (communication summary → observations → advice → prescribed actions → follow-up).
-12. Backend stores the structured summary in `consultation_sessions` with `ai_powered=true`.
-13. Both parties see the summary modal with each section rendered.
+### Main Success Scenario
+1. Participants enter room; doctor confirms/starts (`POST /api/v1/consultations/appointments/{id}/start`), transitioning session to `IN_PROGRESS`. *(Note: blocking pre-join `DR-09` consent modal is currently missing in `VideoConsultationRoom.tsx` — tracked in [known-gaps.md](known-gaps.md).)*
+2. Browser initializes `getUserMedia` (or animated canvas + silent audio fallback if hardware blocked) and negotiates P2P WebRTC over `/signals` (`800ms` polling backed by Redis ZSet / local fallback).
+3. Live captions run via browser `SpeechRecognition` / `webkitSpeechRecognition` and manual entry (`TRANSCRIPT_CHUNK`); doctor records clinical observations, vitals, and advice.
+4. Doctor clicks **End Consultation** → `POST /api/v1/consultations/appointments/{id}/end`.
+5. Backend invokes `ai-service /summarize-consultation` (5-node LangGraph: clean → condense/map-reduce → synthesize → clinician-precedence guardrails).
+6. Backend saves `ConsultationSession` (`COMPLETED`), transitions appointment to `COMPLETED`, and displays the 5-section summary.
 
 ### Extensions
-- **2a. Patient declines consent** — System aborts, session status stays SCHEDULED. Patient sees "Consultation cannot proceed without consent."
-- **5a. Microphone permission denied** — System shows "Your microphone is blocked. Please allow it in browser settings to be heard." Flow stays at step 5 until unblocked.
-- **8a. One party leaves mid-call** — Remaining party sees a "disconnected" state; they can wait up to 60 seconds for reconnection or end the session themselves.
-- **10a. ai-service unreachable** — Backend uses a template fallback summary; `ai_powered=false` is stored.
-
-### Post-conditions
-Session row has status ENDED, summary saved, transcript persisted. Doctor can now proceed to UC-06 (issue prescription).
+- **5a. `ai-service` unreachable:** `ConsultationService` generates deterministic summary preserving clinician fields (`ai_powered=false`).
 
 ---
 
-## UC-06 · Doctor issues a prescription
+## UC-06 · Doctor creates, signs & voids prescriptions
 
 | Field | Value |
 |---|---|
 | **ID** | UC-06 |
-| **Primary actor** | Doctor |
-| **Stakeholders and interests** | Doctor — wants to issue a clinically-sound prescription without typing boilerplate. Patient — wants a clear, signed PDF they can take to a pharmacy. PulseCare — must ensure DR-03 immutability. |
-| **Preconditions** | Doctor is signed in; a COMPLETED consultation exists for the patient; no active DRAFT or SIGNED prescription is already linked to that appointment. |
-| **Trigger** | Doctor clicks "Write prescription" from the appointment detail or summary modal. |
-| **Linked FRs / DRs** | FR-16, DR-03 |
+| **Primary Actor** | Doctor |
+| **Preconditions** | Doctor owns the appointment; no active `DRAFT` or unvoided `SIGNED` prescription exists on it |
+| **Trigger** | Doctor opens `PrescriptionEditor` |
+| **Linked FRs / DRs** | FR-16, FR-18, DR-03 |
 
-### Main success scenario
-1. Doctor clicks **Write prescription**.
-2. Prescription editor opens with an empty medications table.
-3. Doctor adds medications one by one: drug name, dose, frequency, duration, meal timing, extra instructions. Each row is validated client-side.
-4. Doctor optionally fills: clinical notes, follow-up after N days, follow-up notes.
-5. Doctor clicks **Save draft** at any point; prescription stored as DRAFT (invisible to patient).
-6. Doctor clicks **Sign** when ready.
-7. Backend validates: at least one medication; all required fields present.
-8. Backend transitions prescription to SIGNED; `signed_at = now()`; sets `ai_powered=false` (signatures are clinician-authored).
-9. Patient can now see the prescription and download the PDF.
+### Main Success Scenario
+1. Doctor adds medications (drug, dose, frequency, duration, multi-select meal timings), clinical notes, and optional `followUpAfterDays` (`1–365`).
+2. Doctor saves `DRAFT` (`POST /api/v1/prescriptions`, invisible to patient) and edits (`PUT /api/v1/prescriptions/{id}`).
+3. Doctor clicks **Sign & Issue** (`POST /api/v1/prescriptions/{id}/sign`); backend verifies `>=1` medication, sets `SIGNED` + `signedAt`, locking the row permanently (`DR-03`).
+4. Patient views Rx on `/prescriptions`, downloads OpenPDF (`GET /api/v1/prescriptions/{id}/pdf`), or clicks **Book Follow-up** (`FR-18`).
 
 ### Extensions
-- **7a. Prescription empty** — Backend rejects sign with "Cannot sign an empty prescription". Flow returns to step 3.
-- **7b. Doctor realizes a mistake AFTER signing** — Doctor cannot edit. Doctor clicks **Void**, enters a reason; backend creates a new VOIDED row linked to the original via `void_of`. A fresh DRAFT form is now available for a corrected prescription. Flow returns to step 3.
-- **9a. Patient orders through pharmacy** — Pharmacy use case triggered; `pharmacy_order` created.
-
-### Post-conditions
-A SIGNED prescription exists. The patient sees it on `/prescriptions`. The original row is immutable from this point.
+- **3a. Empty prescription:** Rejected with `400 BusinessRuleException`.
+- **3b. Correction needed after signing:** Doctor clicks **Void** with mandatory reason (`POST /api/v1/prescriptions/{id}/void`); backend creates a NEW `VOIDED` row linked via `void_of`, preserving original `SIGNED` row and permitting a new `DRAFT`.
 
 ---
 
-## UC-07 · Patient cancels and receives a tiered refund
+## UC-07 · Patient cancels & receives 4-tier refund
 
 | Field | Value |
 |---|---|
 | **ID** | UC-07 |
-| **Primary actor** | Patient |
-| **Supporting actor** | Razorpay (refund API) |
-| **Stakeholders and interests** | Patient — wants cancellation to be easy but fair. PulseCare — must enforce the tiered refund policy. |
-| **Preconditions** | Appointment is in BOOKED or CONFIRMED status; slot has not started. |
-| **Trigger** | Patient clicks "Cancel" on the appointment detail. |
+| **Primary Actor** | Patient |
+| **Supporting Actor** | Razorpay Refund API |
+| **Preconditions** | Appointment is `BOOKED` or `CONFIRMED` (not completed/cancelled/expired/no-show) |
+| **Trigger** | Patient clicks **Cancel** in `/appointments` or `/appointments/:id` |
 | **Linked FRs** | FR-14 |
 
-### Main success scenario
-1. Patient clicks **Cancel** on an appointment.
-2. System shows the cancellation modal with the refund tier calculated from `hours_remaining`: ≥ 24 h → 100 %, 12-24 h → 50 %, < 12 h → 0 %.
-3. Patient optionally enters a cancellation reason.
-4. Patient clicks **Confirm cancellation**.
-5. Backend `RefundService` transitions the appointment to CANCELLED; frees the slot (`doctor_slot.booked=false`).
-6. Backend records the refund tier and amount on the appointment row.
-7. If refund amount > 0, backend calls Razorpay's refund API with the original payment ID.
-8. Backend returns the cancellation result to the frontend.
-9. Frontend shows "Appointment cancelled. Refund of ₹X processed (Y% refund under tier Z)."
-
-### Extensions
-- **1a. Appointment already past** — Button is hidden; attempt via direct API call returns 400.
-- **5a. Slot release race** — Another patient tried to book the same slot between steps 4 and 5; the slot is freed anyway; the other patient's hold expires naturally.
-- **7a. Razorpay refund fails** — Backend marks refund as PENDING_RETRY; retries up to 3 times; manual admin intervention may be required for persistent failures.
-
-### Post-conditions
-Appointment is CANCELLED. Slot is released. Refund is processed (or queued for retry).
+### Main Success Scenario
+1. `CancelRefundModal` fetches `GET /api/v1/payments/appointments/{id}/refund-preview` showing server-computed tier:
+   - `>= 24h` → `100%` (`FULL_100`)
+   - `12–24h` → `50%` (`PARTIAL_50`)
+   - `6–12h` → `25%` (`PARTIAL_25`)
+   - `< 6h` → `0%` (`NO_REFUND_0`)
+   - `₹0` booking → `FREE_CONSULTATION` (`0%`)
+2. Patient enters optional reason and confirms (`POST /api/v1/payments/appointments/{id}/cancel-and-refund`).
+3. `RefundService` cancels appointment, releases `DoctorSlot` (`booked=false`) & window seat, executes live/simulated Razorpay refund, updates `PaymentOrder`, and persists `PaymentRefund` + `NotificationAuditLog`.
 
 ---
 
-## UC-08 · Admin approves a doctor sign-up
+## UC-08 · Admin verifies doctors & reviews platform analytics
 
 | Field | Value |
 |---|---|
 | **ID** | UC-08 |
-| **Primary actor** | Admin |
-| **Stakeholders and interests** | Admin — must ensure only verified doctors see patients. Doctor — wants quick approval to start practicing. Patient — must be protected from unverified practitioners. |
-| **Preconditions** | A doctor has registered via UC-01 with `role=DOCTOR`; their `doctor` row has `status=PENDING`. |
-| **Trigger** | Admin visits `/admin/doctors`. |
-| **Linked FRs** | FR-15, FR-01 |
+| **Primary Actor** | Admin |
+| **Preconditions** | Admin signed in on `/admin` or `/admin/doctors` |
+| **Trigger** | Admin inspects `PENDING` doctor queue or Analytics tab |
+| **Linked FRs / NFRs** | FR-15, NFR-02 |
 
-### Main success scenario
-1. Admin opens the admin doctors page.
-2. System shows the PENDING queue with each doctor's name, specialty, registration number, submission timestamp, and uploaded documents.
-3. Admin clicks a doctor's row to see the full application.
-4. Admin verifies the medical registration number against an external registry (manual step, out of system scope).
-5. Admin clicks **Approve**.
-6. Backend transitions doctor's status PENDING → ACTIVE.
-7. System sends an "Your PulseCare account is active" email to the doctor.
-8. Doctor can now log in and see their queue.
+### Main Success Scenario
+1. Admin reviews KPI counters (`GET /api/v1/admin/overview`), monthly revenue & cancellation charts (`GET /api/v1/admin/analytics`), and doctor roster (`GET /api/v1/admin/doctors`).
+2. Admin inspects a `PENDING` doctor's registration number and specialty, then clicks **Approve** (`POST /api/v1/admin/doctors/{id}/approve`).
+3. Doctor status transitions `PENDING -> APPROVED`, unlocking `/doctor` and `/doctor/profile` schedule setup.
+4. Admin optionally downloads Appointments or Transactions streaming CSV (`GET /api/v1/admin/exports/*.csv`).
 
 ### Extensions
-- **5a. Admin clicks Reject instead** — Admin must enter a reason. Backend transitions status to REJECTED and emails the doctor the reason. Doctor cannot log in and must re-apply.
-- **5b. Admin needs more info** — Admin leaves a note on the application; email sent to doctor requesting additional documentation. Doctor remains PENDING.
-
-### Post-conditions
-Doctor status is one of {ACTIVE, REJECTED, PENDING-with-note}. Doctor has received an email about the decision.
+- **2a. Reject / Suspend:** Admin supplies mandatory reason; status becomes `REJECTED` or `SUSPENDED` (doctors can edit & `POST /api/v1/doctors/me/resubmit`; admins can `reinstate`).
 
 ---
 
-## Use-case traceability matrix
+## UC-09 · Patient manages medical records vault & GDPR compliance export
 
-| Use case | Primary FR | Secondary FRs | NFRs | DRs |
+| Field | Value |
+|---|---|
+| **ID** | UC-09 |
+| **Primary Actor** | Patient |
+| **Linked FRs** | FR-02, FR-06, FR-19 |
+
+1. Patient opens `/patient/records`, uploads JPEG/PNG/PDF up to `10 MB` tagged `BLOOD_REPORT`, `MRI`, `XRAY`, `PRESCRIPTION`, or `OTHER` (`POST /api/v1/files/upload`), previews via `MedicalDocumentPreviewModal`, or deletes owned records.
+2. On `/history`, patient reviews unified timeline across visits, triages, and prescriptions.
+3. On `/profile`, patient downloads full JSON data export (`GET /api/v1/compliance/export`) or permanently soft-deletes account (`DELETE /api/v1/compliance/account` after typing `"DELETE"`).
+
+---
+
+## UC-10 · Patient checks in to live waiting room & accepts early invitation
+
+| Field | Value |
+|---|---|
+| **ID** | UC-10 |
+| **Primary Actors** | Patient, Doctor |
+| **Linked FRs** | FR-09, FR-21 |
+
+1. Within `checkInOpenMinutesBeforeWindow` (`15m`), patient clicks **Check In** (`POST /api/v1/appointments/{id}/check-in`), transitioning `queueStatus -> WAITING` and recording `QueueAuditEvent`.
+2. Optionally, doctor invites an eligible patient early (`POST /api/v1/early-invitations`), sending `EARLY_CONSULTATION_INVITATION`; patient accepts (`POST /api/v1/early-invitations/{id}/accept`) to enter `WAITING`.
+3. Doctor runs AI Queue Advisor (`POST /ai/queue-advisor`) and clicks **Claim** (`POST /api/v1/appointments/{id}/claim`), setting `DOCTOR_READY` (`10m` join deadline) and firing a `CALL_INVITATION` notification (8s poll + chime).
+
+---
+
+## UC-11 · Patient orders from Pharmacy Store & Pharmacist fulfills Rx orders
+
+| Field | Value |
+|---|---|
+| **ID** | UC-11 |
+| **Primary Actors** | Patient, Pharmacist |
+| **Linked FRs** | FR-12 |
+
+1. **E-Commerce Store Flow:** Patient browses `/store` (`OTC`/`RX` catalog), manages `/cart`, selects delivery address & signed prescription on `/checkout` (`POST /api/v1/pharmacy/checkout/create-order` → `/verify`), deducts stock atomically, and downloads PDF tax invoice on `/orders/pharmacy`.
+2. **Legacy Prescription Fulfillment Flow:** Patient submits Rx order (`POST /api/v1/me/orders`); Pharmacist logs into `/pharmacy` and progresses order `NEW -> DISPENSED -> PICKED_UP` (or `CANCELLED` with reason).
+
+---
+
+## UC-12 · User consults PulseCare RAG AI Chatbot
+
+| Field | Value |
+|---|---|
+| **ID** | UC-12 |
+| **Primary Actor** | Patient / Guest |
+| **Linked FRs** | FR-26 |
+
+1. User opens floating `ChatWidget`, selects quick reply or asks a platform/health/doctor/medicine query via SSE (`POST /api/chatbot/stream`).
+2. 10-node LangGraph checks prompt injection & PII (`input_guard`), detects critical symptoms (`emergency_detector` prioritizing `112`/`108`/`911`), retrieves & CRAG-grades knowledge chunks (`Postgres`, `Markdown`, `OpenFDA`), executes read-only RBAC tools, verifies price grounding, and streams answer with citations + badge (`Verified` vs `General`).
+
+---
+
+## Use-Case Traceability Matrix
+
+| Use Case | Primary FR | Secondary FRs | NFRs | DRs |
 |---|---|---|---|---|
-| UC-01 | FR-01 | FR-02 | NFR-01 | — |
-| UC-02 | FR-03 | — | NFR-06 | — |
-| UC-03 | FR-05 | FR-06, FR-07 | NFR-09 | DR-15 |
-| UC-04 | FR-04 | FR-13, FR-21, FR-22 | NFR-03, NFR-04, NFR-06 | DR-17 |
-| UC-05 | FR-10 | FR-11 | NFR-08 | DR-09, DR-15 |
-| UC-06 | FR-16 | — | — | DR-03 |
-| UC-07 | FR-14 | FR-21 | — | — |
-| UC-08 | FR-15 | FR-01, FR-21 | NFR-02 | — |
-
-Every M-priority FR is covered by at least one use case.
+| **UC-01** | FR-01 | FR-20 | NFR-01, NFR-05 | — |
+| **UC-02** | FR-03 | — | NFR-06 | DR-07 |
+| **UC-03** | FR-05 | FR-06, FR-07 | NFR-08, NFR-09 | DR-15, DR-16 |
+| **UC-04** | FR-04 | FR-13, FR-21, FR-22 | NFR-03, NFR-04, NFR-06 | DR-17 |
+| **UC-05** | FR-10 | FR-11 | NFR-08 | DR-09, DR-15 |
+| **UC-06** | FR-16 | FR-18 | — | DR-03 |
+| **UC-07** | FR-14 | FR-21 | — | DR-11 |
+| **UC-08** | FR-15 | FR-01, FR-24 | NFR-02 | DR-07 |
+| **UC-09** | FR-02 | FR-06, FR-19 | NFR-10 | — |
+| **UC-10** | FR-09 | FR-21 | NFR-03 | DR-11 |
+| **UC-11** | FR-12 | FR-13 | NFR-04 | — |
+| **UC-12** | FR-26 | FR-05 | NFR-08 | DR-15 |
 
 ---
 
-## Diagram reference
+## Diagram Reference
 
-Full use-case diagram (actor-to-use-case relationships) is drawn in `docs/diagrams/use-case-diagram.png`.
+![PulseCare System Use Case Diagram](diagrams/use-case-diagram.png)
+
+Source asset: [diagrams/use-case-diagram.png](diagrams/use-case-diagram.png) · Related UML models: [design-document.md](design-document.md).
