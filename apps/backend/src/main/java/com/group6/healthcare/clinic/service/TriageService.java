@@ -45,7 +45,7 @@ public class TriageService {
 
     private final TriageAssessmentRepository repository;
     private final ObjectMapper objectMapper;
-    private final RestClient restClient;
+    private RestClient restClient;
 
     @Value("${app.ai.service-url:http://localhost:8001}")
     private String aiServiceUrl;
@@ -54,6 +54,10 @@ public class TriageService {
         this.repository = repository;
         this.objectMapper = objectMapper;
         this.restClient = RestClient.builder().build();
+    }
+
+    void setRestClient(RestClient restClient) {
+        this.restClient = restClient;
     }
 
     @Transactional

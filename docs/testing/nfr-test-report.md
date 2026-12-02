@@ -12,8 +12,8 @@
 
 | NFR ID | Attribute | Target / Criterion | Verification Method & Observed Evidence | Status |
 |---|---|---|---|---|
-| **NFR-01** | Authentication Strength | BCrypt (10), HS256 JWT (15m), rotated SHA-256 refresh tokens (7d) | `ComprehensiveAuthSecurityTest` (28/28 pass), `AuthFlowIntegrationTest` (10/10 pass), `JwtServiceTest` (4/4 pass). | **Verified** |
-| **NFR-02** | Role-Based Access Control | Cross-role requests blocked with `403`, IDOR blocked | `@PreAuthorize` checks verified across `ComprehensiveAuthSecurityTest`, `ConsultationControllerSecurityTest`, `PrescriptionLifecycleTest`, `AdminAnalyticsAndExportTest`, `FileManagementAndVaultTest`. *(Open gaps: `PHARMACIST`/`STAFF` self-reg & login rate limiting in `AuthDefectsAndEdgeCasesTest`.)* | **Partial** |
+| **NFR-01** | Authentication Strength | BCrypt (10), HS256 JWT (15m), rotated SHA-256 refresh tokens (7d) & brute-force throttle | `ComprehensiveAuthSecurityTest` (28/28 pass), `AuthFlowIntegrationTest` (10/10 pass), `AuthDefectsAndEdgeCasesTest` (5/5 pass), `AuthRateLimitIntegrationTest` (5/5 pass), `AuthRateLimitAndMainV2CoverageTest` (3/3 pass), `JwtServiceTest` (4/4 pass). | **Verified** |
+| **NFR-02** | Role-Based Access Control | Cross-role requests blocked with `403`, public signup restricted (`PATIENT`/`DOCTOR`) | `@PreAuthorize` checks & signup role blocks (`ADMIN`, `PHARMACIST`, `STAFF` rejected `400`) verified across `ComprehensiveAuthSecurityTest`, `AuthDefectsAndEdgeCasesTest`, `ConsultationControllerSecurityTest`, `PrescriptionLifecycleTest`, `AdminAnalyticsAndExportTest`, `FileManagementAndVaultTest`. | **Verified** |
 | **NFR-03** | Booking Concurrency Control | Serialized slot & window locking (`409` on contention) | `PESSIMISTIC_WRITE` (`SELECT ... FOR UPDATE`) on `DoctorSlot` & `AppointmentWindow`, plus atomic Redis `SET NX EX` soft hold + Lua compare-and-delete (`RedisSlotReservationService`). | **Code + Unit Verified** |
 | **NFR-04** | Idempotent Payment Handling | Duplicate verifications/webhooks never double-confirm | `PaymentServiceTest` (7/7 pass), `PaymentFlowIntegrationTest` (1/1 pass), `PharmacyCommerceIntegrationTest` (4/4 pass) verify idempotent `PAID` return & replay rejection. | **Verified** |
 | **NFR-05** | Session Resilience | Silent token refresh + 24h local draft persistence | Verified in source: `api.ts` single-flight `refreshPromise` deduplicates concurrent 401 refreshes; `bookingDraft.ts` persists per-user drafts (`BOOKING_DRAFT_TTL_MS = 24h`). | **Code + Manual** |
@@ -21,14 +21,14 @@
 | **NFR-07** | Scalability | Stateless JWT backend; externalized Redis/DB/storage | `SessionCreationPolicy.STATELESS`, DB-backed refresh tokens, PostgreSQL 16 + Redis 7 + optional Cloudinary/MinIO (`docker-compose.yml`). *(In-memory fallback queues are single-instance only.)* | **Verified** |
 | **NFR-08** | Availability & Graceful Degradation | Survives single-component failures (Redis, Kafka, AI, Mail, Cloudinary) | **Directly observed passing in Maven test suite (`01:00 min`)**: all 5 component outage fallback paths logged and passed without unhandled errors (see §2). | **Verified** |
 | **NFR-09** | Usability | One-question triage, inline validation, draft autosave | Evaluated via 10 heuristics & 19 GUI cases in [gui-test-cases.md](gui-test-cases.md); `oxlint` 0 errors across 76 frontend files. | **Verified (Manual)** |
-| **NFR-10** | Data Integrity | Additive Flyway migrations + `@Transactional` boundaries | Flyway `V1`–`V32` (36 scripts) execute on startup (`HealthcareApplication.java`); schema validated by JPA `ddl-auto: validate` in production/dev. | **Verified** |
+| **NFR-10** | Data Integrity | Additive Flyway migrations + `@Transactional` boundaries | Flyway `V1`–`V33` (36 scripts) execute on startup (`HealthcareApplication.java`); schema validated by JPA `ddl-auto: validate` in production/dev. | **Verified** |
 | **NFR-11** | Observability | Structured logs + Spring Actuator `/actuator/health` & `/actuator/info` | Verified in `application.yml` (L88–98) & `SecurityConfig` (`show-details: always`, `health.mail.enabled: false`), plus `GET /api/ping` and AI service `GET /health`. | **Verified** |
 
 ---
 
 ## 2. Availability & Fault-Tolerance Evidence (`NFR-08`)
 
-During the December 2, 2026 local test execution (`./mvnw -B -o test` — **156 tests run, 151 passed, 0 failures, 0 errors, 5 `@Disabled`**) without running external Redis, Kafka, AI Service, Cloudinary, SMTP, or live Razorpay daemons, every graceful degradation mechanism was directly exercised and observed in logs:
+During the December 2, 2026 local test execution (`./mvnw -B -o -Daether.syncContext.named.factory=noop clean test` — **251 tests run, 251 passed, 0 failures, 0 errors, 0 skipped, 45.531 s**) without running external Redis, Kafka, AI Service, Cloudinary, SMTP, or live Razorpay daemons, every graceful degradation mechanism was directly exercised and observed in logs:
 
 | Unavailable Component | Fallback Observed in Test Execution | Verified Result |
 |---|---|---|
@@ -49,8 +49,8 @@ During the December 2, 2026 local test execution (`./mvnw -B -o test` — **156 
 |---|---|---|
 | **Frontend Production Bundle** | `npm run build` (`tsc -b && vite build`) | `2,407` modules transformed in **508 ms**; `index-B-CM4lPl.js`: `1,172.49 kB` (**299.13 kB** gzip); CSS: `33.71 kB` (`7.24 kB` gzip) |
 | **Frontend Static Lint** | `npm run lint` (`oxlint`) | **186 ms** across `76` files (`116` rules): **0 errors**, `78` warnings |
-| **Backend Test Suite** | `./mvnw -B -o test` | **01:00 min** total (`151` executed tests + `5` skipped across `29` classes, H2 in-memory) |
-| **AI Service Unit Suite** | `./venv/bin/python -m unittest -v test_consultation_summary.py` | **0.030 s** (`5` tests, LangGraph deterministic & mocked LLM paths) |
+| **Backend Test Suite** | `./mvnw -B -o -Daether.syncContext.named.factory=noop clean test` | **45.531 s** (`251` passing tests across `67` classes, `0` skipped, H2 in-memory + JaCoCo `0.8.12`: **99.3%** line / **99.5%** instruction / **97.8%** branch / **99.1%** method coverage) |
+| **AI Service Unit Suite** | `./venv/bin/python -m unittest test_ai_service_all test_consultation_summary -v` (+ `test_chatbot.py`) | **0.291 s** (`16` `unittest` + `3` `test_chatbot` tests, **`99.7%`** raw / **~100%** executable statement coverage across all 7 modules via Python `trace`) |
 | **Chatbot Golden Suite** *(historical, Oct 23)* | Reported in `EVALUATION_REPORT.md` | `71/71` passed; Mean latency **50.9 ms**, P95 **45.2 ms** (benchmark target `< 500 ms`) |
 
 ### 3.2 Reproducible Load & Stress Benchmark Plan (for Live Deployment)
@@ -81,8 +81,9 @@ ab -n 50 -c 5 -p triage_payload.json -T application/json \
 
 - **Verified Defenses:**
   - `BCryptPasswordEncoder` password storage, 32+ char HS256 JWT enforcement (`JwtProperties` tested in `JwtServiceTest`), single-use refresh token rotation (`TC-AUTH-18A`/`18B`).
+  - Public signup restriction blocking `ADMIN`, `PHARMACIST`, and `STAFF`, plus Redis/in-memory rate limiting (`429 Too Many Requests` + `Retry-After` via `AuthRateLimitService` & `RateLimitExceededException`, verified in `AuthDefectsAndEdgeCasesTest` 5/5 & `AuthRateLimitIntegrationTest` 5/5).
   - SQL Injection payloads (`' OR '1'='1` and `admin'--@example.com`) blocked via Bean Validation (`400`) and JPA parameterization (`401`) in `ComprehensiveAuthSecurityTest`.
   - CSV formula-injection neutralization (`'=SUM(...)` prefixed) verified in `AdminAnalyticsAndExportTest`.
   - Payment HMAC-SHA256 verification and cross-order `razorpayPaymentId` replay rejection verified in `PaymentServiceTest`.
-- **Open Security Gaps Requiring Remediation:** See [known-gaps.md](../known-gaps.md) (`DEFECT-01` `PHARMACIST` self-registration, `DEFECT-02` `STAFF` self-registration, `DEFECT-05` login rate limiting, and exposed dev/test bypass buttons in checkout UI).
+- **Remaining Hardening Gaps:** See [known-gaps.md](../known-gaps.md) (missing WebRTC recording consent modal `DR-09` and exposed dev/test bypass buttons in checkout UI).
 
