@@ -1509,6 +1509,7 @@ export const AppointmentConfirmedView: React.FC<AppointmentConfirmedViewProps> =
                 const kafkaLog = auditLogs.find((l) => l.channel === 'KAFKA');
                 const emailLog = auditLogs.find((l) => l.channel === 'EMAIL');
                 const whatsAppLog = auditLogs.find((l) => l.channel === 'WHATSAPP');
+                const smsLog = auditLogs.find((l) => l.channel === 'SMS');
                 const dlqLog = auditLogs.find((l) => l.channel === 'DLQ');
 
                 const formatTime = (dateStr?: string) => {
@@ -1583,8 +1584,8 @@ export const AppointmentConfirmedView: React.FC<AppointmentConfirmedViewProps> =
                           style={{
                             fontSize: '11px',
                             fontWeight: 700,
-                            color: '#166534',
-                            backgroundColor: '#dcfce7',
+                            color: whatsAppLog?.status === 'FAILED' ? '#991b1b' : '#166534',
+                            backgroundColor: whatsAppLog?.status === 'FAILED' ? '#fee2e2' : '#dcfce7',
                             padding: '3px 8px',
                             borderRadius: '6px',
                           }}
@@ -1592,6 +1593,45 @@ export const AppointmentConfirmedView: React.FC<AppointmentConfirmedViewProps> =
                           {whatsAppLog?.status === 'DELIVERED' ? 'Delivered ✓' : (whatsAppLog?.status || 'Dispatched ✓')}
                         </span>
                       </div>
+
+                      {/* SMS Item */}
+                      {smsLog && (
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            padding: '10px 14px',
+                            borderRadius: '12px',
+                            backgroundColor: '#f0f9ff',
+                            border: '1px solid #bae6fd',
+                          }}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                            <Phone size={16} color="#0284c7" />
+                            <div>
+                              <div style={{ fontSize: '12px', fontWeight: 700, color: '#075985' }}>
+                                SMS Alert · {formatTime(smsLog.createdAt)}
+                              </div>
+                              <div style={{ fontSize: '11px', color: '#475569' }}>
+                                {smsLog.recipient || patientPhone}
+                              </div>
+                            </div>
+                          </div>
+                          <span
+                            style={{
+                              fontSize: '11px',
+                              fontWeight: 700,
+                              color: smsLog.status === 'FAILED' ? '#991b1b' : '#075985',
+                              backgroundColor: smsLog.status === 'FAILED' ? '#fee2e2' : '#e0f2fe',
+                              padding: '3px 8px',
+                              borderRadius: '6px',
+                            }}
+                          >
+                            {smsLog.status === 'DELIVERED' ? 'Delivered ✓' : smsLog.status}
+                          </span>
+                        </div>
+                      )}
 
                       {/* Kafka Streaming Item */}
                       <div

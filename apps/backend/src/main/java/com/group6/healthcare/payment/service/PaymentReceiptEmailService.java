@@ -16,6 +16,9 @@ import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 
 import java.text.NumberFormat;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
@@ -55,8 +58,17 @@ public class PaymentReceiptEmailService {
     @Value("${spring.mail.password:}")
     private String mailPassword;
 
-    @Value("${spring.mail.from:abhibrata.sarkar2020@gmail.com}")
+    @Value("${spring.mail.from:no-reply@pulsecare.app}")
     private String mailFrom;
+
+    @Value("${app.base-url:http://localhost:5173}")
+    private String appBaseUrl = "http://localhost:5173";
+
+    @Value("${app.public-api-url:${app.base-url:http://localhost:8080}}")
+    private String publicApiUrl = "http://localhost:8080";
+
+    private static final DateTimeFormatter EMAIL_IST_FORMATTER =
+            DateTimeFormatter.ofPattern("dd MMM yyyy, hh:mm a 'IST'").withZone(ZoneId.of("Asia/Kolkata"));
 
     @PostConstruct
     public void init() {
@@ -73,8 +85,8 @@ public class PaymentReceiptEmailService {
 
     @KafkaListener(
             topics = KafkaPaymentConfig.PAYMENT_RECEIPT_TOPIC,
-            groupId = "payment-receipt-group",
-            concurrency = "${spring.kafka.listener.concurrency:3}"
+            groupId = "${spring.kafka.consumer.group-id:payment-receipt-group}",
+            concurrency = "${spring.kafka.listener.concurrency:2}"
     )
     public void onPaymentSuccess(PaymentSuccessEvent event) {
         if (event == null || event.razorpayPaymentId() == null) {
@@ -179,7 +191,7 @@ public class PaymentReceiptEmailService {
                                 NotificationAuditLog.Channel.WHATSAPP,
                                 event.phoneNumber(),
                                 NotificationAuditLog.Status.PENDING,
-                                "WhatsApp dispatch skipped: credentials not configured (set META_WHATSAPP_TOKEN in environment)"
+                                "WhatsApp dispatch skipped: credentials or sandbox opt-in not ready (check META_WHATSAPP_TOKEN or TWILIO_*)"
                         );
                     }
                 }
@@ -193,6 +205,44 @@ public class PaymentReceiptEmailService {
                             event.phoneNumber(),
                             NotificationAuditLog.Status.FAILED,
                             "WhatsApp dispatch error: " + ex.getMessage()
+                    );
+                }
+            }
+
+            // 5. Dispatch SMS Notification (Twilio Programmable SMS)
+            try {
+                boolean smsSent = whatsAppService.sendSmsReceipt(event);
+                if (auditService != null) {
+                    if (smsSent) {
+                        auditService.recordLog(
+                                event.razorpayOrderId(),
+                                event.appointmentId(),
+                                NotificationAuditLog.Channel.SMS,
+                                event.phoneNumber(),
+                                NotificationAuditLog.Status.DELIVERED,
+                                "SMS booking confirmation and receipt link delivered to " + event.phoneNumber()
+                        );
+                    } else {
+                        auditService.recordLog(
+                                event.razorpayOrderId(),
+                                event.appointmentId(),
+                                NotificationAuditLog.Channel.SMS,
+                                event.phoneNumber(),
+                                NotificationAuditLog.Status.PENDING,
+                                "SMS dispatch skipped: configure TWILIO_SMS_FROM_NUMBER (or TWILIO_MESSAGING_SERVICE_SID)"
+                        );
+                    }
+                }
+            } catch (Exception ex) {
+                log.error("[KAFKA CONSUMER] SMS notification failed: {}", ex.getMessage());
+                if (auditService != null) {
+                    auditService.recordLog(
+                            event.razorpayOrderId(),
+                            event.appointmentId(),
+                            NotificationAuditLog.Channel.SMS,
+                            event.phoneNumber(),
+                            NotificationAuditLog.Status.FAILED,
+                            "SMS dispatch error: " + ex.getMessage()
                     );
                 }
             }
@@ -248,7 +298,7 @@ public class PaymentReceiptEmailService {
 
         helper.setFrom(effectiveFrom, "PulseCare Health Systems");
         helper.setTo(event.userEmail());
-        helper.setSubject("🏥 PulseCare Health Systems — Booking Confirmed & Invoice [" + event.razorpayOrderId() + "]");
+        helper.setSubject("PulseCare — Booking Confirmed & Tax Invoice [" + event.razorpayOrderId() + "]");
         helper.setText(buildHtmlEmail(event), true);
 
         if (pdfBytes != null && pdfBytes.length > 0) {
@@ -263,71 +313,194 @@ public class PaymentReceiptEmailService {
     private String buildHtmlEmail(PaymentSuccessEvent event) {
         String formattedAmount = NumberFormat.getCurrencyInstance(new Locale("en", "IN"))
                 .format(event.amountPaise() / 100.0);
-        String slotTime = (event.slotTime() != null && !event.slotTime().isBlank())
-                ? event.slotTime() : "Today 02:00 PM";
+        String slotTime = textOrDefault(event.slotTime(), "Today 02:00 PM");
+        String patientName = textOrDefault(event.patientName(), "Patient");
+        String doctorName = textOrDefault(event.doctorName(), "Specialist Consultant");
+        String orderId = textOrDefault(event.razorpayOrderId(), "N/A");
+        String paymentId = textOrDefault(event.razorpayPaymentId(), "N/A");
+        String invoiceRef = "INV-" + orderId.replace("order_", "");
+        String confirmedAt = event.timestamp() != null
+                ? EMAIL_IST_FORMATTER.format(event.timestamp())
+                : EMAIL_IST_FORMATTER.format(Instant.now());
+        String webBase = textOrDefault(appBaseUrl, "http://localhost:5173").replaceAll("/+$", "");
+        String apiBase = textOrDefault(publicApiUrl, "http://localhost:8080").replaceAll("/+$", "");
+        String appointmentsUrl = webBase + "/appointments";
+        String pdfDownloadUrl = apiBase + "/api/v1/payments/receipt/" + orderId + "/pdf";
 
         return """
             <!DOCTYPE html>
-            <html>
+            <html lang="en">
             <head>
               <meta charset="utf-8"/>
-              <style>
-                body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; color: #1e293b; margin: 0; padding: 20px; }
-                .card { max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.05); border: 1px solid #e2e8f0; }
-                .header { background: linear-gradient(135deg, #0e7490, #0891b2); padding: 28px 24px; color: #ffffff; text-align: center; }
-                .header h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
-                .header p { margin: 6px 0 0 0; font-size: 13px; color: #e0f2fe; }
-                .badge-bar { background: #f0fdf4; border-bottom: 1px solid #bbf7d0; padding: 12px 24px; display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; color: #166534; }
-                .content { padding: 24px; }
-                .detail-box { background: #f8fafc; border-radius: 8px; padding: 16px; margin: 16px 0; border: 1px solid #e2e8f0; }
-                .row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 14px; }
-                .label { color: #64748b; font-weight: 500; }
-                .value { color: #0f172a; font-weight: 600; text-align: right; }
-                .total-row { border-top: 2px dashed #cbd5e1; margin-top: 8px; padding-top: 10px; font-size: 16px; color: #0e7490; font-weight: 700; }
-                .footer { background: #f1f5f9; padding: 16px 24px; text-align: center; font-size: 12px; color: #64748b; border-top: 1px solid #e2e8f0; }
-              </style>
+              <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+              <title>PulseCare Booking Confirmation</title>
             </head>
-            <body>
-              <div class="card">
-                <div class="header">
-                  <h1>🏥 PulseCare Health Systems</h1>
-                  <p>Appointment Booking Confirmed & Official Medical Invoice</p>
-                </div>
-                <div class="badge-bar">
-                  <span>● PAYMENT STATUS: VERIFIED & CONFIRMED</span>
-                </div>
-                <div class="content">
-                  <p>Dear <strong>%s</strong>,</p>
-                  <p>Thank you for choosing PulseCare. Your appointment consultation has been successfully booked and paid for.</p>
-                  
-                  <div class="detail-box">
-                    <div class="row"><span class="label">Specialist Doctor:</span><span class="value">%s</span></div>
-                    <div class="row"><span class="label">Patient Name:</span><span class="value">%s</span></div>
-                    <div class="row"><span class="label">Appointment Slot:</span><span class="value" style="color:#0e7490;">%s</span></div>
-                    <div class="row"><span class="label">Razorpay Order ID:</span><span class="value">%s</span></div>
-                    <div class="row"><span class="label">Payment ID:</span><span class="value">%s</span></div>
-                    <div class="row total-row"><span class="label" style="color:#0e7490;">Total Amount Paid:</span><span class="value" style="color:#0e7490;">%s</span></div>
-                  </div>
-                  
-                  <p style="font-size: 13px; color: #475569;">
-                    📎 <strong>PDF Tax Receipt Attached:</strong> A signed medical invoice has been attached to this email for your insurance or personal records.
-                  </p>
-                </div>
-                <div class="footer">
-                  PulseCare Health Systems • 24x7 Digital Clinical Infrastructure • Secure Payment Gateway
-                </div>
-              </div>
+            <body style="margin:0;padding:0;background-color:#eff5f4;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
+              <table role="presentation" width="100%%" cellspacing="0" cellpadding="0" border="0" style="background-color:#eff5f4;padding:28px 14px;">
+                <tr>
+                  <td align="center">
+                    <table role="presentation" width="620" cellspacing="0" cellpadding="0" border="0" style="max-width:620px;width:100%%;background-color:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #d5e5e1;">
+                      <!-- Header Banner -->
+                      <tr>
+                        <td style="background-color:#0b3f3a;padding:26px 28px;border-bottom:4px solid #14b8a6;">
+                          <table role="presentation" width="100%%" cellspacing="0" cellpadding="0" border="0">
+                            <tr>
+                              <td valign="middle">
+                                <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                                  <tr>
+                                    <td width="34" height="34" align="center" valign="middle" style="background-color:#14b8a6;border-radius:8px;color:#0b3f3a;font-size:20px;font-weight:800;line-height:34px;">+</td>
+                                    <td style="padding-left:12px;">
+                                      <div style="font-size:11px;font-weight:700;letter-spacing:1.6px;color:#5eead4;text-transform:uppercase;">PulseCare Health Systems</div>
+                                      <div style="font-size:21px;font-weight:800;color:#ffffff;margin-top:2px;letter-spacing:-0.3px;">Appointment Confirmed</div>
+                                    </td>
+                                  </tr>
+                                </table>
+                              </td>
+                              <td align="right" valign="middle">
+                                <span style="display:inline-block;background-color:#064e3b;border:1px solid #34d399;color:#a7f3d0;font-size:11px;font-weight:700;padding:6px 12px;border-radius:999px;letter-spacing:0.6px;text-transform:uppercase;">Paid &amp; Verified</span>
+                              </td>
+                            </tr>
+                          </table>
+                        </td>
+                      </tr>
+
+                      <!-- Intro + Highlight Appointment Pass -->
+                      <tr>
+                        <td style="padding:28px 28px 18px 28px;">
+                          <p style="margin:0 0 10px 0;font-size:15px;line-height:1.5;color:#0f172a;">Dear <strong>%s</strong>,</p>
+                          <p style="margin:0 0 20px 0;font-size:14px;line-height:1.6;color:#475569;">
+                            Your consultation is officially locked in. We have verified your payment and attached your official tax invoice below for your medical or insurance records.
+                          </p>
+
+                          <!-- Hero Consultation Pass -->
+                          <table role="presentation" width="100%%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f0fdfa;border:1px solid #99f6e4;border-left:4px solid #0f766e;border-radius:12px;">
+                            <tr>
+                              <td style="padding:18px 20px;">
+                                <table role="presentation" width="100%%" cellspacing="0" cellpadding="0" border="0">
+                                  <tr>
+                                    <td width="62%%" valign="top" style="padding-right:12px;">
+                                      <div style="font-size:11px;font-weight:700;letter-spacing:0.9px;color:#0f766e;text-transform:uppercase;">Consulting Specialist</div>
+                                      <div style="font-size:17px;font-weight:800;color:#0b3f3a;margin-top:4px;">%s</div>
+                                      <div style="margin-top:10px;">
+                                        <span style="display:inline-block;background-color:#ffffff;border:1px solid #99f6e4;color:#0f766e;font-size:12px;font-weight:700;padding:5px 10px;border-radius:6px;">Scheduled: %s</span>
+                                      </div>
+                                    </td>
+                                    <td width="38%%" valign="top" align="right">
+                                      <div style="font-size:11px;font-weight:700;letter-spacing:0.9px;color:#64748b;text-transform:uppercase;">Total Paid</div>
+                                      <div style="font-size:24px;font-weight:800;color:#0b3f3a;margin-top:4px;">%s</div>
+                                      <div style="font-size:11px;color:#0f766e;font-weight:600;margin-top:4px;">%s</div>
+                                    </td>
+                                  </tr>
+                                </table>
+                              </td>
+                            </tr>
+                          </table>
+                        </td>
+                      </tr>
+
+                      <!-- Structured Receipt Ledger -->
+                      <tr>
+                        <td style="padding:0 28px 20px 28px;">
+                          <table role="presentation" width="100%%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;">
+                            <tr>
+                              <td colspan="2" style="padding:12px 18px;border-bottom:1px solid #e2e8f0;font-size:11px;font-weight:700;letter-spacing:0.9px;color:#475569;text-transform:uppercase;">Payment &amp; Booking Reference</td>
+                            </tr>
+                            <tr>
+                              <td style="padding:10px 18px;font-size:13px;color:#64748b;border-bottom:1px solid #eef2f7;">Patient Name</td>
+                              <td align="right" style="padding:10px 18px;font-size:13px;font-weight:600;color:#0f172a;border-bottom:1px solid #eef2f7;">%s</td>
+                            </tr>
+                            <tr>
+                              <td style="padding:10px 18px;font-size:13px;color:#64748b;border-bottom:1px solid #eef2f7;">Confirmed At</td>
+                              <td align="right" style="padding:10px 18px;font-size:13px;font-weight:600;color:#0f172a;border-bottom:1px solid #eef2f7;">%s</td>
+                            </tr>
+                            <tr>
+                              <td style="padding:10px 18px;font-size:13px;color:#64748b;border-bottom:1px solid #eef2f7;">Razorpay Order ID</td>
+                              <td align="right" style="padding:10px 18px;font-size:12px;font-family:Consolas,'Courier New',monospace;color:#0f172a;border-bottom:1px solid #eef2f7;">%s</td>
+                            </tr>
+                            <tr>
+                              <td style="padding:10px 18px;font-size:13px;color:#64748b;border-bottom:1px solid #eef2f7;">Transaction Payment ID</td>
+                              <td align="right" style="padding:10px 18px;font-size:12px;font-family:Consolas,'Courier New',monospace;color:#0f172a;border-bottom:1px solid #eef2f7;">%s</td>
+                            </tr>
+                            <tr>
+                              <td style="padding:10px 18px;font-size:13px;color:#64748b;">Tax Category</td>
+                              <td align="right" style="padding:10px 18px;font-size:12px;font-weight:600;color:#166534;">SAC 999312 (GST Exempt Healthcare)</td>
+                            </tr>
+                          </table>
+                        </td>
+                      </tr>
+
+                      <!-- Action Buttons -->
+                      <tr>
+                        <td style="padding:0 28px 22px 28px;">
+                          <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                            <tr>
+                              <td style="border-radius:8px;background-color:#0f766e;">
+                                <a href="%s" style="display:inline-block;padding:12px 20px;font-size:13px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:8px;">Open My Consultations</a>
+                              </td>
+                              <td width="12"></td>
+                              <td style="border-radius:8px;background-color:#ffffff;border:1px solid #0f766e;">
+                                <a href="%s" style="display:inline-block;padding:11px 18px;font-size:13px;font-weight:700;color:#0f766e;text-decoration:none;border-radius:8px;">Download PDF Invoice</a>
+                              </td>
+                            </tr>
+                          </table>
+                        </td>
+                      </tr>
+
+                      <!-- Attachment & Visit Prep Notice -->
+                      <tr>
+                        <td style="padding:0 28px 24px 28px;">
+                          <table role="presentation" width="100%%" cellspacing="0" cellpadding="0" border="0" style="background-color:#ecfdf5;border:1px solid #bbf7d0;border-radius:10px;">
+                            <tr>
+                              <td style="padding:14px 18px;">
+                                <div style="font-size:13px;font-weight:700;color:#166534;margin-bottom:6px;">Before Your Consultation &amp; Attached Invoice</div>
+                                <div style="font-size:12px;line-height:1.65;color:#14532d;">
+                                  1. Your official PDF Medical Tax Receipt is attached directly to this email (OPD/Telehealth claim eligible).<br/>
+                                  2. Queue check-in opens 15 minutes before your scheduled slot under <strong>My Consultations</strong>.<br/>
+                                  3. Keep recent prescriptions, lab reports, or symptom notes ready to share with your specialist.
+                                </div>
+                              </td>
+                            </tr>
+                          </table>
+                        </td>
+                      </tr>
+
+                      <!-- Footer -->
+                      <tr>
+                        <td style="background-color:#f8fafc;padding:16px 28px;border-top:1px solid #e2e8f0;text-align:center;">
+                          <div style="font-size:12px;font-weight:600;color:#475569;">PulseCare Health Systems</div>
+                          <div style="font-size:11px;color:#94a3b8;margin-top:4px;">24x7 Digital Clinical Infrastructure &bull; Secure HMAC-Verified Payment Receipt</div>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
             </body>
             </html>
             """.formatted(
-                event.patientName() != null ? event.patientName() : "Patient",
-                event.doctorName() != null ? event.doctorName() : "Specialist Consultant",
-                event.patientName() != null ? event.patientName() : "Patient",
-                slotTime,
-                event.razorpayOrderId(),
-                event.razorpayPaymentId(),
-                formattedAmount
+                escapeHtml(patientName),
+                escapeHtml(doctorName),
+                escapeHtml(slotTime),
+                escapeHtml(formattedAmount),
+                escapeHtml(invoiceRef),
+                escapeHtml(patientName),
+                escapeHtml(confirmedAt),
+                escapeHtml(orderId),
+                escapeHtml(paymentId),
+                appointmentsUrl,
+                pdfDownloadUrl
         );
+    }
+
+    private static String textOrDefault(String value, String fallback) {
+        return (value != null && !value.isBlank()) ? value.trim() : fallback;
+    }
+
+    private static String escapeHtml(String raw) {
+        return raw.replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;")
+                .replace("\"", "&quot;");
     }
 
     public List<PaymentSuccessEvent> getReceivedEvents() {

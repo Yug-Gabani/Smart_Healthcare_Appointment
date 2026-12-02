@@ -27,8 +27,6 @@ Write-Host "`n[2/2] Stopping Docker Containers..." -ForegroundColor Yellow
 $containers = @(
     "healthcare-backend",
     "healthcare-ai-service",
-    "healthcare-debezium",
-    "healthcare-kafka",
     "healthcare-redis",
     "healthcare-postgres"
 )

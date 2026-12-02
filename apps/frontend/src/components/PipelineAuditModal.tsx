@@ -40,6 +40,8 @@ export const PipelineAuditModal: React.FC<PipelineAuditModalProps> = ({
         return <Mail size={15} color="#16a34a" />;
       case 'WHATSAPP':
         return <Phone size={15} color="#059669" />;
+      case 'SMS':
+        return <Phone size={15} color="#0284c7" />;
       case 'DLQ':
         return <AlertTriangle size={15} color="#dc2626" />;
       default:

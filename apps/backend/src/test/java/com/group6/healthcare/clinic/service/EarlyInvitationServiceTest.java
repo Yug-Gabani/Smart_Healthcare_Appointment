@@ -94,6 +94,38 @@ class EarlyInvitationServiceTest {
         verify(notifications).notifyOnce(any(), any(), any(), any(), any(), any());
         verify(queueEmailService).sendQueueAlertEmail(any(), any(), any(), any(), any(), any());
 
+        // Exercise doctor fullName, specialty, blank specialty, and originalWindowStart formatting paths
+        UUID apptRichId = UUID.randomUUID();
+        Doctor richDoc = Doctor.builder().id(doctorId).userId(doctorUserId).fullName("Ananya Roy").specialty("Cardiology").build();
+        Appointment richAppt = Appointment.builder()
+                .id(apptRichId).doctorId(doctorId).patientId(patientId)
+                .status(AppointmentStatus.BOOKED).queueStatus(QueueStatus.SCHEDULED)
+                .originalWindowStart(OffsetDateTime.now().plusHours(2)).build();
+        when(doctors.findByUserId(doctorUserId)).thenReturn(Optional.of(richDoc));
+        when(appointments.findForUpdate(apptRichId)).thenReturn(Optional.of(richAppt));
+        when(invitations.findByAppointmentIdAndStatus(apptRichId, EarlyInvitationStatus.PENDING)).thenReturn(Optional.empty());
+        service.send(doctorUserId, new EarlyInvitationRequest(apptRichId));
+
+        richDoc.setSpecialty(" ");
+        UUID apptNoSpecId = UUID.randomUUID();
+        Appointment apptNoSpec = Appointment.builder()
+                .id(apptNoSpecId).doctorId(doctorId).patientId(patientId)
+                .status(AppointmentStatus.BOOKED).queueStatus(QueueStatus.SCHEDULED).build();
+        when(appointments.findForUpdate(apptNoSpecId)).thenReturn(Optional.of(apptNoSpec));
+        when(invitations.findByAppointmentIdAndStatus(apptNoSpecId, EarlyInvitationStatus.PENDING)).thenReturn(Optional.empty());
+        service.send(doctorUserId, new EarlyInvitationRequest(apptNoSpecId));
+
+        richDoc.setFullName(" ");
+        UUID apptBlankNameId = UUID.randomUUID();
+        Appointment apptBlankName = Appointment.builder()
+                .id(apptBlankNameId).doctorId(doctorId).patientId(patientId)
+                .status(AppointmentStatus.BOOKED).queueStatus(QueueStatus.SCHEDULED).build();
+        when(appointments.findForUpdate(apptBlankNameId)).thenReturn(Optional.of(apptBlankName));
+        when(invitations.findByAppointmentIdAndStatus(apptBlankNameId, EarlyInvitationStatus.PENDING)).thenReturn(Optional.empty());
+        service.send(doctorUserId, new EarlyInvitationRequest(apptBlankNameId));
+
+        when(doctors.findByUserId(doctorUserId)).thenReturn(Optional.of(doc));
+
         when(invitations.findByPatientIdAndStatusOrderBySentAtDesc(patientId, EarlyInvitationStatus.PENDING))
                 .thenReturn(List.of(sent));
         assertThat(service.listPendingForPatient(patientId)).hasSize(1);

@@ -16,7 +16,7 @@ done
 # 2. Stop Docker Containers if docker is available
 if command -v docker &> /dev/null; then
     echo "Stopping Docker containers..."
-    docker stop healthcare-backend healthcare-postgres healthcare-redis healthcare-kafka 2>/dev/null || true
+    docker stop healthcare-backend healthcare-postgres healthcare-redis 2>/dev/null || true
 fi
 
 echo "=========================================="

@@ -97,8 +97,8 @@ Smart_Healthcare_Appointment/
 │   ├── frontend/          # React + Vite + TypeScript web application
 │   └── ai-service/        # FastAPI + LangChain/LangGraph microservice (triage, queue advisor, summaries)
 ├── docker/
-│   └── docker-compose.yml # PostgreSQL, Redis, Kafka/Debezium (optional), Backend, AI Service, Frontend
-├── scripts/               # Helper scripts (config sync, CDC registration)
+│   └── docker-compose.yml # PostgreSQL, Redis, MinIO (optional), Backend, AI Service, Frontend
+├── scripts/               # Helper scripts (config sync)
 ├── tests/                 # API collections and QA security/test reports
 ├── run-all.sh             # One-command launcher for macOS/Linux
 ├── stop-all.sh            # Graceful shutdown script for macOS/Linux

@@ -97,6 +97,15 @@ class QueueManagerServiceTest {
         QueueActionResponse released = service.release(doctorUserId, apptId);
         assertThat(released.queueStatus()).isEqualTo(QueueStatus.WAITING);
 
+        // Named doctor path in claim email
+        doc.setFullName("Ananya Roy");
+        service.claim(doctorUserId, apptId);
+        service.release(doctorUserId, apptId);
+        doc.setFullName(" ");
+        service.claim(doctorUserId, apptId);
+        service.release(doctorUserId, apptId);
+        doc.setFullName(null);
+
         Appointment cancelled = Appointment.builder().id(UUID.randomUUID()).status(AppointmentStatus.CANCELLED).build();
         when(appointments.findByDoctorIdAndQueueStatusInOrderByClinicalPriorityDescCheckedInAtAsc(any(), any()))
                 .thenReturn(List.of(appt, cancelled));

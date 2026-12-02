@@ -12,6 +12,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 @Service
@@ -64,15 +66,36 @@ public class EarlyInvitationService {
                     "Your doctor offered an earlier consultation. Open PulseCare to respond.", "/appointments",
                     i.getId().toString());
         if (queueEmailService != null && users != null) {
+            String docDisplay = formatDoctorDisplay(doctor);
+            String windowInfo = a.getOriginalWindowStart() != null
+                    ? "\nOriginal Window: " + a.getOriginalWindowStart()
+                            .atZoneSameInstant(ZoneId.of("Asia/Kolkata"))
+                            .format(DateTimeFormatter.ofPattern("dd MMM yyyy, hh:mm a 'IST'"))
+                    : "";
+            String bodyCopy = String.format(
+                    "%s is ready to see you earlier than scheduled.\n"
+                            + "Offer Validity: Expires in %d minutes%s\n"
+                            + "Accept now to jump straight into active waiting-room check-in, or decline to keep your original consultation time.",
+                    docDisplay, properties.getEarlyInvitationExpiryMinutes(), windowInfo);
             users.findById(a.getPatientId()).ifPresent(patient -> queueEmailService.sendQueueAlertEmail(
                     patient,
-                    "PulseCare: Earlier consultation slot offered",
-                    "An earlier consultation slot is available",
-                    "Your doctor can see you earlier than your scheduled window. You may accept this offer to open queue check-in now, or decline to keep your original appointment window.",
+                    "PulseCare: Earlier Consultation Slot with " + docDisplay,
+                    "Good news — your doctor can see you earlier!",
+                    bodyCopy,
                     "/appointments",
                     "Respond in My Consultations"));
         }
         return i;
+    }
+
+    private static String formatDoctorDisplay(Doctor doctor) {
+        if (doctor.getFullName() == null || doctor.getFullName().isBlank()) {
+            return "Your Doctor";
+        }
+        String base = "Dr. " + doctor.getFullName().trim();
+        return (doctor.getSpecialty() != null && !doctor.getSpecialty().isBlank())
+                ? base + " (" + doctor.getSpecialty().trim() + ")"
+                : base;
     }
 
     @Transactional(readOnly = true)

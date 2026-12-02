@@ -28,7 +28,7 @@ import java.util.UUID;
 public class NotificationAuditLog {
 
     public enum Channel {
-        KAFKA, EMAIL, WHATSAPP, DLQ, REFUND
+        KAFKA, EMAIL, WHATSAPP, SMS, DLQ, REFUND
     }
 
     public enum Status {

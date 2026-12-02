@@ -1,4 +1,4 @@
-﻿# =========================================================
+# =========================================================
 # PulseCare 1-Click Startup Script (PowerShell)
 # =========================================================
 Write-Host "========================================" -ForegroundColor Cyan
@@ -12,24 +12,26 @@ if (Test-Path $syncScript) {
     powershell -NoProfile -ExecutionPolicy Bypass -File "$syncScript"
 }
 
-# 1. Start Docker Infrastructure (Postgres, Redis, Kafka, Debezium, AI-Service)
+# 1. Start Docker Infrastructure (Postgres, Redis)
 Write-Host "`n[2/4] Starting Docker infrastructure containers..." -ForegroundColor Yellow
 $composeFile = Join-Path $PSScriptRoot "docker\docker-compose.yml"
+$backendEnvFile = Join-Path $PSScriptRoot "apps\backend\.env"
+$envFileArgs = if (Test-Path $backendEnvFile) { @("--env-file", $backendEnvFile) } else { @() }
 
 docker info >$null 2>&1
 if ($LASTEXITCODE -ne 0) {
     Write-Host "WARNING: Docker Desktop does not appear to be running. Please start Docker Desktop!" -ForegroundColor Red
 } else {
     # Start backing services
-    docker compose -f "$composeFile" up -d postgres redis kafka
+    docker compose -f "$composeFile" @envFileArgs up -d postgres redis
     if ($LASTEXITCODE -eq 0) {
-        Write-Host "Postgres, Redis, and Kafka are up!" -ForegroundColor Green
+        Write-Host "Postgres and Redis are up!" -ForegroundColor Green
     }
 }
 
 # 2. Start Full-Stack Backend Container
 Write-Host "`n[3/4] Starting Spring Boot Backend container..." -ForegroundColor Yellow
-docker compose -f "$composeFile" --profile full up -d backend
+docker compose -f "$composeFile" @envFileArgs --profile full up -d backend
 
 # Wait for backend health
 Write-Host "Waiting for backend to become ready on port 8080..." -ForegroundColor Gray
@@ -75,7 +77,5 @@ Write-Host "  • Swagger UI:     http://localhost:8080/swagger-ui.html" -Foregr
 Write-Host "  • AI Service:     http://localhost:8001" -ForegroundColor White
 Write-Host "  • Database:       localhost:5434 (PostgreSQL)" -ForegroundColor White
 Write-Host "  • Cache:          localhost:6379 (Redis)" -ForegroundColor White
-Write-Host "  • Event Bus:      localhost:9092 (Kafka)" -ForegroundColor White
-Write-Host "  • CDC Connect:    localhost:8083 (Debezium)" -ForegroundColor White
 Write-Host "`nTo stop all servers anytime, double-click: stop-all.bat (or run .\stop-all.ps1)" -ForegroundColor Cyan
 Write-Host "To start all servers anytime, double-click: start-all.bat (or run .\start-all.ps1)" -ForegroundColor Cyan

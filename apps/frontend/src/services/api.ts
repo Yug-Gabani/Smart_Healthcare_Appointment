@@ -855,9 +855,9 @@ export interface NotificationAuditLog {
   id: string;
   orderId: string;
   appointmentId?: string;
-  channel: 'KAFKA' | 'EMAIL' | 'WHATSAPP' | 'DLQ' | 'REFUND';
+  channel: 'KAFKA' | 'EMAIL' | 'WHATSAPP' | 'SMS' | 'DLQ' | 'REFUND';
   recipient?: string;
-  status: 'QUEUED' | 'DISPATCHED' | 'DELIVERED' | 'FAILED' | 'DLQ_ROUTED' | 'PROCESSED';
+  status: 'QUEUED' | 'DISPATCHED' | 'DELIVERED' | 'PENDING' | 'FAILED' | 'DLQ_ROUTED' | 'PROCESSED';
   details?: string;
   retryCount: number;
   createdAt: string;

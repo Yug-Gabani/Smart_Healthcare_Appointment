@@ -35,8 +35,8 @@ public class OutboxPublisherService {
     @Autowired(required = false)
     private PaymentReceiptEmailService emailService;
 
-    @Value("${spring.kafka.listener.auto-startup:false}")
-    private boolean kafkaEnabled;
+    @Value("${app.kafka.enabled:${spring.kafka.listener.auto-startup:false}}")
+    private boolean kafkaEnabled = true;
 
     public OutboxPublisherService(
             PaymentOutboxRepository outboxRepository,
@@ -78,7 +78,7 @@ public class OutboxPublisherService {
         try {
             PaymentSuccessEvent event = objectMapper.readValue(record.getPayload(), PaymentSuccessEvent.class);
 
-            if (kafkaTemplate != null) {
+            if (kafkaEnabled && kafkaTemplate != null) {
                 CompletableFuture<SendResult<String, PaymentSuccessEvent>> future = kafkaTemplate.send(
                         KafkaPaymentConfig.PAYMENT_RECEIPT_TOPIC,
                         record.getAggregateId(),
@@ -130,7 +130,7 @@ public class OutboxPublisherService {
                         NotificationAuditLog.Channel.KAFKA,
                         "Direct In-Memory Fallback",
                         NotificationAuditLog.Status.QUEUED,
-                        "Kafka broker disabled (KAFKA_AUTO_STARTUP=false). Routed to direct in-memory listener."
+                        "Kafka broker disabled (KAFKA_ENABLED=false). Routed to direct in-memory listener."
                 );
 
                 if (emailService != null) {

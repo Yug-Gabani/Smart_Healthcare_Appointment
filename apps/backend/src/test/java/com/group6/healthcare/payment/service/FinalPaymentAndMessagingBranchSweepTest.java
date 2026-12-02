@@ -153,9 +153,12 @@ class FinalPaymentAndMessagingBranchSweepTest {
         when(http.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class))).thenReturn(okResp);
         assertTrue(wa.sendPaymentReceipt(event));
 
-        // 7. Direct reflection call to sendViaTwilio with blank credentials
+        // 7. Direct reflection call to sendViaTwilio with missing body vs Body fallback vs blank credentials
         ReflectionTestUtils.setField(wa, "twilioContentSid", null);
-        assertFalse((Boolean) ReflectionTestUtils.invokeMethod(wa, "sendViaTwilio", "whatsapp:+9199", "hi"));
+        assertFalse((Boolean) ReflectionTestUtils.invokeMethod(wa, "sendViaTwilio", "whatsapp:+9199", "  "));
+        assertFalse((Boolean) ReflectionTestUtils.invokeMethod(wa, "sendViaTwilio", "whatsapp:+9199", (String) null));
+        when(http.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class))).thenReturn(okResp);
+        assertTrue((Boolean) ReflectionTestUtils.invokeMethod(wa, "sendViaTwilio", "whatsapp:+9199", "hi"));
         ReflectionTestUtils.setField(wa, "twilioAccountSid", " ");
         assertFalse((Boolean) ReflectionTestUtils.invokeMethod(wa, "sendViaTwilio", "+9199", "hi"));
     }

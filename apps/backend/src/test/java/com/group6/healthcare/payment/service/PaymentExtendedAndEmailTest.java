@@ -153,6 +153,7 @@ class PaymentExtendedAndEmailTest {
         ReflectionTestUtils.setField(svc, "mailUsername", "bot@pulsecare.app");
         ReflectionTestUtils.setField(svc, "mailPassword", "apppass");
         when(wa.sendPaymentReceipt(any())).thenReturn(true);
+        when(wa.sendSmsReceipt(any())).thenReturn(true, false).thenThrow(new RuntimeException("SMS fail"));
 
         svc.init();
         svc.onPaymentSuccess(null);
@@ -162,11 +163,44 @@ class PaymentExtendedAndEmailTest {
                 "pay_live_1", "order_live_1", Instant.now(), "+919876543210", "10:00 AM");
         svc.onPaymentSuccess(evt);
         verify(mailSender).send(mime);
+        verify(audit).recordLog(eq("order_live_1"), any(), eq(NotificationAuditLog.Channel.SMS),
+                eq("+919876543210"), eq(NotificationAuditLog.Status.DELIVERED), any());
 
         // Duplicate blocked by Redis
         svc.onPaymentSuccess(evt);
         assertThat(svc.getReceivedEvents()).hasSize(1);
         assertThat(svc.getProcessedPayments()).isEmpty(); // Redis branch used
+
+        // Distinct events cover SMS PENDING + SMS FAILED exception branches and null auditService
+        when(ops.setIfAbsent(eq("payment:notified:pay_live_sms_pending"), any(), any(Duration.class))).thenReturn(true);
+        svc.onPaymentSuccess(new PaymentSuccessEvent(
+                UUID.randomUUID(), "pat@example.com", "Pat", "Dr. Shah", 50000L, "INR",
+                "pay_live_sms_pending", "order_live_sms_pending", Instant.now(), "+919876543210", "10:00 AM"));
+        verify(audit).recordLog(eq("order_live_sms_pending"), any(), eq(NotificationAuditLog.Channel.SMS),
+                eq("+919876543210"), eq(NotificationAuditLog.Status.PENDING), any());
+
+        when(ops.setIfAbsent(eq("payment:notified:pay_live_sms_err"), any(), any(Duration.class))).thenReturn(true);
+        svc.onPaymentSuccess(new PaymentSuccessEvent(
+                UUID.randomUUID(), "pat@example.com", "Pat", "Dr. Shah", 50000L, "INR",
+                "pay_live_sms_err", "order_live_sms_err", Instant.now(), "+919876543210", "10:00 AM"));
+        verify(audit).recordLog(eq("order_live_sms_err"), any(), eq(NotificationAuditLog.Channel.SMS),
+                eq("+919876543210"), eq(NotificationAuditLog.Status.FAILED), any());
+
+        // HTML-escaping & null/blank field rendering in redesigned booking email
+        ReflectionTestUtils.setField(svc, "appBaseUrl", null);
+        ReflectionTestUtils.setField(svc, "publicApiUrl", " ");
+        when(ops.setIfAbsent(eq("payment:notified:pay_live_html_nulls"), any(), any(Duration.class))).thenReturn(true);
+        svc.onPaymentSuccess(new PaymentSuccessEvent(
+                UUID.randomUUID(), "pat@example.com", "Pat & <Test> \"U\"", " ", 50000L, "INR",
+                "pay_live_html_nulls", "order_live_html_nulls", null, "+919876543210", null));
+
+        // Null auditService on SMS throw branch
+        ReflectionTestUtils.setField(svc, "auditService", null);
+        when(ops.setIfAbsent(eq("payment:notified:pay_live_sms_noaudit"), any(), any(Duration.class))).thenReturn(true);
+        svc.onPaymentSuccess(new PaymentSuccessEvent(
+                UUID.randomUUID(), "pat@example.com", "Pat", "Dr. Shah", 50000L, "INR",
+                "pay_live_sms_noaudit", "order_live_sms_noaudit", Instant.now(), "+919876543210", "10:00 AM"));
+        ReflectionTestUtils.setField(svc, "auditService", audit);
 
         // Failure on non-sim order throws for Kafka retry/DLQ
         when(ops.setIfAbsent(eq("payment:notified:pay_live_2"), any(), any(Duration.class))).thenReturn(true);

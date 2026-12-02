@@ -26,6 +26,7 @@ import javax.net.ssl.X509TrustManager;
 public class WhatsAppNotificationService {
 
     private static final Logger log = LoggerFactory.getLogger(WhatsAppNotificationService.class);
+    private static final String TWILIO_SANDBOX_WHATSAPP_NUMBER = "+14155238886";
 
     @Value("${whatsapp.enabled:true}")
     private boolean whatsappEnabled = true;
@@ -53,6 +54,21 @@ public class WhatsAppNotificationService {
 
     @Value("${whatsapp.meta.api-version:v21.0}")
     private String metaApiVersion = "v21.0";
+
+    @Value("${sms.enabled:true}")
+    private boolean smsEnabled = true;
+
+    @Value("${sms.twilio.from-number:}")
+    private String twilioSmsFromNumber = "";
+
+    @Value("${sms.twilio.messaging-service-sid:}")
+    private String twilioMessagingServiceSid = "";
+
+    @Value("${sms.twilio.template-body:}")
+    private String twilioSmsTemplateBody = "";
+
+    @Value("${app.public-api-url:${app.base-url:http://localhost:8080}}")
+    private String publicBaseUrl = "http://localhost:8080";
 
     private final HttpClient httpClient = createHttpClient();
 
@@ -85,14 +101,13 @@ public class WhatsAppNotificationService {
     }
 
     public boolean sendPaymentReceipt(PaymentSuccessEvent event) {
-        if (!whatsappEnabled)
+        if (!whatsappEnabled || event == null)
             return false;
 
         String recipientPhone = normalizePhoneNumber(
                 event.phoneNumber() != null ? event.phoneNumber() : "+919876543210");
-        String formattedAmount = NumberFormat.getCurrencyInstance(new Locale("en", "IN"))
-                .format(event.amountPaise() / 100.0);
-        String pdfDownloadUrl = "http://localhost:8080/api/v1/payments/receipt/" + event.razorpayOrderId() + "/pdf";
+        String formattedAmount = formatAmount(event);
+        String pdfDownloadUrl = buildPdfDownloadUrl(event);
         String appointmentSlot = (event.slotTime() != null && !event.slotTime().isBlank())
                 ? event.slotTime()
                 : "Today 02:00 PM";
@@ -120,13 +135,81 @@ public class WhatsAppNotificationService {
         return dispatchMessage(recipientPhone, messageText);
     }
 
+    /**
+     * Dispatches a concise SMS booking & payment receipt via Twilio Programmable Messaging.
+     */
+    public boolean sendSmsReceipt(PaymentSuccessEvent event) {
+        if (!smsEnabled || event == null) {
+            return false;
+        }
+        String recipientPhone = normalizePhoneNumber(
+                event.phoneNumber() != null ? event.phoneNumber() : "+919876543210");
+        String formattedAmount = formatAmount(event);
+        String appointmentSlot = (event.slotTime() != null && !event.slotTime().isBlank())
+                ? event.slotTime()
+                : "Today 02:00 PM";
+        String doctor = (event.doctorName() != null && !event.doctorName().isBlank())
+                ? event.doctorName()
+                : "PulseCare Specialist";
+
+        String smsText = String.format(
+                "PulseCare: Booking confirmed with %s for %s. Paid %s (Order %s). Receipt: %s",
+                doctor, appointmentSlot, formattedAmount, event.razorpayOrderId(), buildPdfDownloadUrl(event));
+
+        return sendSmsViaTwilio(recipientPhone, smsText);
+    }
+
+    public boolean sendSmsViaTwilio(String targetPhone, String body) {
+        try {
+            if (!hasTwilioAuth()) {
+                log.debug("[SMS TWILIO] Twilio Account SID or Auth Token not configured.");
+                return false;
+            }
+            String smsFrom = sanitizeSmsSender(twilioSmsFromNumber);
+            String messagingServiceSid = twilioMessagingServiceSid == null ? "" : twilioMessagingServiceSid.trim();
+            if (smsFrom.isBlank() && messagingServiceSid.isBlank()) {
+                smsFrom = sanitizeSmsSender(twilioFromNumber);
+            }
+
+            if (smsFrom.isBlank() && messagingServiceSid.isBlank()) {
+                log.warn("[SMS TWILIO] Set TWILIO_SMS_FROM_NUMBER (or TWILIO_MESSAGING_SERVICE_SID) to send live SMS.");
+                return false;
+            }
+            String effectiveBody = (twilioSmsTemplateBody != null && !twilioSmsTemplateBody.isBlank())
+                    ? twilioSmsTemplateBody.trim()
+                    : (body != null ? body : "");
+            if (effectiveBody.isBlank()) {
+                return false;
+            }
+
+            String cleanTo = normalizePhoneNumber(stripWhatsAppPrefix(targetPhone));
+            StringBuilder form = new StringBuilder();
+            if (!messagingServiceSid.isBlank()) {
+                form.append("MessagingServiceSid=").append(URLEncoder.encode(messagingServiceSid, StandardCharsets.UTF_8));
+            } else {
+                form.append("From=").append(URLEncoder.encode(smsFrom, StandardCharsets.UTF_8));
+            }
+            form.append("&To=").append(URLEncoder.encode(cleanTo, StandardCharsets.UTF_8));
+            form.append("&Body=").append(URLEncoder.encode(effectiveBody, StandardCharsets.UTF_8));
+
+            HttpResponse<String> response = postTwilioMessage(form.toString());
+            if (response.statusCode() >= 200 && response.statusCode() < 300) {
+                log.info("[SMS TWILIO] Successfully sent SMS to {} (Status: {})", cleanTo, response.statusCode());
+                return true;
+            }
+            log.error("[SMS TWILIO] Failed for {}: Status: {}, Response: {}", cleanTo, response.statusCode(), response.body());
+            return false;
+        } catch (Exception ex) {
+            log.error("[SMS TWILIO] Error: {}", ex.getMessage());
+            return false;
+        }
+    }
+
     private boolean dispatchMessage(String targetPhone, String body) {
         boolean hasMeta = metaAccessToken != null && !metaAccessToken.isBlank() && metaPhoneNumberId != null
                 && !metaPhoneNumberId.isBlank();
-        boolean hasTwilio = twilioAccountSid != null && !twilioAccountSid.isBlank()
-                && twilioAuthToken != null && !twilioAuthToken.isBlank()
-                && twilioFromNumber != null && !twilioFromNumber.isBlank()
-                && twilioContentSid != null && !twilioContentSid.isBlank();
+        boolean hasTwilio = hasTwilioAuth()
+                && twilioFromNumber != null && !twilioFromNumber.isBlank();
 
         boolean success = false;
         if ("meta".equalsIgnoreCase(provider) && hasMeta) {
@@ -236,49 +319,101 @@ public class WhatsAppNotificationService {
     private boolean sendViaTwilio(String targetPhone, String body) {
         try {
             String contentSid = twilioContentSid == null ? "" : twilioContentSid.trim();
-            if (twilioAccountSid == null || twilioAccountSid.isBlank()
-                    || twilioAuthToken == null || twilioAuthToken.isBlank()
+            boolean hasBody = body != null && !body.isBlank();
+            if (!hasTwilioAuth()
                     || twilioFromNumber == null || twilioFromNumber.isBlank()
-                    || contentSid.isBlank()) {
+                    || (contentSid.isBlank() && !hasBody)) {
                 log.error("[WHATSAPP TWILIO] Required Twilio configuration is missing");
                 return false;
             }
-            String cleanPhone = normalizePhoneNumber(
-                    targetPhone.startsWith("whatsapp:") ? targetPhone.substring(9) : targetPhone);
+            String cleanPhone = normalizePhoneNumber(stripWhatsAppPrefix(targetPhone));
             String toParam = "whatsapp:" + cleanPhone;
-            String fromParam = twilioFromNumber.startsWith("whatsapp:") ? twilioFromNumber
-                    : "whatsapp:" + twilioFromNumber;
+            String rawFrom = twilioFromNumber.trim();
+            String fromParam = rawFrom.startsWith("whatsapp:") ? rawFrom : "whatsapp:" + rawFrom;
 
-            String form = "From=" + URLEncoder.encode(fromParam, StandardCharsets.UTF_8)
-                    + "&To=" + URLEncoder.encode(toParam, StandardCharsets.UTF_8)
-                    + "&ContentSid=" + URLEncoder.encode(contentSid, StandardCharsets.UTF_8);
+            StringBuilder form = new StringBuilder();
+            form.append("From=").append(URLEncoder.encode(fromParam, StandardCharsets.UTF_8));
+            form.append("&To=").append(URLEncoder.encode(toParam, StandardCharsets.UTF_8));
+            if (!contentSid.isBlank()) {
+                form.append("&ContentSid=").append(URLEncoder.encode(contentSid, StandardCharsets.UTF_8));
+            } else {
+                form.append("&Body=").append(URLEncoder.encode(body, StandardCharsets.UTF_8));
+            }
 
-            String authHeader = "Basic " + Base64.getEncoder()
-                    .encodeToString((twilioAccountSid + ":" + twilioAuthToken).getBytes(StandardCharsets.UTF_8));
-
-            HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(String.format("https://api.twilio.com/2010-04-01/Accounts/%s/Messages.json",
-                            twilioAccountSid)))
-                    .header("Authorization", authHeader)
-                    .header("Content-Type", "application/x-www-form-urlencoded")
-                    .timeout(Duration.ofSeconds(15))
-                    .POST(HttpRequest.BodyPublishers.ofString(form))
-                    .build();
-
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-            return response.statusCode() >= 200 && response.statusCode() < 300;
+            HttpResponse<String> response = postTwilioMessage(form.toString());
+            if (response.statusCode() >= 200 && response.statusCode() < 300) {
+                log.info("[WHATSAPP TWILIO] Successfully sent WhatsApp message to {} (Status: {})", cleanPhone, response.statusCode());
+                return true;
+            }
+            log.error("[WHATSAPP TWILIO] Failed for {}: Status: {}, Response: {}", cleanPhone, response.statusCode(), response.body());
+            return false;
         } catch (Exception ex) {
             log.error("[WHATSAPP TWILIO] Error: {}", ex.getMessage());
             return false;
         }
     }
 
+    private HttpResponse<String> postTwilioMessage(String formBody) throws Exception {
+        String sid = twilioAccountSid.trim();
+        String token = twilioAuthToken.trim();
+        String authHeader = "Basic " + Base64.getEncoder()
+                .encodeToString((sid + ":" + token).getBytes(StandardCharsets.UTF_8));
+
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(String.format("https://api.twilio.com/2010-04-01/Accounts/%s/Messages.json", sid)))
+                .header("Authorization", authHeader)
+                .header("Content-Type", "application/x-www-form-urlencoded")
+                .timeout(Duration.ofSeconds(15))
+                .POST(HttpRequest.BodyPublishers.ofString(formBody))
+                .build();
+
+        return httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+    }
+
+    private boolean hasTwilioAuth() {
+        return twilioAccountSid != null && !twilioAccountSid.isBlank()
+                && twilioAuthToken != null && !twilioAuthToken.isBlank();
+    }
+
+    private String sanitizeSmsSender(String rawFrom) {
+        if (rawFrom == null || rawFrom.isBlank()) {
+            return "";
+        }
+        String stripped = stripWhatsAppPrefix(rawFrom.trim());
+        if (TWILIO_SANDBOX_WHATSAPP_NUMBER.equals(stripped)) {
+            log.warn("[SMS TWILIO] Ignoring WhatsApp Sandbox number {} for SMS; configure TWILIO_SMS_FROM_NUMBER with an SMS-capable Twilio number.", stripped);
+            return "";
+        }
+        return stripped;
+    }
+
+    private String stripWhatsAppPrefix(String phone) {
+        return phone != null && phone.startsWith("whatsapp:") ? phone.substring(9) : phone;
+    }
+
+    private String formatAmount(PaymentSuccessEvent event) {
+        long amount = event.amountPaise() != null ? event.amountPaise() : 0L;
+        return NumberFormat.getCurrencyInstance(new Locale("en", "IN")).format(amount / 100.0);
+    }
+
+    private String buildPdfDownloadUrl(PaymentSuccessEvent event) {
+        String base = (publicBaseUrl != null && !publicBaseUrl.isBlank())
+                ? publicBaseUrl.replaceAll("/+$", "")
+                : "http://localhost:8080";
+        return base + "/api/v1/payments/receipt/" + event.razorpayOrderId() + "/pdf";
+    }
+
     public String normalizePhoneNumber(String raw) {
-        if (raw == null)
+        if (raw == null || raw.isBlank())
             return "+919876543210";
-        String clean = raw.replaceAll("[^0-9+]", "");
+        String stripped = stripWhatsAppPrefix(raw.trim());
+        String clean = stripped.replaceAll("[^0-9+]", "");
+        if (clean.isEmpty() || "+".equals(clean))
+            return "+919876543210";
         if (clean.startsWith("+"))
             return clean;
+        if (clean.length() == 11 && clean.startsWith("0"))
+            return "+91" + clean.substring(1);
         if (clean.length() == 10)
             return "+91" + clean;
         return "+" + clean;
