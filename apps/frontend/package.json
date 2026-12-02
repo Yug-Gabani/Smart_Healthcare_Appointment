@@ -8,7 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "node --test --experimental-test-coverage tests/*.test.ts"
+    "test": "node --import ./tests/vite-env-register.mjs --test --experimental-test-coverage --test-coverage-exclude=\"tests/**\" tests/*.test.ts"
   },
   "dependencies": {
     "framer-motion": "^14.3.0",
