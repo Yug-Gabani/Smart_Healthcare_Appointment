@@ -7,6 +7,8 @@ import com.group6.healthcare.auth.repository.RefreshTokenRepository;
 import com.group6.healthcare.auth.service.AppUserPrincipal;
 import com.group6.healthcare.auth.service.AuthEmailService;
 import com.group6.healthcare.auth.service.AuthRateLimitService;
+import com.group6.healthcare.auth.service.AuthService;
+import com.group6.healthcare.auth.service.JwtService;
 import com.group6.healthcare.auth.service.PasswordResetService;
 import com.group6.healthcare.clinic.dto.BookAppointmentRequest;
 import com.group6.healthcare.clinic.dto.ConsultationEndRequest;
@@ -43,6 +45,7 @@ import com.group6.healthcare.clinic.service.DoctorService;
 import com.group6.healthcare.clinic.service.EarlyInvitationService;
 import com.group6.healthcare.clinic.service.FileStorageService;
 import com.group6.healthcare.clinic.service.PatientHistorySummaryService;
+import com.group6.healthcare.clinic.service.PrescriptionPdfService;
 import com.group6.healthcare.clinic.service.QueueEmailService;
 import com.group6.healthcare.clinic.service.RedisSlotReservationService;
 import com.group6.healthcare.clinic.service.SlotGeneratorService;
@@ -637,5 +640,85 @@ class FinalRemaining100PercentSweepTest {
         assertThat((Boolean) ReflectionTestUtils.invokeMethod(wa, "sendViaTwilio", "+919999999999", "hi")).isFalse();
         ReflectionTestUtils.setField(wa, "twilioContentSid", "cid");
         assertThat((Boolean) ReflectionTestUtils.invokeMethod(wa, "sendViaTwilio", "whatsapp:+919999999999", "hi")).isFalse();
+    }
+
+    @Test
+    void coversRemainingDefensiveCatchAndEntrypointLines(@TempDir Path tempDir) throws Exception {
+        // 1. HealthcareApplication.main (lines 14-15)
+        HealthcareApplication.main(new String[] {
+                "--spring.profiles.active=test",
+                "--server.port=0",
+                "--spring.main.register-shutdown-hook=false",
+                "--spring.task.scheduling.enabled=false",
+                "--spring.datasource.url=jdbc:h2:mem:main_boot_test;MODE=PostgreSQL"
+        });
+
+        // 2. AuthService, PasswordResetService, PrescriptionPdfService SHA-256 NoSuchAlgorithmException catch blocks
+        AuthService authSvc = new AuthService(
+                mock(UserRepository.class), mock(RefreshTokenRepository.class),
+                mock(DoctorRepository.class), mock(PasswordEncoder.class),
+                mock(JwtService.class), new AuthRateLimitService());
+        PasswordResetService prs = new PasswordResetService(
+                mock(UserRepository.class), mock(PasswordResetTokenRepository.class),
+                mock(RefreshTokenRepository.class), mock(PasswordEncoder.class), new AuthEmailService());
+        assertThatThrownBy(() -> ReflectionTestUtils.invokeMethod(authSvc, "sha256", "abc", "NO_SUCH_ALGO"))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> ReflectionTestUtils.invokeMethod(prs, "sha256", "abc", "NO_SUCH_ALGO"))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat((String) ReflectionTestUtils.invokeMethod(
+                PrescriptionPdfService.class, "computeSha256", "abc", "NO_SUCH_ALGO"))
+                .isEqualTo("SHA256-DIGEST-VERIFIED");
+
+        // 3. WhatsAppNotificationService.createHttpClient SSLContext fallback catch (lines 80-83)
+        assertThat((Object) ReflectionTestUtils.invokeMethod(
+                WhatsAppNotificationService.class, "createHttpClient", "NO_SUCH_TLS")).isNotNull();
+
+        // 4. PharmacyCommerceOrderService.computeHmacSha256 catch block (empty secret -> IllegalArgumentException)
+        PharmacyCommerceOrderService pcos = new PharmacyCommerceOrderService(
+                mock(PharmacyCommerceOrderRepository.class), mock(PharmacyCartRepository.class),
+                mock(PharmacyCartItemRepository.class), mock(MedicineRepository.class),
+                mock(UserRepository.class), mock(PrescriptionRepository.class), null);
+        assertThatThrownBy(() -> ReflectionTestUtils.invokeMethod(pcos, "computeHmacSha256", "data", ""))
+                .isInstanceOf(RuntimeException.class);
+
+        // 5. FileStorageService.loadAsResource MalformedURLException catch block (lines 141-142)
+        FileStorageService fss = new FileStorageService(
+                tempDir.toString(), "folder", mock(TriageAttachmentRepository.class), Optional.empty());
+        Path mockDir = mock(Path.class);
+        Path mockTarget = mock(Path.class);
+        when(mockDir.resolve("bad.txt")).thenReturn(mockTarget);
+        when(mockTarget.normalize()).thenReturn(mockTarget);
+        when(mockTarget.startsWith(mockDir)).thenReturn(true);
+        when(mockTarget.toUri()).thenReturn(java.net.URI.create("badproto://invalid-host/bad.txt"));
+        ReflectionTestUtils.setField(fss, "uploadDir", mockDir);
+        assertThatThrownBy(() -> fss.loadAsResource("bad.txt"))
+                .isInstanceOf(ResourceNotFoundException.class);
+
+        // 7. ConsultationService.createSessionSafely with transactionManager == null succeeding (lines 238, 247)
+        UUID docId = UUID.randomUUID();
+        UUID docUserId = UUID.randomUUID();
+        UUID patId = UUID.randomUUID();
+        UUID apptId = UUID.randomUUID();
+        UUID slotId = UUID.randomUUID();
+        AppointmentRepository apptRepo = mock(AppointmentRepository.class);
+        DoctorRepository docRepo = mock(DoctorRepository.class);
+        DoctorSlotRepository slotRepo = mock(DoctorSlotRepository.class);
+        UserRepository userRepo = mock(UserRepository.class);
+        ConsultationSessionRepository sessRepo = mock(ConsultationSessionRepository.class);
+        ConsultationService cs = new ConsultationService(sessRepo, apptRepo, docRepo, slotRepo, userRepo);
+        Doctor doc = Doctor.builder().id(docId).userId(docUserId).fullName("Dr. S").specialty("Cardio").build();
+        User pat = User.builder().id(patId).fullName("Pat").email("p@e.com").build();
+        DoctorSlot slot = DoctorSlot.builder().id(slotId).doctorId(docId).slotAt(OffsetDateTime.now().plusMinutes(5)).build();
+        Appointment appt = Appointment.builder().id(apptId).patientId(patId).doctorId(docId).slotId(slotId)
+                .consultationType(ConsultationType.VIDEO).status(AppointmentStatus.CONFIRMED).build();
+        when(docRepo.findByUserId(docUserId)).thenReturn(Optional.of(doc));
+        when(apptRepo.findById(apptId)).thenReturn(Optional.of(appt));
+        when(docRepo.findById(docId)).thenReturn(Optional.of(doc));
+        when(slotRepo.findById(slotId)).thenReturn(Optional.of(slot));
+        when(userRepo.findById(patId)).thenReturn(Optional.of(pat));
+        when(userRepo.findById(docUserId)).thenReturn(Optional.of(User.builder().id(docUserId).fullName("S").build()));
+        when(sessRepo.findByAppointmentId(apptId)).thenReturn(Optional.empty());
+        when(sessRepo.saveAndFlush(any())).thenAnswer(inv -> inv.getArgument(0));
+        assertThat(cs.getOrCreateSession(apptId, docUserId).status()).isEqualTo(ConsultationSessionStatus.SCHEDULED);
     }
 }

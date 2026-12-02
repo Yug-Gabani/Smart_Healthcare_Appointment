@@ -51,7 +51,7 @@ export interface TokenResponseData {
   };
 }
 
-const RAW_API = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') || '';
+const RAW_API = (import.meta.env?.VITE_API_URL as string | undefined)?.replace(/\/$/, '') || '';
 const API_BASE = RAW_API ? (RAW_API.endsWith('/api') ? RAW_API : `${RAW_API}/api`) : '/api';
 
 function getToken(): string | null {
