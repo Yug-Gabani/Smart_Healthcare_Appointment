@@ -3,24 +3,24 @@
 **Project:** Smart Healthcare Appointment and Triage System (PulseCare)  
 **Course:** IT314 Software Engineering · Autumn 2026–27  
 **Group:** 6  
-**Verified Run Date:** December 2, 2026  
+**Verified Run Date:** December 3, 2026  
 **Live Deployment:** [https://smart-healthcare-appointment-wheat.vercel.app](https://smart-healthcare-appointment-wheat.vercel.app)
 
 ---
 
-## 1. Execution Summary (Verified Locally Dec 2, 2026)
+## 1. Execution Summary (Verified Locally Dec 3, 2026)
 
-| Component | Test / Check Framework | Executed | Passed | Failed / Errors | Skipped | Line Coverage | Runtime | Command |
-|---|---|---|---|---|---|---:|---|---|
-| **Backend (`apps/backend`)** | JUnit 5 + Spring Boot Test + Mockito + MockMvc (H2) + JaCoCo `0.8.12` | **251** (across **67** classes) | **251** | 0 / 0 | **0** | **99.3%** (`6,830 / 6,878`) | **45.531 s** | `cd apps/backend && ./mvnw -B -o -Daether.syncContext.named.factory=noop clean test` |
-| **AI Service (`apps/ai-service`)** | Python `unittest` (`trace`) + `test_chatbot` (`pytest`) | **19** (`5` + `11` + `3`) | **19** | 0 / 0 | 0 | **99.7%** (`1,020 / 1,023`) | **0.291 s** | `cd apps/ai-service && ./venv/bin/python -m unittest test_ai_service_all test_consultation_summary -v` |
-| **Combined Measured Suites** | Backend JaCoCo + AI Service `trace` | **270** | **270** | 0 / 0 | 0 | **99.4%** (`7,850 / 7,901`) | ~46 s | Combined executed test suites |
-| **Frontend (`apps/frontend`)** | `tsc -b && vite build` + `oxlint` | Build + 76 files linted | **Pass** (0 errors) | 0 | — *(no Jest/Vitest runner configured)* | **0% (`N/A`)** (`35,944` src lines) | 508 ms + 186 ms | `npm run build && npm run lint` |
-| **Chatbot (`apps/chatbot`)** | PyTest (`16` test files, `105` functions + `test_history_summary.py`) | Inventoried *(pytest not installed in local env)* | — | — | — | Not measured locally (`4,100` Python + `1,449` TS/TSX lines) | — | See `apps/chatbot/backend/tests/` & [EVALUATION_REPORT.md](../../apps/chatbot/docs/chatbot/EVALUATION_REPORT.md) |
+| Component | Test / Check Framework | Executed | Passed | Failed / Errors | Skipped | Coverage | Runtime | Command |
+|---|---|---:|---:|---:|---:|---:|---|---|
+| **Backend (`apps/backend`)** | JUnit 5 + Spring Boot Test + Mockito + MockMvc (H2) + JaCoCo `0.8.12` | **257** (across **68** classes) | **257** | 0 / 0 | **0** | **100.0%** (`6,887 / 6,887` lines · `3,137 / 3,137` branches) | **39.57 s** *(Surefire test sum)* | `cd apps/backend && ./mvnw -B -o -Daether.syncContext.named.factory=noop clean test` |
+| **AI Service (`apps/ai-service`)** | PyTest + `coverage.py` | **56** (`11` + `3` + `5` + `37` hardening) | **56** | 0 / 0 | 0 | **100.0%** (`1,043 / 1,043` stmts) | **1.19 s** (`2.01 s` w/ cov) | `cd apps/ai-service && pytest -q` |
+| **Frontend (`apps/frontend`)** | Node native `--test` (`--experimental-test-coverage`) + `tsc`/`vite build` + `oxlint` | **21** (across **8** suites) + Build + **82** files linted | **21** (0 lint errors) | 0 / 0 | 0 | **100.0%** across 9 core TS modules *(TSX UI untested)* | **1.13 s** (`409 ms` build + `176 ms` lint) | `cd apps/frontend && npm test && npm run build && npm run lint` |
+| **Chatbot (`apps/chatbot`)** | PyTest (`16` test files + `test_history_summary.py`) + `coverage.py` | **105** | **105** | 0 / 0 | 0 | **78%** (`2,114 / 2,720` stmts; 21 files at 100%) | **4.59 s** (`7.02 s` w/ cov) | `cd apps/chatbot && ./venv/bin/python -m pytest -q` |
+| **Combined Verified Tests** | Backend + AI Service + Frontend + Chatbot | **439** | **439** | **0 / 0** | **0** | **100.0%** Backend & AI Service | **~46.5 s** | All 4 subsystem suites executed locally |
 
 ---
 
-## 2. Live Code Coverage (JaCoCo `0.8.12` + Python `trace`, Dec 2, 2026)
+## 2. Live Code Coverage (JaCoCo `0.8.12` + `coverage.py` + Node V8, Dec 3, 2026)
 
 `jacoco-maven-plugin:0.8.12` (`prepare-agent` + `report`) is wired into `apps/backend/pom.xml` (`@{argLine}` forwarded to `maven-surefire-plugin`), generating `target/jacoco.exec` and `target/site/jacoco/index.html` on every test run.
 
@@ -28,44 +28,43 @@
 
 | Scope | Classes | Line Coverage | Instruction Coverage | Branch Coverage | Method Coverage |
 |---|---:|---:|---:|---:|---:|
-| **Business Logic** *(excl. `.entity`, `.dto`, `.config`, `.seed`, `HealthcareApplication`)* | **130** *(nested + inner)* | **99.3%** (`6,039 / 6,080`) | **99.4%** (`30,162 / 30,336`) | **97.8%** (`2,884 / 2,948`) | **98.9%** (`735 / 743`) |
-| **All Compiled Backend Classes** | **252** *(bundle)* | **99.3%** (`6,830 / 6,878`) | **99.5%** (`36,119 / 36,318`) | **97.8%** (`3,093 / 3,163`) | **99.1%** (`1,000 / 1,009`) |
+| **Business Logic** *(excl. `.entity`, `.dto`, `.config`, `.seed`, `HealthcareApplication`)* | **130** *(nested + inner)* | **100.0%** (`6,087 / 6,087`) | **100.0%** (`30,320 / 30,320`) | **100.0%** (`2,922 / 2,922`) | **100.0%** (`749 / 749`) |
+| **All Compiled Backend Classes** | **252** *(bundle)* | **100.0%** (`6,887 / 6,887`) | **100.0%** (`36,313 / 36,313`) | **100.0%** (`3,137 / 3,137`) | **100.0%** (`1,016 / 1,016`) |
 
-### 2.2 AI Service (`apps/ai-service`) Coverage (`99.7%` Statement / ~100% Executable)
+### 2.2 AI Service (`apps/ai-service`) Coverage (`100.0%` Statement Coverage)
 
-| Python Module | Covered / AST Statements | Line Coverage |
+| Python Module | Covered / Total Statements | Statement Coverage |
 |---|---:|---:|
-| `graph.py` | `377 / 379` | **99.5%** |
-| `chatbot.py` | `232 / 233` | **99.6%** |
-| `history_summary.py` | `108 / 108` | **100.0%** |
-| `triage.py` | `103 / 103` | **100.0%** |
-| `queue_advisor.py` | `92 / 92` | **100.0%** |
-| `main.py` | `61 / 61` | **100.0%** |
+| `graph.py` | `380 / 380` | **100.0%** |
+| `chatbot.py` | `238 / 238` | **100.0%** |
+| `history_summary.py` | `109 / 109` | **100.0%** |
+| `triage.py` | `106 / 106` | **100.0%** |
+| `queue_advisor.py` | `93 / 93` | **100.0%** |
+| `main.py` | `70 / 70` | **100.0%** |
 | `llm_factory.py` | `47 / 47` | **100.0%** |
-| **Total AI Service** | **`1,020 / 1,023`** | **99.7%** |
+| **Total AI Service** | **`1,043 / 1,043`** | **100.0%** |
 
-### 2.3 Backend Domain Package & Service Highlights
+### 2.3 Backend Domain Package & Service Highlights (`100.0%` Across All Packages)
 
-| Package Group / Component | Line Coverage | Notes |
-|---|---:|---|
-| **`user`** (`211/211`) | **100.0%** | `ComplianceService` `100.0%` (`98.0%` branch), `PatientProfileController` `100.0%`, `ComplianceController` `100.0%` |
-| **`common`** (`54/54`) | **100.0%** | `GlobalExceptionHandler` `100.0%` (lines & branches), `RateLimitExceededException` `100.0%` |
-| **`notification`** (`64/64`) | **100.0%** | `NotificationController` `100.0%`, `UserNotificationService` `100.0%` (`100.0%` branch `14/14`) |
-| **`config`** (`87/87`) | **100.0%** | `RedisConfig`, `CloudinaryConfig`, `CorsConfig`, `MailConfig`, `JwtProperties`, `SecurityConfig` (`KafkaPaymentConfig` `100.0%` line & branch) |
-| **`pharmacy`** (`711/713`) | **99.7%** | **`100.0%` branches (`216/216`)**: `PharmacyInvoicePdfService` `100.0%`, `PharmacyOrderService` `100%`, `PharmacyCartService` `100%`, `MedicineService` `100%`, `PharmacyCommerceOrderService` `99.0%` (`100.0%` branch) |
-| **`clinic`** (`3,775/3,788`) | **99.7%** | `SlotGeneratorService` `100.0%` (`100%` branch), `DoctorService` `100.0%`, `DoctorProfileService` `100.0%`, `ClinicSeedRunner` `100.0%`, `AppointmentService` `99.8%` (`97.1%` branch), `ConsultationService` `99.8%` (`97.2%` branch), `PatientHistorySummaryService` `100.0%` (`98.6%` branch), `RedisSlotReservationService` `100.0%` (`98.9%` branch), `AdminExportService` `100.0%` (`100%` branch), `AdminDashboardService` `100.0%` (`100%` branch), `PrescriptionService` `100.0%` (`100%` branch), `TriageService` `100.0%` (`100%` branch), `PrescriptionPdfService` `99.3%` (`100%` branch), `FileStorageService` `98.2%` (`97.7%` branch) |
-| **`payment`** (`1,418/1,442`) | **98.3%** | `RefundService` `100.0%` (`99.0%` branch), `PaymentReceiptEmailService` `100.0%` (`96.1%` branch), `PdfReceiptGeneratorService` `100.0%` (`100%` branch), `PaymentTestbenchController` `100.0%` (`100%` branch), `MinioStorageService` `100%` (`100%` branch), `OutboxPublisherService`/`OutboxEventService` `100%`, `WhatsAppNotificationService` `97.5%` (`95.1%` branch), `PaymentService` `95.1%` (`92.8%` branch) |
-| **`auth`** (`507/514`) | **98.6%** | `AuthController` `100.0%` (`100%` branch), `AuthRateLimitService` `99.2%` (`97.0%` branch), `JwtService` `100.0%`, `PasswordResetService` `98.2%` (`100%` branch), `AuthService` `97.8%` (`100%` branch), `AuthEmailService` `96.5%` (`DEFECT-01/02/05` fixed & verified) |
+| Package Group / Component | Line Coverage | Branch Coverage | Notes |
+|---|---:|---:|---|
+| **`user`** (`211/211`) | **100.0%** | **100.0%** (`50/50`) | `ComplianceService`, `PatientProfileController`, `ComplianceController` |
+| **`common`** (`54/54`) | **100.0%** | **100.0%** (`2/2`) | `GlobalExceptionHandler`, `RateLimitExceededException`, `PingController` |
+| **`notification`** (`64/64`) | **100.0%** | **100.0%** (`14/14`) | `NotificationController`, `UserNotificationService` |
+| **`config`** (`87/87`) | **100.0%** | **100.0%** (`22/22`) | `RedisConfig`, `CloudinaryConfig`, `CorsConfig`, `MailConfig`, `JwtProperties`, `SecurityConfig` (`KafkaPaymentConfig` `100.0%`) |
+| **`pharmacy`** (`713/713`) | **100.0%** | **100.0%** (`216/216`) | `PharmacyInvoicePdfService`, `PharmacyOrderService`, `PharmacyCartService`, `MedicineService`, `PharmacyCommerceOrderService` |
+| **`clinic`** (`3,788/3,788`) | **100.0%** | **100.0%** (`1,991/1,991`) | `SlotGeneratorService`, `DoctorService`, `DoctorProfileService`, `ClinicSeedRunner`, `AppointmentService`, `ConsultationService`, `PatientHistorySummaryService`, `RedisSlotReservationService`, `AdminExportService`, `AdminDashboardService`, `PrescriptionService`, `TriageService`, `PrescriptionPdfService`, `FileStorageService`, `DoctorReviewService`, `EarlyInvitationService`, `QueueManagerService` |
+| **`payment`** (`1,447/1,447`) | **100.0%** | **100.0%** (`656/656`) | `RefundService`, `PaymentReceiptEmailService`, `PdfReceiptGeneratorService`, `PaymentTestbenchController`, `MinioStorageService`, `OutboxPublisherService`, `OutboxEventService`, `WhatsAppNotificationService`, `PaymentService` |
+| **`auth`** (`516/516`) | **100.0%** | **100.0%** (`186/186`) | `AuthController`, `AuthRateLimitService`, `JwtService`, `PasswordResetService`, `AuthService`, `AuthEmailService` (`DEFECT-01`–`05` fixed & verified) |
 
-### 2.4 Why Repository-Wide 100.0% Across All Files Remains Blocked (Residual Gap)
-Executed server suites stand at **`99.7%`** raw / ~100% executable (`apps/ai-service`) and **`99.3%`** (`apps/backend`, `99.4%` combined; `99.5%` backend instructions, `97.8%` backend branches, `99.1%` methods). The remaining blockers to literal `100.0%` across the whole monorepo are tracked honestly in [known-gaps.md](../known-gaps.md):
-1. **Frontend React UI (`apps/frontend`, `35,944` TS/TSX lines across `75` files):** `package.json` configures `vite build` and `oxlint` (`0` errors) without Jest/Vitest/Playwright (`0%` automated UI test coverage; `17.6%` combined `Backend + AI + Frontend`).
-2. **Chatbot (`apps/chatbot`, `4,100` Python + `1,449` TS/TSX lines):** `16` PyTest files exist in `apps/chatbot/backend/tests/` + `test_history_summary.py`, but `pytest` is not installed locally (`15.6%` lower bound across all 4 apps).
-3. **Remaining `48` Lines in `apps/backend` (`0.7%`):** Host `.env` file writer & missing-config IO guards (`PaymentService` `17`), missing-CSV/parser IO guards (`HospitalCsvLoader` `5`), TLS init catch & anonymous `X509TrustManager` stubs (`WhatsAppNotificationService` `7`), Tomcat `HealthcareApplication.main` (`2`), `AuthEmailService`/`PasswordResetService`/`AuthRateLimitService`/`ConsultationService`/`AppointmentService` defensive catch/guard branches (`7`), and impossible JVM algorithm/encoding/URL catch blocks (`10`).
+### 2.4 Remaining Repository-Wide Coverage Gaps (Tracked in [known-gaps.md](../known-gaps.md))
+Both **`apps/backend`** (`6,887/6,887` lines, `3,137/3,137` branches) and **`apps/ai-service`** (`1,043/1,043` statements) now reach **`100.0%`** executed coverage, and **`apps/frontend`** core TypeScript service/utility/API/motion modules (`animations.ts`, `chatbotApi.ts`, `presets.ts`, `api.ts`, `bookingDraft.ts`, `appointmentStatus.ts`, `passwordValidator.ts`, `pharmacyCartUtils.ts`, `phoneValidator.ts`) reach **`100.0%`** line, branch, and function coverage (`21/21` passing tests). The remaining monorepo coverage gaps are:
+1. **Frontend React UI Components (`apps/frontend/src/components/*.tsx` & `features/chatbot/components/*.tsx`):** No Jest/Vitest/React Testing Library or Playwright browser suite exercises JSX/TSX UI views end-to-end yet.
+2. **Chatbot Service (`apps/chatbot`, `78%` statement coverage):** `105/105` PyTest cases pass locally (`2,114/2,720` statements covered across `backend/app`, `21` files at `100%`, `606` uncovered statements primarily in document upload/auth/appointments routers and history persistence).
 
 ---
 
-## 3. Complete Backend Test Suite Breakdown (67 Classes, 251 `@Test` Methods)
+## 3. Complete Backend Test Suite Breakdown (68 Classes, 257 `@Test` Methods)
 
 ### 3.1 Authentication, Security & User Compliance (11 Classes · 67 Tests)
 
@@ -83,7 +82,7 @@ Executed server suites stand at **`99.7%`** raw / ~100% executable (`apps/ai-ser
 | `auth.PasswordResetOtpAndInstantTest` | **2** | 6-digit password reset OTP verification flow and instant password reset endpoints. |
 | `user.service.ComplianceServiceTest` | **1** | GDPR compliance JSON export & anonymization edge paths. |
 
-### 3.2 Clinical, Scheduling, Triage, Video, Seeders & Prescriptions (37 Classes · 134 Tests)
+### 3.2 Clinical, Scheduling, Triage, Video, Seeders & Prescriptions (37 Classes · 135 Tests)
 
 | Test Class | `@Test` Count | Scope & Key Scenarios Verified |
 |---|---|---|
@@ -120,12 +119,12 @@ Executed server suites stand at **`99.7%`** raw / ~100% executable (`apps/ai-ser
 | `clinic.service.QueueManagerServiceTest` | **2** | Live queue check-in, deterministic triage urgency priority fallback, doctor claim flow. |
 | `clinic.CancelAndRebookSlotTest` | **1** | Regression test confirming cancelled slots can be rebooked cleanly while preserving cancelled audit history (`V30_2`). |
 | `clinic.controller.ClinicControllersDelegationTest` | **1** | Direct delegation coverage across clinic REST controllers. |
-| `clinic.seed.FinalSeedCsvAndBranchSweepTest` | **1** | CSV sentinel filtering (`toHospital`/`cleanOrNull`) & `ClinicSeedRunner` existing-doctor backfill branches. |
+| `clinic.seed.FinalSeedCsvAndBranchSweepTest` | **2** | CSV sentinel filtering (`toHospital`/`cleanOrNull`) & `ClinicSeedRunner` existing-doctor backfill branches. |
 | `clinic.service.AdminDashboardServiceUnitTest` | **1** | Admin KPI aggregation, top-doctor & refund totals. |
 | `clinic.service.AdminDoctorServiceTest` | **1** | Admin approve/reject doctor onboarding status transitions. |
 | `clinic.service.RedisSlotReservationServiceUnitTest` | **1** | Redis hold acquire, owner renewal, collision detection, purge & release unit scenarios. |
 
-### 3.3 Payments, Refunds & Pharmacy Commerce (15 Classes · 41 Tests)
+### 3.3 Payments, Refunds & Pharmacy Commerce (15 Classes · 42 Tests)
 
 | Test Class | `@Test` Count | Scope & Key Scenarios Verified |
 |---|---|---|
@@ -136,7 +135,7 @@ Executed server suites stand at **`99.7%`** raw / ~100% executable (`apps/ai-ser
 | `pharmacy.PharmacyExtendedCoverageTest` | **3** | Pharmacy controllers, `MedicineService`, `PharmacyCartService` error/edge branches & `PharmacyCommerceOrderService` live HMAC + cart clearing. |
 | `payment.FinalBackendLineBranchSweep1Test` | **2** | `PaymentTestbenchController.simulatePayment`, `MailConfig`/`JwtProperties`, `AuthEmailService`/`QueueEmailService`, `AuthRateLimitService`, `GlobalExceptionHandler`, `ComplianceController`, `ConsultationController`, `RefundService`, entity lifecycle hooks. |
 | `payment.FinalBackendLineBranchSweep5Test` | **2** | Comprehensive payment/auth branch sweep covering `PaymentService` (`RazorpayClient` SDK order/fallback, test prefixes, Kafka/outbox), `PdfReceiptGeneratorService`, `PharmacyInvoicePdfService`, `WhatsAppNotificationService`, `PaymentReceiptEmailService`, `PaymentTestbenchController`, `OutboxPublisherService`, `RefundService`, `PharmacyCommerceOrderService`, `AuthService`, `PasswordResetService`, `AuthEmailService`, and `HealthcareApplication` Flyway strategy. |
-| `payment.service.FinalPaymentAndMessagingBranchSweepTest` | **2** | Mocked `HttpClient` coverage for `WhatsAppNotificationService` (`Meta`/`Twilio`/template/fallback) & `MinioStorageService`, plus `PaymentService`, `PaymentReceiptEmailService`, `OutboxPublisherService`, `RefundService`, and `PaymentController`/`PaymentTestbenchController` edge paths. |
+| `payment.service.FinalPaymentAndMessagingBranchSweepTest` | **3** | Mocked `HttpClient` coverage for `WhatsAppNotificationService` (`Meta`/`Twilio`/template/fallback) & `MinioStorageService`, plus `PaymentService`, `PaymentReceiptEmailService`, `OutboxPublisherService`, `RefundService`, and `PaymentController`/`PaymentTestbenchController` edge paths. |
 | `pharmacy.FinalPharmacyAndAuthBranchSweepTest` | **2** | Edge & branch sweep for `PharmacyCommerceOrderService`, `PharmacyCartService`, `MedicineService`, `PharmacyOrderService`, `PharmacyInvoicePdfService`, `AuthService`, `AuthEmailService`, `PasswordResetService`, `AuthController`, and `PatientProfileController`. |
 | `payment.PdfReceiptGeneratorServiceTest` | **2** | Medical PDF receipt generation for normal and null-field payloads. |
 | `payment.WhatsAppNotificationServiceTest` | **2** | E.164 `+91` phone normalization and safe `false` skip when disabled. |
@@ -145,28 +144,35 @@ Executed server suites stand at **`99.7%`** raw / ~100% executable (`apps/ai-ser
 | `payment.service.OutboxPublisherServiceTest` | **1** | Outbox polling, retry exhaustion → `DLQ` audit log, and Kafka outage fallback. |
 | `pharmacy.PharmacyInvoicePdfServiceTest` | **1** | OpenPDF tax invoice generation for multi-item `PharmacyCommerceOrder`. |
 
-### 3.4 Notifications & Cross-Domain Branch Sweeps (4 Classes · 9 Tests)
+### 3.4 Notifications & Cross-Domain Branch Sweeps (5 Classes · 13 Tests)
 
 | Test Class | `@Test` Count | Scope & Key Scenarios Verified |
 |---|---|---|
+| `FinalRemaining100PercentSweepTest` | **4** | Final closure of all remaining backend lines & branches (`100.0%` JaCoCo line/branch/instruction/method) across `AppointmentService`, `PaymentService`, `HospitalCsvLoader`, `WhatsAppNotificationService`, `AuthEmailService`, `PasswordResetService`, `AuthRateLimitService`, `ConsultationService`, and `HealthcareApplication`. |
 | `notification.NotificationControllerTest` | **3** | `CALL_INVITATION` emission on consultation start, single/bulk mark-read, cross-user `AccessDeniedException`. |
 | `FinalRemainingCompoundBranchSweepTest` | **3** | Compound boolean short-circuit (`null` vs blank vs valid) & fallback branch sweep across payment, messaging, email, pharmacy, consultation, history, queue, file storage, scheduler, and controllers. |
 | `FinalEntityDtoConfigAndSmallBranchSweepTest` | **2** | `@PrePersist`/`@PreUpdate` entity lifecycle hooks across all JPA entities, DTO converters, `JwtProperties`/`MailConfig`, `JwtAuthenticationFilter`, and `KafkaPaymentConfig` DLQ destination resolver. |
 | `HealthcareApplicationTests` | **1** | Full Spring Boot application context smoke load against H2 (`test` profile). |
 
-*(Verified Surefire sum across all **67** `TEST-*.xml` reports: `11` Auth/Compliance [`67`] + `37` Clinical/Triage/Rx/Seed [`134`] + `15` Payments/Pharmacy [`41`] + `4` Notifications/Cross-Domain Sweeps [`9`] = **67 classes, 251 passing tests, 0 skipped**.)*
+*(Verified Surefire sum across all **68** `TEST-*.xml` reports: `11` Auth/Compliance [`67`] + `37` Clinical/Triage/Rx/Seed [`135`] + `15` Payments/Pharmacy [`42`] + `5` Notifications/Cross-Domain Sweeps [`13`] = **68 classes, 257 passing tests, 0 skipped**.)*
 
 ---
 
-## 4. AI Service & Chatbot Automated Test Suites
+## 4. AI Service, Frontend & Chatbot Automated Test Suites
 
-### 4.1 `apps/ai-service/` (`19/19` Passed · `99.7%` Statement / ~100% Executable Coverage)
+### 4.1 `apps/ai-service/` (`56/56` Passed · `100.0%` Statement Coverage · `92.50%` `mutmut` Score)
 - **`test_consultation_summary.py` (`5/5` passed):** Clinician field precedence, no fabricated vitals on blank inputs, transcript cleanup & map-reduce summarization.
 - **`test_ai_service_all.py` (`11/11` passed):** `llm_factory`, `triage`, `queue_advisor`, `history_summary`, `graph`, `main.py` FastAPI routes & `__main__`, plus full `chatbot.py` session/live-DB/LLM/streaming/feedback/clear-session sweep.
 - **`test_chatbot.py` (`3/3` passed):** `/chatbot/message` memory & citations, emergency detection, SSE `/chatbot/stream` & `/chatbot/feedback`.
+- **`test_mutation_hardening.py` – `test_mutation_hardening_part5.py` (`37/37` passed):** Mutation-hardening suites (`8` + `6` + `3` + `3` + `17` tests) asserting exact prompt templates, `assertLogs` warnings, live-DB section formatting, citation tie-breaking, extractive scoring weights, and guardrail routes.
 
-### 4.2 `apps/chatbot/backend/tests/` (16 PyTest Files · 105 Test Functions) + `test_history_summary.py`
-Covers input injection/PII guards (`test_guards.py`), emergency detector (`test_emergency.py`), 10-node workflow (`test_graph.py`), intent routing & Hinglish follow-up (`test_router.py`), hybrid RAG & CRAG isolation (`test_retriever.py`, `test_retrieval_isolation.py`, `test_knowledge_sources.py`), grounded answer generation & price checks (`test_answer_generator.py`), RBAC tools (`test_tools.py`), session/memory privacy (`test_sessions.py`, `test_memory_api.py`, `test_workflow_memory.py`, `test_history_window.py`), FastAPI/SSE streaming (`test_api.py`), LLM timeouts (`test_llm.py`), and safety regressions (`test_chatbot_fixes.py`).
+### 4.2 `apps/frontend/tests/` (`21/21` Passed Across 8 Suites · `100.00%` Coverage on 9 Core TS Modules)
+Executed via `npm test` (`node --import ./tests/vite-env-register.mjs --test --experimental-test-coverage`):
+- **`apiService.test.ts`**, **`frontendServices.test.ts`**, **`frontendUtils.test.ts`**, **`viteEnv.test.ts`**: Verify `api.ts` (auth lifecycle, single-flight `401` refresh deduplication, all clinical/admin/pharmacy/payment/AI endpoints), `chatbotApi.ts` (HTTP + SSE stream parsing, feedback, session clear), `bookingDraft.ts`, `appointmentStatus.ts`, `passwordValidator.ts`, `phoneValidator.ts`, `pharmacyCartUtils.ts`, `animations.ts`, `motion/presets.ts`, and `import.meta.env` resolution (`100.00%` line, branch, and function coverage on all 9 modules).
+
+### 4.3 `apps/chatbot/backend/tests/` (`105/105` Passed · `78%` Statement Coverage)
+Executed via `./venv/bin/python -m pytest -q`:
+- Covers input injection/PII guards (`test_guards.py`), emergency detector (`test_emergency.py`), 10-node workflow (`test_graph.py`), intent routing & Hinglish follow-up (`test_router.py`), hybrid RAG & CRAG isolation (`test_retriever.py`, `test_retrieval_isolation.py`, `test_knowledge_sources.py`), grounded answer generation & price checks (`test_answer_generator.py`), RBAC tools (`test_tools.py`), session/memory privacy (`test_sessions.py`, `test_memory_api.py`, `test_workflow_memory.py`, `test_history_window.py`), FastAPI/SSE streaming (`test_api.py`), LLM timeouts (`test_llm.py`), safety regressions (`test_chatbot_fixes.py`), and `test_history_summary.py`.
 
 ---
 

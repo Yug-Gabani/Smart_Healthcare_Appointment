@@ -22,7 +22,7 @@ White-box test cases in this report are derived directly from source-code contro
 ## 2. Module 1 — `TriageService.computeSafetyFloor()` & `assess()`
 
 **Source:** `apps/backend/src/main/java/com/group6/healthcare/clinic/service/TriageService.java` (L60–114, L236–248)  
-**Verified JUnit Suite:** **`TriageServiceTest` (6 passing tests — `100.0%` line coverage `133/133`, `94.7%` branch coverage `71/75` via JaCoCo `0.8.12`).** Uses package-private `setRestClient(...)` + `MockRestServiceServer` to verify all basis paths below.
+**Verified JUnit Suite:** **`TriageServiceTest` (6 passing tests) + branch sweep suites (`100.0%` line & `100.0%` branch coverage via JaCoCo `0.8.12`).** Uses package-private `setRestClient(...)` + `MockRestServiceServer` to verify all basis paths below.
 
 ### 2.1 Control-Flow Graph (`computeSafetyFloor` + `assess`)
 
@@ -190,7 +190,7 @@ flowchart TD
 ## 6. Module 5 — `AuthService.register()` & `refresh()`
 
 **Source:** `apps/backend/src/main/java/com/group6/healthcare/auth/service/AuthService.java`  
-**Verified JUnit Suites:** `ComprehensiveAuthSecurityTest` (28 tests), `AuthFlowIntegrationTest` (10 tests), `AuthDefectsAndEdgeCasesTest` (5 active tests), `AuthRateLimitIntegrationTest` (5 tests), `AuthRateLimitAndMainV2CoverageTest` (3 tests), `JwtServiceTest` (4 tests).
+**Verified JUnit Suites:** `ComprehensiveAuthSecurityTest` (28 tests), `AuthFlowIntegrationTest` (10 tests), `AuthDefectsAndEdgeCasesTest` (5 active tests), `AuthRateLimitIntegrationTest` (5 tests), `AuthRateLimitAndMainV2CoverageTest` (3 tests), `PasswordResetOtpAndInstantTest` (2 tests), `JwtServiceTest` (4 tests).
 
 | Method | $V(G)$ | Basis Paths Verified |
 |---|---|---|

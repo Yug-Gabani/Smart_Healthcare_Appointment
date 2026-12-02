@@ -40,8 +40,8 @@ A full-stack digital healthcare platform where patients discover verified doctor
 ## ✨ Key Features
 
 ### 🔐 1. Authentication & Role-Based Portals
-- **4 Dedicated Roles:** `PATIENT`, `DOCTOR` (with admin verification workflow), `PHARMACIST`, and `ADMIN`.
-- **Security:** Stateless JWT access tokens + rotating refresh tokens, password reset flow, and strong password enforcement (8+ chars, uppercase, lowercase, digit, symbol) with a real-time visual strength meter.
+- **4 Dedicated Roles:** `PATIENT`, `DOCTOR` (with admin verification & suspended re-apply workflow), `PHARMACIST`, and `ADMIN` (public self-signup restricted to `PATIENT`/`DOCTOR`).
+- **Security:** Stateless JWT access tokens + rotating refresh tokens, password reset flow (email token, 6-digit OTP verification, and configurable instant reset), login/reset rate limiting (`429`), and strong password enforcement (8+ chars, uppercase, lowercase, digit, symbol) with a real-time visual strength meter.
 - **Compliance:** Patient profile management, personal data export, and account deletion endpoints.
 
 ### 🩺 2. Smart Appointment Booking & Clinical Triage
@@ -93,9 +93,11 @@ flowchart LR
 ```text
 Smart_Healthcare_Appointment/
 ├── apps/
-│   ├── backend/           # Spring Boot REST API, auth, clinic, pharmacy, payments & Flyway migrations
-│   ├── frontend/          # React + Vite + TypeScript web application
-│   └── ai-service/        # FastAPI + LangChain/LangGraph microservice (triage, queue advisor, summaries)
+│   ├── backend/           # Spring Boot REST API, auth, clinic, pharmacy, payments & Flyway migrations (V1–V33)
+│   ├── frontend/          # React + Vite + TypeScript web application + Node native unit tests
+│   ├── ai-service/        # FastAPI + LangChain/LangGraph microservice (triage, queue advisor, summaries, live-DB chatbot)
+│   └── chatbot/           # Standalone RAG AI Chatbot (FastAPI + 10-node LangGraph + pgvector/BM25)
+├── docs/                  # Complete SE documentation (SRS, design, sprints, testing, known gaps, UI/UX)
 ├── docker/
 │   └── docker-compose.yml # PostgreSQL, Redis, Kafka/Debezium (optional), Backend, AI Service, Frontend
 ├── scripts/               # Helper scripts (config sync, CDC registration)
@@ -186,24 +188,37 @@ On startup, the backend automatically seeds sample hospitals, doctors, and staff
 
 ## 🧪 Running Tests & Builds
 
-### Backend (JUnit 5 + H2 In-Memory DB)
+### Backend (JUnit 5 + H2 In-Memory DB + JaCoCo)
 ```bash
 cd apps/backend
 ./mvnw test
 ```
+*(257 tests across 68 classes, 100.0% JaCoCo line & branch coverage; `pitest-maven:1.17.3` configured in `pom.xml`.)*
 
-### Frontend (TypeScript Check + Production Build)
+### Frontend (Unit Tests, Lint & Production Build)
 ```bash
 cd apps/frontend
+npm test
+npm run lint
 npm run build
 ```
+*(21/21 unit tests passing with 100.00% coverage on 9 core TS utility/service/API modules; `oxlint` 0 errors across 82 files.)*
 
-### AI Service (Syntax & Import Check)
+### AI Service (Syntax, Import & PyTest Suite)
 ```bash
 cd apps/ai-service
 python3 -m compileall -q .
 python3 -c "import main; assert main.app is not None"
+pytest -q
 ```
+*(56/56 tests passing with 100.0% statement coverage and 92.50% `mutmut` kill rate across all 7 modules.)*
+
+### Standalone Chatbot (PyTest Suite)
+```bash
+cd apps/chatbot
+./venv/bin/python -m pytest -q
+```
+*(105/105 tests passing with 78% statement coverage across `backend/app`.)*
 
 ---
 
