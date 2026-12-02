@@ -47,6 +47,10 @@ describe('chatbotApi HTTP & SSE client', () => {
       new Response(JSON.stringify({ detail: 'Bad prompt' }), { status: 400 })) as typeof fetch;
     await assert.rejects(() => sendMessageApi('hi'), /Bad prompt/);
 
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ detail: '' }), { status: 500 })) as typeof fetch;
+    await assert.rejects(() => sendMessageApi('hi'), /Server error: 500/);
+
     globalThis.fetch = (async () => new Response('not-json', { status: 502 })) as typeof fetch;
     await assert.rejects(() => sendMessageApi('hi'), /Request failed/);
   });
@@ -93,8 +97,51 @@ describe('chatbotApi HTTP & SSE client', () => {
     }
     assert.deepEqual(events, ['meta', 'tok:Hello', 'cites', 'done']);
 
-    // HTTP error path
+    // HTTP non-JSON error path + empty detail fallback + non-Error throw
     let caughtErr: Error | null = null;
+    globalThis.fetch = (async () => new Response('not-json', { status: 502 })) as typeof fetch;
+    await streamMessageApi('hi', 's1', undefined, {
+      onMetadata: () => {},
+      onToken: () => {},
+      onCitations: () => {},
+      onDone: () => {},
+      onError: (e) => {
+        caughtErr = e;
+      },
+    });
+    assert.match((caughtErr as Error | null)?.message ?? '', /Streaming failed/);
+
+    caughtErr = null;
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ detail: '' }), { status: 504 })) as typeof fetch;
+    await streamMessageApi('hi', 's1', undefined, {
+      onMetadata: () => {},
+      onToken: () => {},
+      onCitations: () => {},
+      onDone: () => {},
+      onError: (e) => {
+        caughtErr = e;
+      },
+    });
+    assert.match((caughtErr as Error | null)?.message ?? '', /HTTP Error 504/);
+
+    caughtErr = null;
+    globalThis.fetch = (async () => {
+      throw 'raw string failure';
+    }) as unknown as typeof fetch;
+    await streamMessageApi('hi', 's1', undefined, {
+      onMetadata: () => {},
+      onToken: () => {},
+      onCitations: () => {},
+      onDone: () => {},
+      onError: (e) => {
+        caughtErr = e;
+      },
+    });
+    assert.match((caughtErr as Error | null)?.message ?? '', /Streaming failed/);
+
+    // HTTP JSON detail error path
+    caughtErr = null;
     globalThis.fetch = (async () =>
       new Response(JSON.stringify({ detail: 'Stream denied' }), { status: 403 })) as typeof fetch;
     await streamMessageApi('hi', 's1', undefined, {
@@ -203,6 +250,9 @@ describe('pharmacyCartUtils & animations', () => {
       if (u.includes('search=ErrorDrug')) {
         throw new Error('network down');
       }
+      if (u.includes('search=OpaqueErr')) {
+        throw { code: 500 };
+      }
       if (u.includes('/cart/items') && init?.method === 'POST') {
         return new Response(JSON.stringify({ data: { id: 'c1', items: [] } }), { status: 200 });
       }
@@ -221,15 +271,17 @@ describe('pharmacyCartUtils & animations', () => {
         { id: '2', drugName: 'Paracetamol', dosage: '500mg', durationDays: 3, mealTiming: 'ANY_TIME' },
         { id: '3', drugName: 'MissingDrug', dosage: '10mg', durationDays: 1, mealTiming: 'BEFORE_MEAL' },
         { id: '4', drugName: 'ErrorDrug', dosage: '10mg', durationDays: 1, mealTiming: 'BEFORE_MEAL' },
+        { id: '5', drugName: 'OpaqueErr', dosage: '10mg', durationDays: 1, mealTiming: 'BEFORE_MEAL' },
       ],
     });
-    assert.equal(warnings.length, 3);
+    assert.equal(warnings.length, 4);
     assert.match(warnings[0], /out of stock/);
     assert.match(warnings[1], /not found/);
     assert.match(warnings[2], /network down/);
+    assert.match(warnings[3], /unknown error/);
   });
 
-  it('downloadPdfBlob triggers download on OK response and throws on HTTP error', async () => {
+  it('downloadPdfBlob triggers download on OK response (with and without token) and throws on HTTP error', async () => {
     let clicked = false;
     let revoked = false;
     (globalThis as Record<string, unknown>).document = {
@@ -244,6 +296,13 @@ describe('pharmacyCartUtils & animations', () => {
     assert.equal(clicked, true);
     await new Promise((r) => setTimeout(r, 230));
     assert.equal(revoked, true);
+
+    (globalThis as Record<string, unknown>).localStorage = {
+      getItem: () => null,
+      setItem: () => {},
+      removeItem: () => {},
+    };
+    await downloadPdfBlob('/api/receipt.pdf', 'receipt.pdf');
 
     globalThis.fetch = (async () => new Response('Forbidden', { status: 403 })) as typeof fetch;
     await assert.rejects(() => downloadPdfBlob('/api/receipt.pdf', 'receipt.pdf'), /status 403/);
