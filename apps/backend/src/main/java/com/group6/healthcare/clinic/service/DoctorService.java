@@ -73,17 +73,12 @@ public class DoctorService {
      */
     private static final int SLOT_LIST_LIMIT = 120;
 
-    @Transactional
+    @Transactional(readOnly = true)
     public List<SlotResponse> listOpenSlots(UUID doctorId) {
-        Doctor d = doctorRepository.findById(doctorId)
+        doctorRepository.findById(doctorId)
                 .orElseThrow(() -> new ResourceNotFoundException("Doctor", doctorId));
         List<DoctorSlot> slots = slotRepository.findSlotsLimited(
                 doctorId, OffsetDateTime.now(), PageRequest.of(0, SLOT_LIST_LIMIT));
-        if (slots.size() < 24) {
-            replenishForwardSlots(d, 30);
-            slots = slotRepository.findSlotsLimited(
-                    doctorId, OffsetDateTime.now(), PageRequest.of(0, SLOT_LIST_LIMIT));
-        }
         /*
          * Deliberately skip per-slot Redis getHoldMetadata here — doing one Redis
          * round-trip
@@ -156,11 +151,6 @@ public class DoctorService {
     private DoctorResponse toResponse(Doctor d, OffsetDateTime from, int limit) {
         List<DoctorSlot> openSlots = slotRepository.findOpenSlotsLimited(
                 d.getId(), from, PageRequest.of(0, Math.max(1, limit)));
-        if (openSlots.size() < limit) {
-            replenishForwardSlots(d, 30);
-            openSlots = slotRepository.findOpenSlotsLimited(
-                    d.getId(), from, PageRequest.of(0, Math.max(1, limit)));
-        }
         List<DoctorResponse.SlotSummary> previews = openSlots.stream()
                 .map(s -> new DoctorResponse.SlotSummary(s.getId(), s.getSlotAt()))
                 .toList();
