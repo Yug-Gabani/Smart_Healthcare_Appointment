@@ -47,6 +47,10 @@ dist/
 build/
 .vite/
 coverage/
+.stryker-tmp/
+apps/frontend/reports/
+apps/frontend/test-results/
+playwright-report/
 
 # ---- Python (ai-service, later) ----
 __pycache__/
@@ -54,6 +58,10 @@ __pycache__/
 venv/
 .venv/
 .pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+mutants/
 
 # ---- Archives ----
 *.zip
