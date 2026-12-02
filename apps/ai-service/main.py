@@ -12,6 +12,7 @@ from history_summary import (
     summarize_patient_history,
 )
 from llm_factory import active_provider, active_model
+from chatbot import router as chatbot_router
 
 app = FastAPI(
     title="PulseCare AI Service",
@@ -26,6 +27,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(chatbot_router)
 
 
 class ConsultationSummaryRequest(BaseModel):
