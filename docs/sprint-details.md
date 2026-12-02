@@ -12,7 +12,7 @@
 
 The repository developed across two documented git phases:
 1. **Phase 0 — Initial Python/FastAPI Prototype (`origin/main`, Sept 28 – Oct 22, 2026, 47 commits):** Early FastAPI + SQLAlchemy + LangGraph triage prototype (`88a7488`, `537ecd2`, `bba6a97`), later superseded by the production multi-service Java 21 / Spring Boot 3 + React 19 + FastAPI architecture (`main_V2`).
-2. **Sprints 1–6 — Production Platform (`main_V2`, Oct 26 – Dec 2, 2026, 185 commits):** Six structured delivery increments mapped to User Stories (`US-1.1` through `US-6.15`) and Flyway migrations (`V1` through `V32`).
+2. **Sprints 1–6 — Production Platform (`main_v2`, Oct 26 – Dec 3, 2026):** Six structured delivery increments mapped to User Stories (`US-1.1` through `US-6.15`) and Flyway migrations (`V1` through `V33`, 36 scripts), followed by post-feature coverage & mutation hardening.
 
 | Sprint | Focus Area | Commit Window | Key Migrations | User Stories | Class & Sequence Diagrams |
 |---|---|---|---|---|---|
@@ -21,7 +21,7 @@ The repository developed across two documented git phases:
 | **Sprint 3** | Triage, Appointments, Records & Prescriptions | Nov 2 – Nov 19, 2026 | `V4`–`V8`, `V13`, `V21`, `V29` | `US-3.1` – `US-3.7` | [§4](#-sprint-3--triage-appointments-and-prescriptions) |
 | **Sprint 4** | WebRTC Consultation, Summaries & Pharmacy | Nov 5 – Nov 18, 2026 | `V14`–`V15`, `V25`–`V27`, `V30_1` | `US-4.1` – `US-4.6` | [§5](#-sprint-4--video-consultation-and-pharmacy) |
 | **Sprint 5** | Razorpay Payments, Refunds, Outbox & Admin | Nov 6 – Nov 28, 2026 | `V16_1`, `V17`–`V18`, `V20` | `US-5.1` – `US-5.6` | [§6](#-sprint-5--payments-tiered-refunds-and-admin) |
-| **Sprint 6** | AI Triage, Queue Windows, Chatbot & Continuity | Nov 15 – Dec 2, 2026 | `V22`–`V24`, `V30_2`–`V32` | `US-6.1` – `US-6.15` | [§7](#-sprint-6--ai-triage-live-queue-chatbot-and-continuity) |
+| **Sprint 6** | AI Triage, Queue Windows, Chatbot & Continuity | Nov 15 – Dec 3, 2026 | `V22`–`V24`, `V30_2`–`V33` | `US-6.1` – `US-6.15` | [§7](#-sprint-6--ai-triage-live-queue-chatbot-and-continuity) |
 
 > **Note on Calendar vs. Git Implementation Windows:** The course sprint schedule in [user-stories.md](user-stories.md) reflects planned two-week demo milestones, while several cross-cutting modules (e.g., `V16_1` payments, `V28` leaves, `V31`–`V32` live queue windows, `V30_3` notifications) landed incrementally across overlapping feature branches in `main_V2`.
 
@@ -630,10 +630,10 @@ sequenceDiagram
 
 ## 7. Sprint 6 — AI Triage, Live Queue, Chatbot, and Continuity
 
-- **Goal:** Upgrade pre-visit triage to LLM-backed classification with a deterministic safety floor, add self-service password reset (`V22`), reschedule & follow-up (`V23`), pre-visit AI patient history briefs, 1-hour appointment windows with live waiting-room check-in & early invitations (`V31`–`V32`), real-time notifications (`V30_3`), the 10-node RAG AI Chatbot, and silent JWT refresh + 24h localStorage draft recovery.
-- **Key Commits / PRs:** `07ed852`, `4141ab4` (`V23`–`V24`), `25a338b` (`V22`), `755819c` (pre-visit summary), `005b6d3` (`V30_2`), `430b5cc` (`V30_3`), `03f9824` (PR #63 chatbot widget), `c08dd6c`–`5b262c7` (PR #122 `V31`–`V32` windows, live waiting queue, early invitations).
-- **Delivered Stories:** `US-6.1` – `US-6.15` (`FR-05`, `FR-07`, `FR-17`–`FR-20`, `NFR-05`, `NFR-08`, `DR-16`).
-- **Artifacts:** `TriageService`, `QueueManagerService`, `EarlyInvitationService`, `PatientHistorySummaryService`, `UserNotificationService`, `PasswordResetService`, `apps/ai-service/{triage,history_summary,queue_advisor}.py`, `apps/chatbot/backend/app/chatbot/graph/workflow.py`, `api.ts`, `bookingDraft.ts`, `NotificationContext.tsx`, `ChatWidget.tsx`.
+- **Goal:** Upgrade pre-visit triage to LLM-backed classification with a deterministic safety floor, add self-service password reset (`V22`: link, 6-digit OTP & instant reset) + login/reset rate limiting (`429`), reschedule & follow-up (`V23`), pre-visit AI patient history briefs, 1-hour appointment windows with live waiting-room check-in & early invitations (`V31`–`V32`), clinic-timezone slot sync with `is_active` soft deactivation (`V33`), suspended doctor re-application, searchable hospital dropdown UI, real-time notifications (`V30_3`), live-DB chatbot wiring in `apps/ai-service` alongside the 10-node RAG AI Chatbot, and silent JWT refresh + 24h localStorage draft recovery.
+- **Key Commits / PRs:** `07ed852`, `4141ab4` (`V23`–`V24`), `25a338b` (`V22`), `755819c` (pre-visit summary), `005b6d3` (`V30_2`), `430b5cc` (`V30_3`), `03f9824` (PR #63 chatbot widget), `c08dd6c`–`5b262c7` (PR #122 `V31`–`V32`), `8f4cbc7`–`0fea95a` (PR #134/#135 live-DB chatbot in `ai-service`), `a445c4a`–`37839ad` (PR #136/#137 OTP/instant reset & suspended doctor reapply), `d014f81` (PR #139 hospital dropdown), `e044cc8` (PR #140 `V33` slot sync), `3ee35a7`–`075b4bd` (coverage & mutation hardening).
+- **Delivered Stories:** `US-6.1` – `US-6.15` (`FR-05`, `FR-07`, `FR-15`, `FR-17`–`FR-20`, `FR-24`, `FR-26`, `NFR-05`, `NFR-08`, `DR-16`).
+- **Artifacts:** `TriageService`, `QueueManagerService`, `EarlyInvitationService`, `PatientHistorySummaryService`, `UserNotificationService`, `PasswordResetService`, `AuthRateLimitService`, `SlotGeneratorService`, `apps/ai-service/{triage,history_summary,queue_advisor,chatbot}.py`, `apps/chatbot/backend/app/chatbot/graph/workflow.py`, `api.ts`, `chatbotApi.ts`, `bookingDraft.ts`, `NotificationContext.tsx`, `ChatWidget.tsx`.
 
 ### Sprint 6 — Class Diagram
 

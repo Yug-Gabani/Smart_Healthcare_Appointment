@@ -305,7 +305,7 @@ User stories are grouped by sprint. Format: *As a [role], I want [feature], so t
 
 **Linked FR:** FR-15 · **Priority:** M  
 **Acceptance:**
-- `PENDING -> APPROVED` unlocks doctor portal; `REJECTED` and `SUSPENDED` require a reason; `reinstate` restores `APPROVED`.
+- `PENDING -> APPROVED` unlocks doctor portal; `REJECTED` and `SUSPENDED` require a reason; `REJECTED`/`SUSPENDED` doctors can re-apply (`POST /api/v1/doctors/me/resubmit`) triggering admin notifications, and `reinstate` restores `APPROVED`.
 
 ### US-5.6 Promo codes at checkout
 > **As a** patient  
@@ -345,12 +345,12 @@ User stories are grouped by sprint. Format: *As a [role], I want [feature], so t
 
 ### US-6.3 Self-service password reset (`V22`, `/auth/forgot-password`, `/auth/reset-password`)
 > **As a** user  
-> **I want** to reset a forgotten password via a secure single-use reset token  
+> **I want** to reset a forgotten password via email token, 6-digit OTP verification, or configured instant reset  
 > **so that** I can recover my account independently.
 
-**Linked FR:** FR-20 · **Priority:** S *(Active locally/codebase; requires SMTP env creds for real mail delivery — see [known-gaps.md](known-gaps.md))*  
+**Linked FR:** FR-20 · **Priority:** S *(Active locally/codebase; requires SMTP env creds for real mail/OTP delivery — see [known-gaps.md](known-gaps.md))*  
 **Acceptance:**
-- Request returns anti-enumeration `200`; confirm validates strong password and revokes active refresh tokens.
+- Supports email token reset (`/request`, `/confirm`), 6-digit OTP reset (`/otp-request`, `/verify-otp`, `/confirm-otp`), and configurable `/instant` reset; enforces strong password, rate limiting (`AuthRateLimitService`), and revokes active refresh tokens.
 
 ### US-6.4 Reschedule appointment to a new slot
 > **As a** patient  
@@ -388,14 +388,14 @@ User stories are grouped by sprint. Format: *As a [role], I want [feature], so t
 **Acceptance:**
 - Single-flight `refreshPromise` deduplication in `api.ts`; per-user 24h `localStorage` draft recovery in `bookingDraft.ts` (excluding payment secrets).
 
-### US-6.10 & US-6.11 Appointment windows, live waiting queue & early invitations (`V31`–`V32`)
+### US-6.10 & US-6.11 Appointment windows, live waiting queue & early invitations (`V31`–`V33`)
 > **As a** patient / doctor  
-> **I want** 1-hour capacity windows, day-of-visit check-in, doctor claim/release, and early consultation invitations  
+> **I want** 1-hour capacity windows, timezone-synced slots (`V33`), day-of-visit check-in, doctor claim/release, and early consultation invitations  
 > **so that** clinic wait queues stay synchronized and idle slots can be filled early.
 
-**Linked FR:** FR-04, FR-09 · **Priority:** S  
+**Linked FR:** FR-04, FR-09, FR-24 · **Priority:** S  
 **Acceptance:**
-- Check-in transitions `SCHEDULED -> WAITING` within window bounds; `claim` sets `DOCTOR_READY` (`10m` join deadline) and emits `CALL_INVITATION` notifications (`8s` poll + browser chime).
+- Check-in transitions `SCHEDULED -> WAITING` within window bounds; `claim` sets `DOCTOR_READY` (`10m` join deadline) and emits `CALL_INVITATION` notifications (`8s` poll + browser chime); weekly schedule sync uses clinic timezone and softly deactivates referenced slots (`V33`).
 
 ### US-6.12 Pre-visit AI patient history brief
 > **As a** doctor  
@@ -424,14 +424,14 @@ User stories are grouped by sprint. Format: *As a [role], I want [feature], so t
 **Acceptance:**
 - `DoctorReviewModal` submits to `DoctorReviewController` and updates doctor rating averages.
 
-### US-6.15 PulseCare RAG AI Chatbot (`apps/chatbot`)
+### US-6.15 PulseCare RAG AI Chatbot (`apps/ai-service` & `apps/chatbot`)
 > **As a** patient or visitor  
-> **I want** a floating AI assistant with verified citations, emergency short-circuiting, and triage handoff  
+> **I want** a floating AI assistant with verified live-DB answers, citations, emergency short-circuiting, and triage handoff  
 > **so that** I can get instant answers about platform workflows, doctors, and medicines.
 
 **Linked FR:** FR-26 · **Priority:** C  
 **Acceptance:**
-- `ChatWidget` streams SSE responses from 10-node LangGraph with PII redaction, injection blocking, and per-user memory isolation.
+- `ChatWidget` streams SSE responses via `/ai/chatbot/stream` (`apps/ai-service/chatbot.py` live backend DB queries) or standalone `apps/chatbot` (10-node LangGraph with PII redaction, injection blocking, and per-user memory isolation).
 
 ---
 

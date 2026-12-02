@@ -9,6 +9,8 @@
 - Failing Defect Suite: [`apps/backend/src/test/java/com/group6/healthcare/auth/AuthDefectsAndEdgeCasesTest.java`](file:///apps/backend/src/test/java/com/group6/healthcare/auth/AuthDefectsAndEdgeCasesTest.java)  
 **API Collection File:** [`tests/api/auth_api_collection.json`](file:///tests/api/auth_api_collection.json)  
 
+> **Resolution Update (Dec 2–3, 2026):** All 5 defects (`DEFECT-01` through `DEFECT-05`) discovered in this November 19 audit have since been resolved (`AuthService` blocks `PHARMACIST`/`STAFF` self-signup, `RegisterRequest` enforces strong password & phone validation, and `AuthRateLimitService` enforces `429` login/reset throttling). `AuthDefectsAndEdgeCasesTest` is now enabled and passing **5/5**, alongside `AuthRateLimitIntegrationTest` (**5/5**) and `PasswordResetOtpAndInstantTest` (**2/2**). The sections below preserve the original November 19 defect discovery snapshot.
+
 ---
 
 ## 1. Executive Summary & Defect Discovery
