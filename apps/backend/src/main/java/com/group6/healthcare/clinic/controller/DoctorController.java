@@ -37,6 +37,11 @@ public class DoctorController {
         return ApiResponse.ok(doctorService.listDoctors(specialty, hospitalId, q));
     }
 
+    /** Backwards-compatible 2-arg overload for direct Java/test callers. */
+    public ApiResponse<List<DoctorResponse>> list(String specialty, UUID hospitalId) {
+        return ApiResponse.ok(doctorService.listDoctors(specialty, hospitalId));
+    }
+
     @GetMapping("/public/search")
     @Operation(summary = "Public doctor search by name, hospital, specialty, or clinical bio")
     public ApiResponse<List<DoctorResponse>> publicSearch(
