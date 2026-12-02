@@ -152,5 +152,5 @@ Derived from course lectures and the healthcare-regulatory context assumed by th
 
 - Project GitHub: `github.com/Yug-Gabani/Smart_Healthcare_Appointment`
 - Flyway migration catalogue: `apps/backend/src/main/resources/db/migration/V*.sql`
-- Live deployment: (see Google Form submission for current URL)
+- Live deployment: [View Live App](https://smart-healthcare-appointment-wheat.vercel.app)
 - Course materials: IT314 Autumn 2026 lectures on SRS, MoSCoW, use-case modelling
