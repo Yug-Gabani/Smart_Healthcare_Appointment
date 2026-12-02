@@ -11,9 +11,9 @@
 
 PulseCare enforces a strict four-layer object model in `apps/backend` , paired with typed DTO interfaces and resilient client service objects in `apps/frontend/src/`:
 
-1. **Boundary / Controller Layer (`*Controller`):** Validates HTTP payloads (`@Valid`), enforces coarse RBAC (`@PreAuthorize`), extracts `AppUserPrincipal` identity from `SecurityContext`, and maps domain responses via immutable Java `record` DTOs.
-2. **Application / Service Layer (`*Service`):** Encapsulates `@Transactional` workflows, business invariants, state-machine guards, pessimistic locking, IDOR ownership validation, and external service fallbacks.
-3. **Persistence / Repository Layer (`*Repository`):** Spring Data JPA interfaces extending `JpaRepository<Entity, UUID>`, defining custom `@Lock(LockModeType.PESSIMISTIC_WRITE)` queries (`findForUpdate`) and SQL projections.
+1. **Boundary / Controller Layer :** Validates HTTP payloads (`@Valid`), enforces coarse RBAC (`@PreAuthorize`), extracts `AppUserPrincipal` identity from `SecurityContext`, and maps domain responses via immutable Java `record` DTOs.
+2. **Application / Service Layer :** Encapsulates `@Transactional` workflows, business invariants, state-machine guards, pessimistic locking, IDOR ownership validation, and external service fallbacks.
+3. **Persistence / Repository Layer :** Spring Data JPA interfaces extending `JpaRepository<Entity, UUID>`, defining custom `@Lock(LockModeType.PESSIMISTIC_WRITE)` queries (`findForUpdate`) and SQL projections.
 4. **Domain / Entity Layer (`*Entity` & Enums):** 30 JPA `@Entity` classes backed by 23 domain enums and PostgreSQL Flyway schemas (`V1`–`V32`).
 
 ---
@@ -38,7 +38,7 @@ PulseCare enforces a strict four-layer object model in `apps/backend` , paired w
 
 ### 3.1 `auth` Package
 
-#### `AuthService` (`com.group6.healthcare.auth.service.AuthService`)
+#### `AuthService` 
 - **Collaborators:** `UserRepository`, `DoctorRepository`, `RefreshTokenRepository`, `PasswordEncoder` (BCrypt), `JwtService`, `JwtProperties`.
 - **Invariants:**
   - `ADMIN` self-registration is unconditionally rejected (`BusinessRuleException`).
@@ -51,7 +51,7 @@ PulseCare enforces a strict four-layer object model in `apps/backend` , paired w
   - `logout(UUID userId): void`
   - `me(UUID userId): MeResponse`
 
-#### `PasswordResetService` (`com.group6.healthcare.auth.service.PasswordResetService`)
+#### `PasswordResetService` 
 - **Collaborators:** `UserRepository`, `PasswordResetTokenRepository`, `RefreshTokenRepository`, `PasswordEncoder`, `AuthEmailService`.
 - **Invariants:** Anti-enumeration on `requestReset` (unknown/disabled accounts exit silently while returning `200 OK`); tokens expire in 60 minutes, are stored as SHA-256 hashes, and `confirmReset` revokes all active refresh tokens for the user.
 
@@ -59,7 +59,7 @@ PulseCare enforces a strict four-layer object model in `apps/backend` , paired w
 
 ### 3.2 `clinic` Package
 
-#### `TriageService` (`com.group6.healthcare.clinic.service.TriageService`)
+#### `TriageService` 
 - **Collaborators:** `TriageAssessmentRepository`, `RestClient` (`app.ai.service-url`), `ObjectMapper`.
 - **Invariants:**
   - **Safety Floor Guarantee (`computeSafetyFloor`):** Deterministic evaluation of `chestPain`, `shortnessOfBreath`, `painLevel >= 8`, or red-flag keywords (`"chest pain"`, `"chest tightness"`, `"shortness of breath"`, `"severe bleeding"`, `"unconscious"`) always yields `Urgency.EMERGENCY`; `fever`, `painLevel >= 5`, or `durationDays >= 3` yields at least `Urgency.URGENT`.
@@ -70,7 +70,7 @@ PulseCare enforces a strict four-layer object model in `apps/backend` , paired w
   - `computeSafetyFloor(TriageRequest req, List<String> symptoms): Urgency` *(package-private / testable)*
   - `tryAiAssessment(TriageRequest req, List<String> symptoms): AiResult`
 
-#### `AppointmentService` (`com.group6.healthcare.clinic.service.AppointmentService`)
+#### `AppointmentService` 
 - **Collaborators:** `AppointmentRepository`, `DoctorRepository`, `DoctorSlotRepository`, `AppointmentWindowRepository`, `TriageAssessmentRepository`, `TriageAttachmentRepository`, `PaymentOrderRepository`, `ConsultationSessionRepository`, `RedisSlotReservationService`, `RefundService`, `UserNotificationService`, `BookingProperties`.
 - **Invariants:**
   - When `app.booking.require-paid-order=true`, `verifyPaymentOrderOrThrow` guarantees a `PAID`, unlinked `PaymentOrder` belonging to `patientId`.
@@ -90,7 +90,7 @@ PulseCare enforces a strict four-layer object model in `apps/backend` , paired w
 - **`QueueManagerService`:** Manages day-of-visit `QueueStatus` (`SCHEDULED → WAITING → DOCTOR_READY → IN_PROGRESS → COMPLETED`) using pessimistic appointment locks, window time bounds (`checkInOpenMinutesBeforeWindow=15`, `doctorClaimTimeoutMinutes=10`), `QueueAuditEvent` append-only records, and `UserNotificationService` alerts.
 - **`EarlyInvitationService`:** Allows doctors to invite checked-in/upcoming patients earlier (`EarlyConsultationInvitation`: `PENDING → ACCEPTED | DECLINED | EXPIRED | CANCELLED`) with configurable `earlyInvitationExpiryMinutes=5`.
 
-#### `PrescriptionService` (`com.group6.healthcare.clinic.service.PrescriptionService`)
+#### `PrescriptionService` 
 - **Collaborators:** `PrescriptionRepository`, `PrescriptionItemRepository`, `DoctorRepository`, `AppointmentRepository`, `UserRepository`.
 - **Invariants (`DR-03`):**
   - At most one active `DRAFT` or unvoided `SIGNED` prescription per `appointmentId` (`ConflictException`).
@@ -98,7 +98,7 @@ PulseCare enforces a strict four-layer object model in `apps/backend` , paired w
   - Signing an empty prescription (0 items) throws `BusinessRuleException`.
   - `SIGNED` prescriptions are immutable; `voidSigned` inserts a **new** `VOIDED` row linked via `voidOf` and copies all `PrescriptionItem` rows, preserving the original row intact.
 
-#### `ConsultationService` (`com.group6.healthcare.clinic.service.ConsultationService`)
+#### `ConsultationService` 
 - **Collaborators:** `ConsultationSessionRepository`, `AppointmentRepository`, `StringRedisTemplate`, `RestClient` (`ai-service`), `UserNotificationService`.
 - **Invariants:**
   - Video-only enforcement (`ConsultationType.VIDEO`); rejects `CANCELLED`, `EXPIRED`, `NO_SHOW`, or `COMPLETED` sessions.
@@ -106,7 +106,7 @@ PulseCare enforces a strict four-layer object model in `apps/backend` , paired w
   - Signaling uses Redis sorted sets (`ZSet`, 180s TTL, Lua monotonic timestamp) with transparent fallback to `ConcurrentHashMap<String, Deque<SignalEntry>>`.
   - `endConsultation()` enforces **clinician precedence**: non-blank doctor notes/observations/actions/follow-up always override AI-generated fields from `/summarize-consultation`.
 
-#### `RedisSlotReservationService` (`com.group6.healthcare.clinic.service.RedisSlotReservationService`)
+#### `RedisSlotReservationService` 
 - **Invariants:** Default soft-hold TTL `600s`; `acquireHold` uses `SET NX EX` when Redis is healthy, or same-holder TTL extension; atomic Lua script ensures only the holding patient can release; transparent `ConcurrentHashMap<UUID, LocalHold>` fallback when Redis fails.
 
 ---
