@@ -1,0 +1,25 @@
+[tool.pytest.ini_options]
+norecursedirs = ["mutants", "venv", "__pycache__"]
+
+[tool.mutmut]
+source_paths = [
+    "chatbot.py",
+    "graph.py",
+    "history_summary.py",
+    "llm_factory.py",
+    "main.py",
+    "queue_advisor.py",
+    "triage.py",
+]
+also_copy = [
+    "test_ai_service_all.py",
+    "test_chatbot.py",
+    "test_consultation_summary.py",
+]
+pytest_add_cli_args_test_selection = [
+    "test_ai_service_all.py",
+    "test_chatbot.py",
+    "test_consultation_summary.py",
+]
+mutate_only_covered_lines = true
+
