@@ -97,6 +97,25 @@ class FinalSeedCsvAndBranchSweepTest {
         ClinicSeedRunner runner = new ClinicSeedRunner();
         runner.seed(dRepo, sRepo, tRepo, slotGen, uRepo, hRepo, encoder);
         assertEquals(18, staleDoc.getReviewCount());
+
+        // SeedDoctor with null loginEmail -> covers 188, 206, 219
+        var noEmailSeed = new ClinicSeedRunner.SeedDoctor(
+                "Dr. No Email", "General Medicine", "PulseCare Hospital", "https://example.com/a.png",
+                BigDecimal.valueOf(4.5), null);
+        when(dRepo.findAll()).thenReturn(List.of());
+        runner.seed(List.of(noEmailSeed), dRepo, sRepo, tRepo, slotGen, uRepo, hRepo, encoder);
+
+        Doctor existingNoUser = Doctor.builder()
+                .id(UUID.randomUUID())
+                .fullName("Dr. No Email")
+                .specialty("General Medicine")
+                .hospital("PulseCare Hospital")
+                .userId(null)
+                .hospitalId(hId)
+                .reviewCount(5)
+                .build();
+        when(dRepo.findAll()).thenReturn(List.of(existingNoUser));
+        runner.seed(List.of(noEmailSeed), dRepo, sRepo, tRepo, slotGen, uRepo, hRepo, encoder);
     }
 
     @Test

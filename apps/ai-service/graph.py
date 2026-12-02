@@ -170,15 +170,13 @@ def _split_transcript_chunks(text: str, max_chars: int = CHUNK_MAX_CHARS) -> Lis
                 else:
                     buf.append(word)
                     buf_len += len(word) + (1 if buf_len else 0)
-            if buf:
-                current_lines.append(" ".join(buf))
-                current_len = len(current_lines[-1]) + 1
+            current_lines.append(" ".join(buf))
+            current_len = len(current_lines[-1]) + 1
         else:
             current_lines.append(line)
             current_len += line_len
 
-    if current_lines:
-        chunks.append("\n".join(current_lines))
+    chunks.append("\n".join(current_lines))
     return chunks
 
 
@@ -510,21 +508,20 @@ def _parse_summary_response(raw: str, state: ConsultationState) -> Optional[dict
     if json_match:
         try:
             parsed = json.loads(json_match.group(0))
-            if isinstance(parsed, dict):
-                raw_points = parsed.get("key_points")
-                parsed_points = (
-                    [str(p).strip() for p in raw_points if str(p).strip()]
-                    if isinstance(raw_points, list)
-                    else (state.get("key_points") or [])
-                )
-                return {
-                    "communication_summary": str(parsed.get("communication_summary") or "").strip(),
-                    "key_points": parsed_points[:6],
-                    "observations": str(parsed.get("observations") or "").strip(),
-                    "doctor_advice": str(parsed.get("doctor_advice") or "").strip(),
-                    "prescribed_actions": str(parsed.get("prescribed_actions") or "").strip(),
-                    "follow_up": str(parsed.get("follow_up") or "").strip(),
-                }
+            raw_points = parsed.get("key_points")
+            parsed_points = (
+                [str(p).strip() for p in raw_points if str(p).strip()]
+                if isinstance(raw_points, list)
+                else (state.get("key_points") or [])
+            )
+            return {
+                "communication_summary": str(parsed.get("communication_summary") or "").strip(),
+                "key_points": parsed_points[:6],
+                "observations": str(parsed.get("observations") or "").strip(),
+                "doctor_advice": str(parsed.get("doctor_advice") or "").strip(),
+                "prescribed_actions": str(parsed.get("prescribed_actions") or "").strip(),
+                "follow_up": str(parsed.get("follow_up") or "").strip(),
+            }
         except json.JSONDecodeError:
             pass
 

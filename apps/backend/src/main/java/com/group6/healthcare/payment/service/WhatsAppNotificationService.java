@@ -235,11 +235,6 @@ public class WhatsAppNotificationService {
 
     private boolean sendViaTwilio(String targetPhone, String body) {
         try {
-            String cleanPhone = normalizePhoneNumber(
-                    targetPhone.startsWith("whatsapp:") ? targetPhone.substring(9) : targetPhone);
-            String toParam = "whatsapp:" + cleanPhone;
-            String fromParam = twilioFromNumber.startsWith("whatsapp:") ? twilioFromNumber
-                    : "whatsapp:" + twilioFromNumber;
             String contentSid = twilioContentSid == null ? "" : twilioContentSid.trim();
             if (twilioAccountSid == null || twilioAccountSid.isBlank()
                     || twilioAuthToken == null || twilioAuthToken.isBlank()
@@ -248,6 +243,11 @@ public class WhatsAppNotificationService {
                 log.error("[WHATSAPP TWILIO] Required Twilio configuration is missing");
                 return false;
             }
+            String cleanPhone = normalizePhoneNumber(
+                    targetPhone.startsWith("whatsapp:") ? targetPhone.substring(9) : targetPhone);
+            String toParam = "whatsapp:" + cleanPhone;
+            String fromParam = twilioFromNumber.startsWith("whatsapp:") ? twilioFromNumber
+                    : "whatsapp:" + twilioFromNumber;
 
             String form = "From=" + URLEncoder.encode(fromParam, StandardCharsets.UTF_8)
                     + "&To=" + URLEncoder.encode(toParam, StandardCharsets.UTF_8)

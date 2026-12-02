@@ -185,7 +185,7 @@ class FinalRemaining100PercentSweepTest {
     }
 
     @Test
-    void coversConsultationHistoryAppointmentAndClinicServiceBranches(@TempDir Path tempDir) {
+    void coversConsultationHistoryAppointmentAndClinicServiceBranches(@TempDir Path tempDir) throws Exception {
         UUID docId = UUID.randomUUID();
         UUID docUserId = UUID.randomUUID();
         UUID patId = UUID.randomUUID();
@@ -357,13 +357,19 @@ class FinalRemaining100PercentSweepTest {
                 DoctorSlot.builder().id(s2).doctorId(docId).slotAt(OffsetDateTime.now().plusHours(2)).build()));
         assertThat(as.listForPatient(patId)).hasSize(2);
 
-        // FileStorageService blank/null originalFilename (92), RedisSlotReservationService 0/-1/null ttl (154), EarlyInvitation COMPLETED/NO_SHOW (46)
+        // FileStorageService blank/null originalFilename (92), RedisSlotReservationService 0/-1/null/>0 ttl (154), EarlyInvitation COMPLETED/NO_SHOW (46)
         TriageAttachmentRepository attRepo = mock(TriageAttachmentRepository.class);
         when(attRepo.save(any())).thenAnswer(inv -> { TriageAttachment t = inv.getArgument(0); t.setId(UUID.randomUUID()); return t; });
         FileStorageService localFss = new FileStorageService(tempDir.toString(), "folder", attRepo, Optional.empty());
         assertThat(localFss.storeFile(patId, new MockMultipartFile("f", "   ", "text/plain", "hi".getBytes()), "MRI", null, null)
                 .fileName()).startsWith("attachment_");
-        assertThat(localFss.storeFile(patId, new MockMultipartFile("f", null, "text/plain", "hi".getBytes()), "MRI", null, null)
+        org.springframework.web.multipart.MultipartFile nullNameFile = mock(org.springframework.web.multipart.MultipartFile.class);
+        when(nullNameFile.isEmpty()).thenReturn(false);
+        when(nullNameFile.getOriginalFilename()).thenReturn(null);
+        when(nullNameFile.getContentType()).thenReturn("text/plain");
+        when(nullNameFile.getSize()).thenReturn(2L);
+        when(nullNameFile.getInputStream()).thenReturn(new java.io.ByteArrayInputStream("hi".getBytes(StandardCharsets.UTF_8)));
+        assertThat(localFss.storeFile(patId, nullNameFile, "MRI", null, null)
                 .fileName()).startsWith("attachment_");
 
         RedisSlotReservationService redisSvc = new RedisSlotReservationService();
@@ -372,10 +378,11 @@ class FinalRemaining100PercentSweepTest {
         ValueOperations<String, String> vOps = mock(ValueOperations.class);
         when(srt.opsForValue()).thenReturn(vOps);
         when(vOps.get(anyString())).thenReturn(patId.toString());
-        when(srt.getExpire(anyString())).thenReturn(-1L).thenReturn(null);
+        when(srt.getExpire(anyString())).thenReturn(-1L).thenReturn(null).thenReturn(120L);
         ReflectionTestUtils.setField(redisSvc, "redisTemplate", srt);
         assertThat(redisSvc.getHoldMetadata(slotId, patId).remainingSeconds()).isZero();
         assertThat(redisSvc.getHoldMetadata(slotId, patId).remainingSeconds()).isZero();
+        assertThat(redisSvc.getHoldMetadata(slotId, patId).remainingSeconds()).isEqualTo(120L);
 
         EarlyConsultationInvitationRepository invRepo = mock(EarlyConsultationInvitationRepository.class);
         EarlyInvitationService eis = new EarlyInvitationService(apptRepo, docRepo, invRepo, bp);
@@ -406,9 +413,19 @@ class FinalRemaining100PercentSweepTest {
         rejDoc.setStatus(DoctorStatus.REJECTED);
         ReflectionTestUtils.setField(dps, "notificationService", null);
         dps.resubmitForReview(docUserId);
+        rejDoc.setStatus(DoctorStatus.REJECTED);
+        ReflectionTestUtils.setField(dps, "notificationService", notifSvc);
+        ReflectionTestUtils.setField(dps, "userRepository", null);
+        dps.resubmitForReview(docUserId);
         rejDoc.setStatus(DoctorStatus.APPROVED);
         when(slotRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
         dps.addAdHocSlot(docUserId, OffsetDateTime.now().plusDays(1));
+
+        // ConsultationService.condenseDialoguePoints without speaker/role prefix (794)
+        @SuppressWarnings("unchecked")
+        List<String> condensedPlain = ReflectionTestUtils.invokeMethod(
+                ConsultationService.class, "condenseDialoguePoints", "Patient reports persistent headache for 2 days");
+        assertThat(condensedPlain).containsExactly("Patient reports persistent headache for 2 days");
 
         // PatientProfileController nullIfBlank null branch
         PatientProfileController ppc = new PatientProfileController(userRepo);
@@ -420,7 +437,7 @@ class FinalRemaining100PercentSweepTest {
     }
 
     @Test
-    void coversPaymentOutboxEmailRefundPharmacyAndWhatsAppTrustManagerBranches() throws Exception {
+    void coversPaymentOutboxEmailRefundPharmacyAndWhatsAppTrustManagerBranches(@TempDir Path tempDir) throws Exception {
         // PharmacyCommerceOrderService verifyPayment not-found lambda (250)
         PharmacyCommerceOrderRepository pOrderRepo = mock(PharmacyCommerceOrderRepository.class);
         PharmacyCommerceOrderService pcos = new PharmacyCommerceOrderService(
@@ -447,12 +464,16 @@ class FinalRemaining100PercentSweepTest {
         ops.publishPending();
         Mockito.verify(kt).send(anyString(), eq("ord_1"), any());
 
-        // PaymentReceiptEmailService blank/null mailUsername & mailPassword with non-null mailSender (124-126, 237)
+        // PaymentReceiptEmailService blank/null mailUsername & mailPassword with null/non-null mailSender (124-126, 237)
         PaymentReceiptEmailService pres = new PaymentReceiptEmailService();
+        ReflectionTestUtils.setField(pres, "mailSender", null);
+        ReflectionTestUtils.setField(pres, "mailUsername", "u@e.com");
+        ReflectionTestUtils.setField(pres, "mailPassword", "p");
+        ReflectionTestUtils.setField(pres, "auditService", nas);
+        pres.onPaymentSuccess(evt);
         ReflectionTestUtils.setField(pres, "mailSender", mock(JavaMailSender.class));
         ReflectionTestUtils.setField(pres, "mailUsername", "  ");
         ReflectionTestUtils.setField(pres, "mailPassword", "  ");
-        ReflectionTestUtils.setField(pres, "auditService", nas);
         pres.onPaymentSuccess(evt);
         ReflectionTestUtils.setField(pres, "mailUsername", null);
         ReflectionTestUtils.setField(pres, "mailPassword", "p");
@@ -462,6 +483,10 @@ class FinalRemaining100PercentSweepTest {
         ReflectionTestUtils.setField(pres, "mailPassword", null);
         pres.onPaymentSuccess(new PaymentSuccessEvent(
                 evt.appointmentId(), "p@e.com", "Pat", "Dr", 50000L, "INR", "pay_3", "ord_3", Instant.now(), "+919999999999"));
+        ReflectionTestUtils.setField(pres, "mailUsername", "u@e.com");
+        ReflectionTestUtils.setField(pres, "mailPassword", "   ");
+        pres.onPaymentSuccess(new PaymentSuccessEvent(
+                evt.appointmentId(), "p@e.com", "Pat", "Dr", 50000L, "INR", "pay_4", "ord_4", Instant.now(), "+919999999999"));
 
         // RefundService calc.refundAmountPaise() == 0 with non-null order AND >0 with null order (275)
         UUID docId = UUID.randomUUID();
@@ -488,7 +513,7 @@ class FinalRemaining100PercentSweepTest {
         when(orderRepo.findFirstByAppointmentIdOrderByCreatedAtDesc(apptId)).thenReturn(Optional.empty());
         assertThat(rs.processCancelAndRefund(apptId, patId, new CancelAndRefundRequest("free", 30.0)).refundAmountPaise()).isZero();
 
-        // PaymentService setCredentials & refreshCredentialsIfChanged branch sweeps
+        // PaymentService setCredentials & refreshCredentialsIfChanged & refreshCredentialsFromFiles branch sweeps
         paySvc.setCredentials(null, "sec");
         paySvc.setCredentials("rzp_test_key", "sec");
         paySvc.setCredentials("rzp_live_1", null);
@@ -498,6 +523,77 @@ class FinalRemaining100PercentSweepTest {
         ReflectionTestUtils.setField(paySvc, "lastConfigFileModified", 0L);
         paySvc.refreshCredentialsIfChanged(); // reads src/main/resources/application.yml safely (testMode=false)
         paySvc.refreshCredentialsIfChanged(); // cached timestamp + same key match
+
+        // Custom file candidates covering missing, directory, timestamp-cache-partial-null, IO error, missing/blank YAML keys, partial key mismatch, and .env sync
+        File missingYml = tempDir.resolve("missing.yml").toFile();
+        File dirYml = java.nio.file.Files.createDirectory(tempDir.resolve("dirYml")).toFile();
+        ReflectionTestUtils.invokeMethod(paySvc, "refreshCredentialsFromFiles",
+                new File[] { missingYml, dirYml }, new File[0]);
+
+        File validYml = tempDir.resolve("valid.yml").toFile();
+        java.nio.file.Files.writeString(validYml.toPath(), "razorpay:\n  key-id: rzp_1\n  key-secret: sec_1\n");
+        File writableEnv = tempDir.resolve(".env.writable").toFile();
+        java.nio.file.Files.writeString(writableEnv.toPath(), "RAZORPAY_KEY_ID=old\nRAZORPAY_KEY_SECRET=old\n");
+        File readOnlyEnv = tempDir.resolve(".env.readonly").toFile();
+        java.nio.file.Files.writeString(readOnlyEnv.toPath(), "RAZORPAY_KEY_ID=old\n");
+        readOnlyEnv.setReadOnly();
+        File missingEnv = tempDir.resolve(".env.missing").toFile();
+
+        ReflectionTestUtils.setField(paySvc, "lastConfigFileModified", validYml.lastModified());
+        ReflectionTestUtils.setField(paySvc, "activeKeyId", null);
+        ReflectionTestUtils.setField(paySvc, "activeKeySecret", "sec_1");
+        ReflectionTestUtils.invokeMethod(paySvc, "refreshCredentialsFromFiles",
+                new File[] { validYml }, new File[] { missingEnv, readOnlyEnv, dirYml, writableEnv });
+
+        ReflectionTestUtils.setField(paySvc, "lastConfigFileModified", validYml.lastModified());
+        ReflectionTestUtils.setField(paySvc, "activeKeyId", "rzp_1");
+        ReflectionTestUtils.setField(paySvc, "activeKeySecret", null);
+        ReflectionTestUtils.invokeMethod(paySvc, "refreshCredentialsFromFiles",
+                new File[] { validYml }, new File[] { writableEnv });
+
+        // Same key-id, different key-secret
+        ReflectionTestUtils.setField(paySvc, "lastConfigFileModified", 0L);
+        ReflectionTestUtils.setField(paySvc, "activeKeyId", "rzp_1");
+        ReflectionTestUtils.setField(paySvc, "activeKeySecret", "other_sec");
+        ReflectionTestUtils.invokeMethod(paySvc, "refreshCredentialsFromFiles",
+                new File[] { validYml }, new File[] { writableEnv });
+
+        // Both key-id and key-secret already match -> no-op
+        ReflectionTestUtils.setField(paySvc, "lastConfigFileModified", 0L);
+        ReflectionTestUtils.invokeMethod(paySvc, "refreshCredentialsFromFiles",
+                new File[] { validYml }, new File[] { writableEnv });
+
+        // Blank/missing key-id and key-secret in YAML
+        File blankIdYml = tempDir.resolve("blank-id.yml").toFile();
+        java.nio.file.Files.writeString(blankIdYml.toPath(), "razorpay:\n  key-id: \"\"\n  key-secret: sec\n");
+        ReflectionTestUtils.setField(paySvc, "lastConfigFileModified", 0L);
+        ReflectionTestUtils.invokeMethod(paySvc, "refreshCredentialsFromFiles",
+                new File[] { blankIdYml }, new File[0]);
+
+        File noIdYml = tempDir.resolve("no-id.yml").toFile();
+        java.nio.file.Files.writeString(noIdYml.toPath(), "razorpay:\n  key-secret: sec\n");
+        ReflectionTestUtils.setField(paySvc, "lastConfigFileModified", 0L);
+        ReflectionTestUtils.invokeMethod(paySvc, "refreshCredentialsFromFiles",
+                new File[] { noIdYml }, new File[0]);
+
+        File noSecYml = tempDir.resolve("no-sec.yml").toFile();
+        java.nio.file.Files.writeString(noSecYml.toPath(), "razorpay:\n  key-id: rzp_1\n");
+        ReflectionTestUtils.setField(paySvc, "lastConfigFileModified", 0L);
+        ReflectionTestUtils.invokeMethod(paySvc, "refreshCredentialsFromFiles",
+                new File[] { noSecYml }, new File[0]);
+
+        File blankSecYml = tempDir.resolve("blank-sec.yml").toFile();
+        java.nio.file.Files.writeString(blankSecYml.toPath(), "razorpay:\n  key-id: rzp_1\n  key-secret: \"\"\n");
+        ReflectionTestUtils.setField(paySvc, "lastConfigFileModified", 0L);
+        ReflectionTestUtils.invokeMethod(paySvc, "refreshCredentialsFromFiles",
+                new File[] { blankSecYml }, new File[0]);
+
+        // Unreadable/malformed UTF-8 bytes causing Files.readString MalformedInputException
+        File badEncodingYml = tempDir.resolve("bad-utf8.yml").toFile();
+        java.nio.file.Files.write(badEncodingYml.toPath(), new byte[] { (byte) 0xFF, (byte) 0xFE, (byte) 0xFD });
+        ReflectionTestUtils.setField(paySvc, "lastConfigFileModified", 0L);
+        ReflectionTestUtils.invokeMethod(paySvc, "refreshCredentialsFromFiles",
+                new File[] { badEncodingYml }, new File[0]);
 
         // WhatsAppNotificationService$1 X509TrustManager methods & Twilio missing-config branches (64, 68, 71, 128, 244, 245)
         Class<?> tmClass = Class.forName("com.group6.healthcare.payment.service.WhatsAppNotificationService$1");
@@ -513,7 +609,7 @@ class FinalRemaining100PercentSweepTest {
         ReflectionTestUtils.setField(wa, "provider", "twilio");
         ReflectionTestUtils.setField(wa, "twilioAccountSid", null);
         ReflectionTestUtils.setField(wa, "twilioAuthToken", null);
-        ReflectionTestUtils.setField(wa, "twilioFromNumber", null);
+        ReflectionTestUtils.setField(wa, "twilioFromNumber", "+15551234567");
         ReflectionTestUtils.setField(wa, "twilioContentSid", "cid");
         ReflectionTestUtils.setField(wa, "metaAccessToken", "tok");
         ReflectionTestUtils.setField(wa, "metaPhoneNumberId", "pid");
@@ -522,11 +618,24 @@ class FinalRemaining100PercentSweepTest {
         ReflectionTestUtils.setField(wa, "twilioAccountSid", "  ");
         assertThat((Boolean) ReflectionTestUtils.invokeMethod(wa, "sendViaTwilio", "+919999999999", "hi")).isFalse();
         ReflectionTestUtils.setField(wa, "twilioAccountSid", "sid");
+        assertThat((Boolean) ReflectionTestUtils.invokeMethod(wa, "sendViaTwilio", "+919999999999", "hi")).isFalse();
+        ReflectionTestUtils.setField(wa, "twilioAuthToken", "  ");
+        assertThat((Boolean) ReflectionTestUtils.invokeMethod(wa, "sendViaTwilio", "+919999999999", "hi")).isFalse();
         ReflectionTestUtils.setField(wa, "twilioAuthToken", "tok");
+        ReflectionTestUtils.setField(wa, "twilioFromNumber", null);
         assertThat(wa.sendPaymentReceipt(evt)).isFalse();
+        assertThat((Boolean) ReflectionTestUtils.invokeMethod(wa, "sendViaTwilio", "+919999999999", "hi")).isFalse();
         ReflectionTestUtils.setField(wa, "twilioFromNumber", " ");
         assertThat(wa.sendPaymentReceipt(evt)).isFalse();
-        ReflectionTestUtils.setField(wa, "twilioAuthToken", null);
         assertThat((Boolean) ReflectionTestUtils.invokeMethod(wa, "sendViaTwilio", "+919999999999", "hi")).isFalse();
+        ReflectionTestUtils.setField(wa, "twilioFromNumber", "+15551234567");
+        ReflectionTestUtils.setField(wa, "twilioContentSid", null);
+        assertThat(wa.sendPaymentReceipt(evt)).isFalse();
+        assertThat((Boolean) ReflectionTestUtils.invokeMethod(wa, "sendViaTwilio", "+919999999999", "hi")).isFalse();
+        ReflectionTestUtils.setField(wa, "twilioContentSid", " ");
+        assertThat(wa.sendPaymentReceipt(evt)).isFalse();
+        assertThat((Boolean) ReflectionTestUtils.invokeMethod(wa, "sendViaTwilio", "+919999999999", "hi")).isFalse();
+        ReflectionTestUtils.setField(wa, "twilioContentSid", "cid");
+        assertThat((Boolean) ReflectionTestUtils.invokeMethod(wa, "sendViaTwilio", "whatsapp:+919999999999", "hi")).isFalse();
     }
 }

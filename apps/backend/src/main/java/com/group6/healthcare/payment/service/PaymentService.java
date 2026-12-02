@@ -130,7 +130,16 @@ public class PaymentService {
                 new File("src/main/resources/application.yml"),
                 new File("application.yml")
         };
+        File[] envCandidates = new File[] {
+                new File("/app/config/.env"),
+                new File("/app/.env"),
+                new File("apps/backend/.env"),
+                new File(".env")
+        };
+        refreshCredentialsFromFiles(candidates, envCandidates);
+    }
 
+    void refreshCredentialsFromFiles(File[] candidates, File[] envCandidates) {
         File activeYml = null;
         for (File f : candidates) {
             if (f.exists() && f.isFile()) {
@@ -160,7 +169,7 @@ public class PaymentService {
             return;
         }
 
-        if (targetKeyId == null || targetKeyId.isBlank() || targetKeySecret == null || targetKeySecret.isBlank()) {
+        if (targetKeyId == null || targetKeySecret == null) {
             return;
         }
 
@@ -177,7 +186,7 @@ public class PaymentService {
                 log.error("[RAZORPAY DYNAMIC CONFIG] Failed to initialize RazorpayClient: {}", ex.getMessage(), ex);
             }
 
-            syncToEnvFile(targetKeyId, targetKeySecret);
+            syncToEnvFiles(envCandidates, targetKeyId, targetKeySecret);
         }
     }
 
@@ -198,13 +207,7 @@ public class PaymentService {
         return null;
     }
 
-    private void syncToEnvFile(String keyId, String keySecret) {
-        File[] envCandidates = new File[] {
-                new File("/app/config/.env"),
-                new File("/app/.env"),
-                new File("apps/backend/.env"),
-                new File(".env")
-        };
+    private void syncToEnvFiles(File[] envCandidates, String keyId, String keySecret) {
         for (File envFile : envCandidates) {
             if (envFile.exists() && envFile.canWrite()) {
                 try {

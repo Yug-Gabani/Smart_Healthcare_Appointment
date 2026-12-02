@@ -293,77 +293,72 @@ public class AppointmentService {
             throw new BusinessRuleException("Cannot act on a cancelled appointment");
         }
 
-        switch (req.action()) {
-            case ACCEPT -> {
-                if (appt.getStatus() != AppointmentStatus.BOOKED) {
-                    throw new BusinessRuleException("Only BOOKED appointments can be accepted (was "
-                            + appt.getStatus() + ")");
-                }
-                appt.setStatus(AppointmentStatus.CONFIRMED);
+        PatchAppointmentRequest.Action action = req.action();
+        if (action == PatchAppointmentRequest.Action.ACCEPT) {
+            if (appt.getStatus() != AppointmentStatus.BOOKED) {
+                throw new BusinessRuleException("Only BOOKED appointments can be accepted (was "
+                        + appt.getStatus() + ")");
             }
-            case START -> {
-                if (appt.getStatus() == AppointmentStatus.COMPLETED
-                        || appt.getStatus() == AppointmentStatus.NO_SHOW
-                        || appt.getStatus() == AppointmentStatus.EXPIRED) {
-                    throw new BusinessRuleException("Appointment is already " + appt.getStatus());
-                }
-                appt.setStatus(AppointmentStatus.CONFIRMED);
+            appt.setStatus(AppointmentStatus.CONFIRMED);
+        } else if (action == PatchAppointmentRequest.Action.START) {
+            if (appt.getStatus() == AppointmentStatus.COMPLETED
+                    || appt.getStatus() == AppointmentStatus.NO_SHOW
+                    || appt.getStatus() == AppointmentStatus.EXPIRED) {
+                throw new BusinessRuleException("Appointment is already " + appt.getStatus());
             }
-            case COMPLETE -> {
-                if (appt.getStatus() == AppointmentStatus.COMPLETED
-                        || appt.getStatus() == AppointmentStatus.NO_SHOW
-                        || appt.getStatus() == AppointmentStatus.EXPIRED) {
-                    throw new BusinessRuleException("Appointment is already " + appt.getStatus());
-                }
-                appt.setStatus(AppointmentStatus.COMPLETED);
-                appt.setQueueStatus(QueueStatus.COMPLETED);
-                appt.setEligibleForWaitingRoom(false);
-                if (appt.getConsultationType() == ConsultationType.VIDEO && consultationSessionRepository != null) {
-                    consultationSessionRepository.findByAppointmentId(appt.getId()).ifPresent(session -> {
-                        if (session.getStatus() != ConsultationSessionStatus.COMPLETED) {
-                            session.setStatus(ConsultationSessionStatus.COMPLETED);
-                            if (session.getEndedAt() == null) {
-                                session.setEndedAt(java.time.OffsetDateTime.now());
-                            }
-                            if (session.getSummaryChiefComplaint() == null || session.getSummaryChiefComplaint().isBlank()) {
-                                session.setSummaryChiefComplaint(appt.getChiefComplaint());
-                            }
-                            if ((session.getSummaryDoctorAdvice() == null || session.getSummaryDoctorAdvice().isBlank())
-                                    && req.notes() != null && !req.notes().isBlank()) {
-                                session.setSummaryDoctorAdvice(req.notes().trim());
-                            }
-                            consultationSessionRepository.save(session);
+            appt.setStatus(AppointmentStatus.CONFIRMED);
+        } else if (action == PatchAppointmentRequest.Action.COMPLETE) {
+            if (appt.getStatus() == AppointmentStatus.COMPLETED
+                    || appt.getStatus() == AppointmentStatus.NO_SHOW
+                    || appt.getStatus() == AppointmentStatus.EXPIRED) {
+                throw new BusinessRuleException("Appointment is already " + appt.getStatus());
+            }
+            appt.setStatus(AppointmentStatus.COMPLETED);
+            appt.setQueueStatus(QueueStatus.COMPLETED);
+            appt.setEligibleForWaitingRoom(false);
+            if (appt.getConsultationType() == ConsultationType.VIDEO && consultationSessionRepository != null) {
+                consultationSessionRepository.findByAppointmentId(appt.getId()).ifPresent(session -> {
+                    if (session.getStatus() != ConsultationSessionStatus.COMPLETED) {
+                        session.setStatus(ConsultationSessionStatus.COMPLETED);
+                        if (session.getEndedAt() == null) {
+                            session.setEndedAt(java.time.OffsetDateTime.now());
                         }
-                    });
-                }
+                        if (session.getSummaryChiefComplaint() == null || session.getSummaryChiefComplaint().isBlank()) {
+                            session.setSummaryChiefComplaint(appt.getChiefComplaint());
+                        }
+                        if ((session.getSummaryDoctorAdvice() == null || session.getSummaryDoctorAdvice().isBlank())
+                                && req.notes() != null && !req.notes().isBlank()) {
+                            session.setSummaryDoctorAdvice(req.notes().trim());
+                        }
+                        consultationSessionRepository.save(session);
+                    }
+                });
             }
-            case NO_SHOW -> {
-                if (appt.getStatus() == AppointmentStatus.COMPLETED
-                        || appt.getStatus() == AppointmentStatus.NO_SHOW
-                        || appt.getStatus() == AppointmentStatus.EXPIRED) {
-                    throw new BusinessRuleException("Appointment is already " + appt.getStatus());
-                }
-                appt.setStatus(AppointmentStatus.NO_SHOW);
-                appt.setQueueStatus(QueueStatus.NO_SHOW);
-                appt.setEligibleForWaitingRoom(false);
+        } else if (action == PatchAppointmentRequest.Action.NO_SHOW) {
+            if (appt.getStatus() == AppointmentStatus.COMPLETED
+                    || appt.getStatus() == AppointmentStatus.NO_SHOW
+                    || appt.getStatus() == AppointmentStatus.EXPIRED) {
+                throw new BusinessRuleException("Appointment is already " + appt.getStatus());
             }
-            case OVERRIDE_URGENCY -> {
-                if (req.urgency() == null) {
-                    throw new BusinessRuleException("OVERRIDE_URGENCY requires `urgency`");
-                }
-                if (req.reason() == null || req.reason().isBlank()) {
-                    throw new BusinessRuleException("OVERRIDE_URGENCY requires a `reason`");
-                }
-                Urgency previous = appt.getUrgency();
-                appt.setUrgency(req.urgency());
-                String displayName = doctor.getFullName();
-                if (displayName != null && displayName.toLowerCase().startsWith("dr. ")) {
-                    displayName = displayName.substring(4);
-                }
-                String stamp = String.format("[OVERRIDE %s→%s by Dr. %s] %s",
-                        previous, req.urgency(), displayName, req.reason());
-                appt.setNotes(appt.getNotes() == null ? stamp : stamp + "\n" + appt.getNotes());
+            appt.setStatus(AppointmentStatus.NO_SHOW);
+            appt.setQueueStatus(QueueStatus.NO_SHOW);
+            appt.setEligibleForWaitingRoom(false);
+        } else {
+            if (req.urgency() == null) {
+                throw new BusinessRuleException("OVERRIDE_URGENCY requires `urgency`");
             }
+            if (req.reason() == null || req.reason().isBlank()) {
+                throw new BusinessRuleException("OVERRIDE_URGENCY requires a `reason`");
+            }
+            Urgency previous = appt.getUrgency();
+            appt.setUrgency(req.urgency());
+            String displayName = doctor.getFullName();
+            if (displayName != null && displayName.toLowerCase().startsWith("dr. ")) {
+                displayName = displayName.substring(4);
+            }
+            String stamp = String.format("[OVERRIDE %s→%s by Dr. %s] %s",
+                    previous, req.urgency(), displayName, req.reason());
+            appt.setNotes(appt.getNotes() == null ? stamp : stamp + "\n" + appt.getNotes());
         }
 
         if (req.notes() != null && !req.notes().isBlank() && req.action() != PatchAppointmentRequest.Action.OVERRIDE_URGENCY) {
