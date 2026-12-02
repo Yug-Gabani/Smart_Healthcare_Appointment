@@ -31,7 +31,9 @@ class LlmFactoryTests(unittest.TestCase):
                         "a",
                         {"text": "b"},
                         {"content": "c"},
+                        {"type": "empty"},
                         SimpleNamespace(text="d"),
+                        SimpleNamespace(text=""),
                     ]
                 )
             ),
@@ -213,6 +215,13 @@ class QueueAdvisorTests(unittest.TestCase):
         rtn_res = queue_advisor.fallback_clinical_triage(rtn_only, "Dr. Rao")
         self.assertIn("stable", rtn_res.overall_assessment)
 
+        two_emg = [
+            q_items[2],
+            queue_advisor.QueuePatientItem(id="4", patient_id="P4", patient_name="Dan", chief_complaint="Severe stroke", urgency="EMG"),
+        ]
+        two_emg_res = queue_advisor.fallback_clinical_triage(two_emg, "Dr. Rao")
+        self.assertEqual(two_emg_res.emergency_count, 2)
+
     def test_queue_advisor_llm_success_fences_and_exception(self):
         items = [
             {"id": "1", "patient_id": "P1", "patient_name": "Alice", "chief_complaint": "Cough", "urgency": "RTN"},
@@ -227,6 +236,11 @@ class QueueAdvisorTests(unittest.TestCase):
 
         generic_fenced = '```\n{"overall_assessment":"OK","priority_recommendation":"Normal","suggested_order_ids":["1","2"],"clinical_alerts":[]}\n```'
         with patch.object(queue_advisor, "_factory_get_llm", return_value=RunnableLambda(lambda _: AIMessage(content=generic_fenced))):
+            res = queue_advisor.analyze_doctor_queue([queue_advisor.QueuePatientItem(**x) for x in items])
+            self.assertEqual(res.suggested_order_ids, ["1", "2"])
+
+        plain_json = '{"overall_assessment":"OK","priority_recommendation":"Normal","suggested_order_ids":["1","2"],"clinical_alerts":[]}'
+        with patch.object(queue_advisor, "_factory_get_llm", return_value=RunnableLambda(lambda _: AIMessage(content=plain_json))):
             res = queue_advisor.analyze_doctor_queue([queue_advisor.QueuePatientItem(**x) for x in items])
             self.assertEqual(res.suggested_order_ids, ["1", "2"])
 
@@ -290,6 +304,20 @@ class HistorySummaryTests(unittest.TestCase):
             history_summary.PatientHistorySummaryRequest(patient_name="Anon", patient_gender="PREFER_NOT_TO_SAY")
         )
         self.assertIn("no prior visits", empty_fb.plain_language_summary)
+
+        # Past visit with no medications + questionnaire with all boolean flags False
+        no_flags_fb = history_summary.fallback_summary(
+            history_summary.PatientHistorySummaryRequest(
+                patient_name="Sia",
+                past_visits=[
+                    {"date": "2026-11-01", "doctor_name": "Dr. X", "specialty": "General", "status": "COMPLETED", "chief_complaint": "Check", "prescribed_medications": []}
+                ],
+                questionnaires=[
+                    {"chief_complaint": "Check", "duration_days": 1, "pain_level": 1, "fever": False, "chest_pain": False, "shortness_of_breath": False, "urgency": "ROUTINE"}
+                ],
+            )
+        )
+        self.assertNotIn("Flagged symptoms", no_flags_fb.plain_language_summary)
 
         # Valid LLM JSON (both via HTTP and direct) + empty visits/questionnaires
         llm_ok = RunnableLambda(lambda _: AIMessage(content='{"plain_language_summary":"Stable patient.","key_highlights":["BP controlled"]}'))
@@ -390,12 +418,15 @@ class MainAndGraphEdgeTests(unittest.TestCase):
         self.assertFalse(graph._contains_unverified_vitals("BP 120/80 mmHg", "BP 120/80 mmHg"))
         self.assertTrue(graph._contains_unverified_vitals("BP 190/110 mmHg", "No vitals"))
 
-        # Transcript normalization: unlabeled line, punctuation burst merge, consecutive empty skip, filler strip
+        # Transcript normalization: unlabeled line, punctuation burst merge, consecutive empty skip, filler strip, timeless stutter extension
         clean_res = graph.clean_and_normalize_transcript({
-            "transcript": "[10:00] Pat (PATIENT): ...\num\nUnstructured opening line.\n[10:01] Pat (PATIENT): Mild cough.\n[10:01] Pat (PATIENT): Started yesterday\n[10:01] Pat (PATIENT): Worse at night\n[10:02] Doc (DOCTOR): Fever 101?",
+            "transcript": "[10:00] Pat (PATIENT): ...\num\nUnstructured opening line.\n[10:01] Pat (PATIENT): Mild cough.\n[10:01] Pat (PATIENT): Started yesterday\n[10:01] Pat (PATIENT): Worse at night\n[10:02] Doc (DOCTOR): Fever 101?\nDoc (DOCTOR): Take warm\nDoc (DOCTOR): Take warm water",
         })
         self.assertIn("Unstructured opening line", clean_res["cleaned_transcript"])
         self.assertIn("Worse at night", clean_res["cleaned_transcript"])
+        self.assertIn("Take warm water", clean_res["cleaned_transcript"])
+        ext_plain, _ = graph._extractive_condense("Ok noted.")
+        self.assertIn("Ok noted.", ext_plain)
 
         # Direct graph invoke through skip_empty, condense, map_reduce, synthesis, guardrails
         with patch.object(graph, "get_llm", return_value=None):
@@ -615,6 +646,11 @@ class ChatbotTests(unittest.TestCase):
             self.assertIn("Temporarily unavailable", ctx_down)
             self.assertEqual(cites_down, [])
 
+            # Empty hospitals list + non-list appointments response
+            ctx_empty_hosp, _ = chatbot._build_live_db_context("hospital location and my upcoming appointment", auth_header="Bearer jwt")
+            self.assertNotIn("LIVE HOSPITALS DATABASE", ctx_empty_hosp)
+            self.assertNotIn("YOUR LIVE APPOINTMENTS", ctx_empty_hosp)
+
         # _suggest_actions
         self.assertEqual(chatbot._suggest_actions("record report", False), ["Open Medical Records"])
         self.assertEqual(chatbot._suggest_actions("hello", False), ["Find Doctors", "Book a Visit"])
@@ -642,6 +678,12 @@ class ChatbotTests(unittest.TestCase):
              patch.object(chatbot, "get_llm", return_value=RunnableLambda(boom_llm)):
             msg, _, route, _, _ = chatbot._generate_reply("doctor", [])
             self.assertIn("Dr A", msg)
+
+        with patch.object(chatbot, "_build_live_db_context", return_value=("", [])), \
+             patch.object(chatbot, "get_llm", return_value=RunnableLambda(lambda _: AIMessage(content="   "))):
+            msg_blank, _, route_blank, _, _ = chatbot._generate_reply("hi there", [])
+            self.assertEqual(route_blank, "general")
+            self.assertIn("What would you like to check?", msg_blank)
 
         with patch.object(chatbot, "_build_live_db_context", return_value=("", [])), \
              patch.object(chatbot, "get_llm", return_value=None):
@@ -678,6 +720,18 @@ class ChatbotTests(unittest.TestCase):
                     self.assertIn("event: done", joined)
                     self.assertEqual(len(chatbot._sessions["long-sid2"]), chatbot._MAX_HISTORY_PER_SESSION)
 
+                    # Stream with no citations (general query)
+                    stream_no_cite = await chatbot.stream_message(
+                        chatbot.ChatInput(message="hello there", session_id="no-cite-sid"), fake_req
+                    )
+                    chunks_nc = []
+                    async for part in stream_no_cite.body_iterator:
+                        chunks_nc.append(part.decode() if isinstance(part, bytes) else part)
+                    self.assertNotIn("event: citations", "".join(chunks_nc))
+
+                chatbot._feedback_log.clear()
+                fb_small = await chatbot.submit_feedback(chatbot.FeedbackInput(message_id=1, rating="thumbs_up"))
+                self.assertEqual(fb_small["status"], "recorded")
                 chatbot._feedback_log.extend([{"message_id": i, "rating": "thumbs_up"} for i in range(505)])
                 fb = await chatbot.submit_feedback(chatbot.FeedbackInput(message_id=999, rating="thumbs_down"))
                 self.assertEqual(fb["status"], "recorded")

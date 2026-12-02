@@ -313,10 +313,9 @@ public class ConsultationService {
         OffsetDateTime now = OffsetDateTime.now();
 
         // Unified activation window across backend & frontend:
-        // Room opens 15 mins before slotAt until slotAt + 45 mins, and requires clinician confirmation (CONFIRMED)
-        // unless the doctor explicitly opened/started the room early.
-        boolean inWindow = !now.isBefore(slotAt.minusMinutes(JOIN_WINDOW_BEFORE_MINUTES))
-                && !now.isAfter(slotAt.plusMinutes(JOIN_WINDOW_AFTER_MINUTES));
+        // Room opens 15 mins before slotAt until slotAt + 45 mins (elapsed slots are already rejected above),
+        // and requires clinician confirmation (CONFIRMED) unless the doctor explicitly opened/started the room early.
+        boolean inWindow = !now.isBefore(slotAt.minusMinutes(JOIN_WINDOW_BEFORE_MINUTES));
         boolean roomAlreadyStarted = session.getStatus() == ConsultationSessionStatus.WAITING
                 || session.getStatus() == ConsultationSessionStatus.IN_PROGRESS;
         boolean isConfirmed = appt.getStatus() == AppointmentStatus.CONFIRMED;
@@ -382,10 +381,10 @@ public class ConsultationService {
         session = sessionRepository.save(session);
 
         // Notify patient when the doctor starts the video consultation
-        if (notificationService != null && appt != null) {
+        if (notificationService != null) {
             Doctor doc = doctorRepository.findById(appt.getDoctorId()).orElse(null);
             if (doc != null && doc.getUserId().equals(requesterId)) {
-                String docName = current.doctorName() != null ? current.doctorName() : "Your doctor";
+                String docName = current.doctorName();
                 notificationService.notifyOnce(
                         appt.getPatientId(),
                         NotificationType.CALL_INVITATION,
@@ -434,7 +433,7 @@ public class ConsultationService {
         String clinicianFollowUp = (req != null && req.followUp() != null) ? req.followUp().trim() : "";
 
         String patientName = patient != null ? patient.getFullName() : "Patient";
-        String doctorName = doctor != null ? "Dr. " + doctor.getFullName() : "Doctor";
+        String doctorName = "Dr. " + doctor.getFullName();
 
         String transcript = !rawTranscript.isBlank()
                 ? rawTranscript
@@ -780,18 +779,17 @@ public class ConsultationService {
             String trimmed = rawLine.trim();
             if (trimmed.isBlank()) continue;
             Matcher m = DIALOGUE_LINE_PATTERN.matcher(trimmed);
-            if (!m.matches()) continue;
+            m.matches();
             String speaker = m.group(1) != null ? m.group(1).trim() : "";
             String role = m.group(2) != null ? m.group(2).trim().toUpperCase(Locale.ENGLISH) : "";
-            String utterance = m.group(3) != null ? m.group(3).trim() : "";
-            if (utterance.isBlank()) continue;
+            String utterance = m.group(3).trim();
 
             String normalized = utterance.toLowerCase(Locale.ENGLISH).replaceAll("[^\\w\\s]", "").trim();
             if (normalized.isBlank() || DIALOGUE_FILLER_PHRASES.contains(normalized)) continue;
             if (!seenNormalized.add(normalized)) continue;
 
             String compact = utterance.length() > 140 ? utterance.substring(0, 137) + "..." : utterance;
-            String formatted = (!speaker.isBlank() && !role.isBlank())
+            String formatted = !speaker.isBlank()
                     ? speaker + " (" + role + "): " + compact
                     : compact;
             points.add(formatted);

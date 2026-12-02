@@ -272,7 +272,7 @@ public class RefundService {
         String refundId = null;
         String refundStatus = "PROCESSED";
 
-        if (calc.refundAmountPaise() > 0 && order != null) {
+        if (calc.refundAmountPaise() > 0) {
             String paymentId = order.getRazorpayPaymentId();
             boolean isLiveRazorpay = paymentId != null
                     && !paymentId.startsWith("pay_sim_")

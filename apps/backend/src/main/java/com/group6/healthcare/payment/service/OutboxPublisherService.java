@@ -147,11 +147,12 @@ public class OutboxPublisherService {
     }
 
     private void handlePublishFailure(PaymentOutbox record, PaymentSuccessEvent event, Throwable ex) {
+        String errMsg = ex != null ? ex.getMessage() : "Unknown publish error";
         log.warn("[TRANSACTIONAL OUTBOX] Failed to send order {} to Kafka (attempt {}): {}",
-                record.getAggregateId(), record.getRetryCount() + 1, ex.getMessage());
+                record.getAggregateId(), record.getRetryCount() + 1, errMsg);
         record.setStatus(PaymentOutbox.Status.FAILED);
         record.setRetryCount(record.getRetryCount() + 1);
-        record.setErrorMessage(ex != null ? ex.getMessage() : "Unknown publish error");
+        record.setErrorMessage(errMsg);
         outboxRepository.save(record);
 
         auditService.recordLog(
@@ -160,7 +161,7 @@ public class OutboxPublisherService {
                 NotificationAuditLog.Channel.KAFKA,
                 "Topic: " + KafkaPaymentConfig.PAYMENT_RECEIPT_TOPIC,
                 NotificationAuditLog.Status.FAILED,
-                "Publish error (attempt " + record.getRetryCount() + "): " + (ex != null ? ex.getMessage() : "broker error")
+                "Publish error (attempt " + record.getRetryCount() + "): " + errMsg
         );
 
         // Resilient fallback: direct execution so notifications are dispatched even if Kafka is down
