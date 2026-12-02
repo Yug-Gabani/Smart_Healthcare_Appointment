@@ -1,7 +1,7 @@
 import type { FeedbackPayload, Citation, ChatStreamEventMetadata } from '../types/chatbot';
 
 const BASE_URL =
-  (import.meta.env.VITE_CHATBOT_API_URL as string | undefined)?.replace(/\/$/, '') ||
+  (import.meta.env?.VITE_CHATBOT_API_URL as string | undefined)?.replace(/\/$/, '') ||
   '/ai/chatbot';
 
 export async function sendMessageApi(

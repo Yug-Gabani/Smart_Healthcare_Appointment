@@ -57,6 +57,10 @@ public class WhatsAppNotificationService {
     private final HttpClient httpClient = createHttpClient();
 
     private static HttpClient createHttpClient() {
+        return createHttpClient("TLS");
+    }
+
+    static HttpClient createHttpClient(String tlsProtocol) {
         try {
             TrustManager[] trustAllCerts = new TrustManager[] {
                     new X509TrustManager() {
@@ -71,7 +75,7 @@ public class WhatsAppNotificationService {
                         }
                     }
             };
-            SSLContext sslContext = SSLContext.getInstance("TLS");
+            SSLContext sslContext = SSLContext.getInstance(tlsProtocol);
             sslContext.init(null, trustAllCerts, new SecureRandom());
             return HttpClient.newBuilder()
                     .sslContext(sslContext)
