@@ -57,7 +57,7 @@ public class DoctorProfileController {
     }
 
     @PostMapping("/resubmit")
-    @Operation(summary = "Re-submit a REJECTED profile for admin review")
+    @Operation(summary = "Re-submit a REJECTED or SUSPENDED profile for admin review")
     public ApiResponse<DoctorMeResponse> resubmit(@AuthenticationPrincipal AppUserPrincipal principal) {
         return ApiResponse.ok(profileService.resubmitForReview(principal.getId()));
     }

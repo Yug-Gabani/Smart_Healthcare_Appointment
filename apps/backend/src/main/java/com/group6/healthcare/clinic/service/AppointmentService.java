@@ -111,6 +111,9 @@ public class AppointmentService {
         if (!slot.getDoctorId().equals(doctor.getId())) {
             throw new BusinessRuleException("Slot does not belong to the selected doctor");
         }
+        if (!slot.isActive() || slot.isBooked()) {
+            throw new ConflictException("Slot is no longer available");
+        }
         // Redis 2-Phase Concurrency Guard: Check if slot has an active soft hold by another patient
         if (redisSlotReservationService != null && !redisSlotReservationService.isSlotAvailableForPatient(req.slotId(), patientId)) {
             RedisSlotReservationService.HoldMetadata holdMeta = redisSlotReservationService.getHoldMetadata(req.slotId(), patientId);
@@ -500,8 +503,8 @@ public class AppointmentService {
             throw new BusinessRuleException(
                     "New slot must belong to the same doctor. Cancel and rebook to switch doctors.");
         }
-        if (newSlot.isBooked()) {
-            throw new ConflictException("New slot is already booked");
+        if (!newSlot.isActive() || newSlot.isBooked()) {
+            throw new ConflictException("New slot is already booked or unavailable");
         }
         if (newSlot.getSlotAt() != null
                 && newSlot.getSlotAt().isBefore(java.time.OffsetDateTime.now())) {
@@ -572,8 +575,8 @@ public class AppointmentService {
         if (!slot.getDoctorId().equals(doctor.getId())) {
             throw new BusinessRuleException("Slot does not belong to the recommending doctor");
         }
-        if (slot.isBooked()) {
-            throw new ConflictException("Slot already booked");
+        if (!slot.isActive() || slot.isBooked()) {
+            throw new ConflictException("Slot already booked or unavailable");
         }
         if (slot.getSlotAt() != null
                 && slot.getSlotAt().isBefore(java.time.OffsetDateTime.now())) {

@@ -1,8 +1,10 @@
 package com.group6.healthcare.clinic;
 
+import com.group6.healthcare.clinic.dto.BookAppointmentRequest;
 import com.group6.healthcare.clinic.dto.CreateDoctorLeaveRequest;
 import com.group6.healthcare.clinic.dto.ReplaceScheduleRequest;
 import com.group6.healthcare.clinic.dto.ScheduleTemplateDto;
+import com.group6.healthcare.clinic.service.AppointmentService;
 import com.group6.healthcare.clinic.service.DoctorService;
 import com.group6.healthcare.clinic.entity.Appointment;
 import com.group6.healthcare.clinic.entity.AppointmentStatus;
@@ -56,6 +58,7 @@ class DoctorSlotManagementTest {
 
     @Autowired DoctorProfileService doctorProfileService;
     @Autowired DoctorService doctorService;
+    @Autowired AppointmentService appointmentService;
     @Autowired DoctorRepository doctorRepository;
     @Autowired DoctorSlotRepository slotRepository;
     @Autowired DoctorLeaveRepository leaveRepository;
@@ -242,5 +245,107 @@ class DoctorSlotManagementTest {
 
         var docSummary = doctorService.getDoctor(doctor.getId());
         assertThat(docSummary.openSlotCount()).isEqualTo(afterEdits.size());
+    }
+
+    @Test
+    void shrinkingScheduleToMonTueWedHidesThuFriEvenWithExistingAppointments() {
+        // Doctor starts on a Mon-Fri schedule.
+        doctorProfileService.replaceSchedule(doctorUser.getId(), new ReplaceScheduleRequest(List.of(
+                new ScheduleTemplateDto(null, 1, LocalTime.of(9, 0), LocalTime.of(11, 0), 30),
+                new ScheduleTemplateDto(null, 2, LocalTime.of(9, 0), LocalTime.of(11, 0), 30),
+                new ScheduleTemplateDto(null, 3, LocalTime.of(9, 0), LocalTime.of(11, 0), 30),
+                new ScheduleTemplateDto(null, 4, LocalTime.of(9, 0), LocalTime.of(11, 0), 30),
+                new ScheduleTemplateDto(null, 5, LocalTime.of(9, 0), LocalTime.of(11, 0), 30)
+        )));
+
+        ZoneId ist = ZoneId.of("Asia/Kolkata");
+        var initialSlots = doctorService.listOpenSlots(doctor.getId());
+        var thuSlot = initialSlots.stream()
+                .filter(s -> s.slotAt().atZoneSameInstant(ist).getDayOfWeek().getValue() == 4)
+                .findFirst().orElseThrow();
+        var friSlot = initialSlots.stream()
+                .filter(s -> s.slotAt().atZoneSameInstant(ist).getDayOfWeek().getValue() == 5)
+                .findFirst().orElseThrow();
+
+        // One active booking on Thursday + one cancelled booking on Friday (slot.isBooked remains false per V32).
+        var thuAppt = appointmentService.book(patient.getId(),
+                new BookAppointmentRequest(doctor.getId(), thuSlot.id(), null, ConsultationType.VIDEO, null, null));
+        var friAppt = appointmentService.book(patient.getId(),
+                new BookAppointmentRequest(doctor.getId(), friSlot.id(), null, ConsultationType.VIDEO, null, null));
+        appointmentService.cancel(patient.getId(), friAppt.id());
+
+        // Doctor restricts weekly schedule to Mon, Tue, Wed only.
+        doctorProfileService.replaceSchedule(doctorUser.getId(), new ReplaceScheduleRequest(List.of(
+                new ScheduleTemplateDto(null, 1, LocalTime.of(9, 0), LocalTime.of(11, 0), 30),
+                new ScheduleTemplateDto(null, 2, LocalTime.of(9, 0), LocalTime.of(11, 0), 30),
+                new ScheduleTemplateDto(null, 3, LocalTime.of(9, 0), LocalTime.of(11, 0), 30)
+        )));
+
+        var updatedSlots = doctorService.listOpenSlots(doctor.getId());
+        assertThat(updatedSlots).isNotEmpty();
+        assertThat(updatedSlots)
+                .extracting(s -> s.slotAt().atZoneSameInstant(ist).getDayOfWeek().getValue())
+                .allMatch(dow -> dow == 1 || dow == 2 || dow == 3);
+        assertThat(updatedSlots).noneMatch(s -> s.id().equals(thuSlot.id()) || s.id().equals(friSlot.id()));
+
+        // Existing appointment records stay intact despite slot deactivation.
+        assertThat(appointmentRepository.findById(thuAppt.id())).isPresent();
+        assertThat(appointmentRepository.findById(friAppt.id())).isPresent();
+
+        // Re-adding Friday reactivates the Friday slot cleanly without unique constraint collision.
+        doctorProfileService.replaceSchedule(doctorUser.getId(), new ReplaceScheduleRequest(List.of(
+                new ScheduleTemplateDto(null, 1, LocalTime.of(9, 0), LocalTime.of(11, 0), 30),
+                new ScheduleTemplateDto(null, 2, LocalTime.of(9, 0), LocalTime.of(11, 0), 30),
+                new ScheduleTemplateDto(null, 3, LocalTime.of(9, 0), LocalTime.of(11, 0), 30),
+                new ScheduleTemplateDto(null, 5, LocalTime.of(9, 0), LocalTime.of(11, 0), 30)
+        )));
+        var withFridayBack = doctorService.listOpenSlots(doctor.getId());
+        assertThat(withFridayBack).anyMatch(s -> s.id().equals(friSlot.id()));
+    }
+
+    @Test
+    void highDensityScheduleReturnsFullHorizonBeyond120Slots() {
+        // 12 hours/day * 2 slots/hour = 24 slots/day across Mon-Wed (~312 slots over 30 days)
+        doctorProfileService.replaceSchedule(doctorUser.getId(), new ReplaceScheduleRequest(List.of(
+                new ScheduleTemplateDto(null, 1, LocalTime.of(0, 0), LocalTime.of(12, 0), 30),
+                new ScheduleTemplateDto(null, 2, LocalTime.of(0, 0), LocalTime.of(12, 0), 30),
+                new ScheduleTemplateDto(null, 3, LocalTime.of(0, 0), LocalTime.of(12, 0), 30)
+        )));
+
+        var slots = doctorService.listOpenSlots(doctor.getId());
+        assertThat(slots.size()).isGreaterThan(120);
+
+        ZoneId ist = ZoneId.of("Asia/Kolkata");
+        assertThat(slots)
+                .extracting(s -> s.slotAt().atZoneSameInstant(ist).getDayOfWeek().getValue())
+                .allMatch(dow -> dow == 1 || dow == 2 || dow == 3);
+
+        var docSummary = doctorService.getDoctor(doctor.getId());
+        assertThat(docSummary.openSlotCount()).isEqualTo(slots.size());
+    }
+
+    @Test
+    void deleteSlotSoftDeactivatesWhenCancelledAppointmentExistsAndRejectsLiveBooking() {
+        OffsetDateTime t1 = OffsetDateTime.now().plusDays(2).withHour(10).withMinute(0).withSecond(0).withNano(0);
+        OffsetDateTime t2 = OffsetDateTime.now().plusDays(2).withHour(11).withMinute(0).withSecond(0).withNano(0);
+        DoctorSlot bookedSlot = doctorProfileService.addAdHocSlot(doctorUser.getId(), t1);
+        DoctorSlot cancelledSlot = doctorProfileService.addAdHocSlot(doctorUser.getId(), t2);
+
+        appointmentService.book(patient.getId(),
+                new BookAppointmentRequest(doctor.getId(), bookedSlot.getId(), null, ConsultationType.VIDEO, null, null));
+        var cancelledAppt = appointmentService.book(patient.getId(),
+                new BookAppointmentRequest(doctor.getId(), cancelledSlot.getId(), null, ConsultationType.VIDEO, null, null));
+        appointmentService.cancel(patient.getId(), cancelledAppt.id());
+
+        // Live appointment on window-booked slot (slot.isBooked == false) must still block deletion.
+        assertThatThrownBy(() -> doctorProfileService.deleteSlot(doctorUser.getId(), bookedSlot.getId()))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessageContaining("booked");
+
+        // Slot referenced only by a cancelled appointment is soft-deactivated instead of throwing FK error.
+        doctorProfileService.deleteSlot(doctorUser.getId(), cancelledSlot.getId());
+        var openSlots = doctorService.listOpenSlots(doctor.getId());
+        assertThat(openSlots).noneMatch(s -> s.id().equals(cancelledSlot.getId()));
+        assertThat(slotRepository.findById(cancelledSlot.getId())).isPresent();
     }
 }
