@@ -32,6 +32,22 @@ public interface DoctorRepository extends JpaRepository<Doctor, UUID> {
     @Query("""
         SELECT d FROM Doctor d
          WHERE d.status = com.group6.healthcare.clinic.entity.DoctorStatus.APPROVED
+           AND (:specialty IS NULL OR LOWER(d.specialty) LIKE LOWER(CONCAT('%', :specialty, '%')))
+           AND (:hospitalId IS NULL OR d.hospitalId = :hospitalId)
+           AND (:q IS NULL
+                OR LOWER(d.fullName) LIKE LOWER(CONCAT('%', :q, '%'))
+                OR LOWER(COALESCE(d.hospital, '')) LIKE LOWER(CONCAT('%', :q, '%'))
+                OR LOWER(d.specialty) LIKE LOWER(CONCAT('%', :q, '%'))
+                OR LOWER(COALESCE(d.bio, '')) LIKE LOWER(CONCAT('%', :q, '%')))
+         ORDER BY d.rating DESC, d.fullName ASC
+        """)
+    List<Doctor> searchByFiltersAndQuery(@Param("specialty") String specialty,
+                                         @Param("hospitalId") UUID hospitalId,
+                                         @Param("q") String q);
+
+    @Query("""
+        SELECT d FROM Doctor d
+         WHERE d.status = com.group6.healthcare.clinic.entity.DoctorStatus.APPROVED
          ORDER BY d.rating DESC, d.fullName ASC
         """)
     List<Doctor> findApprovedOrderByRatingDescFullNameAsc();
