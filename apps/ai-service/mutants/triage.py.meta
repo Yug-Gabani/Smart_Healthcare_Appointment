@@ -1,0 +1,3026 @@
+{
+    "exit_code_by_key": {
+        "triage.x__get_llm__mutmut_1": 0,
+        "triage.x__get_llm__mutmut_2": 0,
+        "triage.x__get_llm__mutmut_3": 0,
+        "triage.x__get_llm__mutmut_4": 0,
+        "triage.x__get_llm__mutmut_5": 0,
+        "triage.x__get_llm__mutmut_6": 0,
+        "triage.x__get_llm__mutmut_7": 0,
+        "triage.x__get_llm__mutmut_8": 0,
+        "triage.x__get_llm__mutmut_9": 0,
+        "triage.x__get_llm__mutmut_10": 0,
+        "triage.x__get_llm__mutmut_11": 0,
+        "triage.x__deterministic_assessment__mutmut_1": 1,
+        "triage.x__deterministic_assessment__mutmut_2": 1,
+        "triage.x__deterministic_assessment__mutmut_3": 1,
+        "triage.x__deterministic_assessment__mutmut_4": 0,
+        "triage.x__deterministic_assessment__mutmut_5": 1,
+        "triage.x__deterministic_assessment__mutmut_6": 1,
+        "triage.x__deterministic_assessment__mutmut_7": 1,
+        "triage.x__deterministic_assessment__mutmut_8": 1,
+        "triage.x__deterministic_assessment__mutmut_9": 0,
+        "triage.x__deterministic_assessment__mutmut_10": 0,
+        "triage.x__deterministic_assessment__mutmut_11": 0,
+        "triage.x__deterministic_assessment__mutmut_12": 1,
+        "triage.x__deterministic_assessment__mutmut_13": 0,
+        "triage.x__deterministic_assessment__mutmut_14": 0,
+        "triage.x__deterministic_assessment__mutmut_15": 0,
+        "triage.x__deterministic_assessment__mutmut_16": 0,
+        "triage.x__deterministic_assessment__mutmut_17": 0,
+        "triage.x__deterministic_assessment__mutmut_18": 1,
+        "triage.x__deterministic_assessment__mutmut_19": 1,
+        "triage.x__deterministic_assessment__mutmut_20": 1,
+        "triage.x__deterministic_assessment__mutmut_21": 1,
+        "triage.x__deterministic_assessment__mutmut_22": 0,
+        "triage.x__deterministic_assessment__mutmut_23": 1,
+        "triage.x__deterministic_assessment__mutmut_24": 0,
+        "triage.x__deterministic_assessment__mutmut_25": 1,
+        "triage.x__deterministic_assessment__mutmut_26": 1,
+        "triage.x__deterministic_assessment__mutmut_27": 1,
+        "triage.x__deterministic_assessment__mutmut_28": 1,
+        "triage.x__deterministic_assessment__mutmut_29": 1,
+        "triage.x__deterministic_assessment__mutmut_30": 0,
+        "triage.x__deterministic_assessment__mutmut_31": 0,
+        "triage.x__deterministic_assessment__mutmut_32": 0,
+        "triage.x__deterministic_assessment__mutmut_33": 1,
+        "triage.x__deterministic_assessment__mutmut_34": 0,
+        "triage.x__deterministic_assessment__mutmut_35": 0,
+        "triage.x__deterministic_assessment__mutmut_36": 0,
+        "triage.x__deterministic_assessment__mutmut_37": 0,
+        "triage.x__deterministic_assessment__mutmut_38": 0,
+        "triage.x__deterministic_assessment__mutmut_39": 0,
+        "triage.x__deterministic_assessment__mutmut_40": 0,
+        "triage.x__deterministic_assessment__mutmut_41": 0,
+        "triage.x__deterministic_assessment__mutmut_42": 0,
+        "triage.x__deterministic_assessment__mutmut_43": 0,
+        "triage.x__deterministic_assessment__mutmut_44": 0,
+        "triage.x__deterministic_assessment__mutmut_45": 0,
+        "triage.x__deterministic_assessment__mutmut_46": 1,
+        "triage.x__deterministic_assessment__mutmut_47": 1,
+        "triage.x__deterministic_assessment__mutmut_48": 1,
+        "triage.x__deterministic_assessment__mutmut_49": 1,
+        "triage.x__deterministic_assessment__mutmut_50": 0,
+        "triage.x__deterministic_assessment__mutmut_51": 0,
+        "triage.x__deterministic_assessment__mutmut_52": 0,
+        "triage.x__deterministic_assessment__mutmut_53": 1,
+        "triage.x__deterministic_assessment__mutmut_54": 0,
+        "triage.x__deterministic_assessment__mutmut_55": 0,
+        "triage.x__deterministic_assessment__mutmut_56": 0,
+        "triage.x__deterministic_assessment__mutmut_57": 0,
+        "triage.x__deterministic_assessment__mutmut_58": 0,
+        "triage.x__deterministic_assessment__mutmut_59": 0,
+        "triage.x__deterministic_assessment__mutmut_60": 1,
+        "triage.x__deterministic_assessment__mutmut_61": 1,
+        "triage.x__deterministic_assessment__mutmut_62": 1,
+        "triage.x__deterministic_assessment__mutmut_63": 1,
+        "triage.x__deterministic_assessment__mutmut_64": 0,
+        "triage.x__deterministic_assessment__mutmut_65": 0,
+        "triage.x__deterministic_assessment__mutmut_66": 0,
+        "triage.x__deterministic_assessment__mutmut_67": 1,
+        "triage.x__deterministic_assessment__mutmut_68": 0,
+        "triage.x__deterministic_assessment__mutmut_69": 0,
+        "triage.x__deterministic_assessment__mutmut_70": 0,
+        "triage.x__deterministic_assessment__mutmut_71": 0,
+        "triage.x__deterministic_assessment__mutmut_72": 0,
+        "triage.x__deterministic_assessment__mutmut_73": 0,
+        "triage.x__deterministic_assessment__mutmut_74": 1,
+        "triage.x__deterministic_assessment__mutmut_75": 1,
+        "triage.x__deterministic_assessment__mutmut_76": 1,
+        "triage.x__deterministic_assessment__mutmut_77": 1,
+        "triage.x__deterministic_assessment__mutmut_78": 1,
+        "triage.x__deterministic_assessment__mutmut_79": 1,
+        "triage.x__deterministic_assessment__mutmut_80": 1,
+        "triage.x__deterministic_assessment__mutmut_81": 1,
+        "triage.x__deterministic_assessment__mutmut_82": 1,
+        "triage.x__deterministic_assessment__mutmut_83": 1,
+        "triage.x__deterministic_assessment__mutmut_84": 1,
+        "triage.x__deterministic_assessment__mutmut_85": 1,
+        "triage.x__deterministic_assessment__mutmut_86": 1,
+        "triage.x__deterministic_assessment__mutmut_87": 1,
+        "triage.x__deterministic_assessment__mutmut_88": 1,
+        "triage.x__deterministic_assessment__mutmut_89": 1,
+        "triage.x__deterministic_assessment__mutmut_90": 1,
+        "triage.x__deterministic_assessment__mutmut_91": 1,
+        "triage.x__deterministic_assessment__mutmut_92": 1,
+        "triage.x__deterministic_assessment__mutmut_93": 1,
+        "triage.x__deterministic_assessment__mutmut_94": 1,
+        "triage.x__deterministic_assessment__mutmut_95": 1,
+        "triage.x__deterministic_assessment__mutmut_96": 1,
+        "triage.x__deterministic_assessment__mutmut_97": 1,
+        "triage.x__deterministic_assessment__mutmut_98": 1,
+        "triage.x__deterministic_assessment__mutmut_99": 1,
+        "triage.x__deterministic_assessment__mutmut_100": 1,
+        "triage.x__deterministic_assessment__mutmut_101": 1,
+        "triage.x__deterministic_assessment__mutmut_102": 1,
+        "triage.x__deterministic_assessment__mutmut_103": 1,
+        "triage.x__deterministic_assessment__mutmut_104": 0,
+        "triage.x__deterministic_assessment__mutmut_105": 0,
+        "triage.x__deterministic_assessment__mutmut_106": 0,
+        "triage.x__deterministic_assessment__mutmut_107": 1,
+        "triage.x__deterministic_assessment__mutmut_108": 1,
+        "triage.x__deterministic_assessment__mutmut_109": 1,
+        "triage.x__strip_fence__mutmut_1": 1,
+        "triage.x__strip_fence__mutmut_2": 1,
+        "triage.x__strip_fence__mutmut_3": 1,
+        "triage.x__strip_fence__mutmut_4": 1,
+        "triage.x__strip_fence__mutmut_5": 1,
+        "triage.x__strip_fence__mutmut_6": 1,
+        "triage.x__strip_fence__mutmut_7": 1,
+        "triage.x__parse_llm_output__mutmut_1": 1,
+        "triage.x__parse_llm_output__mutmut_2": 1,
+        "triage.x__parse_llm_output__mutmut_3": 1,
+        "triage.x__parse_llm_output__mutmut_4": 1,
+        "triage.x__parse_llm_output__mutmut_5": 1,
+        "triage.x__parse_llm_output__mutmut_6": 1,
+        "triage.x__parse_llm_output__mutmut_7": 1,
+        "triage.x__parse_llm_output__mutmut_8": 0,
+        "triage.x__parse_llm_output__mutmut_9": 1,
+        "triage.x__parse_llm_output__mutmut_10": 0,
+        "triage.x__parse_llm_output__mutmut_11": 1,
+        "triage.x__parse_llm_output__mutmut_12": 1,
+        "triage.x__parse_llm_output__mutmut_13": 0,
+        "triage.x__parse_llm_output__mutmut_14": 1,
+        "triage.x__parse_llm_output__mutmut_15": 0,
+        "triage.x__parse_llm_output__mutmut_16": 0,
+        "triage.x__parse_llm_output__mutmut_17": 1,
+        "triage.x__parse_llm_output__mutmut_18": 1,
+        "triage.x__parse_llm_output__mutmut_19": 0,
+        "triage.x__parse_llm_output__mutmut_20": 0,
+        "triage.x__parse_llm_output__mutmut_21": 1,
+        "triage.x__parse_llm_output__mutmut_22": 1,
+        "triage.x__parse_llm_output__mutmut_23": 1,
+        "triage.x__parse_llm_output__mutmut_24": 1,
+        "triage.x__parse_llm_output__mutmut_25": 1,
+        "triage.x__parse_llm_output__mutmut_26": 1,
+        "triage.x__parse_llm_output__mutmut_27": 0,
+        "triage.x__parse_llm_output__mutmut_28": 0,
+        "triage.x__parse_llm_output__mutmut_29": 1,
+        "triage.x__parse_llm_output__mutmut_30": 0,
+        "triage.x__parse_llm_output__mutmut_31": 0,
+        "triage.x__parse_llm_output__mutmut_32": 0,
+        "triage.x__parse_llm_output__mutmut_33": 0,
+        "triage.x__parse_llm_output__mutmut_34": 0,
+        "triage.x__parse_llm_output__mutmut_35": 0,
+        "triage.x__parse_llm_output__mutmut_36": 0,
+        "triage.x__parse_llm_output__mutmut_37": 1,
+        "triage.x__parse_llm_output__mutmut_38": 1,
+        "triage.x__parse_llm_output__mutmut_39": 1,
+        "triage.x__parse_llm_output__mutmut_40": 1,
+        "triage.x__parse_llm_output__mutmut_41": 1,
+        "triage.x__parse_llm_output__mutmut_42": 1,
+        "triage.x__parse_llm_output__mutmut_43": 1,
+        "triage.x__parse_llm_output__mutmut_44": 1,
+        "triage.x__parse_llm_output__mutmut_45": 1,
+        "triage.x__parse_llm_output__mutmut_46": 1,
+        "triage.x__parse_llm_output__mutmut_47": 1,
+        "triage.x__parse_llm_output__mutmut_48": 1,
+        "triage.x__parse_llm_output__mutmut_49": 1,
+        "triage.x__parse_llm_output__mutmut_50": 1,
+        "triage.x__parse_llm_output__mutmut_51": 1,
+        "triage.x__parse_llm_output__mutmut_52": 1,
+        "triage.x__parse_llm_output__mutmut_53": 1,
+        "triage.x__parse_llm_output__mutmut_54": 1,
+        "triage.x__parse_llm_output__mutmut_55": 1,
+        "triage.x__parse_llm_output__mutmut_56": 1,
+        "triage.x__parse_llm_output__mutmut_57": 1,
+        "triage.x__parse_llm_output__mutmut_58": 1,
+        "triage.x__parse_llm_output__mutmut_59": 0,
+        "triage.x__parse_llm_output__mutmut_60": 1,
+        "triage.x__parse_llm_output__mutmut_61": 1,
+        "triage.x__parse_llm_output__mutmut_62": 0,
+        "triage.x__parse_llm_output__mutmut_63": 0,
+        "triage.x__parse_llm_output__mutmut_64": 0,
+        "triage.x__parse_llm_output__mutmut_65": 0,
+        "triage.x__parse_llm_output__mutmut_66": 0,
+        "triage.x__parse_llm_output__mutmut_67": 0,
+        "triage.x__parse_llm_output__mutmut_68": 0,
+        "triage.x__parse_llm_output__mutmut_69": 0,
+        "triage.x__parse_llm_output__mutmut_70": 0,
+        "triage.x__parse_llm_output__mutmut_71": 0,
+        "triage.x__parse_llm_output__mutmut_72": 0,
+        "triage.x__parse_llm_output__mutmut_73": 0,
+        "triage.x__parse_llm_output__mutmut_74": 0,
+        "triage.x__parse_llm_output__mutmut_75": 0,
+        "triage.x__parse_llm_output__mutmut_76": 0,
+        "triage.x__parse_llm_output__mutmut_77": 1,
+        "triage.x__parse_llm_output__mutmut_78": 1,
+        "triage.x__parse_llm_output__mutmut_79": 1,
+        "triage.x__parse_llm_output__mutmut_80": 1,
+        "triage.x__parse_llm_output__mutmut_81": 1,
+        "triage.x_assess_triage__mutmut_1": 1,
+        "triage.x_assess_triage__mutmut_2": 1,
+        "triage.x_assess_triage__mutmut_3": 1,
+        "triage.x_assess_triage__mutmut_4": 1,
+        "triage.x_assess_triage__mutmut_5": 1,
+        "triage.x_assess_triage__mutmut_6": 1,
+        "triage.x_assess_triage__mutmut_7": 1,
+        "triage.x_assess_triage__mutmut_8": 1,
+        "triage.x_assess_triage__mutmut_9": 1,
+        "triage.x_assess_triage__mutmut_10": 1,
+        "triage.x_assess_triage__mutmut_11": 1,
+        "triage.x_assess_triage__mutmut_12": 1,
+        "triage.x_assess_triage__mutmut_13": 1,
+        "triage.x_assess_triage__mutmut_14": 1,
+        "triage.x_assess_triage__mutmut_15": 1,
+        "triage.x_assess_triage__mutmut_16": 1,
+        "triage.x_assess_triage__mutmut_17": 1,
+        "triage.x_assess_triage__mutmut_18": 1,
+        "triage.x_assess_triage__mutmut_19": 0,
+        "triage.x_assess_triage__mutmut_20": 0,
+        "triage.x_assess_triage__mutmut_21": 1,
+        "triage.x_assess_triage__mutmut_22": 0,
+        "triage.x_assess_triage__mutmut_23": 0,
+        "triage.x_assess_triage__mutmut_24": 0,
+        "triage.x_assess_triage__mutmut_25": 1,
+        "triage.x_assess_triage__mutmut_26": 1,
+        "triage.x_assess_triage__mutmut_27": 1,
+        "triage.x_assess_triage__mutmut_28": 1,
+        "triage.x_assess_triage__mutmut_29": 1,
+        "triage.x_assess_triage__mutmut_30": 1,
+        "triage.x_assess_triage__mutmut_31": 0,
+        "triage.x_assess_triage__mutmut_32": 0,
+        "triage.x_assess_triage__mutmut_33": 0,
+        "triage.x_assess_triage__mutmut_34": 0,
+        "triage.x_assess_triage__mutmut_35": 0,
+        "triage.x_assess_triage__mutmut_36": 0,
+        "triage.x_assess_triage__mutmut_37": 1,
+        "triage.x_assess_triage__mutmut_38": 1,
+        "triage.x_assess_triage__mutmut_39": 0,
+        "triage.x_assess_triage__mutmut_40": 0,
+        "triage.x_assess_triage__mutmut_41": 0,
+        "triage.x_assess_triage__mutmut_42": 0,
+        "triage.x_assess_triage__mutmut_43": 0,
+        "triage.x_assess_triage__mutmut_44": 0,
+        "triage.x_assess_triage__mutmut_45": 1,
+        "triage.x_assess_triage__mutmut_46": 1,
+        "triage.x_assess_triage__mutmut_47": 0,
+        "triage.x_assess_triage__mutmut_48": 0,
+        "triage.x_assess_triage__mutmut_49": 0,
+        "triage.x_assess_triage__mutmut_50": 0,
+        "triage.x_assess_triage__mutmut_51": 0,
+        "triage.x_assess_triage__mutmut_52": 0,
+        "triage.x_assess_triage__mutmut_53": 1,
+        "triage.x_assess_triage__mutmut_54": 1,
+        "triage.x_assess_triage__mutmut_55": 1,
+        "triage.x_assess_triage__mutmut_56": 0,
+        "triage.x_assess_triage__mutmut_57": 0,
+        "triage.x_assess_triage__mutmut_58": 0,
+        "triage.x_assess_triage__mutmut_59": 0,
+        "triage.x_assess_triage__mutmut_60": 1,
+        "triage.x_assess_triage__mutmut_61": 1,
+        "triage.x_assess_triage__mutmut_62": 1,
+        "triage.x_assess_triage__mutmut_63": 1,
+        "triage.x_assess_triage__mutmut_64": 1,
+        "triage.x_assess_triage__mutmut_65": 0,
+        "triage.x_assess_triage__mutmut_66": 0,
+        "triage.x_assess_triage__mutmut_67": 0,
+        "triage.x_assess_triage__mutmut_68": 0,
+        "triage.x_assess_triage__mutmut_69": 0,
+        "triage.x_assess_triage__mutmut_70": 0,
+        "triage.x_assess_triage__mutmut_71": 0,
+        "triage.x_assess_triage__mutmut_72": 0,
+        "triage.x_assess_triage__mutmut_73": 0,
+        "triage.x_assess_triage__mutmut_74": 0,
+        "triage.x_assess_triage__mutmut_75": 0,
+        "triage.x_assess_triage__mutmut_76": 0,
+        "triage.x_assess_triage__mutmut_77": 1,
+        "triage.x_assess_triage__mutmut_78": 0,
+        "triage.x_assess_triage__mutmut_79": 0,
+        "triage.x_assess_triage__mutmut_80": 1,
+        "triage.x_assess_triage__mutmut_81": 1,
+        "triage.x_assess_triage__mutmut_82": 1,
+        "triage.x_assess_triage__mutmut_83": 0,
+        "triage.x_assess_triage__mutmut_84": 0,
+        "triage.x_assess_triage__mutmut_85": 1,
+        "triage.x_assess_triage__mutmut_86": 0,
+        "triage.x_assess_triage__mutmut_87": 0,
+        "triage.x_assess_triage__mutmut_88": 0
+    },
+    "hash_by_function_name": {
+        "x__get_llm": "df3c716bcbce",
+        "x__deterministic_assessment": "2514d36fd4eb",
+        "x__strip_fence": "ee206d871e04",
+        "x__parse_llm_output": "b2d3623eab44",
+        "x_assess_triage": "1de3da622ee2"
+    },
+    "type_check_error_by_key": {},
+    "durations_by_key": {
+        "triage.x__strip_fence__mutmut_2": 0.05034,
+        "triage.x__strip_fence__mutmut_4": 0.051087,
+        "triage.x__strip_fence__mutmut_1": 0.079402,
+        "triage.x__strip_fence__mutmut_3": 0.075696,
+        "triage.x__strip_fence__mutmut_7": 0.06202,
+        "triage.x__strip_fence__mutmut_6": 0.072918,
+        "triage.x__strip_fence__mutmut_5": 0.092391,
+        "triage.x__parse_llm_output__mutmut_2": 0.074299,
+        "triage.x__parse_llm_output__mutmut_3": 0.070885,
+        "triage.x__parse_llm_output__mutmut_1": 0.09205,
+        "triage.x__parse_llm_output__mutmut_4": 0.12793,
+        "triage.x__parse_llm_output__mutmut_5": 0.117013,
+        "triage.x__parse_llm_output__mutmut_6": 0.11915,
+        "triage.x__parse_llm_output__mutmut_7": 0.128014,
+        "triage.x__parse_llm_output__mutmut_8": 0.122775,
+        "triage.x__parse_llm_output__mutmut_11": 0.099028,
+        "triage.x__parse_llm_output__mutmut_10": 0.116969,
+        "triage.x__parse_llm_output__mutmut_9": 0.133077,
+        "triage.x__parse_llm_output__mutmut_14": 0.097899,
+        "triage.x__parse_llm_output__mutmut_13": 0.140474,
+        "triage.x__parse_llm_output__mutmut_12": 0.17584,
+        "triage.x__parse_llm_output__mutmut_16": 0.161123,
+        "triage.x__parse_llm_output__mutmut_19": 0.141694,
+        "triage.x__parse_llm_output__mutmut_18": 0.164173,
+        "triage.x__parse_llm_output__mutmut_17": 0.181855,
+        "triage.x__parse_llm_output__mutmut_15": 0.211827,
+        "triage.x__parse_llm_output__mutmut_20": 0.167687,
+        "triage.x__parse_llm_output__mutmut_24": 0.094989,
+        "triage.x__parse_llm_output__mutmut_26": 0.105798,
+        "triage.x__parse_llm_output__mutmut_25": 0.122999,
+        "triage.x__parse_llm_output__mutmut_23": 0.147056,
+        "triage.x__parse_llm_output__mutmut_22": 0.186836,
+        "triage.x__parse_llm_output__mutmut_21": 0.243541,
+        "triage.x__parse_llm_output__mutmut_29": 0.06967,
+        "triage.x__parse_llm_output__mutmut_27": 0.173689,
+        "triage.x__parse_llm_output__mutmut_30": 0.095634,
+        "triage.x__parse_llm_output__mutmut_31": 0.097307,
+        "triage.x__parse_llm_output__mutmut_32": 0.117062,
+        "triage.x__parse_llm_output__mutmut_33": 0.118781,
+        "triage.x__parse_llm_output__mutmut_35": 0.100977,
+        "triage.x__parse_llm_output__mutmut_37": 0.078052,
+        "triage.x__parse_llm_output__mutmut_34": 0.12331,
+        "triage.x__parse_llm_output__mutmut_36": 0.118749,
+        "triage.x__parse_llm_output__mutmut_38": 0.099634,
+        "triage.x__parse_llm_output__mutmut_28": 0.255195,
+        "triage.x__parse_llm_output__mutmut_39": 0.072,
+        "triage.x__parse_llm_output__mutmut_42": 0.069901,
+        "triage.x__parse_llm_output__mutmut_41": 0.095427,
+        "triage.x__parse_llm_output__mutmut_40": 0.119687,
+        "triage.x__parse_llm_output__mutmut_45": 0.075067,
+        "triage.x__parse_llm_output__mutmut_44": 0.091176,
+        "triage.x__parse_llm_output__mutmut_43": 0.111681,
+        "triage.x__parse_llm_output__mutmut_47": 0.079313,
+        "triage.x__parse_llm_output__mutmut_46": 0.114923,
+        "triage.x__parse_llm_output__mutmut_50": 0.070897,
+        "triage.x__parse_llm_output__mutmut_51": 0.066402,
+        "triage.x__parse_llm_output__mutmut_52": 0.058222,
+        "triage.x__parse_llm_output__mutmut_49": 0.09199,
+        "triage.x__parse_llm_output__mutmut_53": 0.064024,
+        "triage.x__parse_llm_output__mutmut_48": 0.120618,
+        "triage.x__parse_llm_output__mutmut_54": 0.085338,
+        "triage.x__parse_llm_output__mutmut_56": 0.058736,
+        "triage.x__parse_llm_output__mutmut_58": 0.062384,
+        "triage.x__parse_llm_output__mutmut_57": 0.07574,
+        "triage.x__parse_llm_output__mutmut_61": 0.06644,
+        "triage.x__parse_llm_output__mutmut_55": 0.11835,
+        "triage.x__parse_llm_output__mutmut_60": 0.083037,
+        "triage.x__parse_llm_output__mutmut_59": 0.092393,
+        "triage.x__parse_llm_output__mutmut_64": 0.097719,
+        "triage.x__parse_llm_output__mutmut_69": 0.06917,
+        "triage.x__parse_llm_output__mutmut_67": 0.085284,
+        "triage.x__parse_llm_output__mutmut_62": 0.148005,
+        "triage.x__parse_llm_output__mutmut_63": 0.138279,
+        "triage.x__parse_llm_output__mutmut_68": 0.108845,
+        "triage.x__parse_llm_output__mutmut_65": 0.132125,
+        "triage.x__parse_llm_output__mutmut_66": 0.139931,
+        "triage.x__parse_llm_output__mutmut_70": 0.106354,
+        "triage.x__parse_llm_output__mutmut_71": 0.114646,
+        "triage.x__parse_llm_output__mutmut_77": 0.11276,
+        "triage.x__parse_llm_output__mutmut_76": 0.15953,
+        "triage.x__parse_llm_output__mutmut_75": 0.170319,
+        "triage.x__parse_llm_output__mutmut_74": 0.192294,
+        "triage.x__parse_llm_output__mutmut_73": 0.202682,
+        "triage.x__parse_llm_output__mutmut_72": 0.218867,
+        "triage.x__parse_llm_output__mutmut_78": 0.136488,
+        "triage.x__parse_llm_output__mutmut_79": 0.174761,
+        "triage.x__parse_llm_output__mutmut_80": 0.104854,
+        "triage.x__parse_llm_output__mutmut_81": 0.129185,
+        "triage.x__get_llm__mutmut_1": 0.124811,
+        "triage.x__get_llm__mutmut_4": 0.098563,
+        "triage.x__get_llm__mutmut_2": 0.119226,
+        "triage.x__get_llm__mutmut_3": 0.119897,
+        "triage.x__get_llm__mutmut_5": 0.107139,
+        "triage.x__get_llm__mutmut_7": 0.087957,
+        "triage.x__get_llm__mutmut_8": 0.110702,
+        "triage.x__get_llm__mutmut_6": 0.137597,
+        "triage.x_assess_triage__mutmut_2": 0.06099,
+        "triage.x_assess_triage__mutmut_1": 0.077557,
+        "triage.x__get_llm__mutmut_9": 0.109356,
+        "triage.x__get_llm__mutmut_11": 0.112348,
+        "triage.x__get_llm__mutmut_10": 0.136492,
+        "triage.x_assess_triage__mutmut_3": 0.118803,
+        "triage.x_assess_triage__mutmut_4": 0.104893,
+        "triage.x_assess_triage__mutmut_8": 0.084478,
+        "triage.x_assess_triage__mutmut_7": 0.093954,
+        "triage.x_assess_triage__mutmut_6": 0.105749,
+        "triage.x_assess_triage__mutmut_5": 0.131809,
+        "triage.x_assess_triage__mutmut_9": 0.100458,
+        "triage.x_assess_triage__mutmut_10": 0.11427,
+        "triage.x_assess_triage__mutmut_11": 0.106986,
+        "triage.x_assess_triage__mutmut_12": 0.103735,
+        "triage.x_assess_triage__mutmut_14": 0.094802,
+        "triage.x_assess_triage__mutmut_13": 0.107743,
+        "triage.x_assess_triage__mutmut_15": 0.105472,
+        "triage.x_assess_triage__mutmut_17": 0.119222,
+        "triage.x_assess_triage__mutmut_16": 0.14116,
+        "triage.x_assess_triage__mutmut_18": 0.109933,
+        "triage.x_assess_triage__mutmut_20": 0.091882,
+        "triage.x_assess_triage__mutmut_19": 0.105551,
+        "triage.x_assess_triage__mutmut_21": 0.095169,
+        "triage.x_assess_triage__mutmut_22": 0.10166,
+        "triage.x_assess_triage__mutmut_23": 0.113175,
+        "triage.x_assess_triage__mutmut_24": 0.109393,
+        "triage.x_assess_triage__mutmut_25": 0.10863,
+        "triage.x_assess_triage__mutmut_28": 0.090709,
+        "triage.x_assess_triage__mutmut_27": 0.110136,
+        "triage.x_assess_triage__mutmut_26": 0.118352,
+        "triage.x_assess_triage__mutmut_29": 0.105329,
+        "triage.x_assess_triage__mutmut_30": 0.111222,
+        "triage.x_assess_triage__mutmut_31": 0.103833,
+        "triage.x_assess_triage__mutmut_32": 0.10519,
+        "triage.x_assess_triage__mutmut_33": 0.104609,
+        "triage.x_assess_triage__mutmut_34": 0.107041,
+        "triage.x_assess_triage__mutmut_35": 0.104238,
+        "triage.x_assess_triage__mutmut_36": 0.099321,
+        "triage.x_assess_triage__mutmut_37": 0.093345,
+        "triage.x_assess_triage__mutmut_38": 0.128184,
+        "triage.x_assess_triage__mutmut_39": 0.115759,
+        "triage.x_assess_triage__mutmut_40": 0.113562,
+        "triage.x_assess_triage__mutmut_42": 0.100972,
+        "triage.x_assess_triage__mutmut_43": 0.100382,
+        "triage.x_assess_triage__mutmut_44": 0.10017,
+        "triage.x_assess_triage__mutmut_41": 0.128664,
+        "triage.x_assess_triage__mutmut_45": 0.099688,
+        "triage.x_assess_triage__mutmut_46": 0.113764,
+        "triage.x_assess_triage__mutmut_47": 0.112997,
+        "triage.x_assess_triage__mutmut_49": 0.085729,
+        "triage.x_assess_triage__mutmut_48": 0.098455,
+        "triage.x_assess_triage__mutmut_52": 0.085625,
+        "triage.x_assess_triage__mutmut_51": 0.101836,
+        "triage.x_assess_triage__mutmut_50": 0.116486,
+        "triage.x_assess_triage__mutmut_53": 0.110914,
+        "triage.x_assess_triage__mutmut_54": 0.104217,
+        "triage.x_assess_triage__mutmut_55": 0.107272,
+        "triage.x_assess_triage__mutmut_57": 0.096442,
+        "triage.x_assess_triage__mutmut_60": 0.076266,
+        "triage.x_assess_triage__mutmut_59": 0.095249,
+        "triage.x_assess_triage__mutmut_58": 0.113729,
+        "triage.x_assess_triage__mutmut_61": 0.094438,
+        "triage.x_assess_triage__mutmut_56": 0.152143,
+        "triage.x_assess_triage__mutmut_64": 0.094413,
+        "triage.x_assess_triage__mutmut_62": 0.119699,
+        "triage.x_assess_triage__mutmut_63": 0.11697,
+        "triage.x_assess_triage__mutmut_67": 0.090125,
+        "triage.x_assess_triage__mutmut_66": 0.105806,
+        "triage.x_assess_triage__mutmut_65": 0.118286,
+        "triage.x_assess_triage__mutmut_68": 0.097368,
+        "triage.x_assess_triage__mutmut_69": 0.09953,
+        "triage.x_assess_triage__mutmut_72": 0.088291,
+        "triage.x_assess_triage__mutmut_70": 0.108473,
+        "triage.x_assess_triage__mutmut_71": 0.112867,
+        "triage.x_assess_triage__mutmut_74": 0.102073,
+        "triage.x_assess_triage__mutmut_76": 0.089062,
+        "triage.x_assess_triage__mutmut_73": 0.11969,
+        "triage.x_assess_triage__mutmut_75": 0.119327,
+        "triage.x_assess_triage__mutmut_77": 0.107543,
+        "triage.x_assess_triage__mutmut_78": 0.105881,
+        "triage.x_assess_triage__mutmut_79": 0.106954,
+        "triage.x_assess_triage__mutmut_81": 0.099419,
+        "triage.x_assess_triage__mutmut_80": 0.111687,
+        "triage.x_assess_triage__mutmut_84": 0.086301,
+        "triage.x_assess_triage__mutmut_82": 0.112562,
+        "triage.x_assess_triage__mutmut_85": 0.108675,
+        "triage.x_assess_triage__mutmut_83": 0.137382,
+        "triage.x__deterministic_assessment__mutmut_1": 0.05219,
+        "triage.x__deterministic_assessment__mutmut_2": 0.056411,
+        "triage.x__deterministic_assessment__mutmut_3": 0.07116,
+        "triage.x_assess_triage__mutmut_86": 0.12675,
+        "triage.x__deterministic_assessment__mutmut_5": 0.06176,
+        "triage.x__deterministic_assessment__mutmut_7": 0.050244,
+        "triage.x__deterministic_assessment__mutmut_6": 0.062423,
+        "triage.x_assess_triage__mutmut_88": 0.13061,
+        "triage.x_assess_triage__mutmut_87": 0.147655,
+        "triage.x__deterministic_assessment__mutmut_4": 0.128659,
+        "triage.x__deterministic_assessment__mutmut_8": 0.085224,
+        "triage.x__deterministic_assessment__mutmut_12": 0.072642,
+        "triage.x__deterministic_assessment__mutmut_9": 0.114891,
+        "triage.x__deterministic_assessment__mutmut_13": 0.100673,
+        "triage.x__deterministic_assessment__mutmut_11": 0.114143,
+        "triage.x__deterministic_assessment__mutmut_10": 0.123067,
+        "triage.x__deterministic_assessment__mutmut_14": 0.098647,
+        "triage.x__deterministic_assessment__mutmut_16": 0.087666,
+        "triage.x__deterministic_assessment__mutmut_15": 0.106447,
+        "triage.x__deterministic_assessment__mutmut_18": 0.068694,
+        "triage.x__deterministic_assessment__mutmut_20": 0.069489,
+        "triage.x__deterministic_assessment__mutmut_21": 0.067895,
+        "triage.x__deterministic_assessment__mutmut_19": 0.090626,
+        "triage.x__deterministic_assessment__mutmut_17": 0.130133,
+        "triage.x__deterministic_assessment__mutmut_22": 0.093211,
+        "triage.x__deterministic_assessment__mutmut_23": 0.066252,
+        "triage.x__deterministic_assessment__mutmut_25": 0.060117,
+        "triage.x__deterministic_assessment__mutmut_26": 0.071887,
+        "triage.x__deterministic_assessment__mutmut_24": 0.11126,
+        "triage.x__deterministic_assessment__mutmut_28": 0.081121,
+        "triage.x__deterministic_assessment__mutmut_29": 0.080767,
+        "triage.x__deterministic_assessment__mutmut_27": 0.100452,
+        "triage.x__deterministic_assessment__mutmut_31": 0.08578,
+        "triage.x__deterministic_assessment__mutmut_33": 0.082233,
+        "triage.x__deterministic_assessment__mutmut_30": 0.132452,
+        "triage.x__deterministic_assessment__mutmut_32": 0.135791,
+        "triage.x__deterministic_assessment__mutmut_36": 0.111235,
+        "triage.x__deterministic_assessment__mutmut_35": 0.126051,
+        "triage.x__deterministic_assessment__mutmut_34": 0.139201,
+        "triage.x__deterministic_assessment__mutmut_38": 0.108898,
+        "triage.x__deterministic_assessment__mutmut_37": 0.138381,
+        "triage.x__deterministic_assessment__mutmut_39": 0.108219,
+        "triage.x__deterministic_assessment__mutmut_40": 0.120352,
+        "triage.x__deterministic_assessment__mutmut_41": 0.122589,
+        "triage.x__deterministic_assessment__mutmut_46": 0.06557,
+        "triage.x__deterministic_assessment__mutmut_42": 0.103939,
+        "triage.x__deterministic_assessment__mutmut_47": 0.067903,
+        "triage.x__deterministic_assessment__mutmut_45": 0.098277,
+        "triage.x__deterministic_assessment__mutmut_44": 0.117333,
+        "triage.x__deterministic_assessment__mutmut_48": 0.068163,
+        "triage.x__deterministic_assessment__mutmut_43": 0.140803,
+        "triage.x__deterministic_assessment__mutmut_49": 0.059426,
+        "triage.x__deterministic_assessment__mutmut_51": 0.095149,
+        "triage.x__deterministic_assessment__mutmut_53": 0.099177,
+        "triage.x__deterministic_assessment__mutmut_52": 0.120243,
+        "triage.x__deterministic_assessment__mutmut_55": 0.101998,
+        "triage.x__deterministic_assessment__mutmut_56": 0.101086,
+        "triage.x__deterministic_assessment__mutmut_54": 0.118741,
+        "triage.x__deterministic_assessment__mutmut_57": 0.104099,
+        "triage.x__deterministic_assessment__mutmut_50": 0.168207,
+        "triage.x__deterministic_assessment__mutmut_60": 0.063779,
+        "triage.x__deterministic_assessment__mutmut_61": 0.069292,
+        "triage.x__deterministic_assessment__mutmut_58": 0.112089,
+        "triage.x__deterministic_assessment__mutmut_62": 0.075372,
+        "triage.x__deterministic_assessment__mutmut_63": 0.076114,
+        "triage.x__deterministic_assessment__mutmut_59": 0.112366,
+        "triage.x__deterministic_assessment__mutmut_64": 0.094709,
+        "triage.x__deterministic_assessment__mutmut_65": 0.089353,
+        "triage.x__deterministic_assessment__mutmut_67": 0.087053,
+        "triage.x__deterministic_assessment__mutmut_66": 0.098635,
+        "triage.x__deterministic_assessment__mutmut_70": 0.088031,
+        "triage.x__deterministic_assessment__mutmut_69": 0.100361,
+        "triage.x__deterministic_assessment__mutmut_71": 0.087727,
+        "triage.x__deterministic_assessment__mutmut_72": 0.085108,
+        "triage.x__deterministic_assessment__mutmut_68": 0.127243,
+        "triage.x__deterministic_assessment__mutmut_73": 0.086926,
+        "triage.x__deterministic_assessment__mutmut_74": 0.053717,
+        "triage.x__deterministic_assessment__mutmut_75": 0.058014,
+        "triage.x__deterministic_assessment__mutmut_77": 0.056954,
+        "triage.x__deterministic_assessment__mutmut_76": 0.078859,
+        "triage.x__deterministic_assessment__mutmut_78": 0.070428,
+        "triage.x__deterministic_assessment__mutmut_79": 0.070988,
+        "triage.x__deterministic_assessment__mutmut_81": 0.075793,
+        "triage.x__deterministic_assessment__mutmut_80": 0.088218,
+        "triage.x__deterministic_assessment__mutmut_83": 0.065544,
+        "triage.x__deterministic_assessment__mutmut_82": 0.086211,
+        "triage.x__deterministic_assessment__mutmut_84": 0.070405,
+        "triage.x__deterministic_assessment__mutmut_85": 0.077718,
+        "triage.x__deterministic_assessment__mutmut_86": 0.077009,
+        "triage.x__deterministic_assessment__mutmut_87": 0.074426,
+        "triage.x__deterministic_assessment__mutmut_90": 0.066457,
+        "triage.x__deterministic_assessment__mutmut_88": 0.081557,
+        "triage.x__deterministic_assessment__mutmut_89": 0.081325,
+        "triage.x__deterministic_assessment__mutmut_91": 0.076477,
+        "triage.x__deterministic_assessment__mutmut_92": 0.0618,
+        "triage.x__deterministic_assessment__mutmut_93": 0.067678,
+        "triage.x__deterministic_assessment__mutmut_94": 0.07333,
+        "triage.x__deterministic_assessment__mutmut_95": 0.079538,
+        "triage.x__deterministic_assessment__mutmut_96": 0.077172,
+        "triage.x__deterministic_assessment__mutmut_99": 0.061524,
+        "triage.x__deterministic_assessment__mutmut_97": 0.081381,
+        "triage.x__deterministic_assessment__mutmut_100": 0.073563,
+        "triage.x__deterministic_assessment__mutmut_101": 0.06388,
+        "triage.x__deterministic_assessment__mutmut_98": 0.110812,
+        "triage.x__deterministic_assessment__mutmut_102": 0.07498,
+        "triage.x__deterministic_assessment__mutmut_103": 0.07945,
+        "triage.x__deterministic_assessment__mutmut_108": 0.048111,
+        "triage.x__deterministic_assessment__mutmut_104": 0.096568,
+        "triage.x__deterministic_assessment__mutmut_105": 0.100273,
+        "triage.x__deterministic_assessment__mutmut_106": 0.105766,
+        "triage.x__deterministic_assessment__mutmut_109": 0.083956,
+        "triage.x__deterministic_assessment__mutmut_107": 0.108892
+    },
+    "estimated_durations_by_key": {
+        "triage.x__strip_fence__mutmut_1": 0.007029041998976027,
+        "triage.x__strip_fence__mutmut_2": 0.007029041998976027,
+        "triage.x__strip_fence__mutmut_3": 0.007029041998976027,
+        "triage.x__strip_fence__mutmut_4": 0.007029041998976027,
+        "triage.x__strip_fence__mutmut_5": 0.007029041998976027,
+        "triage.x__strip_fence__mutmut_6": 0.007029041998976027,
+        "triage.x__strip_fence__mutmut_7": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_1": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_2": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_3": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_4": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_5": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_6": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_7": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_8": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_9": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_10": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_11": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_12": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_13": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_14": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_15": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_16": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_17": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_18": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_19": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_20": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_21": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_22": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_23": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_24": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_25": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_26": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_27": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_28": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_29": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_30": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_31": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_32": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_33": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_34": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_35": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_36": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_37": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_38": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_39": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_40": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_41": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_42": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_43": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_44": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_45": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_46": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_47": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_48": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_49": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_50": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_51": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_52": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_53": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_54": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_55": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_56": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_57": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_58": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_59": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_60": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_61": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_62": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_63": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_64": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_65": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_66": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_67": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_68": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_69": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_70": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_71": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_72": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_73": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_74": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_75": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_76": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_77": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_78": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_79": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_80": 0.007029041998976027,
+        "triage.x__parse_llm_output__mutmut_81": 0.007029041998976027,
+        "triage.x__get_llm__mutmut_1": 0.011425583998061484,
+        "triage.x__get_llm__mutmut_2": 0.011425583998061484,
+        "triage.x__get_llm__mutmut_3": 0.011425583998061484,
+        "triage.x__get_llm__mutmut_4": 0.011425583998061484,
+        "triage.x__get_llm__mutmut_5": 0.011425583998061484,
+        "triage.x__get_llm__mutmut_6": 0.011425583998061484,
+        "triage.x__get_llm__mutmut_7": 0.011425583998061484,
+        "triage.x__get_llm__mutmut_8": 0.011425583998061484,
+        "triage.x__get_llm__mutmut_9": 0.011425583998061484,
+        "triage.x__get_llm__mutmut_10": 0.011425583998061484,
+        "triage.x__get_llm__mutmut_11": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_1": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_2": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_3": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_4": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_5": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_6": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_7": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_8": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_9": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_10": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_11": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_12": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_13": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_14": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_15": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_16": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_17": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_18": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_19": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_20": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_21": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_22": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_23": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_24": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_25": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_26": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_27": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_28": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_29": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_30": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_31": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_32": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_33": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_34": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_35": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_36": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_37": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_38": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_39": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_40": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_41": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_42": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_43": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_44": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_45": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_46": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_47": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_48": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_49": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_50": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_51": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_52": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_53": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_54": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_55": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_56": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_57": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_58": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_59": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_60": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_61": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_62": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_63": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_64": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_65": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_66": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_67": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_68": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_69": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_70": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_71": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_72": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_73": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_74": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_75": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_76": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_77": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_78": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_79": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_80": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_81": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_82": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_83": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_84": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_85": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_86": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_87": 0.011425583998061484,
+        "triage.x_assess_triage__mutmut_88": 0.011425583998061484,
+        "triage.x__deterministic_assessment__mutmut_1": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_2": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_3": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_4": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_5": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_6": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_7": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_8": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_9": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_10": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_11": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_12": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_13": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_14": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_15": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_16": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_17": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_18": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_19": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_20": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_21": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_22": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_23": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_24": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_25": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_26": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_27": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_28": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_29": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_30": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_31": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_32": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_33": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_34": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_35": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_36": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_37": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_38": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_39": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_40": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_41": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_42": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_43": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_44": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_45": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_46": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_47": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_48": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_49": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_50": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_51": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_52": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_53": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_54": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_55": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_56": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_57": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_58": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_59": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_60": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_61": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_62": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_63": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_64": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_65": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_66": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_67": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_68": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_69": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_70": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_71": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_72": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_73": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_74": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_75": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_76": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_77": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_78": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_79": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_80": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_81": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_82": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_83": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_84": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_85": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_86": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_87": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_88": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_89": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_90": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_91": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_92": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_93": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_94": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_95": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_96": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_97": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_98": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_99": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_100": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_101": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_102": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_103": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_104": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_105": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_106": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_107": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_108": 0.011623792997852433,
+        "triage.x__deterministic_assessment__mutmut_109": 0.011623792997852433
+    },
+    "source_span_by_key": {
+        "triage.x__get_llm__mutmut_1": [
+            57,
+            11,
+            61,
+            5
+        ],
+        "triage.x__get_llm__mutmut_2": [
+            57,
+            11,
+            61,
+            5
+        ],
+        "triage.x__get_llm__mutmut_3": [
+            57,
+            11,
+            61,
+            5
+        ],
+        "triage.x__get_llm__mutmut_4": [
+            57,
+            11,
+            61,
+            5
+        ],
+        "triage.x__get_llm__mutmut_5": [
+            57,
+            11,
+            61,
+            5
+        ],
+        "triage.x__get_llm__mutmut_6": [
+            57,
+            11,
+            61,
+            5
+        ],
+        "triage.x__get_llm__mutmut_7": [
+            58,
+            20,
+            58,
+            23
+        ],
+        "triage.x__get_llm__mutmut_8": [
+            59,
+            19,
+            59,
+            22
+        ],
+        "triage.x__get_llm__mutmut_9": [
+            60,
+            14,
+            60,
+            42
+        ],
+        "triage.x__get_llm__mutmut_10": [
+            60,
+            14,
+            60,
+            42
+        ],
+        "triage.x__get_llm__mutmut_11": [
+            60,
+            14,
+            60,
+            42
+        ],
+        "triage.x__deterministic_assessment__mutmut_1": [
+            86,
+            4,
+            86,
+            80
+        ],
+        "triage.x__deterministic_assessment__mutmut_2": [
+            86,
+            20,
+            86,
+            80
+        ],
+        "triage.x__deterministic_assessment__mutmut_3": [
+            86,
+            20,
+            86,
+            72
+        ],
+        "triage.x__deterministic_assessment__mutmut_4": [
+            86,
+            20,
+            86,
+            23
+        ],
+        "triage.x__deterministic_assessment__mutmut_5": [
+            86,
+            29,
+            86,
+            71
+        ],
+        "triage.x__deterministic_assessment__mutmut_6": [
+            86,
+            53,
+            86,
+            71
+        ],
+        "triage.x__deterministic_assessment__mutmut_7": [
+            88,
+            4,
+            88,
+            29
+        ],
+        "triage.x__deterministic_assessment__mutmut_8": [
+            90,
+            8,
+            90,
+            47
+        ],
+        "triage.x__deterministic_assessment__mutmut_9": [
+            90,
+            25,
+            90,
+            46
+        ],
+        "triage.x__deterministic_assessment__mutmut_10": [
+            90,
+            25,
+            90,
+            46
+        ],
+        "triage.x__deterministic_assessment__mutmut_11": [
+            90,
+            25,
+            90,
+            46
+        ],
+        "triage.x__deterministic_assessment__mutmut_12": [
+            92,
+            8,
+            92,
+            56
+        ],
+        "triage.x__deterministic_assessment__mutmut_13": [
+            92,
+            25,
+            92,
+            55
+        ],
+        "triage.x__deterministic_assessment__mutmut_14": [
+            92,
+            25,
+            92,
+            55
+        ],
+        "triage.x__deterministic_assessment__mutmut_15": [
+            92,
+            25,
+            92,
+            55
+        ],
+        "triage.x__deterministic_assessment__mutmut_16": [
+            93,
+            21,
+            93,
+            26
+        ],
+        "triage.x__deterministic_assessment__mutmut_17": [
+            93,
+            25,
+            93,
+            26
+        ],
+        "triage.x__deterministic_assessment__mutmut_18": [
+            94,
+            8,
+            94,
+            62
+        ],
+        "triage.x__deterministic_assessment__mutmut_19": [
+            96,
+            11,
+            96,
+            72
+        ],
+        "triage.x__deterministic_assessment__mutmut_20": [
+            96,
+            14,
+            96,
+            16
+        ],
+        "triage.x__deterministic_assessment__mutmut_21": [
+            96,
+            38,
+            96,
+            44
+        ],
+        "triage.x__deterministic_assessment__mutmut_22": [
+            96,
+            45,
+            96,
+            72
+        ],
+        "triage.x__deterministic_assessment__mutmut_23": [
+            96,
+            45,
+            96,
+            64
+        ],
+        "triage.x__deterministic_assessment__mutmut_24": [
+            96,
+            45,
+            96,
+            48
+        ],
+        "triage.x__deterministic_assessment__mutmut_25": [
+            97,
+            12,
+            97,
+            46
+        ],
+        "triage.x__deterministic_assessment__mutmut_26": [
+            100,
+            8,
+            100,
+            29
+        ],
+        "triage.x__deterministic_assessment__mutmut_27": [
+            100,
+            18,
+            100,
+            29
+        ],
+        "triage.x__deterministic_assessment__mutmut_28": [
+            100,
+            18,
+            100,
+            29
+        ],
+        "triage.x__deterministic_assessment__mutmut_29": [
+            101,
+            8,
+            104,
+            9
+        ],
+        "triage.x__deterministic_assessment__mutmut_30": [
+            102,
+            12,
+            102,
+            79
+        ],
+        "triage.x__deterministic_assessment__mutmut_31": [
+            102,
+            12,
+            102,
+            79
+        ],
+        "triage.x__deterministic_assessment__mutmut_32": [
+            102,
+            12,
+            102,
+            79
+        ],
+        "triage.x__deterministic_assessment__mutmut_33": [
+            105,
+            8,
+            108,
+            9
+        ],
+        "triage.x__deterministic_assessment__mutmut_34": [
+            106,
+            12,
+            106,
+            78
+        ],
+        "triage.x__deterministic_assessment__mutmut_35": [
+            106,
+            12,
+            106,
+            78
+        ],
+        "triage.x__deterministic_assessment__mutmut_36": [
+            106,
+            12,
+            106,
+            78
+        ],
+        "triage.x__deterministic_assessment__mutmut_37": [
+            107,
+            12,
+            107,
+            59
+        ],
+        "triage.x__deterministic_assessment__mutmut_38": [
+            107,
+            12,
+            107,
+            59
+        ],
+        "triage.x__deterministic_assessment__mutmut_39": [
+            107,
+            12,
+            107,
+            59
+        ],
+        "triage.x__deterministic_assessment__mutmut_40": [
+            109,
+            9,
+            109,
+            67
+        ],
+        "triage.x__deterministic_assessment__mutmut_41": [
+            109,
+            9,
+            109,
+            41
+        ],
+        "triage.x__deterministic_assessment__mutmut_42": [
+            109,
+            36,
+            109,
+            41
+        ],
+        "triage.x__deterministic_assessment__mutmut_43": [
+            109,
+            40,
+            109,
+            41
+        ],
+        "triage.x__deterministic_assessment__mutmut_44": [
+            109,
+            62,
+            109,
+            67
+        ],
+        "triage.x__deterministic_assessment__mutmut_45": [
+            109,
+            66,
+            109,
+            67
+        ],
+        "triage.x__deterministic_assessment__mutmut_46": [
+            110,
+            8,
+            110,
+            26
+        ],
+        "triage.x__deterministic_assessment__mutmut_47": [
+            110,
+            18,
+            110,
+            26
+        ],
+        "triage.x__deterministic_assessment__mutmut_48": [
+            110,
+            18,
+            110,
+            26
+        ],
+        "triage.x__deterministic_assessment__mutmut_49": [
+            111,
+            8,
+            114,
+            9
+        ],
+        "triage.x__deterministic_assessment__mutmut_50": [
+            112,
+            12,
+            112,
+            83
+        ],
+        "triage.x__deterministic_assessment__mutmut_51": [
+            112,
+            12,
+            112,
+            83
+        ],
+        "triage.x__deterministic_assessment__mutmut_52": [
+            112,
+            12,
+            112,
+            83
+        ],
+        "triage.x__deterministic_assessment__mutmut_53": [
+            115,
+            8,
+            118,
+            9
+        ],
+        "triage.x__deterministic_assessment__mutmut_54": [
+            116,
+            12,
+            116,
+            56
+        ],
+        "triage.x__deterministic_assessment__mutmut_55": [
+            116,
+            12,
+            116,
+            56
+        ],
+        "triage.x__deterministic_assessment__mutmut_56": [
+            116,
+            12,
+            116,
+            56
+        ],
+        "triage.x__deterministic_assessment__mutmut_57": [
+            117,
+            12,
+            117,
+            83
+        ],
+        "triage.x__deterministic_assessment__mutmut_58": [
+            117,
+            12,
+            117,
+            83
+        ],
+        "triage.x__deterministic_assessment__mutmut_59": [
+            117,
+            12,
+            117,
+            83
+        ],
+        "triage.x__deterministic_assessment__mutmut_60": [
+            120,
+            8,
+            120,
+            27
+        ],
+        "triage.x__deterministic_assessment__mutmut_61": [
+            120,
+            18,
+            120,
+            27
+        ],
+        "triage.x__deterministic_assessment__mutmut_62": [
+            120,
+            18,
+            120,
+            27
+        ],
+        "triage.x__deterministic_assessment__mutmut_63": [
+            121,
+            8,
+            124,
+            9
+        ],
+        "triage.x__deterministic_assessment__mutmut_64": [
+            122,
+            12,
+            122,
+            79
+        ],
+        "triage.x__deterministic_assessment__mutmut_65": [
+            122,
+            12,
+            122,
+            79
+        ],
+        "triage.x__deterministic_assessment__mutmut_66": [
+            122,
+            12,
+            122,
+            79
+        ],
+        "triage.x__deterministic_assessment__mutmut_67": [
+            125,
+            8,
+            128,
+            9
+        ],
+        "triage.x__deterministic_assessment__mutmut_68": [
+            126,
+            12,
+            126,
+            86
+        ],
+        "triage.x__deterministic_assessment__mutmut_69": [
+            126,
+            12,
+            126,
+            86
+        ],
+        "triage.x__deterministic_assessment__mutmut_70": [
+            126,
+            12,
+            126,
+            86
+        ],
+        "triage.x__deterministic_assessment__mutmut_71": [
+            127,
+            12,
+            127,
+            50
+        ],
+        "triage.x__deterministic_assessment__mutmut_72": [
+            127,
+            12,
+            127,
+            50
+        ],
+        "triage.x__deterministic_assessment__mutmut_73": [
+            127,
+            12,
+            127,
+            50
+        ],
+        "triage.x__deterministic_assessment__mutmut_74": [
+            130,
+            4,
+            130,
+            34
+        ],
+        "triage.x__deterministic_assessment__mutmut_75": [
+            130,
+            16,
+            130,
+            34
+        ],
+        "triage.x__deterministic_assessment__mutmut_76": [
+            130,
+            16,
+            130,
+            34
+        ],
+        "triage.x__deterministic_assessment__mutmut_77": [
+            130,
+            16,
+            130,
+            34
+        ],
+        "triage.x__deterministic_assessment__mutmut_78": [
+            132,
+            11,
+            132,
+            54
+        ],
+        "triage.x__deterministic_assessment__mutmut_79": [
+            132,
+            18,
+            132,
+            20
+        ],
+        "triage.x__deterministic_assessment__mutmut_80": [
+            133,
+            12,
+            133,
+            28
+        ],
+        "triage.x__deterministic_assessment__mutmut_81": [
+            134,
+            12,
+            134,
+            17
+        ],
+        "triage.x__deterministic_assessment__mutmut_82": [
+            135,
+            7,
+            135,
+            65
+        ],
+        "triage.x__deterministic_assessment__mutmut_83": [
+            135,
+            14,
+            135,
+            29
+        ],
+        "triage.x__deterministic_assessment__mutmut_84": [
+            135,
+            18,
+            135,
+            29
+        ],
+        "triage.x__deterministic_assessment__mutmut_85": [
+            135,
+            18,
+            135,
+            29
+        ],
+        "triage.x__deterministic_assessment__mutmut_86": [
+            135,
+            43,
+            135,
+            65
+        ],
+        "triage.x__deterministic_assessment__mutmut_87": [
+            135,
+            47,
+            135,
+            65
+        ],
+        "triage.x__deterministic_assessment__mutmut_88": [
+            135,
+            47,
+            135,
+            65
+        ],
+        "triage.x__deterministic_assessment__mutmut_89": [
+            135,
+            47,
+            135,
+            65
+        ],
+        "triage.x__deterministic_assessment__mutmut_90": [
+            136,
+            8,
+            136,
+            51
+        ],
+        "triage.x__deterministic_assessment__mutmut_91": [
+            136,
+            20,
+            136,
+            51
+        ],
+        "triage.x__deterministic_assessment__mutmut_92": [
+            136,
+            20,
+            136,
+            51
+        ],
+        "triage.x__deterministic_assessment__mutmut_93": [
+            136,
+            20,
+            136,
+            51
+        ],
+        "triage.x__deterministic_assessment__mutmut_94": [
+            138,
+            11,
+            146,
+            5
+        ],
+        "triage.x__deterministic_assessment__mutmut_95": [
+            138,
+            11,
+            146,
+            5
+        ],
+        "triage.x__deterministic_assessment__mutmut_96": [
+            138,
+            11,
+            146,
+            5
+        ],
+        "triage.x__deterministic_assessment__mutmut_97": [
+            138,
+            11,
+            146,
+            5
+        ],
+        "triage.x__deterministic_assessment__mutmut_98": [
+            138,
+            11,
+            146,
+            5
+        ],
+        "triage.x__deterministic_assessment__mutmut_99": [
+            138,
+            11,
+            146,
+            5
+        ],
+        "triage.x__deterministic_assessment__mutmut_100": [
+            138,
+            11,
+            146,
+            5
+        ],
+        "triage.x__deterministic_assessment__mutmut_101": [
+            138,
+            11,
+            146,
+            5
+        ],
+        "triage.x__deterministic_assessment__mutmut_102": [
+            138,
+            11,
+            146,
+            5
+        ],
+        "triage.x__deterministic_assessment__mutmut_103": [
+            138,
+            11,
+            146,
+            5
+        ],
+        "triage.x__deterministic_assessment__mutmut_104": [
+            138,
+            11,
+            146,
+            5
+        ],
+        "triage.x__deterministic_assessment__mutmut_105": [
+            138,
+            11,
+            146,
+            5
+        ],
+        "triage.x__deterministic_assessment__mutmut_106": [
+            138,
+            11,
+            146,
+            5
+        ],
+        "triage.x__deterministic_assessment__mutmut_107": [
+            138,
+            11,
+            146,
+            5
+        ],
+        "triage.x__deterministic_assessment__mutmut_108": [
+            144,
+            19,
+            144,
+            23
+        ],
+        "triage.x__deterministic_assessment__mutmut_109": [
+            145,
+            19,
+            145,
+            24
+        ],
+        "triage.x__strip_fence__mutmut_1": [
+            187,
+            4,
+            187,
+            21
+        ],
+        "triage.x__strip_fence__mutmut_2": [
+            188,
+            4,
+            188,
+            37
+        ],
+        "triage.x__strip_fence__mutmut_3": [
+            188,
+            12,
+            188,
+            37
+        ],
+        "triage.x__strip_fence__mutmut_4": [
+            189,
+            11,
+            189,
+            51
+        ],
+        "triage.x__strip_fence__mutmut_5": [
+            189,
+            11,
+            189,
+            51
+        ],
+        "triage.x__strip_fence__mutmut_6": [
+            189,
+            11,
+            189,
+            25
+        ],
+        "triage.x__strip_fence__mutmut_7": [
+            189,
+            23,
+            189,
+            24
+        ],
+        "triage.x__parse_llm_output__mutmut_1": [
+            195,
+            8,
+            195,
+            44
+        ],
+        "triage.x__parse_llm_output__mutmut_2": [
+            195,
+            15,
+            195,
+            44
+        ],
+        "triage.x__parse_llm_output__mutmut_3": [
+            195,
+            26,
+            195,
+            43
+        ],
+        "triage.x__parse_llm_output__mutmut_4": [
+            199,
+            4,
+            199,
+            50
+        ],
+        "triage.x__parse_llm_output__mutmut_5": [
+            199,
+            14,
+            199,
+            50
+        ],
+        "triage.x__parse_llm_output__mutmut_6": [
+            199,
+            14,
+            199,
+            42
+        ],
+        "triage.x__parse_llm_output__mutmut_7": [
+            199,
+            18,
+            199,
+            41
+        ],
+        "triage.x__parse_llm_output__mutmut_8": [
+            199,
+            18,
+            199,
+            41
+        ],
+        "triage.x__parse_llm_output__mutmut_9": [
+            199,
+            18,
+            199,
+            41
+        ],
+        "triage.x__parse_llm_output__mutmut_10": [
+            199,
+            18,
+            199,
+            41
+        ],
+        "triage.x__parse_llm_output__mutmut_11": [
+            199,
+            27,
+            199,
+            36
+        ],
+        "triage.x__parse_llm_output__mutmut_12": [
+            199,
+            27,
+            199,
+            36
+        ],
+        "triage.x__parse_llm_output__mutmut_13": [
+            199,
+            38,
+            199,
+            40
+        ],
+        "triage.x__parse_llm_output__mutmut_14": [
+            200,
+            15,
+            200,
+            21
+        ],
+        "triage.x__parse_llm_output__mutmut_15": [
+            200,
+            23,
+            200,
+            34
+        ],
+        "triage.x__parse_llm_output__mutmut_16": [
+            200,
+            23,
+            200,
+            34
+        ],
+        "triage.x__parse_llm_output__mutmut_17": [
+            200,
+            36,
+            200,
+            44
+        ],
+        "triage.x__parse_llm_output__mutmut_18": [
+            200,
+            36,
+            200,
+            44
+        ],
+        "triage.x__parse_llm_output__mutmut_19": [
+            200,
+            46,
+            200,
+            55
+        ],
+        "triage.x__parse_llm_output__mutmut_20": [
+            200,
+            46,
+            200,
+            55
+        ],
+        "triage.x__parse_llm_output__mutmut_21": [
+            201,
+            8,
+            201,
+            34
+        ],
+        "triage.x__parse_llm_output__mutmut_22": [
+            204,
+            8,
+            204,
+            31
+        ],
+        "triage.x__parse_llm_output__mutmut_23": [
+            204,
+            12,
+            204,
+            31
+        ],
+        "triage.x__parse_llm_output__mutmut_24": [
+            204,
+            12,
+            204,
+            25
+        ],
+        "triage.x__parse_llm_output__mutmut_25": [
+            205,
+            11,
+            205,
+            34
+        ],
+        "triage.x__parse_llm_output__mutmut_26": [
+            207,
+            16,
+            207,
+            22
+        ],
+        "triage.x__parse_llm_output__mutmut_27": [
+            207,
+            45,
+            207,
+            51
+        ],
+        "triage.x__parse_llm_output__mutmut_28": [
+            207,
+            62,
+            207,
+            63
+        ],
+        "triage.x__parse_llm_output__mutmut_29": [
+            210,
+            8,
+            210,
+            71
+        ],
+        "triage.x__parse_llm_output__mutmut_30": [
+            210,
+            21,
+            210,
+            71
+        ],
+        "triage.x__parse_llm_output__mutmut_31": [
+            210,
+            27,
+            210,
+            70
+        ],
+        "triage.x__parse_llm_output__mutmut_32": [
+            210,
+            27,
+            210,
+            70
+        ],
+        "triage.x__parse_llm_output__mutmut_33": [
+            210,
+            27,
+            210,
+            70
+        ],
+        "triage.x__parse_llm_output__mutmut_34": [
+            210,
+            27,
+            210,
+            70
+        ],
+        "triage.x__parse_llm_output__mutmut_35": [
+            210,
+            36,
+            210,
+            48
+        ],
+        "triage.x__parse_llm_output__mutmut_36": [
+            210,
+            36,
+            210,
+            48
+        ],
+        "triage.x__parse_llm_output__mutmut_37": [
+            212,
+            8,
+            212,
+            40
+        ],
+        "triage.x__parse_llm_output__mutmut_38": [
+            213,
+            4,
+            213,
+            47
+        ],
+        "triage.x__parse_llm_output__mutmut_39": [
+            213,
+            17,
+            213,
+            47
+        ],
+        "triage.x__parse_llm_output__mutmut_40": [
+            213,
+            17,
+            213,
+            47
+        ],
+        "triage.x__parse_llm_output__mutmut_41": [
+            213,
+            17,
+            213,
+            47
+        ],
+        "triage.x__parse_llm_output__mutmut_42": [
+            213,
+            17,
+            213,
+            47
+        ],
+        "triage.x__parse_llm_output__mutmut_43": [
+            213,
+            21,
+            213,
+            24
+        ],
+        "triage.x__parse_llm_output__mutmut_44": [
+            213,
+            26,
+            213,
+            46
+        ],
+        "triage.x__parse_llm_output__mutmut_45": [
+            213,
+            26,
+            213,
+            46
+        ],
+        "triage.x__parse_llm_output__mutmut_46": [
+            213,
+            26,
+            213,
+            46
+        ],
+        "triage.x__parse_llm_output__mutmut_47": [
+            213,
+            26,
+            213,
+            46
+        ],
+        "triage.x__parse_llm_output__mutmut_48": [
+            213,
+            30,
+            213,
+            33
+        ],
+        "triage.x__parse_llm_output__mutmut_49": [
+            215,
+            11,
+            223,
+            5
+        ],
+        "triage.x__parse_llm_output__mutmut_50": [
+            215,
+            11,
+            223,
+            5
+        ],
+        "triage.x__parse_llm_output__mutmut_51": [
+            215,
+            11,
+            223,
+            5
+        ],
+        "triage.x__parse_llm_output__mutmut_52": [
+            215,
+            11,
+            223,
+            5
+        ],
+        "triage.x__parse_llm_output__mutmut_53": [
+            215,
+            11,
+            223,
+            5
+        ],
+        "triage.x__parse_llm_output__mutmut_54": [
+            215,
+            11,
+            223,
+            5
+        ],
+        "triage.x__parse_llm_output__mutmut_55": [
+            215,
+            11,
+            223,
+            5
+        ],
+        "triage.x__parse_llm_output__mutmut_56": [
+            215,
+            11,
+            223,
+            5
+        ],
+        "triage.x__parse_llm_output__mutmut_57": [
+            215,
+            11,
+            223,
+            5
+        ],
+        "triage.x__parse_llm_output__mutmut_58": [
+            215,
+            11,
+            223,
+            5
+        ],
+        "triage.x__parse_llm_output__mutmut_59": [
+            215,
+            11,
+            223,
+            5
+        ],
+        "triage.x__parse_llm_output__mutmut_60": [
+            215,
+            11,
+            223,
+            5
+        ],
+        "triage.x__parse_llm_output__mutmut_61": [
+            215,
+            11,
+            223,
+            5
+        ],
+        "triage.x__parse_llm_output__mutmut_62": [
+            215,
+            11,
+            223,
+            5
+        ],
+        "triage.x__parse_llm_output__mutmut_63": [
+            217,
+            18,
+            217,
+            66
+        ],
+        "triage.x__parse_llm_output__mutmut_64": [
+            217,
+            22,
+            217,
+            65
+        ],
+        "triage.x__parse_llm_output__mutmut_65": [
+            217,
+            22,
+            217,
+            43
+        ],
+        "triage.x__parse_llm_output__mutmut_66": [
+            217,
+            31,
+            217,
+            42
+        ],
+        "triage.x__parse_llm_output__mutmut_67": [
+            217,
+            31,
+            217,
+            42
+        ],
+        "triage.x__parse_llm_output__mutmut_68": [
+            218,
+            28,
+            218,
+            96
+        ],
+        "triage.x__parse_llm_output__mutmut_69": [
+            218,
+            32,
+            218,
+            95
+        ],
+        "triage.x__parse_llm_output__mutmut_70": [
+            218,
+            32,
+            218,
+            63
+        ],
+        "triage.x__parse_llm_output__mutmut_71": [
+            218,
+            41,
+            218,
+            62
+        ],
+        "triage.x__parse_llm_output__mutmut_72": [
+            218,
+            41,
+            218,
+            62
+        ],
+        "triage.x__parse_llm_output__mutmut_73": [
+            219,
+            18,
+            219,
+            62
+        ],
+        "triage.x__parse_llm_output__mutmut_74": [
+            219,
+            18,
+            219,
+            40
+        ],
+        "triage.x__parse_llm_output__mutmut_75": [
+            219,
+            28,
+            219,
+            39
+        ],
+        "triage.x__parse_llm_output__mutmut_76": [
+            219,
+            28,
+            219,
+            39
+        ],
+        "triage.x__parse_llm_output__mutmut_77": [
+            220,
+            28,
+            220,
+            92
+        ],
+        "triage.x__parse_llm_output__mutmut_78": [
+            220,
+            28,
+            220,
+            60
+        ],
+        "triage.x__parse_llm_output__mutmut_79": [
+            220,
+            38,
+            220,
+            59
+        ],
+        "triage.x__parse_llm_output__mutmut_80": [
+            220,
+            38,
+            220,
+            59
+        ],
+        "triage.x__parse_llm_output__mutmut_81": [
+            222,
+            19,
+            222,
+            23
+        ],
+        "triage.x_assess_triage__mutmut_1": [
+            230,
+            4,
+            230,
+            50
+        ],
+        "triage.x_assess_triage__mutmut_2": [
+            230,
+            20,
+            230,
+            50
+        ],
+        "triage.x_assess_triage__mutmut_3": [
+            231,
+            4,
+            231,
+            20
+        ],
+        "triage.x_assess_triage__mutmut_4": [
+            232,
+            11,
+            232,
+            13
+        ],
+        "triage.x_assess_triage__mutmut_5": [
+            235,
+            4,
+            246,
+            6
+        ],
+        "triage.x_assess_triage__mutmut_6": [
+            235,
+            13,
+            246,
+            6
+        ],
+        "triage.x_assess_triage__mutmut_7": [
+            236,
+            9,
+            236,
+            17
+        ],
+        "triage.x_assess_triage__mutmut_8": [
+            236,
+            9,
+            236,
+            17
+        ],
+        "triage.x_assess_triage__mutmut_9": [
+            237,
+            9,
+            237,
+            15
+        ],
+        "triage.x_assess_triage__mutmut_10": [
+            237,
+            9,
+            237,
+            15
+        ],
+        "triage.x_assess_triage__mutmut_11": [
+            248,
+            8,
+            248,
+            28
+        ],
+        "triage.x_assess_triage__mutmut_12": [
+            248,
+            16,
+            248,
+            28
+        ],
+        "triage.x_assess_triage__mutmut_13": [
+            249,
+            8,
+            257,
+            10
+        ],
+        "triage.x_assess_triage__mutmut_14": [
+            249,
+            15,
+            257,
+            10
+        ],
+        "triage.x_assess_triage__mutmut_15": [
+            250,
+            12,
+            250,
+            29
+        ],
+        "triage.x_assess_triage__mutmut_16": [
+            250,
+            12,
+            250,
+            29
+        ],
+        "triage.x_assess_triage__mutmut_17": [
+            251,
+            12,
+            251,
+            22
+        ],
+        "triage.x_assess_triage__mutmut_18": [
+            251,
+            12,
+            251,
+            22
+        ],
+        "triage.x_assess_triage__mutmut_19": [
+            251,
+            24,
+            251,
+            84
+        ],
+        "triage.x_assess_triage__mutmut_20": [
+            251,
+            24,
+            251,
+            84
+        ],
+        "triage.x_assess_triage__mutmut_21": [
+            251,
+            24,
+            251,
+            47
+        ],
+        "triage.x_assess_triage__mutmut_22": [
+            251,
+            24,
+            251,
+            28
+        ],
+        "triage.x_assess_triage__mutmut_23": [
+            251,
+            69,
+            251,
+            84
+        ],
+        "triage.x_assess_triage__mutmut_24": [
+            251,
+            69,
+            251,
+            84
+        ],
+        "triage.x_assess_triage__mutmut_25": [
+            252,
+            12,
+            252,
+            27
+        ],
+        "triage.x_assess_triage__mutmut_26": [
+            252,
+            12,
+            252,
+            27
+        ],
+        "triage.x_assess_triage__mutmut_27": [
+            253,
+            12,
+            253,
+            24
+        ],
+        "triage.x_assess_triage__mutmut_28": [
+            253,
+            12,
+            253,
+            24
+        ],
+        "triage.x_assess_triage__mutmut_29": [
+            254,
+            12,
+            254,
+            19
+        ],
+        "triage.x_assess_triage__mutmut_30": [
+            254,
+            12,
+            254,
+            19
+        ],
+        "triage.x_assess_triage__mutmut_31": [
+            254,
+            21,
+            254,
+            49
+        ],
+        "triage.x_assess_triage__mutmut_32": [
+            254,
+            21,
+            254,
+            49
+        ],
+        "triage.x_assess_triage__mutmut_33": [
+            254,
+            21,
+            254,
+            26
+        ],
+        "triage.x_assess_triage__mutmut_34": [
+            254,
+            21,
+            254,
+            26
+        ],
+        "triage.x_assess_triage__mutmut_35": [
+            254,
+            45,
+            254,
+            49
+        ],
+        "triage.x_assess_triage__mutmut_36": [
+            254,
+            45,
+            254,
+            49
+        ],
+        "triage.x_assess_triage__mutmut_37": [
+            255,
+            12,
+            255,
+            24
+        ],
+        "triage.x_assess_triage__mutmut_38": [
+            255,
+            12,
+            255,
+            24
+        ],
+        "triage.x_assess_triage__mutmut_39": [
+            255,
+            26,
+            255,
+            59
+        ],
+        "triage.x_assess_triage__mutmut_40": [
+            255,
+            26,
+            255,
+            59
+        ],
+        "triage.x_assess_triage__mutmut_41": [
+            255,
+            26,
+            255,
+            31
+        ],
+        "triage.x_assess_triage__mutmut_42": [
+            255,
+            26,
+            255,
+            31
+        ],
+        "triage.x_assess_triage__mutmut_43": [
+            255,
+            55,
+            255,
+            59
+        ],
+        "triage.x_assess_triage__mutmut_44": [
+            255,
+            55,
+            255,
+            59
+        ],
+        "triage.x_assess_triage__mutmut_45": [
+            256,
+            12,
+            256,
+            33
+        ],
+        "triage.x_assess_triage__mutmut_46": [
+            256,
+            12,
+            256,
+            33
+        ],
+        "triage.x_assess_triage__mutmut_47": [
+            256,
+            35,
+            256,
+            77
+        ],
+        "triage.x_assess_triage__mutmut_48": [
+            256,
+            35,
+            256,
+            77
+        ],
+        "triage.x_assess_triage__mutmut_49": [
+            256,
+            35,
+            256,
+            40
+        ],
+        "triage.x_assess_triage__mutmut_50": [
+            256,
+            35,
+            256,
+            40
+        ],
+        "triage.x_assess_triage__mutmut_51": [
+            256,
+            73,
+            256,
+            77
+        ],
+        "triage.x_assess_triage__mutmut_52": [
+            256,
+            73,
+            256,
+            77
+        ],
+        "triage.x_assess_triage__mutmut_53": [
+            258,
+            8,
+            258,
+            36
+        ],
+        "triage.x_assess_triage__mutmut_54": [
+            258,
+            18,
+            258,
+            36
+        ],
+        "triage.x_assess_triage__mutmut_55": [
+            259,
+            11,
+            259,
+            30
+        ],
+        "triage.x_assess_triage__mutmut_56": [
+            260,
+            12,
+            260,
+            83
+        ],
+        "triage.x_assess_triage__mutmut_57": [
+            260,
+            24,
+            260,
+            82
+        ],
+        "triage.x_assess_triage__mutmut_58": [
+            260,
+            24,
+            260,
+            82
+        ],
+        "triage.x_assess_triage__mutmut_59": [
+            260,
+            24,
+            260,
+            82
+        ],
+        "triage.x_assess_triage__mutmut_60": [
+            262,
+            8,
+            262,
+            58
+        ],
+        "triage.x_assess_triage__mutmut_61": [
+            262,
+            17,
+            262,
+            58
+        ],
+        "triage.x_assess_triage__mutmut_62": [
+            262,
+            17,
+            262,
+            58
+        ],
+        "triage.x_assess_triage__mutmut_63": [
+            262,
+            17,
+            262,
+            58
+        ],
+        "triage.x_assess_triage__mutmut_64": [
+            262,
+            17,
+            262,
+            58
+        ],
+        "triage.x_assess_triage__mutmut_65": [
+            263,
+            11,
+            263,
+            32
+        ],
+        "triage.x_assess_triage__mutmut_66": [
+            264,
+            12,
+            265,
+            75
+        ],
+        "triage.x_assess_triage__mutmut_67": [
+            264,
+            12,
+            265,
+            75
+        ],
+        "triage.x_assess_triage__mutmut_68": [
+            264,
+            12,
+            265,
+            75
+        ],
+        "triage.x_assess_triage__mutmut_69": [
+            264,
+            12,
+            265,
+            75
+        ],
+        "triage.x_assess_triage__mutmut_70": [
+            264,
+            24,
+            264,
+            96
+        ],
+        "triage.x_assess_triage__mutmut_71": [
+            264,
+            24,
+            264,
+            96
+        ],
+        "triage.x_assess_triage__mutmut_72": [
+            264,
+            24,
+            264,
+            96
+        ],
+        "triage.x_assess_triage__mutmut_73": [
+            265,
+            24,
+            265,
+            59
+        ],
+        "triage.x_assess_triage__mutmut_74": [
+            265,
+            24,
+            265,
+            59
+        ],
+        "triage.x_assess_triage__mutmut_75": [
+            265,
+            24,
+            265,
+            59
+        ],
+        "triage.x_assess_triage__mutmut_76": [
+            265,
+            70,
+            265,
+            73
+        ],
+        "triage.x_assess_triage__mutmut_77": [
+            271,
+            8,
+            272,
+            57
+        ],
+        "triage.x_assess_triage__mutmut_78": [
+            271,
+            8,
+            272,
+            57
+        ],
+        "triage.x_assess_triage__mutmut_79": [
+            271,
+            8,
+            272,
+            57
+        ],
+        "triage.x_assess_triage__mutmut_80": [
+            271,
+            8,
+            272,
+            57
+        ],
+        "triage.x_assess_triage__mutmut_81": [
+            271,
+            8,
+            272,
+            57
+        ],
+        "triage.x_assess_triage__mutmut_82": [
+            271,
+            8,
+            272,
+            57
+        ],
+        "triage.x_assess_triage__mutmut_83": [
+            271,
+            22,
+            271,
+            85
+        ],
+        "triage.x_assess_triage__mutmut_84": [
+            271,
+            22,
+            271,
+            85
+        ],
+        "triage.x_assess_triage__mutmut_85": [
+            271,
+            22,
+            271,
+            85
+        ],
+        "triage.x_assess_triage__mutmut_86": [
+            272,
+            22,
+            272,
+            31
+        ],
+        "triage.x_assess_triage__mutmut_87": [
+            272,
+            42,
+            272,
+            50
+        ],
+        "triage.x_assess_triage__mutmut_88": [
+            272,
+            52,
+            272,
+            55
+        ]
+    },
+    "removed_span_by_key": {
+        "triage.x__deterministic_assessment__mutmut_1": [
+            86,
+            20,
+            86,
+            80
+        ],
+        "triage.x__deterministic_assessment__mutmut_3": [
+            86,
+            29,
+            86,
+            71
+        ],
+        "triage.x__deterministic_assessment__mutmut_6": [
+            86,
+            58,
+            86,
+            70
+        ],
+        "triage.x__deterministic_assessment__mutmut_7": [
+            88,
+            27,
+            88,
+            29
+        ],
+        "triage.x__deterministic_assessment__mutmut_18": [
+            94,
+            25,
+            94,
+            61
+        ],
+        "triage.x__deterministic_assessment__mutmut_25": [
+            97,
+            29,
+            97,
+            45
+        ],
+        "triage.x__deterministic_assessment__mutmut_29": [
+            102,
+            12,
+            103,
+            72
+        ],
+        "triage.x__deterministic_assessment__mutmut_33": [
+            105,
+            18,
+            108,
+            9
+        ],
+        "triage.x__deterministic_assessment__mutmut_49": [
+            112,
+            12,
+            113,
+            49
+        ],
+        "triage.x__deterministic_assessment__mutmut_53": [
+            115,
+            18,
+            118,
+            9
+        ],
+        "triage.x__deterministic_assessment__mutmut_63": [
+            122,
+            12,
+            123,
+            53
+        ],
+        "triage.x__deterministic_assessment__mutmut_67": [
+            125,
+            18,
+            128,
+            9
+        ],
+        "triage.x__deterministic_assessment__mutmut_78": [
+            132,
+            15,
+            132,
+            53
+        ],
+        "triage.x__strip_fence__mutmut_1": [
+            187,
+            10,
+            187,
+            21
+        ],
+        "triage.x__strip_fence__mutmut_2": [
+            188,
+            12,
+            188,
+            37
+        ],
+        "triage.x__parse_llm_output__mutmut_1": [
+            195,
+            15,
+            195,
+            44
+        ],
+        "triage.x__parse_llm_output__mutmut_2": [
+            195,
+            26,
+            195,
+            43
+        ],
+        "triage.x__parse_llm_output__mutmut_4": [
+            199,
+            14,
+            199,
+            50
+        ],
+        "triage.x__parse_llm_output__mutmut_6": [
+            199,
+            18,
+            199,
+            41
+        ],
+        "triage.x__parse_llm_output__mutmut_21": [
+            201,
+            18,
+            201,
+            34
+        ],
+        "triage.x__parse_llm_output__mutmut_22": [
+            204,
+            12,
+            204,
+            31
+        ],
+        "triage.x__parse_llm_output__mutmut_29": [
+            210,
+            21,
+            210,
+            71
+        ],
+        "triage.x__parse_llm_output__mutmut_30": [
+            210,
+            27,
+            210,
+            70
+        ],
+        "triage.x__parse_llm_output__mutmut_32": [
+            210,
+            50,
+            210,
+            69
+        ],
+        "triage.x__parse_llm_output__mutmut_34": [
+            210,
+            50,
+            210,
+            69
+        ],
+        "triage.x__parse_llm_output__mutmut_37": [
+            212,
+            21,
+            212,
+            40
+        ],
+        "triage.x__parse_llm_output__mutmut_38": [
+            213,
+            17,
+            213,
+            47
+        ],
+        "triage.x__parse_llm_output__mutmut_40": [
+            213,
+            26,
+            213,
+            46
+        ],
+        "triage.x__parse_llm_output__mutmut_42": [
+            213,
+            26,
+            213,
+            46
+        ],
+        "triage.x__parse_llm_output__mutmut_50": [
+            217,
+            8,
+            217,
+            74
+        ],
+        "triage.x__parse_llm_output__mutmut_51": [
+            218,
+            8,
+            218,
+            104
+        ],
+        "triage.x__parse_llm_output__mutmut_52": [
+            219,
+            8,
+            219,
+            62
+        ],
+        "triage.x__parse_llm_output__mutmut_53": [
+            220,
+            8,
+            220,
+            92
+        ],
+        "triage.x__parse_llm_output__mutmut_57": [
+            217,
+            8,
+            217,
+            74
+        ],
+        "triage.x__parse_llm_output__mutmut_58": [
+            218,
+            8,
+            218,
+            104
+        ],
+        "triage.x__parse_llm_output__mutmut_59": [
+            219,
+            8,
+            219,
+            62
+        ],
+        "triage.x__parse_llm_output__mutmut_60": [
+            220,
+            8,
+            220,
+            92
+        ],
+        "triage.x__parse_llm_output__mutmut_63": [
+            217,
+            22,
+            217,
+            65
+        ],
+        "triage.x__parse_llm_output__mutmut_68": [
+            218,
+            32,
+            218,
+            95
+        ],
+        "triage.x_assess_triage__mutmut_1": [
+            230,
+            20,
+            230,
+            50
+        ],
+        "triage.x_assess_triage__mutmut_3": [
+            231,
+            10,
+            231,
+            20
+        ],
+        "triage.x_assess_triage__mutmut_5": [
+            235,
+            13,
+            246,
+            6
+        ],
+        "triage.x_assess_triage__mutmut_6": [
+            235,
+            46,
+            246,
+            5
+        ],
+        "triage.x_assess_triage__mutmut_11": [
+            248,
+            16,
+            248,
+            28
+        ],
+        "triage.x_assess_triage__mutmut_13": [
+            249,
+            15,
+            257,
+            10
+        ],
+        "triage.x_assess_triage__mutmut_14": [
+            249,
+            28,
+            257,
+            9
+        ],
+        "triage.x_assess_triage__mutmut_21": [
+            251,
+            34,
+            251,
+            46
+        ],
+        "triage.x_assess_triage__mutmut_53": [
+            258,
+            18,
+            258,
+            36
+        ],
+        "triage.x_assess_triage__mutmut_60": [
+            262,
+            17,
+            262,
+            58
+        ],
+        "triage.x_assess_triage__mutmut_66": [
+            264,
+            24,
+            265,
+            59
+        ],
+        "triage.x_assess_triage__mutmut_67": [
+            265,
+            61,
+            265,
+            74
+        ],
+        "triage.x_assess_triage__mutmut_68": [
+            264,
+            24,
+            265,
+            59
+        ],
+        "triage.x_assess_triage__mutmut_69": [
+            265,
+            61,
+            265,
+            74
+        ],
+        "triage.x_assess_triage__mutmut_78": [
+            272,
+            22,
+            272,
+            40
+        ],
+        "triage.x_assess_triage__mutmut_79": [
+            272,
+            42,
+            272,
+            56
+        ],
+        "triage.x_assess_triage__mutmut_81": [
+            272,
+            22,
+            272,
+            40
+        ],
+        "triage.x_assess_triage__mutmut_82": [
+            272,
+            42,
+            272,
+            56
+        ]
+    }
+}

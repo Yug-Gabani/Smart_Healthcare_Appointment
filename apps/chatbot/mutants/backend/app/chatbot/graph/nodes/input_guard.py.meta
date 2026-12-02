@@ -1,0 +1,773 @@
+{
+    "exit_code_by_key": {
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_1": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_2": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_3": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_4": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_5": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_6": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_7": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_8": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_9": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_10": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_11": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_12": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_13": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_14": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_15": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_16": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_17": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_18": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_19": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_20": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_21": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_22": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_23": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_24": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_25": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_26": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_27": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_28": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_29": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_30": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_31": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_32": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_33": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_34": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_35": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_36": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_37": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_38": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_39": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_40": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_41": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_42": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_43": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_44": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_45": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_46": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_47": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_48": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_49": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_50": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_51": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_52": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_53": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_54": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_55": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_56": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_57": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_58": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_59": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_60": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_61": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_62": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_63": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_64": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_65": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_66": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_67": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_68": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_69": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_70": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_71": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_72": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_73": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_74": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_75": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_76": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_77": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_78": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_79": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_80": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_81": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_82": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_83": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_84": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_85": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_86": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_87": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_88": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_89": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_90": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_91": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_92": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_93": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_94": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_95": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_96": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_97": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_98": null,
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_99": null
+    },
+    "hash_by_function_name": {
+        "x_input_guard_node": "2b6c07fcb4aa"
+    },
+    "type_check_error_by_key": {},
+    "durations_by_key": {},
+    "estimated_durations_by_key": {},
+    "source_span_by_key": {
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_1": [
+            37,
+            4,
+            37,
+            28
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_2": [
+            38,
+            4,
+            38,
+            51
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_3": [
+            38,
+            16,
+            38,
+            43
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_4": [
+            38,
+            16,
+            38,
+            43
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_5": [
+            38,
+            16,
+            38,
+            43
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_6": [
+            38,
+            16,
+            38,
+            43
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_7": [
+            38,
+            26,
+            38,
+            38
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_8": [
+            38,
+            26,
+            38,
+            38
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_9": [
+            38,
+            40,
+            38,
+            42
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_10": [
+            41,
+            21,
+            41,
+            54
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_11": [
+            43,
+            12,
+            43,
+            29
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_12": [
+            43,
+            12,
+            43,
+            29
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_13": [
+            43,
+            31,
+            43,
+            35
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_14": [
+            52,
+            12,
+            52,
+            24
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_15": [
+            52,
+            12,
+            52,
+            24
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_16": [
+            52,
+            26,
+            52,
+            35
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_17": [
+            52,
+            26,
+            52,
+            35
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_18": [
+            53,
+            12,
+            53,
+            29
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_19": [
+            53,
+            12,
+            53,
+            29
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_20": [
+            53,
+            34,
+            53,
+            66
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_21": [
+            53,
+            34,
+            53,
+            66
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_22": [
+            53,
+            34,
+            53,
+            66
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_23": [
+            53,
+            34,
+            53,
+            66
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_24": [
+            53,
+            44,
+            53,
+            61
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_25": [
+            53,
+            44,
+            53,
+            61
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_26": [
+            53,
+            68,
+            53,
+            81
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_27": [
+            53,
+            68,
+            53,
+            81
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_28": [
+            53,
+            83,
+            53,
+            116
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_29": [
+            53,
+            84,
+            53,
+            108
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_30": [
+            53,
+            112,
+            53,
+            116
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_31": [
+            57,
+            4,
+            57,
+            35
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_32": [
+            57,
+            18,
+            57,
+            35
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_33": [
+            59,
+            11,
+            59,
+            42
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_34": [
+            59,
+            11,
+            59,
+            42
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_35": [
+            59,
+            11,
+            59,
+            42
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_36": [
+            59,
+            11,
+            59,
+            42
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_37": [
+            61,
+            16,
+            61,
+            33
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_38": [
+            61,
+            16,
+            61,
+            33
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_39": [
+            61,
+            35,
+            61,
+            39
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_40": [
+            63,
+            20,
+            63,
+            101
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_41": [
+            63,
+            20,
+            63,
+            101
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_42": [
+            63,
+            20,
+            63,
+            101
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_43": [
+            67,
+            20,
+            67,
+            101
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_44": [
+            67,
+            20,
+            67,
+            101
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_45": [
+            67,
+            20,
+            67,
+            101
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_46": [
+            70,
+            16,
+            70,
+            28
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_47": [
+            70,
+            16,
+            70,
+            28
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_48": [
+            70,
+            30,
+            70,
+            39
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_49": [
+            70,
+            30,
+            70,
+            39
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_50": [
+            71,
+            16,
+            71,
+            33
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_51": [
+            71,
+            16,
+            71,
+            33
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_52": [
+            71,
+            38,
+            71,
+            70
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_53": [
+            71,
+            38,
+            71,
+            70
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_54": [
+            71,
+            38,
+            71,
+            70
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_55": [
+            71,
+            38,
+            71,
+            70
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_56": [
+            71,
+            48,
+            71,
+            65
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_57": [
+            71,
+            48,
+            71,
+            65
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_58": [
+            71,
+            72,
+            71,
+            85
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_59": [
+            71,
+            72,
+            71,
+            85
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_60": [
+            71,
+            87,
+            71,
+            120
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_61": [
+            71,
+            88,
+            71,
+            112
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_62": [
+            71,
+            116,
+            71,
+            120
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_63": [
+            75,
+            4,
+            75,
+            25
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_64": [
+            77,
+            4,
+            77,
+            64
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_65": [
+            77,
+            16,
+            77,
+            64
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_66": [
+            77,
+            16,
+            77,
+            64
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_67": [
+            77,
+            16,
+            77,
+            64
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_68": [
+            77,
+            16,
+            77,
+            64
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_69": [
+            77,
+            16,
+            77,
+            64
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_70": [
+            77,
+            16,
+            77,
+            64
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_71": [
+            77,
+            36,
+            77,
+            52
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_72": [
+            77,
+            36,
+            77,
+            52
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_73": [
+            79,
+            4,
+            79,
+            68
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_74": [
+            79,
+            16,
+            79,
+            68
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_75": [
+            79,
+            16,
+            79,
+            68
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_76": [
+            79,
+            16,
+            79,
+            68
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_77": [
+            79,
+            16,
+            79,
+            68
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_78": [
+            79,
+            16,
+            79,
+            68
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_79": [
+            79,
+            16,
+            79,
+            68
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_80": [
+            79,
+            38,
+            79,
+            56
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_81": [
+            79,
+            38,
+            79,
+            56
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_82": [
+            82,
+            8,
+            82,
+            25
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_83": [
+            82,
+            8,
+            82,
+            25
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_84": [
+            83,
+            8,
+            83,
+            25
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_85": [
+            83,
+            8,
+            83,
+            25
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_86": [
+            83,
+            27,
+            83,
+            32
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_87": [
+            84,
+            8,
+            84,
+            25
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_88": [
+            84,
+            8,
+            84,
+            25
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_89": [
+            84,
+            30,
+            84,
+            62
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_90": [
+            84,
+            30,
+            84,
+            62
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_91": [
+            84,
+            30,
+            84,
+            62
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_92": [
+            84,
+            30,
+            84,
+            62
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_93": [
+            84,
+            40,
+            84,
+            57
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_94": [
+            84,
+            40,
+            84,
+            57
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_95": [
+            84,
+            64,
+            84,
+            77
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_96": [
+            84,
+            64,
+            84,
+            77
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_97": [
+            84,
+            79,
+            84,
+            112
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_98": [
+            84,
+            80,
+            84,
+            104
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_99": [
+            84,
+            108,
+            84,
+            112
+        ]
+    },
+    "removed_span_by_key": {
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_1": [
+            37,
+            17,
+            37,
+            28
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_2": [
+            38,
+            16,
+            38,
+            51
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_21": [
+            53,
+            63,
+            53,
+            65
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_23": [
+            53,
+            63,
+            53,
+            65
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_31": [
+            57,
+            18,
+            57,
+            35
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_53": [
+            71,
+            67,
+            71,
+            69
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_55": [
+            71,
+            67,
+            71,
+            69
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_64": [
+            77,
+            16,
+            77,
+            64
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_73": [
+            79,
+            16,
+            79,
+            68
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_90": [
+            84,
+            59,
+            84,
+            61
+        ],
+        "backend.app.chatbot.graph.nodes.input_guard.x_input_guard_node__mutmut_92": [
+            84,
+            59,
+            84,
+            61
+        ]
+    }
+}

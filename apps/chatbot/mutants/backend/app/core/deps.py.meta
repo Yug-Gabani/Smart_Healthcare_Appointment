@@ -1,0 +1,163 @@
+{
+    "exit_code_by_key": {
+        "backend.app.core.deps.x_get_optional_current_user__mutmut_1": null,
+        "backend.app.core.deps.x_get_optional_current_user__mutmut_2": null,
+        "backend.app.core.deps.x_get_optional_current_user__mutmut_3": null,
+        "backend.app.core.deps.x_get_optional_current_user__mutmut_4": null,
+        "backend.app.core.deps.x_get_optional_current_user__mutmut_5": null,
+        "backend.app.core.deps.x_get_optional_current_user__mutmut_6": null,
+        "backend.app.core.deps.x_get_optional_current_user__mutmut_7": null,
+        "backend.app.core.deps.x_get_optional_current_user__mutmut_8": null,
+        "backend.app.core.deps.x_get_optional_current_user__mutmut_9": null,
+        "backend.app.core.deps.x_get_optional_current_user__mutmut_10": null,
+        "backend.app.core.deps.x_get_optional_current_user__mutmut_11": null,
+        "backend.app.core.deps.x_get_optional_current_user__mutmut_12": null,
+        "backend.app.core.deps.x_get_optional_current_user__mutmut_13": null,
+        "backend.app.core.deps.x_get_optional_current_user__mutmut_14": null,
+        "backend.app.core.deps.x_get_optional_current_user__mutmut_15": null,
+        "backend.app.core.deps.x_get_optional_current_user__mutmut_16": null,
+        "backend.app.core.deps.x_get_optional_current_user__mutmut_17": null
+    },
+    "hash_by_function_name": {
+        "x_get_optional_current_user": "0842ee7b4d89"
+    },
+    "type_check_error_by_key": {},
+    "durations_by_key": {},
+    "estimated_durations_by_key": {},
+    "source_span_by_key": {
+        "backend.app.core.deps.x_get_optional_current_user__mutmut_1": [
+            22,
+            7,
+            22,
+            16
+        ],
+        "backend.app.core.deps.x_get_optional_current_user__mutmut_2": [
+            24,
+            4,
+            24,
+            40
+        ],
+        "backend.app.core.deps.x_get_optional_current_user__mutmut_3": [
+            24,
+            14,
+            24,
+            40
+        ],
+        "backend.app.core.deps.x_get_optional_current_user__mutmut_4": [
+            25,
+            7,
+            25,
+            42
+        ],
+        "backend.app.core.deps.x_get_optional_current_user__mutmut_5": [
+            25,
+            7,
+            25,
+            18
+        ],
+        "backend.app.core.deps.x_get_optional_current_user__mutmut_6": [
+            25,
+            22,
+            25,
+            27
+        ],
+        "backend.app.core.deps.x_get_optional_current_user__mutmut_7": [
+            25,
+            22,
+            25,
+            27
+        ],
+        "backend.app.core.deps.x_get_optional_current_user__mutmut_8": [
+            25,
+            28,
+            25,
+            34
+        ],
+        "backend.app.core.deps.x_get_optional_current_user__mutmut_9": [
+            27,
+            4,
+            27,
+            28
+        ],
+        "backend.app.core.deps.x_get_optional_current_user__mutmut_10": [
+            27,
+            22,
+            27,
+            27
+        ],
+        "backend.app.core.deps.x_get_optional_current_user__mutmut_11": [
+            27,
+            22,
+            27,
+            27
+        ],
+        "backend.app.core.deps.x_get_optional_current_user__mutmut_12": [
+            28,
+            4,
+            28,
+            74
+        ],
+        "backend.app.core.deps.x_get_optional_current_user__mutmut_13": [
+            28,
+            19,
+            28,
+            74
+        ],
+        "backend.app.core.deps.x_get_optional_current_user__mutmut_14": [
+            28,
+            30,
+            28,
+            73
+        ],
+        "backend.app.core.deps.x_get_optional_current_user__mutmut_15": [
+            28,
+            30,
+            28,
+            42
+        ],
+        "backend.app.core.deps.x_get_optional_current_user__mutmut_16": [
+            28,
+            56,
+            28,
+            72
+        ],
+        "backend.app.core.deps.x_get_optional_current_user__mutmut_17": [
+            28,
+            60,
+            28,
+            72
+        ]
+    },
+    "removed_span_by_key": {
+        "backend.app.core.deps.x_get_optional_current_user__mutmut_2": [
+            24,
+            14,
+            24,
+            40
+        ],
+        "backend.app.core.deps.x_get_optional_current_user__mutmut_9": [
+            27,
+            14,
+            27,
+            28
+        ],
+        "backend.app.core.deps.x_get_optional_current_user__mutmut_12": [
+            28,
+            13,
+            28,
+            74
+        ],
+        "backend.app.core.deps.x_get_optional_current_user__mutmut_13": [
+            28,
+            30,
+            28,
+            73
+        ],
+        "backend.app.core.deps.x_get_optional_current_user__mutmut_14": [
+            28,
+            49,
+            28,
+            72
+        ]
+    }
+}

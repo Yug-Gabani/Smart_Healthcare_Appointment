@@ -1,0 +1,2717 @@
+{
+    "exit_code_by_key": {
+        "history_summary.x_fallback_summary__mutmut_1": 1,
+        "history_summary.x_fallback_summary__mutmut_2": 1,
+        "history_summary.x_fallback_summary__mutmut_3": 1,
+        "history_summary.x_fallback_summary__mutmut_4": 0,
+        "history_summary.x_fallback_summary__mutmut_5": 1,
+        "history_summary.x_fallback_summary__mutmut_6": 1,
+        "history_summary.x_fallback_summary__mutmut_7": 0,
+        "history_summary.x_fallback_summary__mutmut_8": 0,
+        "history_summary.x_fallback_summary__mutmut_9": 0,
+        "history_summary.x_fallback_summary__mutmut_10": 0,
+        "history_summary.x_fallback_summary__mutmut_11": 1,
+        "history_summary.x_fallback_summary__mutmut_12": 1,
+        "history_summary.x_fallback_summary__mutmut_13": 1,
+        "history_summary.x_fallback_summary__mutmut_14": 1,
+        "history_summary.x_fallback_summary__mutmut_15": 1,
+        "history_summary.x_fallback_summary__mutmut_16": 0,
+        "history_summary.x_fallback_summary__mutmut_17": 0,
+        "history_summary.x_fallback_summary__mutmut_18": 0,
+        "history_summary.x_fallback_summary__mutmut_19": 0,
+        "history_summary.x_fallback_summary__mutmut_20": 0,
+        "history_summary.x_fallback_summary__mutmut_21": 0,
+        "history_summary.x_fallback_summary__mutmut_22": 1,
+        "history_summary.x_fallback_summary__mutmut_23": 0,
+        "history_summary.x_fallback_summary__mutmut_24": 0,
+        "history_summary.x_fallback_summary__mutmut_25": 0,
+        "history_summary.x_fallback_summary__mutmut_26": 0,
+        "history_summary.x_fallback_summary__mutmut_27": 1,
+        "history_summary.x_fallback_summary__mutmut_28": 0,
+        "history_summary.x_fallback_summary__mutmut_29": 0,
+        "history_summary.x_fallback_summary__mutmut_30": 0,
+        "history_summary.x_fallback_summary__mutmut_31": 0,
+        "history_summary.x_fallback_summary__mutmut_32": 1,
+        "history_summary.x_fallback_summary__mutmut_33": 1,
+        "history_summary.x_fallback_summary__mutmut_34": 1,
+        "history_summary.x_fallback_summary__mutmut_35": 0,
+        "history_summary.x_fallback_summary__mutmut_36": 0,
+        "history_summary.x_fallback_summary__mutmut_37": 0,
+        "history_summary.x_fallback_summary__mutmut_38": 0,
+        "history_summary.x_fallback_summary__mutmut_39": 0,
+        "history_summary.x_fallback_summary__mutmut_40": 0,
+        "history_summary.x_fallback_summary__mutmut_41": 0,
+        "history_summary.x_fallback_summary__mutmut_42": 0,
+        "history_summary.x_fallback_summary__mutmut_43": 0,
+        "history_summary.x_fallback_summary__mutmut_44": 0,
+        "history_summary.x_fallback_summary__mutmut_45": 0,
+        "history_summary.x_fallback_summary__mutmut_46": 0,
+        "history_summary.x_fallback_summary__mutmut_47": 0,
+        "history_summary.x_fallback_summary__mutmut_48": 0,
+        "history_summary.x_fallback_summary__mutmut_49": 0,
+        "history_summary.x_fallback_summary__mutmut_50": 1,
+        "history_summary.x_fallback_summary__mutmut_51": 1,
+        "history_summary.x_fallback_summary__mutmut_52": 1,
+        "history_summary.x_fallback_summary__mutmut_53": 0,
+        "history_summary.x_fallback_summary__mutmut_54": 1,
+        "history_summary.x_fallback_summary__mutmut_55": 1,
+        "history_summary.x_fallback_summary__mutmut_56": 0,
+        "history_summary.x_fallback_summary__mutmut_57": 1,
+        "history_summary.x_fallback_summary__mutmut_58": 1,
+        "history_summary.x_fallback_summary__mutmut_59": 0,
+        "history_summary.x_fallback_summary__mutmut_60": 1,
+        "history_summary.x_fallback_summary__mutmut_61": 1,
+        "history_summary.x_fallback_summary__mutmut_62": 0,
+        "history_summary.x_fallback_summary__mutmut_63": 0,
+        "history_summary.x_fallback_summary__mutmut_64": 0,
+        "history_summary.x_fallback_summary__mutmut_65": 1,
+        "history_summary.x_fallback_summary__mutmut_66": 1,
+        "history_summary.x_fallback_summary__mutmut_67": 1,
+        "history_summary.x_fallback_summary__mutmut_68": 1,
+        "history_summary.x_fallback_summary__mutmut_69": 0,
+        "history_summary.x_fallback_summary__mutmut_70": 0,
+        "history_summary.x_fallback_summary__mutmut_71": 1,
+        "history_summary.x_fallback_summary__mutmut_72": 0,
+        "history_summary.x_fallback_summary__mutmut_73": 0,
+        "history_summary.x_fallback_summary__mutmut_74": 1,
+        "history_summary.x_fallback_summary__mutmut_75": 0,
+        "history_summary.x_fallback_summary__mutmut_76": 0,
+        "history_summary.x_fallback_summary__mutmut_77": 0,
+        "history_summary.x_fallback_summary__mutmut_78": 0,
+        "history_summary.x_fallback_summary__mutmut_79": 1,
+        "history_summary.x_fallback_summary__mutmut_80": 1,
+        "history_summary.x_fallback_summary__mutmut_81": 0,
+        "history_summary.x_fallback_summary__mutmut_82": 0,
+        "history_summary.x_fallback_summary__mutmut_83": 1,
+        "history_summary.x_fallback_summary__mutmut_84": 0,
+        "history_summary.x_fallback_summary__mutmut_85": 0,
+        "history_summary.x_fallback_summary__mutmut_86": 0,
+        "history_summary.x_fallback_summary__mutmut_87": 1,
+        "history_summary.x_fallback_summary__mutmut_88": 0,
+        "history_summary.x_fallback_summary__mutmut_89": 0,
+        "history_summary.x_fallback_summary__mutmut_90": 0,
+        "history_summary.x_fallback_summary__mutmut_91": 1,
+        "history_summary.x_fallback_summary__mutmut_92": 1,
+        "history_summary.x_fallback_summary__mutmut_93": 0,
+        "history_summary.x_fallback_summary__mutmut_94": 1,
+        "history_summary.x_fallback_summary__mutmut_95": 1,
+        "history_summary.x_fallback_summary__mutmut_96": 1,
+        "history_summary.x_fallback_summary__mutmut_97": 1,
+        "history_summary.x_fallback_summary__mutmut_98": 1,
+        "history_summary.x_fallback_summary__mutmut_99": 1,
+        "history_summary.x_fallback_summary__mutmut_100": 1,
+        "history_summary.x_fallback_summary__mutmut_101": 1,
+        "history_summary.x_fallback_summary__mutmut_102": 1,
+        "history_summary.x_fallback_summary__mutmut_103": 1,
+        "history_summary.x_fallback_summary__mutmut_104": 1,
+        "history_summary.x_fallback_summary__mutmut_105": 0,
+        "history_summary.x_fallback_summary__mutmut_106": 0,
+        "history_summary.x_fallback_summary__mutmut_107": 0,
+        "history_summary.x_fallback_summary__mutmut_108": 1,
+        "history_summary.x_fallback_summary__mutmut_109": 0,
+        "history_summary.x_fallback_summary__mutmut_110": 0,
+        "history_summary.x_fallback_summary__mutmut_111": 1,
+        "history_summary.x_summarize_patient_history__mutmut_1": 1,
+        "history_summary.x_summarize_patient_history__mutmut_2": 0,
+        "history_summary.x_summarize_patient_history__mutmut_3": 0,
+        "history_summary.x_summarize_patient_history__mutmut_4": 0,
+        "history_summary.x_summarize_patient_history__mutmut_5": 0,
+        "history_summary.x_summarize_patient_history__mutmut_6": 0,
+        "history_summary.x_summarize_patient_history__mutmut_7": 0,
+        "history_summary.x_summarize_patient_history__mutmut_8": 0,
+        "history_summary.x_summarize_patient_history__mutmut_9": 0,
+        "history_summary.x_summarize_patient_history__mutmut_10": 0,
+        "history_summary.x_summarize_patient_history__mutmut_11": 0,
+        "history_summary.x_summarize_patient_history__mutmut_12": 0,
+        "history_summary.x_summarize_patient_history__mutmut_13": 1,
+        "history_summary.x_summarize_patient_history__mutmut_14": 1,
+        "history_summary.x_summarize_patient_history__mutmut_15": 0,
+        "history_summary.x_summarize_patient_history__mutmut_16": 0,
+        "history_summary.x_summarize_patient_history__mutmut_17": 1,
+        "history_summary.x_summarize_patient_history__mutmut_18": 0,
+        "history_summary.x_summarize_patient_history__mutmut_19": 0,
+        "history_summary.x_summarize_patient_history__mutmut_20": 0,
+        "history_summary.x_summarize_patient_history__mutmut_21": 0,
+        "history_summary.x_summarize_patient_history__mutmut_22": 0,
+        "history_summary.x_summarize_patient_history__mutmut_23": 0,
+        "history_summary.x_summarize_patient_history__mutmut_24": 0,
+        "history_summary.x_summarize_patient_history__mutmut_25": 0,
+        "history_summary.x_summarize_patient_history__mutmut_26": 0,
+        "history_summary.x_summarize_patient_history__mutmut_27": 0,
+        "history_summary.x_summarize_patient_history__mutmut_28": 1,
+        "history_summary.x_summarize_patient_history__mutmut_29": 0,
+        "history_summary.x_summarize_patient_history__mutmut_30": 0,
+        "history_summary.x_summarize_patient_history__mutmut_31": 0,
+        "history_summary.x_summarize_patient_history__mutmut_32": 0,
+        "history_summary.x_summarize_patient_history__mutmut_33": 0,
+        "history_summary.x_summarize_patient_history__mutmut_34": 0,
+        "history_summary.x_summarize_patient_history__mutmut_35": 0,
+        "history_summary.x_summarize_patient_history__mutmut_36": 0,
+        "history_summary.x_summarize_patient_history__mutmut_37": 0,
+        "history_summary.x_summarize_patient_history__mutmut_38": 0,
+        "history_summary.x_summarize_patient_history__mutmut_39": 1,
+        "history_summary.x_summarize_patient_history__mutmut_40": 0,
+        "history_summary.x_summarize_patient_history__mutmut_41": 0,
+        "history_summary.x_summarize_patient_history__mutmut_42": 1,
+        "history_summary.x_summarize_patient_history__mutmut_43": 0,
+        "history_summary.x_summarize_patient_history__mutmut_44": 0,
+        "history_summary.x_summarize_patient_history__mutmut_45": 0,
+        "history_summary.x_summarize_patient_history__mutmut_46": 0,
+        "history_summary.x_summarize_patient_history__mutmut_47": 0,
+        "history_summary.x_summarize_patient_history__mutmut_48": 0,
+        "history_summary.x_summarize_patient_history__mutmut_49": 0,
+        "history_summary.x_summarize_patient_history__mutmut_50": 0,
+        "history_summary.x_summarize_patient_history__mutmut_51": 1,
+        "history_summary.x_summarize_patient_history__mutmut_52": 1,
+        "history_summary.x_summarize_patient_history__mutmut_53": 1,
+        "history_summary.x_summarize_patient_history__mutmut_54": 1,
+        "history_summary.x_summarize_patient_history__mutmut_55": 1,
+        "history_summary.x_summarize_patient_history__mutmut_56": 1,
+        "history_summary.x_summarize_patient_history__mutmut_57": 1,
+        "history_summary.x_summarize_patient_history__mutmut_58": 1,
+        "history_summary.x_summarize_patient_history__mutmut_59": 1,
+        "history_summary.x_summarize_patient_history__mutmut_60": 0,
+        "history_summary.x_summarize_patient_history__mutmut_61": 0,
+        "history_summary.x_summarize_patient_history__mutmut_62": 0,
+        "history_summary.x_summarize_patient_history__mutmut_63": 0,
+        "history_summary.x_summarize_patient_history__mutmut_64": 0,
+        "history_summary.x_summarize_patient_history__mutmut_65": 0,
+        "history_summary.x_summarize_patient_history__mutmut_66": 1,
+        "history_summary.x_summarize_patient_history__mutmut_67": 1,
+        "history_summary.x_summarize_patient_history__mutmut_68": 0,
+        "history_summary.x_summarize_patient_history__mutmut_69": 0,
+        "history_summary.x_summarize_patient_history__mutmut_70": 0,
+        "history_summary.x_summarize_patient_history__mutmut_71": 0,
+        "history_summary.x_summarize_patient_history__mutmut_72": 1,
+        "history_summary.x_summarize_patient_history__mutmut_73": 1,
+        "history_summary.x_summarize_patient_history__mutmut_74": 0,
+        "history_summary.x_summarize_patient_history__mutmut_75": 0,
+        "history_summary.x_summarize_patient_history__mutmut_76": 0,
+        "history_summary.x_summarize_patient_history__mutmut_77": 0,
+        "history_summary.x_summarize_patient_history__mutmut_78": 1,
+        "history_summary.x_summarize_patient_history__mutmut_79": 1,
+        "history_summary.x_summarize_patient_history__mutmut_80": 0,
+        "history_summary.x_summarize_patient_history__mutmut_81": 0,
+        "history_summary.x_summarize_patient_history__mutmut_82": 0,
+        "history_summary.x_summarize_patient_history__mutmut_83": 0,
+        "history_summary.x_summarize_patient_history__mutmut_84": 1,
+        "history_summary.x_summarize_patient_history__mutmut_85": 1,
+        "history_summary.x_summarize_patient_history__mutmut_86": 0,
+        "history_summary.x_summarize_patient_history__mutmut_87": 0,
+        "history_summary.x_summarize_patient_history__mutmut_88": 0,
+        "history_summary.x_summarize_patient_history__mutmut_89": 0,
+        "history_summary.x_summarize_patient_history__mutmut_90": 1,
+        "history_summary.x_summarize_patient_history__mutmut_91": 1,
+        "history_summary.x_summarize_patient_history__mutmut_92": 0,
+        "history_summary.x_summarize_patient_history__mutmut_93": 0,
+        "history_summary.x_summarize_patient_history__mutmut_94": 0,
+        "history_summary.x_summarize_patient_history__mutmut_95": 0,
+        "history_summary.x_summarize_patient_history__mutmut_96": 1,
+        "history_summary.x_summarize_patient_history__mutmut_97": 1,
+        "history_summary.x_summarize_patient_history__mutmut_98": 1,
+        "history_summary.x_summarize_patient_history__mutmut_99": 1,
+        "history_summary.x_summarize_patient_history__mutmut_100": 1,
+        "history_summary.x_summarize_patient_history__mutmut_101": 1,
+        "history_summary.x_summarize_patient_history__mutmut_102": 1,
+        "history_summary.x_summarize_patient_history__mutmut_103": 1,
+        "history_summary.x_summarize_patient_history__mutmut_104": 1,
+        "history_summary.x_summarize_patient_history__mutmut_105": 1,
+        "history_summary.x_summarize_patient_history__mutmut_106": 1,
+        "history_summary.x_summarize_patient_history__mutmut_107": 1,
+        "history_summary.x_summarize_patient_history__mutmut_108": 0,
+        "history_summary.x_summarize_patient_history__mutmut_109": 1,
+        "history_summary.x_summarize_patient_history__mutmut_110": 1,
+        "history_summary.x_summarize_patient_history__mutmut_111": 0,
+        "history_summary.x_summarize_patient_history__mutmut_112": 0,
+        "history_summary.x_summarize_patient_history__mutmut_113": 0,
+        "history_summary.x_summarize_patient_history__mutmut_114": 0,
+        "history_summary.x_summarize_patient_history__mutmut_115": 1,
+        "history_summary.x_summarize_patient_history__mutmut_116": 1,
+        "history_summary.x_summarize_patient_history__mutmut_117": 1,
+        "history_summary.x_summarize_patient_history__mutmut_118": 1,
+        "history_summary.x_summarize_patient_history__mutmut_119": 1,
+        "history_summary.x_summarize_patient_history__mutmut_120": 1,
+        "history_summary.x_summarize_patient_history__mutmut_121": 1,
+        "history_summary.x_summarize_patient_history__mutmut_122": 1,
+        "history_summary.x_summarize_patient_history__mutmut_123": 1,
+        "history_summary.x_summarize_patient_history__mutmut_124": 1,
+        "history_summary.x_summarize_patient_history__mutmut_125": 1,
+        "history_summary.x_summarize_patient_history__mutmut_126": 1,
+        "history_summary.x_summarize_patient_history__mutmut_127": 0,
+        "history_summary.x_summarize_patient_history__mutmut_128": 0,
+        "history_summary.x_summarize_patient_history__mutmut_129": 0,
+        "history_summary.x_summarize_patient_history__mutmut_130": 0,
+        "history_summary.x_summarize_patient_history__mutmut_131": 0,
+        "history_summary.x_summarize_patient_history__mutmut_132": 0,
+        "history_summary.x_summarize_patient_history__mutmut_133": 1,
+        "history_summary.x_summarize_patient_history__mutmut_134": 0,
+        "history_summary.x_summarize_patient_history__mutmut_135": 0,
+        "history_summary.x_summarize_patient_history__mutmut_136": 0,
+        "history_summary.x_summarize_patient_history__mutmut_137": 0,
+        "history_summary.x_summarize_patient_history__mutmut_138": 1,
+        "history_summary.x_summarize_patient_history__mutmut_139": 1,
+        "history_summary.x_summarize_patient_history__mutmut_140": 1,
+        "history_summary.x_summarize_patient_history__mutmut_141": 1,
+        "history_summary.x_summarize_patient_history__mutmut_142": 1,
+        "history_summary.x_summarize_patient_history__mutmut_143": 0,
+        "history_summary.x_summarize_patient_history__mutmut_144": 1,
+        "history_summary.x_summarize_patient_history__mutmut_145": 0,
+        "history_summary.x_summarize_patient_history__mutmut_146": 0,
+        "history_summary.x_summarize_patient_history__mutmut_147": 1,
+        "history_summary.x_summarize_patient_history__mutmut_148": 1,
+        "history_summary.x_summarize_patient_history__mutmut_149": 0,
+        "history_summary.x_summarize_patient_history__mutmut_150": 0,
+        "history_summary.x_summarize_patient_history__mutmut_151": 0,
+        "history_summary.x_summarize_patient_history__mutmut_152": 0,
+        "history_summary.x_summarize_patient_history__mutmut_153": 0,
+        "history_summary.x_summarize_patient_history__mutmut_154": 1,
+        "history_summary.x_summarize_patient_history__mutmut_155": 1
+    },
+    "hash_by_function_name": {
+        "x_fallback_summary": "5d476b70ef46",
+        "x_summarize_patient_history": "2ef4b0d10db5"
+    },
+    "type_check_error_by_key": {},
+    "durations_by_key": {
+        "history_summary.x_fallback_summary__mutmut_1": 0.099062,
+        "history_summary.x_fallback_summary__mutmut_5": 0.070489,
+        "history_summary.x_fallback_summary__mutmut_3": 0.100384,
+        "history_summary.x_fallback_summary__mutmut_2": 0.110498,
+        "history_summary.x_fallback_summary__mutmut_4": 0.136176,
+        "history_summary.x_fallback_summary__mutmut_12": 0.065938,
+        "history_summary.x_fallback_summary__mutmut_11": 0.073328,
+        "history_summary.x_fallback_summary__mutmut_6": 0.115125,
+        "history_summary.x_fallback_summary__mutmut_10": 0.103062,
+        "history_summary.x_fallback_summary__mutmut_9": 0.115955,
+        "history_summary.x_fallback_summary__mutmut_8": 0.125637,
+        "history_summary.x_fallback_summary__mutmut_7": 0.139579,
+        "history_summary.x_fallback_summary__mutmut_13": 0.08241,
+        "history_summary.x_fallback_summary__mutmut_14": 0.079422,
+        "history_summary.x_fallback_summary__mutmut_15": 0.08281,
+        "history_summary.x_fallback_summary__mutmut_16": 0.115417,
+        "history_summary.x_fallback_summary__mutmut_17": 0.103615,
+        "history_summary.x_fallback_summary__mutmut_19": 0.09847,
+        "history_summary.x_fallback_summary__mutmut_18": 0.111059,
+        "history_summary.x_fallback_summary__mutmut_22": 0.067124,
+        "history_summary.x_fallback_summary__mutmut_20": 0.111719,
+        "history_summary.x_fallback_summary__mutmut_21": 0.119251,
+        "history_summary.x_fallback_summary__mutmut_27": 0.082625,
+        "history_summary.x_fallback_summary__mutmut_23": 0.147119,
+        "history_summary.x_fallback_summary__mutmut_24": 0.116874,
+        "history_summary.x_fallback_summary__mutmut_28": 0.095466,
+        "history_summary.x_fallback_summary__mutmut_29": 0.095432,
+        "history_summary.x_fallback_summary__mutmut_26": 0.119771,
+        "history_summary.x_fallback_summary__mutmut_30": 0.084768,
+        "history_summary.x_fallback_summary__mutmut_25": 0.135754,
+        "history_summary.x_fallback_summary__mutmut_32": 0.066995,
+        "history_summary.x_fallback_summary__mutmut_33": 0.08041,
+        "history_summary.x_fallback_summary__mutmut_34": 0.078685,
+        "history_summary.x_fallback_summary__mutmut_37": 0.096317,
+        "history_summary.x_fallback_summary__mutmut_35": 0.111862,
+        "history_summary.x_fallback_summary__mutmut_31": 0.143512,
+        "history_summary.x_fallback_summary__mutmut_36": 0.120513,
+        "history_summary.x_fallback_summary__mutmut_39": 0.085964,
+        "history_summary.x_fallback_summary__mutmut_38": 0.124931,
+        "history_summary.x_fallback_summary__mutmut_40": 0.101449,
+        "history_summary.x_fallback_summary__mutmut_41": 0.110906,
+        "history_summary.x_fallback_summary__mutmut_43": 0.103444,
+        "history_summary.x_fallback_summary__mutmut_47": 0.080518,
+        "history_summary.x_fallback_summary__mutmut_46": 0.092264,
+        "history_summary.x_fallback_summary__mutmut_45": 0.104249,
+        "history_summary.x_fallback_summary__mutmut_44": 0.120117,
+        "history_summary.x_fallback_summary__mutmut_42": 0.134154,
+        "history_summary.x_fallback_summary__mutmut_48": 0.084347,
+        "history_summary.x_fallback_summary__mutmut_49": 0.104296,
+        "history_summary.x_fallback_summary__mutmut_52": 0.070773,
+        "history_summary.x_fallback_summary__mutmut_51": 0.080107,
+        "history_summary.x_fallback_summary__mutmut_54": 0.067902,
+        "history_summary.x_fallback_summary__mutmut_55": 0.07406,
+        "history_summary.x_fallback_summary__mutmut_50": 0.109888,
+        "history_summary.x_fallback_summary__mutmut_53": 0.101402,
+        "history_summary.x_fallback_summary__mutmut_58": 0.063334,
+        "history_summary.x_fallback_summary__mutmut_57": 0.075998,
+        "history_summary.x_fallback_summary__mutmut_56": 0.120933,
+        "history_summary.x_fallback_summary__mutmut_60": 0.079011,
+        "history_summary.x_fallback_summary__mutmut_59": 0.107967,
+        "history_summary.x_fallback_summary__mutmut_61": 0.099133,
+        "history_summary.x_fallback_summary__mutmut_65": 0.065862,
+        "history_summary.x_fallback_summary__mutmut_66": 0.066235,
+        "history_summary.x_fallback_summary__mutmut_63": 0.113815,
+        "history_summary.x_fallback_summary__mutmut_62": 0.12301,
+        "history_summary.x_fallback_summary__mutmut_64": 0.110585,
+        "history_summary.x_fallback_summary__mutmut_67": 0.087383,
+        "history_summary.x_fallback_summary__mutmut_68": 0.074001,
+        "history_summary.x_fallback_summary__mutmut_71": 0.073384,
+        "history_summary.x_fallback_summary__mutmut_69": 0.111639,
+        "history_summary.x_fallback_summary__mutmut_73": 0.094257,
+        "history_summary.x_fallback_summary__mutmut_70": 0.117111,
+        "history_summary.x_fallback_summary__mutmut_74": 0.089376,
+        "history_summary.x_fallback_summary__mutmut_72": 0.115618,
+        "history_summary.x_fallback_summary__mutmut_75": 0.11563,
+        "history_summary.x_fallback_summary__mutmut_76": 0.104837,
+        "history_summary.x_fallback_summary__mutmut_77": 0.105624,
+        "history_summary.x_fallback_summary__mutmut_78": 0.097447,
+        "history_summary.x_fallback_summary__mutmut_80": 0.078663,
+        "history_summary.x_fallback_summary__mutmut_79": 0.094706,
+        "history_summary.x_fallback_summary__mutmut_83": 0.061823,
+        "history_summary.x_fallback_summary__mutmut_82": 0.102357,
+        "history_summary.x_fallback_summary__mutmut_81": 0.120758,
+        "history_summary.x_fallback_summary__mutmut_87": 0.065,
+        "history_summary.x_fallback_summary__mutmut_84": 0.108015,
+        "history_summary.x_fallback_summary__mutmut_85": 0.106637,
+        "history_summary.x_fallback_summary__mutmut_88": 0.091933,
+        "history_summary.x_fallback_summary__mutmut_86": 0.106473,
+        "history_summary.x_fallback_summary__mutmut_91": 0.06081,
+        "history_summary.x_fallback_summary__mutmut_89": 0.12081,
+        "history_summary.x_fallback_summary__mutmut_92": 0.075155,
+        "history_summary.x_fallback_summary__mutmut_90": 0.110356,
+        "history_summary.x_fallback_summary__mutmut_96": 0.059456,
+        "history_summary.x_fallback_summary__mutmut_95": 0.076302,
+        "history_summary.x_fallback_summary__mutmut_94": 0.085438,
+        "history_summary.x_fallback_summary__mutmut_93": 0.112427,
+        "history_summary.x_fallback_summary__mutmut_97": 0.08053,
+        "history_summary.x_fallback_summary__mutmut_98": 0.077981,
+        "history_summary.x_fallback_summary__mutmut_100": 0.070128,
+        "history_summary.x_fallback_summary__mutmut_99": 0.079165,
+        "history_summary.x_fallback_summary__mutmut_101": 0.083965,
+        "history_summary.x_fallback_summary__mutmut_102": 0.090631,
+        "history_summary.x_fallback_summary__mutmut_104": 0.082107,
+        "history_summary.x_fallback_summary__mutmut_103": 0.100282,
+        "history_summary.x_fallback_summary__mutmut_105": 0.107316,
+        "history_summary.x_fallback_summary__mutmut_108": 0.078162,
+        "history_summary.x_fallback_summary__mutmut_106": 0.109194,
+        "history_summary.x_fallback_summary__mutmut_107": 0.112878,
+        "history_summary.x_summarize_patient_history__mutmut_1": 0.071546,
+        "history_summary.x_fallback_summary__mutmut_109": 0.101867,
+        "history_summary.x_fallback_summary__mutmut_110": 0.095884,
+        "history_summary.x_fallback_summary__mutmut_111": 0.091298,
+        "history_summary.x_summarize_patient_history__mutmut_2": 0.098159,
+        "history_summary.x_summarize_patient_history__mutmut_3": 0.098538,
+        "history_summary.x_summarize_patient_history__mutmut_4": 0.102409,
+        "history_summary.x_summarize_patient_history__mutmut_6": 0.083175,
+        "history_summary.x_summarize_patient_history__mutmut_5": 0.113189,
+        "history_summary.x_summarize_patient_history__mutmut_8": 0.08953,
+        "history_summary.x_summarize_patient_history__mutmut_7": 0.10599,
+        "history_summary.x_summarize_patient_history__mutmut_9": 0.100316,
+        "history_summary.x_summarize_patient_history__mutmut_10": 0.104362,
+        "history_summary.x_summarize_patient_history__mutmut_11": 0.107076,
+        "history_summary.x_summarize_patient_history__mutmut_14": 0.077428,
+        "history_summary.x_summarize_patient_history__mutmut_13": 0.09238,
+        "history_summary.x_summarize_patient_history__mutmut_12": 0.107498,
+        "history_summary.x_summarize_patient_history__mutmut_17": 0.081734,
+        "history_summary.x_summarize_patient_history__mutmut_16": 0.093211,
+        "history_summary.x_summarize_patient_history__mutmut_15": 0.107683,
+        "history_summary.x_summarize_patient_history__mutmut_18": 0.120973,
+        "history_summary.x_summarize_patient_history__mutmut_20": 0.10683,
+        "history_summary.x_summarize_patient_history__mutmut_21": 0.106458,
+        "history_summary.x_summarize_patient_history__mutmut_22": 0.10394,
+        "history_summary.x_summarize_patient_history__mutmut_19": 0.126161,
+        "history_summary.x_summarize_patient_history__mutmut_24": 0.092156,
+        "history_summary.x_summarize_patient_history__mutmut_25": 0.093643,
+        "history_summary.x_summarize_patient_history__mutmut_23": 0.112903,
+        "history_summary.x_summarize_patient_history__mutmut_28": 0.066078,
+        "history_summary.x_summarize_patient_history__mutmut_27": 0.096177,
+        "history_summary.x_summarize_patient_history__mutmut_26": 0.108834,
+        "history_summary.x_summarize_patient_history__mutmut_29": 0.097545,
+        "history_summary.x_summarize_patient_history__mutmut_31": 0.089363,
+        "history_summary.x_summarize_patient_history__mutmut_32": 0.090916,
+        "history_summary.x_summarize_patient_history__mutmut_30": 0.11239,
+        "history_summary.x_summarize_patient_history__mutmut_33": 0.104353,
+        "history_summary.x_summarize_patient_history__mutmut_34": 0.0988,
+        "history_summary.x_summarize_patient_history__mutmut_35": 0.086719,
+        "history_summary.x_summarize_patient_history__mutmut_37": 0.080648,
+        "history_summary.x_summarize_patient_history__mutmut_36": 0.09842,
+        "history_summary.x_summarize_patient_history__mutmut_39": 0.084661,
+        "history_summary.x_summarize_patient_history__mutmut_38": 0.096013,
+        "history_summary.x_summarize_patient_history__mutmut_40": 0.102336,
+        "history_summary.x_summarize_patient_history__mutmut_41": 0.098395,
+        "history_summary.x_summarize_patient_history__mutmut_42": 0.072399,
+        "history_summary.x_summarize_patient_history__mutmut_44": 0.105978,
+        "history_summary.x_summarize_patient_history__mutmut_46": 0.095578,
+        "history_summary.x_summarize_patient_history__mutmut_47": 0.088068,
+        "history_summary.x_summarize_patient_history__mutmut_45": 0.111175,
+        "history_summary.x_summarize_patient_history__mutmut_43": 0.135802,
+        "history_summary.x_summarize_patient_history__mutmut_50": 0.078904,
+        "history_summary.x_summarize_patient_history__mutmut_49": 0.094654,
+        "history_summary.x_summarize_patient_history__mutmut_48": 0.109193,
+        "history_summary.x_summarize_patient_history__mutmut_51": 0.077458,
+        "history_summary.x_summarize_patient_history__mutmut_53": 0.073588,
+        "history_summary.x_summarize_patient_history__mutmut_52": 0.082997,
+        "history_summary.x_summarize_patient_history__mutmut_55": 0.069589,
+        "history_summary.x_summarize_patient_history__mutmut_54": 0.088821,
+        "history_summary.x_summarize_patient_history__mutmut_57": 0.074566,
+        "history_summary.x_summarize_patient_history__mutmut_56": 0.089889,
+        "history_summary.x_summarize_patient_history__mutmut_58": 0.086898,
+        "history_summary.x_summarize_patient_history__mutmut_59": 0.087192,
+        "history_summary.x_summarize_patient_history__mutmut_60": 0.095247,
+        "history_summary.x_summarize_patient_history__mutmut_62": 0.089022,
+        "history_summary.x_summarize_patient_history__mutmut_66": 0.071859,
+        "history_summary.x_summarize_patient_history__mutmut_61": 0.112437,
+        "history_summary.x_summarize_patient_history__mutmut_65": 0.089342,
+        "history_summary.x_summarize_patient_history__mutmut_64": 0.102535,
+        "history_summary.x_summarize_patient_history__mutmut_63": 0.111883,
+        "history_summary.x_summarize_patient_history__mutmut_67": 0.07765,
+        "history_summary.x_summarize_patient_history__mutmut_68": 0.091462,
+        "history_summary.x_summarize_patient_history__mutmut_73": 0.071277,
+        "history_summary.x_summarize_patient_history__mutmut_72": 0.078068,
+        "history_summary.x_summarize_patient_history__mutmut_69": 0.11041,
+        "history_summary.x_summarize_patient_history__mutmut_70": 0.105378,
+        "history_summary.x_summarize_patient_history__mutmut_71": 0.106252,
+        "history_summary.x_summarize_patient_history__mutmut_74": 0.102003,
+        "history_summary.x_summarize_patient_history__mutmut_75": 0.10309,
+        "history_summary.x_summarize_patient_history__mutmut_79": 0.069044,
+        "history_summary.x_summarize_patient_history__mutmut_78": 0.081029,
+        "history_summary.x_summarize_patient_history__mutmut_76": 0.106808,
+        "history_summary.x_summarize_patient_history__mutmut_77": 0.098827,
+        "history_summary.x_summarize_patient_history__mutmut_80": 0.093059,
+        "history_summary.x_summarize_patient_history__mutmut_82": 0.092477,
+        "history_summary.x_summarize_patient_history__mutmut_81": 0.124467,
+        "history_summary.x_summarize_patient_history__mutmut_84": 0.077436,
+        "history_summary.x_summarize_patient_history__mutmut_85": 0.076962,
+        "history_summary.x_summarize_patient_history__mutmut_87": 0.080592,
+        "history_summary.x_summarize_patient_history__mutmut_83": 0.119607,
+        "history_summary.x_summarize_patient_history__mutmut_88": 0.08056,
+        "history_summary.x_summarize_patient_history__mutmut_86": 0.105107,
+        "history_summary.x_summarize_patient_history__mutmut_89": 0.079764,
+        "history_summary.x_summarize_patient_history__mutmut_90": 0.094202,
+        "history_summary.x_summarize_patient_history__mutmut_93": 0.079099,
+        "history_summary.x_summarize_patient_history__mutmut_92": 0.100162,
+        "history_summary.x_summarize_patient_history__mutmut_91": 0.109751,
+        "history_summary.x_summarize_patient_history__mutmut_97": 0.067239,
+        "history_summary.x_summarize_patient_history__mutmut_96": 0.080363,
+        "history_summary.x_summarize_patient_history__mutmut_95": 0.094038,
+        "history_summary.x_summarize_patient_history__mutmut_94": 0.112244,
+        "history_summary.x_summarize_patient_history__mutmut_98": 0.082378,
+        "history_summary.x_summarize_patient_history__mutmut_100": 0.077559,
+        "history_summary.x_summarize_patient_history__mutmut_102": 0.068405,
+        "history_summary.x_summarize_patient_history__mutmut_99": 0.092701,
+        "history_summary.x_summarize_patient_history__mutmut_103": 0.073058,
+        "history_summary.x_summarize_patient_history__mutmut_101": 0.08913,
+        "history_summary.x_summarize_patient_history__mutmut_104": 0.090836,
+        "history_summary.x_summarize_patient_history__mutmut_105": 0.092791,
+        "history_summary.x_summarize_patient_history__mutmut_106": 0.08095,
+        "history_summary.x_summarize_patient_history__mutmut_107": 0.09197,
+        "history_summary.x_summarize_patient_history__mutmut_109": 0.088964,
+        "history_summary.x_summarize_patient_history__mutmut_108": 0.103401,
+        "history_summary.x_summarize_patient_history__mutmut_110": 0.098117,
+        "history_summary.x_summarize_patient_history__mutmut_111": 0.096348,
+        "history_summary.x_summarize_patient_history__mutmut_112": 0.090755,
+        "history_summary.x_summarize_patient_history__mutmut_113": 0.090699,
+        "history_summary.x_summarize_patient_history__mutmut_114": 0.097815,
+        "history_summary.x_summarize_patient_history__mutmut_116": 0.081743,
+        "history_summary.x_summarize_patient_history__mutmut_117": 0.077573,
+        "history_summary.x_summarize_patient_history__mutmut_119": 0.067582,
+        "history_summary.x_summarize_patient_history__mutmut_115": 0.104085,
+        "history_summary.x_summarize_patient_history__mutmut_118": 0.088322,
+        "history_summary.x_summarize_patient_history__mutmut_121": 0.08709,
+        "history_summary.x_summarize_patient_history__mutmut_120": 0.097767,
+        "history_summary.x_summarize_patient_history__mutmut_126": 0.064472,
+        "history_summary.x_summarize_patient_history__mutmut_123": 0.085297,
+        "history_summary.x_summarize_patient_history__mutmut_124": 0.09475,
+        "history_summary.x_summarize_patient_history__mutmut_122": 0.120242,
+        "history_summary.x_summarize_patient_history__mutmut_125": 0.12497,
+        "history_summary.x_summarize_patient_history__mutmut_129": 0.095996,
+        "history_summary.x_summarize_patient_history__mutmut_128": 0.110841,
+        "history_summary.x_summarize_patient_history__mutmut_127": 0.142569,
+        "history_summary.x_summarize_patient_history__mutmut_132": 0.093341,
+        "history_summary.x_summarize_patient_history__mutmut_131": 0.113736,
+        "history_summary.x_summarize_patient_history__mutmut_133": 0.093349,
+        "history_summary.x_summarize_patient_history__mutmut_130": 0.139518,
+        "history_summary.x_summarize_patient_history__mutmut_134": 0.109036,
+        "history_summary.x_summarize_patient_history__mutmut_136": 0.10912,
+        "history_summary.x_summarize_patient_history__mutmut_137": 0.110132,
+        "history_summary.x_summarize_patient_history__mutmut_135": 0.129055,
+        "history_summary.x_summarize_patient_history__mutmut_139": 0.079076,
+        "history_summary.x_summarize_patient_history__mutmut_140": 0.077715,
+        "history_summary.x_summarize_patient_history__mutmut_138": 0.098877,
+        "history_summary.x_summarize_patient_history__mutmut_141": 0.088691,
+        "history_summary.x_summarize_patient_history__mutmut_142": 0.095971,
+        "history_summary.x_summarize_patient_history__mutmut_144": 0.088584,
+        "history_summary.x_summarize_patient_history__mutmut_143": 0.11606,
+        "history_summary.x_summarize_patient_history__mutmut_147": 0.097057,
+        "history_summary.x_summarize_patient_history__mutmut_148": 0.096713,
+        "history_summary.x_summarize_patient_history__mutmut_146": 0.111334,
+        "history_summary.x_summarize_patient_history__mutmut_145": 0.120828,
+        "history_summary.x_summarize_patient_history__mutmut_149": 0.090683,
+        "history_summary.x_summarize_patient_history__mutmut_150": 0.129135,
+        "history_summary.x_summarize_patient_history__mutmut_151": 0.107978,
+        "history_summary.x_summarize_patient_history__mutmut_154": 0.089517,
+        "history_summary.x_summarize_patient_history__mutmut_153": 0.10074,
+        "history_summary.x_summarize_patient_history__mutmut_155": 0.098427,
+        "history_summary.x_summarize_patient_history__mutmut_152": 0.127953
+    },
+    "estimated_durations_by_key": {
+        "history_summary.x_fallback_summary__mutmut_1": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_2": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_3": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_4": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_5": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_6": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_7": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_8": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_9": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_10": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_11": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_12": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_13": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_14": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_15": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_16": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_17": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_18": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_19": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_20": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_21": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_22": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_23": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_24": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_25": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_26": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_27": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_28": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_29": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_30": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_31": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_32": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_33": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_34": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_35": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_36": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_37": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_38": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_39": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_40": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_41": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_42": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_43": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_44": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_45": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_46": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_47": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_48": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_49": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_50": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_51": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_52": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_53": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_54": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_55": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_56": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_57": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_58": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_59": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_60": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_61": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_62": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_63": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_64": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_65": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_66": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_67": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_68": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_69": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_70": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_71": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_72": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_73": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_74": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_75": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_76": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_77": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_78": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_79": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_80": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_81": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_82": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_83": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_84": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_85": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_86": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_87": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_88": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_89": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_90": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_91": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_92": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_93": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_94": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_95": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_96": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_97": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_98": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_99": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_100": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_101": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_102": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_103": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_104": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_105": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_106": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_107": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_108": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_109": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_110": 0.00850824999906763,
+        "history_summary.x_fallback_summary__mutmut_111": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_1": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_2": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_3": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_4": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_5": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_6": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_7": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_8": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_9": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_10": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_11": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_12": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_13": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_14": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_15": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_16": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_17": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_18": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_19": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_20": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_21": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_22": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_23": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_24": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_25": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_26": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_27": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_28": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_29": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_30": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_31": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_32": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_33": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_34": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_35": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_36": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_37": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_38": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_39": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_40": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_41": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_42": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_43": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_44": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_45": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_46": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_47": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_48": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_49": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_50": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_51": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_52": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_53": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_54": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_55": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_56": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_57": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_58": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_59": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_60": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_61": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_62": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_63": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_64": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_65": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_66": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_67": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_68": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_69": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_70": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_71": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_72": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_73": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_74": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_75": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_76": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_77": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_78": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_79": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_80": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_81": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_82": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_83": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_84": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_85": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_86": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_87": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_88": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_89": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_90": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_91": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_92": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_93": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_94": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_95": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_96": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_97": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_98": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_99": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_100": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_101": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_102": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_103": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_104": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_105": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_106": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_107": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_108": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_109": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_110": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_111": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_112": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_113": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_114": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_115": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_116": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_117": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_118": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_119": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_120": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_121": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_122": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_123": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_124": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_125": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_126": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_127": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_128": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_129": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_130": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_131": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_132": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_133": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_134": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_135": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_136": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_137": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_138": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_139": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_140": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_141": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_142": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_143": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_144": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_145": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_146": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_147": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_148": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_149": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_150": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_151": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_152": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_153": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_154": 0.00850824999906763,
+        "history_summary.x_summarize_patient_history__mutmut_155": 0.00850824999906763
+    },
+    "source_span_by_key": {
+        "history_summary.x_fallback_summary__mutmut_1": [
+            75,
+            4,
+            75,
+            25
+        ],
+        "history_summary.x_fallback_summary__mutmut_2": [
+            76,
+            4,
+            76,
+            30
+        ],
+        "history_summary.x_fallback_summary__mutmut_3": [
+            78,
+            4,
+            78,
+            18
+        ],
+        "history_summary.x_fallback_summary__mutmut_4": [
+            79,
+            27,
+            79,
+            33
+        ],
+        "history_summary.x_fallback_summary__mutmut_5": [
+            80,
+            8,
+            80,
+            59
+        ],
+        "history_summary.x_fallback_summary__mutmut_6": [
+            81,
+            7,
+            81,
+            87
+        ],
+        "history_summary.x_fallback_summary__mutmut_7": [
+            81,
+            34,
+            81,
+            64
+        ],
+        "history_summary.x_fallback_summary__mutmut_8": [
+            81,
+            64,
+            81,
+            87
+        ],
+        "history_summary.x_fallback_summary__mutmut_9": [
+            81,
+            68,
+            81,
+            87
+        ],
+        "history_summary.x_fallback_summary__mutmut_10": [
+            81,
+            68,
+            81,
+            87
+        ],
+        "history_summary.x_fallback_summary__mutmut_11": [
+            82,
+            8,
+            82,
+            74
+        ],
+        "history_summary.x_fallback_summary__mutmut_12": [
+            82,
+            25,
+            82,
+            73
+        ],
+        "history_summary.x_fallback_summary__mutmut_13": [
+            82,
+            25,
+            82,
+            73
+        ],
+        "history_summary.x_fallback_summary__mutmut_14": [
+            82,
+            25,
+            82,
+            73
+        ],
+        "history_summary.x_fallback_summary__mutmut_15": [
+            82,
+            25,
+            82,
+            73
+        ],
+        "history_summary.x_fallback_summary__mutmut_16": [
+            82,
+            25,
+            82,
+            55
+        ],
+        "history_summary.x_fallback_summary__mutmut_17": [
+            82,
+            64,
+            82,
+            67
+        ],
+        "history_summary.x_fallback_summary__mutmut_18": [
+            82,
+            69,
+            82,
+            72
+        ],
+        "history_summary.x_fallback_summary__mutmut_19": [
+            83,
+            4,
+            83,
+            63
+        ],
+        "history_summary.x_fallback_summary__mutmut_20": [
+            83,
+            16,
+            83,
+            63
+        ],
+        "history_summary.x_fallback_summary__mutmut_21": [
+            83,
+            16,
+            83,
+            63
+        ],
+        "history_summary.x_fallback_summary__mutmut_22": [
+            83,
+            16,
+            83,
+            35
+        ],
+        "history_summary.x_fallback_summary__mutmut_23": [
+            83,
+            16,
+            83,
+            19
+        ],
+        "history_summary.x_fallback_summary__mutmut_24": [
+            83,
+            54,
+            83,
+            63
+        ],
+        "history_summary.x_fallback_summary__mutmut_25": [
+            83,
+            54,
+            83,
+            63
+        ],
+        "history_summary.x_fallback_summary__mutmut_26": [
+            83,
+            54,
+            83,
+            63
+        ],
+        "history_summary.x_fallback_summary__mutmut_27": [
+            86,
+            8,
+            86,
+            87
+        ],
+        "history_summary.x_fallback_summary__mutmut_28": [
+            86,
+            55,
+            86,
+            71
+        ],
+        "history_summary.x_fallback_summary__mutmut_29": [
+            86,
+            71,
+            86,
+            86
+        ],
+        "history_summary.x_fallback_summary__mutmut_30": [
+            86,
+            75,
+            86,
+            86
+        ],
+        "history_summary.x_fallback_summary__mutmut_31": [
+            86,
+            75,
+            86,
+            86
+        ],
+        "history_summary.x_fallback_summary__mutmut_32": [
+            87,
+            8,
+            87,
+            39
+        ],
+        "history_summary.x_fallback_summary__mutmut_33": [
+            87,
+            37,
+            87,
+            38
+        ],
+        "history_summary.x_fallback_summary__mutmut_34": [
+            88,
+            8,
+            93,
+            9
+        ],
+        "history_summary.x_fallback_summary__mutmut_35": [
+            90,
+            62,
+            90,
+            94
+        ],
+        "history_summary.x_fallback_summary__mutmut_36": [
+            90,
+            77,
+            90,
+            94
+        ],
+        "history_summary.x_fallback_summary__mutmut_37": [
+            90,
+            77,
+            90,
+            94
+        ],
+        "history_summary.x_fallback_summary__mutmut_38": [
+            91,
+            20,
+            91,
+            55
+        ],
+        "history_summary.x_fallback_summary__mutmut_39": [
+            91,
+            42,
+            91,
+            55
+        ],
+        "history_summary.x_fallback_summary__mutmut_40": [
+            91,
+            42,
+            91,
+            55
+        ],
+        "history_summary.x_fallback_summary__mutmut_41": [
+            91,
+            59,
+            91,
+            88
+        ],
+        "history_summary.x_fallback_summary__mutmut_42": [
+            91,
+            79,
+            91,
+            88
+        ],
+        "history_summary.x_fallback_summary__mutmut_43": [
+            91,
+            79,
+            91,
+            88
+        ],
+        "history_summary.x_fallback_summary__mutmut_44": [
+            91,
+            79,
+            91,
+            88
+        ],
+        "history_summary.x_fallback_summary__mutmut_45": [
+            92,
+            19,
+            92,
+            61
+        ],
+        "history_summary.x_fallback_summary__mutmut_46": [
+            92,
+            45,
+            92,
+            61
+        ],
+        "history_summary.x_fallback_summary__mutmut_47": [
+            92,
+            45,
+            92,
+            61
+        ],
+        "history_summary.x_fallback_summary__mutmut_48": [
+            94,
+            8,
+            94,
+            85
+        ],
+        "history_summary.x_fallback_summary__mutmut_49": [
+            94,
+            48,
+            94,
+            49
+        ],
+        "history_summary.x_fallback_summary__mutmut_50": [
+            96,
+            12,
+            96,
+            55
+        ],
+        "history_summary.x_fallback_summary__mutmut_51": [
+            96,
+            26,
+            96,
+            51
+        ],
+        "history_summary.x_fallback_summary__mutmut_52": [
+            96,
+            31,
+            96,
+            50
+        ],
+        "history_summary.x_fallback_summary__mutmut_53": [
+            96,
+            53,
+            96,
+            54
+        ],
+        "history_summary.x_fallback_summary__mutmut_54": [
+            97,
+            12,
+            97,
+            96
+        ],
+        "history_summary.x_fallback_summary__mutmut_55": [
+            97,
+            70,
+            97,
+            92
+        ],
+        "history_summary.x_fallback_summary__mutmut_56": [
+            97,
+            70,
+            97,
+            74
+        ],
+        "history_summary.x_fallback_summary__mutmut_57": [
+            98,
+            12,
+            98,
+            78
+        ],
+        "history_summary.x_fallback_summary__mutmut_58": [
+            98,
+            53,
+            98,
+            75
+        ],
+        "history_summary.x_fallback_summary__mutmut_59": [
+            98,
+            53,
+            98,
+            57
+        ],
+        "history_summary.x_fallback_summary__mutmut_60": [
+            100,
+            8,
+            100,
+            104
+        ],
+        "history_summary.x_fallback_summary__mutmut_61": [
+            101,
+            8,
+            101,
+            87
+        ],
+        "history_summary.x_fallback_summary__mutmut_62": [
+            101,
+            26,
+            101,
+            86
+        ],
+        "history_summary.x_fallback_summary__mutmut_63": [
+            101,
+            26,
+            101,
+            86
+        ],
+        "history_summary.x_fallback_summary__mutmut_64": [
+            101,
+            26,
+            101,
+            86
+        ],
+        "history_summary.x_fallback_summary__mutmut_65": [
+            104,
+            8,
+            104,
+            37
+        ],
+        "history_summary.x_fallback_summary__mutmut_66": [
+            104,
+            35,
+            104,
+            36
+        ],
+        "history_summary.x_fallback_summary__mutmut_67": [
+            105,
+            8,
+            105,
+            18
+        ],
+        "history_summary.x_fallback_summary__mutmut_68": [
+            107,
+            12,
+            107,
+            33
+        ],
+        "history_summary.x_fallback_summary__mutmut_69": [
+            107,
+            25,
+            107,
+            32
+        ],
+        "history_summary.x_fallback_summary__mutmut_70": [
+            107,
+            25,
+            107,
+            32
+        ],
+        "history_summary.x_fallback_summary__mutmut_71": [
+            109,
+            12,
+            109,
+            38
+        ],
+        "history_summary.x_fallback_summary__mutmut_72": [
+            109,
+            25,
+            109,
+            37
+        ],
+        "history_summary.x_fallback_summary__mutmut_73": [
+            109,
+            25,
+            109,
+            37
+        ],
+        "history_summary.x_fallback_summary__mutmut_74": [
+            111,
+            12,
+            111,
+            47
+        ],
+        "history_summary.x_fallback_summary__mutmut_75": [
+            111,
+            25,
+            111,
+            46
+        ],
+        "history_summary.x_fallback_summary__mutmut_76": [
+            111,
+            25,
+            111,
+            46
+        ],
+        "history_summary.x_fallback_summary__mutmut_77": [
+            112,
+            8,
+            112,
+            78
+        ],
+        "history_summary.x_fallback_summary__mutmut_78": [
+            112,
+            20,
+            112,
+            78
+        ],
+        "history_summary.x_fallback_summary__mutmut_79": [
+            112,
+            20,
+            112,
+            78
+        ],
+        "history_summary.x_fallback_summary__mutmut_80": [
+            112,
+            42,
+            112,
+            58
+        ],
+        "history_summary.x_fallback_summary__mutmut_81": [
+            112,
+            42,
+            112,
+            46
+        ],
+        "history_summary.x_fallback_summary__mutmut_82": [
+            112,
+            76,
+            112,
+            78
+        ],
+        "history_summary.x_fallback_summary__mutmut_83": [
+            113,
+            8,
+            117,
+            9
+        ],
+        "history_summary.x_fallback_summary__mutmut_84": [
+            115,
+            16,
+            115,
+            47
+        ],
+        "history_summary.x_fallback_summary__mutmut_85": [
+            115,
+            37,
+            115,
+            47
+        ],
+        "history_summary.x_fallback_summary__mutmut_86": [
+            115,
+            37,
+            115,
+            47
+        ],
+        "history_summary.x_fallback_summary__mutmut_87": [
+            118,
+            8,
+            120,
+            9
+        ],
+        "history_summary.x_fallback_summary__mutmut_88": [
+            119,
+            37,
+            119,
+            63
+        ],
+        "history_summary.x_fallback_summary__mutmut_89": [
+            119,
+            58,
+            119,
+            63
+        ],
+        "history_summary.x_fallback_summary__mutmut_90": [
+            119,
+            58,
+            119,
+            63
+        ],
+        "history_summary.x_fallback_summary__mutmut_91": [
+            122,
+            12,
+            122,
+            79
+        ],
+        "history_summary.x_fallback_summary__mutmut_92": [
+            122,
+            60,
+            122,
+            76
+        ],
+        "history_summary.x_fallback_summary__mutmut_93": [
+            122,
+            60,
+            122,
+            64
+        ],
+        "history_summary.x_fallback_summary__mutmut_94": [
+            124,
+            7,
+            124,
+            54
+        ],
+        "history_summary.x_fallback_summary__mutmut_95": [
+            125,
+            8,
+            125,
+            70
+        ],
+        "history_summary.x_fallback_summary__mutmut_96": [
+            126,
+            8,
+            126,
+            68
+        ],
+        "history_summary.x_fallback_summary__mutmut_97": [
+            128,
+            7,
+            128,
+            56
+        ],
+        "history_summary.x_fallback_summary__mutmut_98": [
+            129,
+            8,
+            129,
+            83
+        ],
+        "history_summary.x_fallback_summary__mutmut_99": [
+            130,
+            8,
+            130,
+            70
+        ],
+        "history_summary.x_fallback_summary__mutmut_100": [
+            132,
+            11,
+            137,
+            5
+        ],
+        "history_summary.x_fallback_summary__mutmut_101": [
+            132,
+            11,
+            137,
+            5
+        ],
+        "history_summary.x_fallback_summary__mutmut_102": [
+            132,
+            11,
+            137,
+            5
+        ],
+        "history_summary.x_fallback_summary__mutmut_103": [
+            132,
+            11,
+            137,
+            5
+        ],
+        "history_summary.x_fallback_summary__mutmut_104": [
+            132,
+            11,
+            137,
+            5
+        ],
+        "history_summary.x_fallback_summary__mutmut_105": [
+            132,
+            11,
+            137,
+            5
+        ],
+        "history_summary.x_fallback_summary__mutmut_106": [
+            132,
+            11,
+            137,
+            5
+        ],
+        "history_summary.x_fallback_summary__mutmut_107": [
+            132,
+            11,
+            137,
+            5
+        ],
+        "history_summary.x_fallback_summary__mutmut_108": [
+            133,
+            31,
+            133,
+            46
+        ],
+        "history_summary.x_fallback_summary__mutmut_109": [
+            133,
+            31,
+            133,
+            34
+        ],
+        "history_summary.x_fallback_summary__mutmut_110": [
+            134,
+            35,
+            134,
+            36
+        ],
+        "history_summary.x_fallback_summary__mutmut_111": [
+            135,
+            19,
+            135,
+            24
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_1": [
+            141,
+            4,
+            145,
+            5
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_2": [
+            141,
+            10,
+            145,
+            5
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_3": [
+            141,
+            10,
+            145,
+            5
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_4": [
+            141,
+            10,
+            145,
+            5
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_5": [
+            141,
+            10,
+            145,
+            5
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_6": [
+            141,
+            10,
+            145,
+            5
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_7": [
+            141,
+            10,
+            145,
+            5
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_8": [
+            142,
+            20,
+            142,
+            24
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_9": [
+            143,
+            19,
+            143,
+            22
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_10": [
+            144,
+            14,
+            144,
+            49
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_11": [
+            144,
+            14,
+            144,
+            49
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_12": [
+            144,
+            14,
+            144,
+            49
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_13": [
+            146,
+            11,
+            146,
+            13
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_14": [
+            147,
+            15,
+            147,
+            40
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_15": [
+            149,
+            4,
+            154,
+            15
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_16": [
+            149,
+            18,
+            154,
+            15
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_17": [
+            149,
+            18,
+            154,
+            5
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_18": [
+            149,
+            18,
+            149,
+            22
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_19": [
+            151,
+            22,
+            151,
+            48
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_20": [
+            151,
+            43,
+            151,
+            48
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_21": [
+            151,
+            43,
+            151,
+            48
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_22": [
+            151,
+            61,
+            151,
+            97
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_23": [
+            151,
+            61,
+            151,
+            88
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_24": [
+            151,
+            92,
+            151,
+            97
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_25": [
+            151,
+            92,
+            151,
+            97
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_26": [
+            152,
+            17,
+            152,
+            92
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_27": [
+            152,
+            17,
+            152,
+            92
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_28": [
+            152,
+            17,
+            152,
+            52
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_29": [
+            152,
+            17,
+            152,
+            21
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_30": [
+            152,
+            86,
+            152,
+            92
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_31": [
+            152,
+            86,
+            152,
+            92
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_32": [
+            152,
+            86,
+            152,
+            92
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_33": [
+            153,
+            38,
+            153,
+            40
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_34": [
+            154,
+            9,
+            154,
+            15
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_35": [
+            154,
+            9,
+            154,
+            15
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_36": [
+            154,
+            9,
+            154,
+            15
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_37": [
+            156,
+            4,
+            161,
+            15
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_38": [
+            156,
+            17,
+            161,
+            15
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_39": [
+            156,
+            17,
+            161,
+            5
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_40": [
+            156,
+            17,
+            156,
+            21
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_41": [
+            157,
+            67,
+            157,
+            98
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_42": [
+            157,
+            67,
+            157,
+            88
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_43": [
+            157,
+            67,
+            157,
+            71
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_44": [
+            157,
+            92,
+            157,
+            98
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_45": [
+            157,
+            92,
+            157,
+            98
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_46": [
+            157,
+            92,
+            157,
+            98
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_47": [
+            160,
+            41,
+            160,
+            43
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_48": [
+            161,
+            9,
+            161,
+            15
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_49": [
+            161,
+            9,
+            161,
+            15
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_50": [
+            161,
+            9,
+            161,
+            15
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_51": [
+            163,
+            4,
+            183,
+            6
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_52": [
+            163,
+            13,
+            183,
+            6
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_53": [
+            186,
+            8,
+            196,
+            10
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_54": [
+            186,
+            15,
+            196,
+            10
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_55": [
+            186,
+            16,
+            186,
+            28
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_56": [
+            187,
+            12,
+            187,
+            26
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_57": [
+            187,
+            12,
+            187,
+            26
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_58": [
+            188,
+            12,
+            188,
+            17
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_59": [
+            188,
+            12,
+            188,
+            17
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_60": [
+            188,
+            19,
+            188,
+            88
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_61": [
+            188,
+            19,
+            188,
+            88
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_62": [
+            188,
+            62,
+            188,
+            68
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_63": [
+            188,
+            79,
+            188,
+            88
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_64": [
+            188,
+            79,
+            188,
+            88
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_65": [
+            188,
+            79,
+            188,
+            88
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_66": [
+            189,
+            12,
+            189,
+            20
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_67": [
+            189,
+            12,
+            189,
+            20
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_68": [
+            189,
+            22,
+            189,
+            57
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_69": [
+            189,
+            48,
+            189,
+            57
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_70": [
+            189,
+            48,
+            189,
+            57
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_71": [
+            189,
+            48,
+            189,
+            57
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_72": [
+            190,
+            12,
+            190,
+            25
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_73": [
+            190,
+            12,
+            190,
+            25
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_74": [
+            190,
+            27,
+            190,
+            59
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_75": [
+            190,
+            50,
+            190,
+            59
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_76": [
+            190,
+            50,
+            190,
+            59
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_77": [
+            190,
+            50,
+            190,
+            59
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_78": [
+            191,
+            12,
+            191,
+            23
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_79": [
+            191,
+            12,
+            191,
+            23
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_80": [
+            191,
+            25,
+            191,
+            61
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_81": [
+            191,
+            46,
+            191,
+            61
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_82": [
+            191,
+            46,
+            191,
+            61
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_83": [
+            191,
+            46,
+            191,
+            61
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_84": [
+            192,
+            12,
+            192,
+            24
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_85": [
+            192,
+            12,
+            192,
+            24
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_86": [
+            192,
+            26,
+            192,
+            63
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_87": [
+            192,
+            48,
+            192,
+            63
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_88": [
+            192,
+            48,
+            192,
+            63
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_89": [
+            192,
+            48,
+            192,
+            63
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_90": [
+            193,
+            12,
+            193,
+            31
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_91": [
+            193,
+            12,
+            193,
+            31
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_92": [
+            193,
+            33,
+            193,
+            77
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_93": [
+            193,
+            62,
+            193,
+            77
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_94": [
+            193,
+            62,
+            193,
+            77
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_95": [
+            193,
+            62,
+            193,
+            77
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_96": [
+            194,
+            12,
+            194,
+            25
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_97": [
+            194,
+            12,
+            194,
+            25
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_98": [
+            195,
+            12,
+            195,
+            24
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_99": [
+            195,
+            12,
+            195,
+            24
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_100": [
+            197,
+            8,
+            197,
+            40
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_101": [
+            197,
+            14,
+            197,
+            32
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_102": [
+            198,
+            8,
+            198,
+            52
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_103": [
+            198,
+            16,
+            198,
+            52
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_104": [
+            198,
+            16,
+            198,
+            52
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_105": [
+            198,
+            16,
+            198,
+            52
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_106": [
+            198,
+            16,
+            198,
+            52
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_107": [
+            198,
+            16,
+            198,
+            52
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_108": [
+            198,
+            16,
+            198,
+            52
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_109": [
+            198,
+            26,
+            198,
+            35
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_110": [
+            199,
+            11,
+            199,
+            20
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_111": [
+            200,
+            18,
+            200,
+            65
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_112": [
+            200,
+            29,
+            200,
+            64
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_113": [
+            200,
+            29,
+            200,
+            64
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_114": [
+            200,
+            29,
+            200,
+            64
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_115": [
+            201,
+            8,
+            201,
+            43
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_116": [
+            201,
+            17,
+            201,
+            43
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_117": [
+            201,
+            28,
+            201,
+            42
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_118": [
+            201,
+            40,
+            201,
+            41
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_119": [
+            202,
+            8,
+            202,
+            73
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_120": [
+            202,
+            18,
+            202,
+            65
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_121": [
+            202,
+            22,
+            202,
+            64
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_122": [
+            202,
+            22,
+            202,
+            58
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_123": [
+            202,
+            33,
+            202,
+            57
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_124": [
+            202,
+            33,
+            202,
+            57
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_125": [
+            202,
+            62,
+            202,
+            64
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_126": [
+            203,
+            8,
+            203,
+            101
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_127": [
+            203,
+            22,
+            203,
+            28
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_128": [
+            203,
+            47,
+            203,
+            81
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_129": [
+            203,
+            47,
+            203,
+            75
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_130": [
+            203,
+            58,
+            203,
+            74
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_131": [
+            203,
+            58,
+            203,
+            74
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_132": [
+            203,
+            86,
+            203,
+            92
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_133": [
+            204,
+            11,
+            204,
+            22
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_134": [
+            205,
+            18,
+            205,
+            60
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_135": [
+            205,
+            29,
+            205,
+            59
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_136": [
+            205,
+            29,
+            205,
+            59
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_137": [
+            205,
+            29,
+            205,
+            59
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_138": [
+            206,
+            15,
+            211,
+            9
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_139": [
+            206,
+            15,
+            211,
+            9
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_140": [
+            206,
+            15,
+            211,
+            9
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_141": [
+            206,
+            15,
+            211,
+            9
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_142": [
+            206,
+            15,
+            211,
+            9
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_143": [
+            206,
+            15,
+            211,
+            9
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_144": [
+            206,
+            15,
+            211,
+            9
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_145": [
+            206,
+            15,
+            211,
+            9
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_146": [
+            208,
+            39,
+            208,
+            40
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_147": [
+            209,
+            23,
+            209,
+            27
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_148": [
+            213,
+            8,
+            213,
+            97
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_149": [
+            213,
+            8,
+            213,
+            97
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_150": [
+            213,
+            8,
+            213,
+            97
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_151": [
+            213,
+            8,
+            213,
+            97
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_152": [
+            213,
+            20,
+            213,
+            91
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_153": [
+            213,
+            20,
+            213,
+            91
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_154": [
+            213,
+            20,
+            213,
+            91
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_155": [
+            214,
+            15,
+            214,
+            40
+        ]
+    },
+    "removed_span_by_key": {
+        "history_summary.x_fallback_summary__mutmut_1": [
+            75,
+            23,
+            75,
+            25
+        ],
+        "history_summary.x_fallback_summary__mutmut_2": [
+            76,
+            28,
+            76,
+            30
+        ],
+        "history_summary.x_fallback_summary__mutmut_3": [
+            78,
+            16,
+            78,
+            18
+        ],
+        "history_summary.x_fallback_summary__mutmut_5": [
+            80,
+            25,
+            80,
+            58
+        ],
+        "history_summary.x_fallback_summary__mutmut_11": [
+            82,
+            25,
+            82,
+            73
+        ],
+        "history_summary.x_fallback_summary__mutmut_19": [
+            83,
+            16,
+            83,
+            63
+        ],
+        "history_summary.x_fallback_summary__mutmut_27": [
+            86,
+            20,
+            86,
+            87
+        ],
+        "history_summary.x_fallback_summary__mutmut_32": [
+            87,
+            17,
+            87,
+            39
+        ],
+        "history_summary.x_fallback_summary__mutmut_34": [
+            89,
+            12,
+            92,
+            64
+        ],
+        "history_summary.x_fallback_summary__mutmut_48": [
+            94,
+            15,
+            94,
+            85
+        ],
+        "history_summary.x_fallback_summary__mutmut_50": [
+            96,
+            26,
+            96,
+            55
+        ],
+        "history_summary.x_fallback_summary__mutmut_51": [
+            96,
+            31,
+            96,
+            50
+        ],
+        "history_summary.x_fallback_summary__mutmut_54": [
+            97,
+            25,
+            97,
+            95
+        ],
+        "history_summary.x_fallback_summary__mutmut_57": [
+            98,
+            30,
+            98,
+            77
+        ],
+        "history_summary.x_fallback_summary__mutmut_60": [
+            100,
+            21,
+            100,
+            103
+        ],
+        "history_summary.x_fallback_summary__mutmut_65": [
+            104,
+            12,
+            104,
+            37
+        ],
+        "history_summary.x_fallback_summary__mutmut_67": [
+            105,
+            16,
+            105,
+            18
+        ],
+        "history_summary.x_fallback_summary__mutmut_77": [
+            112,
+            20,
+            112,
+            78
+        ],
+        "history_summary.x_fallback_summary__mutmut_83": [
+            114,
+            12,
+            116,
+            56
+        ],
+        "history_summary.x_fallback_summary__mutmut_87": [
+            119,
+            12,
+            119,
+            124
+        ],
+        "history_summary.x_fallback_summary__mutmut_91": [
+            122,
+            30,
+            122,
+            78
+        ],
+        "history_summary.x_fallback_summary__mutmut_95": [
+            125,
+            21,
+            125,
+            69
+        ],
+        "history_summary.x_fallback_summary__mutmut_96": [
+            126,
+            26,
+            126,
+            67
+        ],
+        "history_summary.x_fallback_summary__mutmut_98": [
+            129,
+            21,
+            129,
+            82
+        ],
+        "history_summary.x_fallback_summary__mutmut_99": [
+            130,
+            26,
+            130,
+            69
+        ],
+        "history_summary.x_fallback_summary__mutmut_100": [
+            133,
+            8,
+            133,
+            54
+        ],
+        "history_summary.x_fallback_summary__mutmut_101": [
+            134,
+            8,
+            134,
+            37
+        ],
+        "history_summary.x_fallback_summary__mutmut_104": [
+            133,
+            8,
+            133,
+            54
+        ],
+        "history_summary.x_fallback_summary__mutmut_105": [
+            134,
+            8,
+            134,
+            37
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_1": [
+            141,
+            10,
+            145,
+            5
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_15": [
+            149,
+            18,
+            154,
+            15
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_17": [
+            150,
+            8,
+            153,
+            41
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_28": [
+            152,
+            27,
+            152,
+            51
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_37": [
+            156,
+            17,
+            161,
+            15
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_39": [
+            157,
+            8,
+            160,
+            44
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_42": [
+            157,
+            77,
+            157,
+            87
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_51": [
+            163,
+            13,
+            183,
+            6
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_52": [
+            163,
+            46,
+            183,
+            5
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_53": [
+            186,
+            15,
+            196,
+            10
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_54": [
+            186,
+            37,
+            196,
+            9
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_100": [
+            197,
+            14,
+            197,
+            40
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_102": [
+            198,
+            16,
+            198,
+            52
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_105": [
+            198,
+            42,
+            198,
+            51
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_108": [
+            198,
+            42,
+            198,
+            51
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_115": [
+            201,
+            17,
+            201,
+            43
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_116": [
+            201,
+            28,
+            201,
+            42
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_119": [
+            202,
+            18,
+            202,
+            73
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_120": [
+            202,
+            22,
+            202,
+            64
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_126": [
+            203,
+            21,
+            203,
+            101
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_139": [
+            208,
+            12,
+            208,
+            41
+        ],
+        "history_summary.x_summarize_patient_history__mutmut_143": [
+            208,
+            12,
+            208,
+            41
+        ]
+    }
+}

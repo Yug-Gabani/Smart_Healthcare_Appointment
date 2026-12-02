@@ -1,0 +1,1402 @@
+{
+    "exit_code_by_key": {
+        "llm_factory.x_extract_text__mutmut_1": 1,
+        "llm_factory.x_extract_text__mutmut_2": 1,
+        "llm_factory.x_extract_text__mutmut_3": 0,
+        "llm_factory.x_extract_text__mutmut_4": 1,
+        "llm_factory.x_extract_text__mutmut_5": 1,
+        "llm_factory.x_extract_text__mutmut_6": 0,
+        "llm_factory.x_extract_text__mutmut_7": 1,
+        "llm_factory.x_extract_text__mutmut_8": 1,
+        "llm_factory.x_extract_text__mutmut_9": 0,
+        "llm_factory.x_extract_text__mutmut_10": 1,
+        "llm_factory.x_extract_text__mutmut_11": 1,
+        "llm_factory.x_extract_text__mutmut_12": 0,
+        "llm_factory.x_extract_text__mutmut_13": 1,
+        "llm_factory.x_extract_text__mutmut_14": 1,
+        "llm_factory.x_extract_text__mutmut_15": 1,
+        "llm_factory.x_extract_text__mutmut_16": 1,
+        "llm_factory.x_extract_text__mutmut_17": 1,
+        "llm_factory.x_extract_text__mutmut_18": 1,
+        "llm_factory.x_extract_text__mutmut_19": 1,
+        "llm_factory.x_extract_text__mutmut_20": 1,
+        "llm_factory.x_extract_text__mutmut_21": 1,
+        "llm_factory.x_extract_text__mutmut_22": 1,
+        "llm_factory.x_extract_text__mutmut_23": 1,
+        "llm_factory.x_extract_text__mutmut_24": 1,
+        "llm_factory.x_extract_text__mutmut_25": 1,
+        "llm_factory.x_extract_text__mutmut_26": 1,
+        "llm_factory.x_extract_text__mutmut_27": 1,
+        "llm_factory.x_extract_text__mutmut_28": 1,
+        "llm_factory.x_extract_text__mutmut_29": 0,
+        "llm_factory.x_extract_text__mutmut_30": 1,
+        "llm_factory.x_extract_text__mutmut_31": 1,
+        "llm_factory.x_extract_text__mutmut_32": 1,
+        "llm_factory.x_extract_text__mutmut_33": 1,
+        "llm_factory.x_extract_text__mutmut_34": 1,
+        "llm_factory.x_extract_text__mutmut_35": 1,
+        "llm_factory.x_extract_text__mutmut_36": 0,
+        "llm_factory.x_extract_text__mutmut_37": 1,
+        "llm_factory.x_extract_text__mutmut_38": 1,
+        "llm_factory.x_extract_text__mutmut_39": 0,
+        "llm_factory.x_extract_text__mutmut_40": 1,
+        "llm_factory.x_extract_text__mutmut_41": 1,
+        "llm_factory.x_extract_text__mutmut_42": 1,
+        "llm_factory.x_extract_text__mutmut_43": 1,
+        "llm_factory.x_active_provider__mutmut_1": 1,
+        "llm_factory.x_active_provider__mutmut_2": 1,
+        "llm_factory.x_active_provider__mutmut_3": 1,
+        "llm_factory.x_active_provider__mutmut_4": 1,
+        "llm_factory.x_active_provider__mutmut_5": 1,
+        "llm_factory.x_active_provider__mutmut_6": 1,
+        "llm_factory.x_active_provider__mutmut_7": 0,
+        "llm_factory.x_active_provider__mutmut_8": 1,
+        "llm_factory.x_active_provider__mutmut_9": 1,
+        "llm_factory.x_active_provider__mutmut_10": 1,
+        "llm_factory.x_active_provider__mutmut_11": 1,
+        "llm_factory.x_active_provider__mutmut_12": 1,
+        "llm_factory.x_active_provider__mutmut_13": 1,
+        "llm_factory.x_active_provider__mutmut_14": 1,
+        "llm_factory.x_active_provider__mutmut_15": 1,
+        "llm_factory.x_active_provider__mutmut_16": 0,
+        "llm_factory.x_active_provider__mutmut_17": 1,
+        "llm_factory.x_active_provider__mutmut_18": 1,
+        "llm_factory.x_active_provider__mutmut_19": 1,
+        "llm_factory.x_active_provider__mutmut_20": 1,
+        "llm_factory.x_active_model__mutmut_1": 1,
+        "llm_factory.x_active_model__mutmut_2": 1,
+        "llm_factory.x_active_model__mutmut_3": 1,
+        "llm_factory.x_active_model__mutmut_4": 1,
+        "llm_factory.x_active_model__mutmut_5": 1,
+        "llm_factory.x_active_model__mutmut_6": 1,
+        "llm_factory.x_active_model__mutmut_7": 1,
+        "llm_factory.x_active_model__mutmut_8": 1,
+        "llm_factory.x_active_model__mutmut_9": 0,
+        "llm_factory.x_active_model__mutmut_10": 0,
+        "llm_factory.x_active_model__mutmut_11": 1,
+        "llm_factory.x_active_model__mutmut_12": 1,
+        "llm_factory.x_active_model__mutmut_13": 1,
+        "llm_factory.x_active_model__mutmut_14": 1,
+        "llm_factory.x_active_model__mutmut_15": 1,
+        "llm_factory.x_active_model__mutmut_16": 1,
+        "llm_factory.x_active_model__mutmut_17": 1,
+        "llm_factory.x_active_model__mutmut_18": 0,
+        "llm_factory.x_active_model__mutmut_19": 0,
+        "llm_factory.x_active_model__mutmut_20": 1,
+        "llm_factory.x_get_llm__mutmut_1": 0,
+        "llm_factory.x_get_llm__mutmut_2": 0,
+        "llm_factory.x_get_llm__mutmut_3": 0,
+        "llm_factory.x_get_llm__mutmut_4": 0,
+        "llm_factory.x_get_llm__mutmut_5": 0,
+        "llm_factory.x_get_llm__mutmut_6": 1,
+        "llm_factory.x_get_llm__mutmut_7": 1,
+        "llm_factory.x_get_llm__mutmut_8": 1,
+        "llm_factory.x_get_llm__mutmut_9": 1,
+        "llm_factory.x_get_llm__mutmut_10": 0,
+        "llm_factory.x_get_llm__mutmut_11": 1,
+        "llm_factory.x_get_llm__mutmut_12": 0,
+        "llm_factory.x_get_llm__mutmut_13": 0,
+        "llm_factory.x_get_llm__mutmut_14": 0,
+        "llm_factory.x_get_llm__mutmut_15": 1,
+        "llm_factory.x_get_llm__mutmut_16": 0,
+        "llm_factory.x_get_llm__mutmut_17": 0,
+        "llm_factory.x_get_llm__mutmut_18": 1,
+        "llm_factory.x_get_llm__mutmut_19": 0,
+        "llm_factory.x_get_llm__mutmut_20": 0,
+        "llm_factory.x_get_llm__mutmut_21": 0,
+        "llm_factory.x_get_llm__mutmut_22": 0,
+        "llm_factory.x_get_llm__mutmut_23": 0,
+        "llm_factory.x_get_llm__mutmut_24": 1,
+        "llm_factory.x_get_llm__mutmut_25": 1,
+        "llm_factory.x_get_llm__mutmut_26": 1,
+        "llm_factory.x_get_llm__mutmut_27": 1,
+        "llm_factory.x_get_llm__mutmut_28": 1,
+        "llm_factory.x_get_llm__mutmut_29": 1,
+        "llm_factory.x_get_llm__mutmut_30": 0,
+        "llm_factory.x_get_llm__mutmut_31": 1,
+        "llm_factory.x_get_llm__mutmut_32": 0,
+        "llm_factory.x_get_llm__mutmut_33": 0,
+        "llm_factory.x_get_llm__mutmut_34": 0,
+        "llm_factory.x_get_llm__mutmut_35": 0,
+        "llm_factory.x_get_llm__mutmut_36": 0,
+        "llm_factory.x_get_llm__mutmut_37": 1,
+        "llm_factory.x_get_llm__mutmut_38": 0,
+        "llm_factory.x_get_llm__mutmut_39": 0,
+        "llm_factory.x_get_llm__mutmut_40": 0,
+        "llm_factory.x_get_llm__mutmut_41": 0,
+        "llm_factory.x_get_llm__mutmut_42": 1,
+        "llm_factory.x_get_llm__mutmut_43": 0,
+        "llm_factory.x_get_llm__mutmut_44": 0,
+        "llm_factory.x_get_llm__mutmut_45": 0,
+        "llm_factory.x_get_llm__mutmut_46": 0,
+        "llm_factory.x_get_llm__mutmut_47": 0,
+        "llm_factory.x_get_llm__mutmut_48": 1,
+        "llm_factory.x_get_llm__mutmut_49": 1,
+        "llm_factory.x_get_llm__mutmut_50": 1,
+        "llm_factory.x_get_llm__mutmut_51": 0,
+        "llm_factory.x_get_llm__mutmut_52": 0,
+        "llm_factory.x_get_llm__mutmut_53": 0,
+        "llm_factory.x_get_llm__mutmut_54": 0,
+        "llm_factory.x_get_llm__mutmut_55": 0,
+        "llm_factory.x_get_llm__mutmut_56": 0,
+        "llm_factory.x_get_llm__mutmut_57": 0,
+        "llm_factory.x_get_llm__mutmut_58": 0,
+        "llm_factory.x_get_llm__mutmut_59": 0,
+        "llm_factory.x_get_llm__mutmut_60": 0
+    },
+    "hash_by_function_name": {
+        "x_extract_text": "c2489c10e1f7",
+        "x_active_provider": "ff896042cc6a",
+        "x_active_model": "dcf5f46c9dfe",
+        "x_get_llm": "07811bbf527d"
+    },
+    "type_check_error_by_key": {},
+    "durations_by_key": {
+        "llm_factory.x_active_model__mutmut_2": 0.069474,
+        "llm_factory.x_active_model__mutmut_1": 0.085834,
+        "llm_factory.x_active_model__mutmut_4": 0.083308,
+        "llm_factory.x_active_model__mutmut_3": 0.111176,
+        "llm_factory.x_active_model__mutmut_5": 0.08836,
+        "llm_factory.x_active_model__mutmut_7": 0.082393,
+        "llm_factory.x_active_model__mutmut_6": 0.08989,
+        "llm_factory.x_active_model__mutmut_8": 0.09122,
+        "llm_factory.x_active_model__mutmut_9": 0.108271,
+        "llm_factory.x_active_model__mutmut_10": 0.112635,
+        "llm_factory.x_active_model__mutmut_11": 0.073892,
+        "llm_factory.x_active_model__mutmut_16": 0.051993,
+        "llm_factory.x_active_model__mutmut_13": 0.07619,
+        "llm_factory.x_active_model__mutmut_14": 0.077613,
+        "llm_factory.x_active_model__mutmut_15": 0.084313,
+        "llm_factory.x_active_model__mutmut_12": 0.104121,
+        "llm_factory.x_active_model__mutmut_20": 0.055805,
+        "llm_factory.x_active_model__mutmut_18": 0.092373,
+        "llm_factory.x_active_model__mutmut_17": 0.12268,
+        "llm_factory.x_active_model__mutmut_19": 0.131416,
+        "llm_factory.x_get_llm__mutmut_2": 0.087992,
+        "llm_factory.x_get_llm__mutmut_1": 0.105108,
+        "llm_factory.x_get_llm__mutmut_3": 0.110618,
+        "llm_factory.x_get_llm__mutmut_4": 0.101452,
+        "llm_factory.x_get_llm__mutmut_6": 0.083957,
+        "llm_factory.x_get_llm__mutmut_5": 0.104267,
+        "llm_factory.x_get_llm__mutmut_8": 0.069811,
+        "llm_factory.x_get_llm__mutmut_9": 0.075091,
+        "llm_factory.x_get_llm__mutmut_11": 0.091785,
+        "llm_factory.x_get_llm__mutmut_10": 0.124913,
+        "llm_factory.x_get_llm__mutmut_15": 0.069788,
+        "llm_factory.x_get_llm__mutmut_14": 0.119945,
+        "llm_factory.x_get_llm__mutmut_12": 0.137827,
+        "llm_factory.x_get_llm__mutmut_13": 0.140238,
+        "llm_factory.x_get_llm__mutmut_16": 0.119922,
+        "llm_factory.x_get_llm__mutmut_18": 0.079423,
+        "llm_factory.x_get_llm__mutmut_17": 0.1117,
+        "llm_factory.x_get_llm__mutmut_19": 0.107026,
+        "llm_factory.x_get_llm__mutmut_20": 0.119294,
+        "llm_factory.x_get_llm__mutmut_24": 0.097034,
+        "llm_factory.x_get_llm__mutmut_21": 0.135956,
+        "llm_factory.x_get_llm__mutmut_25": 0.089457,
+        "llm_factory.x_get_llm__mutmut_22": 0.152715,
+        "llm_factory.x_get_llm__mutmut_26": 0.117502,
+        "llm_factory.x_get_llm__mutmut_23": 0.217762,
+        "llm_factory.x_get_llm__mutmut_29": 0.116594,
+        "llm_factory.x_get_llm__mutmut_28": 0.138114,
+        "llm_factory.x_get_llm__mutmut_31": 0.154269,
+        "llm_factory.x_get_llm__mutmut_30": 0.185194,
+        "llm_factory.x_get_llm__mutmut_32": 0.189993,
+        "llm_factory.x_get_llm__mutmut_37": 0.070146,
+        "llm_factory.x_get_llm__mutmut_36": 0.101732,
+        "llm_factory.x_get_llm__mutmut_34": 0.177883,
+        "llm_factory.x_get_llm__mutmut_35": 0.173668,
+        "llm_factory.x_get_llm__mutmut_33": 0.245901,
+        "llm_factory.x_get_llm__mutmut_38": 0.127977,
+        "llm_factory.x_get_llm__mutmut_40": 0.08788,
+        "llm_factory.x_get_llm__mutmut_39": 0.111937,
+        "llm_factory.x_get_llm__mutmut_42": 0.087033,
+        "llm_factory.x_get_llm__mutmut_41": 0.111677,
+        "llm_factory.x_get_llm__mutmut_43": 0.135823,
+        "llm_factory.x_get_llm__mutmut_44": 0.125789,
+        "llm_factory.x_get_llm__mutmut_48": 0.077784,
+        "llm_factory.x_get_llm__mutmut_46": 0.121553,
+        "llm_factory.x_get_llm__mutmut_45": 0.131837,
+        "llm_factory.x_get_llm__mutmut_47": 0.12366,
+        "llm_factory.x_get_llm__mutmut_49": 0.057721,
+        "llm_factory.x_get_llm__mutmut_50": 0.066589,
+        "llm_factory.x_get_llm__mutmut_52": 0.095352,
+        "llm_factory.x_get_llm__mutmut_53": 0.094396,
+        "llm_factory.x_get_llm__mutmut_51": 0.115198,
+        "llm_factory.x_get_llm__mutmut_55": 0.100921,
+        "llm_factory.x_get_llm__mutmut_54": 0.158135,
+        "llm_factory.x_get_llm__mutmut_56": 0.124592,
+        "llm_factory.x_get_llm__mutmut_57": 0.09366,
+        "llm_factory.x_get_llm__mutmut_58": 0.094157,
+        "llm_factory.x_get_llm__mutmut_59": 0.097962,
+        "llm_factory.x_get_llm__mutmut_60": 0.090558,
+        "llm_factory.x_active_provider__mutmut_1": 0.071055,
+        "llm_factory.x_active_provider__mutmut_3": 0.076657,
+        "llm_factory.x_active_provider__mutmut_5": 0.075212,
+        "llm_factory.x_active_provider__mutmut_2": 0.122248,
+        "llm_factory.x_active_provider__mutmut_6": 0.090052,
+        "llm_factory.x_active_provider__mutmut_4": 0.110604,
+        "llm_factory.x_get_llm__mutmut_27": 0.872239,
+        "llm_factory.x_active_provider__mutmut_8": 0.085071,
+        "llm_factory.x_active_provider__mutmut_9": 0.081245,
+        "llm_factory.x_active_provider__mutmut_12": 0.06487,
+        "llm_factory.x_active_provider__mutmut_10": 0.077474,
+        "llm_factory.x_active_provider__mutmut_13": 0.082247,
+        "llm_factory.x_get_llm__mutmut_7": 1.303953,
+        "llm_factory.x_active_provider__mutmut_11": 0.111699,
+        "llm_factory.x_active_provider__mutmut_14": 0.067245,
+        "llm_factory.x_active_provider__mutmut_7": 0.187076,
+        "llm_factory.x_active_provider__mutmut_15": 0.065769,
+        "llm_factory.x_active_provider__mutmut_17": 0.07515,
+        "llm_factory.x_active_provider__mutmut_18": 0.060988,
+        "llm_factory.x_active_provider__mutmut_19": 0.07454,
+        "llm_factory.x_active_provider__mutmut_20": 0.073824,
+        "llm_factory.x_active_provider__mutmut_16": 0.190543,
+        "llm_factory.x_extract_text__mutmut_1": 0.071372,
+        "llm_factory.x_extract_text__mutmut_2": 0.082562,
+        "llm_factory.x_extract_text__mutmut_4": 0.073278,
+        "llm_factory.x_extract_text__mutmut_5": 0.063451,
+        "llm_factory.x_extract_text__mutmut_7": 0.080283,
+        "llm_factory.x_extract_text__mutmut_8": 0.068846,
+        "llm_factory.x_extract_text__mutmut_3": 0.143182,
+        "llm_factory.x_extract_text__mutmut_10": 0.081787,
+        "llm_factory.x_extract_text__mutmut_11": 0.0847,
+        "llm_factory.x_extract_text__mutmut_6": 0.140096,
+        "llm_factory.x_extract_text__mutmut_9": 0.117459,
+        "llm_factory.x_extract_text__mutmut_15": 0.066348,
+        "llm_factory.x_extract_text__mutmut_13": 0.091068,
+        "llm_factory.x_extract_text__mutmut_17": 0.060103,
+        "llm_factory.x_extract_text__mutmut_19": 0.050036,
+        "llm_factory.x_extract_text__mutmut_14": 0.109737,
+        "llm_factory.x_extract_text__mutmut_18": 0.067862,
+        "llm_factory.x_extract_text__mutmut_16": 0.090156,
+        "llm_factory.x_extract_text__mutmut_20": 0.066968,
+        "llm_factory.x_extract_text__mutmut_21": 0.077114,
+        "llm_factory.x_extract_text__mutmut_25": 0.066719,
+        "llm_factory.x_extract_text__mutmut_23": 0.082826,
+        "llm_factory.x_extract_text__mutmut_24": 0.080654,
+        "llm_factory.x_extract_text__mutmut_22": 0.099196,
+        "llm_factory.x_extract_text__mutmut_26": 0.081021,
+        "llm_factory.x_extract_text__mutmut_12": 0.257413,
+        "llm_factory.x_extract_text__mutmut_27": 0.089005,
+        "llm_factory.x_extract_text__mutmut_30": 0.075367,
+        "llm_factory.x_extract_text__mutmut_31": 0.075366,
+        "llm_factory.x_extract_text__mutmut_28": 0.103919,
+        "llm_factory.x_extract_text__mutmut_33": 0.081593,
+        "llm_factory.x_extract_text__mutmut_32": 0.094235,
+        "llm_factory.x_extract_text__mutmut_34": 0.079451,
+        "llm_factory.x_extract_text__mutmut_37": 0.071052,
+        "llm_factory.x_extract_text__mutmut_38": 0.070362,
+        "llm_factory.x_extract_text__mutmut_35": 0.09863,
+        "llm_factory.x_extract_text__mutmut_40": 0.06986,
+        "llm_factory.x_extract_text__mutmut_41": 0.071821,
+        "llm_factory.x_extract_text__mutmut_29": 0.207577,
+        "llm_factory.x_extract_text__mutmut_42": 0.064076,
+        "llm_factory.x_extract_text__mutmut_43": 0.07463,
+        "llm_factory.x_extract_text__mutmut_36": 0.188481,
+        "llm_factory.x_extract_text__mutmut_39": 0.263986
+    },
+    "estimated_durations_by_key": {
+        "llm_factory.x_active_model__mutmut_1": 0.005095916998470784,
+        "llm_factory.x_active_model__mutmut_2": 0.005095916998470784,
+        "llm_factory.x_active_model__mutmut_3": 0.005095916998470784,
+        "llm_factory.x_active_model__mutmut_4": 0.005095916998470784,
+        "llm_factory.x_active_model__mutmut_5": 0.005095916998470784,
+        "llm_factory.x_active_model__mutmut_6": 0.005095916998470784,
+        "llm_factory.x_active_model__mutmut_7": 0.005095916998470784,
+        "llm_factory.x_active_model__mutmut_8": 0.005095916998470784,
+        "llm_factory.x_active_model__mutmut_9": 0.005095916998470784,
+        "llm_factory.x_active_model__mutmut_10": 0.005095916998470784,
+        "llm_factory.x_active_model__mutmut_11": 0.005095916998470784,
+        "llm_factory.x_active_model__mutmut_12": 0.005095916998470784,
+        "llm_factory.x_active_model__mutmut_13": 0.005095916998470784,
+        "llm_factory.x_active_model__mutmut_14": 0.005095916998470784,
+        "llm_factory.x_active_model__mutmut_15": 0.005095916998470784,
+        "llm_factory.x_active_model__mutmut_16": 0.005095916998470784,
+        "llm_factory.x_active_model__mutmut_17": 0.005095916998470784,
+        "llm_factory.x_active_model__mutmut_18": 0.005095916998470784,
+        "llm_factory.x_active_model__mutmut_19": 0.005095916998470784,
+        "llm_factory.x_active_model__mutmut_20": 0.005095916998470784,
+        "llm_factory.x_get_llm__mutmut_1": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_2": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_3": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_4": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_5": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_6": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_7": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_8": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_9": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_10": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_11": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_12": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_13": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_14": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_15": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_16": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_17": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_18": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_19": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_20": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_21": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_22": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_23": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_24": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_25": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_26": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_27": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_28": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_29": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_30": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_31": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_32": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_33": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_34": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_35": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_36": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_37": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_38": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_39": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_40": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_41": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_42": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_43": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_44": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_45": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_46": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_47": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_48": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_49": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_50": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_51": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_52": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_53": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_54": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_55": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_56": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_57": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_58": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_59": 0.013848207998307771,
+        "llm_factory.x_get_llm__mutmut_60": 0.013848207998307771,
+        "llm_factory.x_active_provider__mutmut_1": 0.018244749997393228,
+        "llm_factory.x_active_provider__mutmut_2": 0.018244749997393228,
+        "llm_factory.x_active_provider__mutmut_3": 0.018244749997393228,
+        "llm_factory.x_active_provider__mutmut_4": 0.018244749997393228,
+        "llm_factory.x_active_provider__mutmut_5": 0.018244749997393228,
+        "llm_factory.x_active_provider__mutmut_6": 0.018244749997393228,
+        "llm_factory.x_active_provider__mutmut_7": 0.018244749997393228,
+        "llm_factory.x_active_provider__mutmut_8": 0.018244749997393228,
+        "llm_factory.x_active_provider__mutmut_9": 0.018244749997393228,
+        "llm_factory.x_active_provider__mutmut_10": 0.018244749997393228,
+        "llm_factory.x_active_provider__mutmut_11": 0.018244749997393228,
+        "llm_factory.x_active_provider__mutmut_12": 0.018244749997393228,
+        "llm_factory.x_active_provider__mutmut_13": 0.018244749997393228,
+        "llm_factory.x_active_provider__mutmut_14": 0.018244749997393228,
+        "llm_factory.x_active_provider__mutmut_15": 0.018244749997393228,
+        "llm_factory.x_active_provider__mutmut_16": 0.018244749997393228,
+        "llm_factory.x_active_provider__mutmut_17": 0.018244749997393228,
+        "llm_factory.x_active_provider__mutmut_18": 0.018244749997393228,
+        "llm_factory.x_active_provider__mutmut_19": 0.018244749997393228,
+        "llm_factory.x_active_provider__mutmut_20": 0.018244749997393228,
+        "llm_factory.x_extract_text__mutmut_1": 0.02701491699735925,
+        "llm_factory.x_extract_text__mutmut_2": 0.02701491699735925,
+        "llm_factory.x_extract_text__mutmut_3": 0.02701491699735925,
+        "llm_factory.x_extract_text__mutmut_4": 0.02701491699735925,
+        "llm_factory.x_extract_text__mutmut_5": 0.02701491699735925,
+        "llm_factory.x_extract_text__mutmut_6": 0.02701491699735925,
+        "llm_factory.x_extract_text__mutmut_7": 0.02701491699735925,
+        "llm_factory.x_extract_text__mutmut_8": 0.02701491699735925,
+        "llm_factory.x_extract_text__mutmut_9": 0.02701491699735925,
+        "llm_factory.x_extract_text__mutmut_10": 0.02701491699735925,
+        "llm_factory.x_extract_text__mutmut_11": 0.02701491699735925,
+        "llm_factory.x_extract_text__mutmut_12": 0.02701491699735925,
+        "llm_factory.x_extract_text__mutmut_13": 0.02701491699735925,
+        "llm_factory.x_extract_text__mutmut_14": 0.02701491699735925,
+        "llm_factory.x_extract_text__mutmut_15": 0.02701491699735925,
+        "llm_factory.x_extract_text__mutmut_16": 0.02701491699735925,
+        "llm_factory.x_extract_text__mutmut_17": 0.02701491699735925,
+        "llm_factory.x_extract_text__mutmut_18": 0.02701491699735925,
+        "llm_factory.x_extract_text__mutmut_19": 0.02701491699735925,
+        "llm_factory.x_extract_text__mutmut_20": 0.02701491699735925,
+        "llm_factory.x_extract_text__mutmut_21": 0.02701491699735925,
+        "llm_factory.x_extract_text__mutmut_22": 0.02701491699735925,
+        "llm_factory.x_extract_text__mutmut_23": 0.02701491699735925,
+        "llm_factory.x_extract_text__mutmut_24": 0.02701491699735925,
+        "llm_factory.x_extract_text__mutmut_25": 0.02701491699735925,
+        "llm_factory.x_extract_text__mutmut_26": 0.02701491699735925,
+        "llm_factory.x_extract_text__mutmut_27": 0.02701491699735925,
+        "llm_factory.x_extract_text__mutmut_28": 0.02701491699735925,
+        "llm_factory.x_extract_text__mutmut_29": 0.02701491699735925,
+        "llm_factory.x_extract_text__mutmut_30": 0.02701491699735925,
+        "llm_factory.x_extract_text__mutmut_31": 0.02701491699735925,
+        "llm_factory.x_extract_text__mutmut_32": 0.02701491699735925,
+        "llm_factory.x_extract_text__mutmut_33": 0.02701491699735925,
+        "llm_factory.x_extract_text__mutmut_34": 0.02701491699735925,
+        "llm_factory.x_extract_text__mutmut_35": 0.02701491699735925,
+        "llm_factory.x_extract_text__mutmut_36": 0.02701491699735925,
+        "llm_factory.x_extract_text__mutmut_37": 0.02701491699735925,
+        "llm_factory.x_extract_text__mutmut_38": 0.02701491699735925,
+        "llm_factory.x_extract_text__mutmut_39": 0.02701491699735925,
+        "llm_factory.x_extract_text__mutmut_40": 0.02701491699735925,
+        "llm_factory.x_extract_text__mutmut_41": 0.02701491699735925,
+        "llm_factory.x_extract_text__mutmut_42": 0.02701491699735925,
+        "llm_factory.x_extract_text__mutmut_43": 0.02701491699735925
+    },
+    "source_span_by_key": {
+        "llm_factory.x_extract_text__mutmut_1": [
+            37,
+            4,
+            37,
+            70
+        ],
+        "llm_factory.x_extract_text__mutmut_2": [
+            37,
+            14,
+            37,
+            70
+        ],
+        "llm_factory.x_extract_text__mutmut_3": [
+            37,
+            14,
+            37,
+            70
+        ],
+        "llm_factory.x_extract_text__mutmut_4": [
+            37,
+            14,
+            37,
+            42
+        ],
+        "llm_factory.x_extract_text__mutmut_5": [
+            37,
+            14,
+            37,
+            42
+        ],
+        "llm_factory.x_extract_text__mutmut_6": [
+            37,
+            14,
+            37,
+            42
+        ],
+        "llm_factory.x_extract_text__mutmut_7": [
+            37,
+            14,
+            37,
+            42
+        ],
+        "llm_factory.x_extract_text__mutmut_8": [
+            37,
+            14,
+            37,
+            42
+        ],
+        "llm_factory.x_extract_text__mutmut_9": [
+            37,
+            14,
+            37,
+            42
+        ],
+        "llm_factory.x_extract_text__mutmut_10": [
+            37,
+            28,
+            37,
+            37
+        ],
+        "llm_factory.x_extract_text__mutmut_11": [
+            37,
+            28,
+            37,
+            37
+        ],
+        "llm_factory.x_extract_text__mutmut_12": [
+            37,
+            39,
+            37,
+            41
+        ],
+        "llm_factory.x_extract_text__mutmut_13": [
+            37,
+            51,
+            37,
+            57
+        ],
+        "llm_factory.x_extract_text__mutmut_14": [
+            37,
+            68,
+            37,
+            70
+        ],
+        "llm_factory.x_extract_text__mutmut_15": [
+            38,
+            15,
+            38,
+            17
+        ],
+        "llm_factory.x_extract_text__mutmut_16": [
+            39,
+            15,
+            39,
+            17
+        ],
+        "llm_factory.x_extract_text__mutmut_17": [
+            43,
+            8,
+            43,
+            18
+        ],
+        "llm_factory.x_extract_text__mutmut_18": [
+            46,
+            16,
+            46,
+            35
+        ],
+        "llm_factory.x_extract_text__mutmut_19": [
+            48,
+            16,
+            48,
+            70
+        ],
+        "llm_factory.x_extract_text__mutmut_20": [
+            48,
+            23,
+            48,
+            70
+        ],
+        "llm_factory.x_extract_text__mutmut_21": [
+            48,
+            23,
+            48,
+            64
+        ],
+        "llm_factory.x_extract_text__mutmut_22": [
+            48,
+            23,
+            48,
+            40
+        ],
+        "llm_factory.x_extract_text__mutmut_23": [
+            48,
+            33,
+            48,
+            39
+        ],
+        "llm_factory.x_extract_text__mutmut_24": [
+            48,
+            33,
+            48,
+            39
+        ],
+        "llm_factory.x_extract_text__mutmut_25": [
+            48,
+            44,
+            48,
+            64
+        ],
+        "llm_factory.x_extract_text__mutmut_26": [
+            48,
+            54,
+            48,
+            63
+        ],
+        "llm_factory.x_extract_text__mutmut_27": [
+            48,
+            54,
+            48,
+            63
+        ],
+        "llm_factory.x_extract_text__mutmut_28": [
+            48,
+            68,
+            48,
+            70
+        ],
+        "llm_factory.x_extract_text__mutmut_29": [
+            49,
+            19,
+            49,
+            49
+        ],
+        "llm_factory.x_extract_text__mutmut_30": [
+            50,
+            20,
+            50,
+            38
+        ],
+        "llm_factory.x_extract_text__mutmut_31": [
+            53,
+            16,
+            53,
+            51
+        ],
+        "llm_factory.x_extract_text__mutmut_32": [
+            53,
+            23,
+            53,
+            51
+        ],
+        "llm_factory.x_extract_text__mutmut_33": [
+            53,
+            23,
+            53,
+            51
+        ],
+        "llm_factory.x_extract_text__mutmut_34": [
+            53,
+            23,
+            53,
+            51
+        ],
+        "llm_factory.x_extract_text__mutmut_35": [
+            53,
+            23,
+            53,
+            51
+        ],
+        "llm_factory.x_extract_text__mutmut_36": [
+            53,
+            23,
+            53,
+            51
+        ],
+        "llm_factory.x_extract_text__mutmut_37": [
+            53,
+            38,
+            53,
+            44
+        ],
+        "llm_factory.x_extract_text__mutmut_38": [
+            53,
+            38,
+            53,
+            44
+        ],
+        "llm_factory.x_extract_text__mutmut_39": [
+            54,
+            19,
+            54,
+            49
+        ],
+        "llm_factory.x_extract_text__mutmut_40": [
+            55,
+            20,
+            55,
+            38
+        ],
+        "llm_factory.x_extract_text__mutmut_41": [
+            56,
+            15,
+            56,
+            29
+        ],
+        "llm_factory.x_extract_text__mutmut_42": [
+            56,
+            15,
+            56,
+            17
+        ],
+        "llm_factory.x_extract_text__mutmut_43": [
+            57,
+            11,
+            57,
+            23
+        ],
+        "llm_factory.x_active_provider__mutmut_1": [
+            62,
+            7,
+            62,
+            38
+        ],
+        "llm_factory.x_active_provider__mutmut_2": [
+            62,
+            7,
+            62,
+            38
+        ],
+        "llm_factory.x_active_provider__mutmut_3": [
+            62,
+            7,
+            62,
+            38
+        ],
+        "llm_factory.x_active_provider__mutmut_4": [
+            62,
+            7,
+            62,
+            38
+        ],
+        "llm_factory.x_active_provider__mutmut_5": [
+            62,
+            17,
+            62,
+            33
+        ],
+        "llm_factory.x_active_provider__mutmut_6": [
+            62,
+            17,
+            62,
+            33
+        ],
+        "llm_factory.x_active_provider__mutmut_7": [
+            62,
+            35,
+            62,
+            37
+        ],
+        "llm_factory.x_active_provider__mutmut_8": [
+            63,
+            15,
+            63,
+            23
+        ],
+        "llm_factory.x_active_provider__mutmut_9": [
+            63,
+            15,
+            63,
+            23
+        ],
+        "llm_factory.x_active_provider__mutmut_10": [
+            64,
+            7,
+            64,
+            42
+        ],
+        "llm_factory.x_active_provider__mutmut_11": [
+            64,
+            7,
+            64,
+            42
+        ],
+        "llm_factory.x_active_provider__mutmut_12": [
+            64,
+            7,
+            64,
+            42
+        ],
+        "llm_factory.x_active_provider__mutmut_13": [
+            64,
+            7,
+            64,
+            42
+        ],
+        "llm_factory.x_active_provider__mutmut_14": [
+            64,
+            17,
+            64,
+            37
+        ],
+        "llm_factory.x_active_provider__mutmut_15": [
+            64,
+            17,
+            64,
+            37
+        ],
+        "llm_factory.x_active_provider__mutmut_16": [
+            64,
+            39,
+            64,
+            41
+        ],
+        "llm_factory.x_active_provider__mutmut_17": [
+            65,
+            15,
+            65,
+            27
+        ],
+        "llm_factory.x_active_provider__mutmut_18": [
+            65,
+            15,
+            65,
+            27
+        ],
+        "llm_factory.x_active_provider__mutmut_19": [
+            66,
+            11,
+            66,
+            17
+        ],
+        "llm_factory.x_active_provider__mutmut_20": [
+            66,
+            11,
+            66,
+            17
+        ],
+        "llm_factory.x_active_model__mutmut_1": [
+            71,
+            4,
+            71,
+            32
+        ],
+        "llm_factory.x_active_model__mutmut_2": [
+            72,
+            15,
+            72,
+            27
+        ],
+        "llm_factory.x_active_model__mutmut_3": [
+            72,
+            19,
+            72,
+            27
+        ],
+        "llm_factory.x_active_model__mutmut_4": [
+            72,
+            19,
+            72,
+            27
+        ],
+        "llm_factory.x_active_model__mutmut_5": [
+            73,
+            15,
+            73,
+            63
+        ],
+        "llm_factory.x_active_model__mutmut_6": [
+            73,
+            15,
+            73,
+            63
+        ],
+        "llm_factory.x_active_model__mutmut_7": [
+            73,
+            15,
+            73,
+            63
+        ],
+        "llm_factory.x_active_model__mutmut_8": [
+            73,
+            15,
+            73,
+            63
+        ],
+        "llm_factory.x_active_model__mutmut_9": [
+            73,
+            25,
+            73,
+            39
+        ],
+        "llm_factory.x_active_model__mutmut_10": [
+            73,
+            25,
+            73,
+            39
+        ],
+        "llm_factory.x_active_model__mutmut_11": [
+            74,
+            15,
+            74,
+            31
+        ],
+        "llm_factory.x_active_model__mutmut_12": [
+            74,
+            19,
+            74,
+            31
+        ],
+        "llm_factory.x_active_model__mutmut_13": [
+            74,
+            19,
+            74,
+            31
+        ],
+        "llm_factory.x_active_model__mutmut_14": [
+            75,
+            15,
+            75,
+            71
+        ],
+        "llm_factory.x_active_model__mutmut_15": [
+            75,
+            15,
+            75,
+            71
+        ],
+        "llm_factory.x_active_model__mutmut_16": [
+            75,
+            15,
+            75,
+            71
+        ],
+        "llm_factory.x_active_model__mutmut_17": [
+            75,
+            15,
+            75,
+            71
+        ],
+        "llm_factory.x_active_model__mutmut_18": [
+            75,
+            25,
+            75,
+            43
+        ],
+        "llm_factory.x_active_model__mutmut_19": [
+            75,
+            25,
+            75,
+            43
+        ],
+        "llm_factory.x_active_model__mutmut_20": [
+            76,
+            11,
+            76,
+            13
+        ],
+        "llm_factory.x_get_llm__mutmut_1": [
+            79,
+            36,
+            79,
+            39
+        ],
+        "llm_factory.x_get_llm__mutmut_2": [
+            79,
+            59,
+            79,
+            62
+        ],
+        "llm_factory.x_get_llm__mutmut_3": [
+            79,
+            77,
+            79,
+            88
+        ],
+        "llm_factory.x_get_llm__mutmut_4": [
+            79,
+            77,
+            79,
+            88
+        ],
+        "llm_factory.x_get_llm__mutmut_5": [
+            79,
+            77,
+            79,
+            88
+        ],
+        "llm_factory.x_get_llm__mutmut_6": [
+            93,
+            4,
+            93,
+            32
+        ],
+        "llm_factory.x_get_llm__mutmut_7": [
+            95,
+            15,
+            95,
+            27
+        ],
+        "llm_factory.x_get_llm__mutmut_8": [
+            95,
+            19,
+            95,
+            27
+        ],
+        "llm_factory.x_get_llm__mutmut_9": [
+            95,
+            19,
+            95,
+            27
+        ],
+        "llm_factory.x_get_llm__mutmut_10": [
+            98,
+            15,
+            103,
+            9
+        ],
+        "llm_factory.x_get_llm__mutmut_11": [
+            98,
+            15,
+            103,
+            9
+        ],
+        "llm_factory.x_get_llm__mutmut_12": [
+            98,
+            15,
+            103,
+            9
+        ],
+        "llm_factory.x_get_llm__mutmut_13": [
+            98,
+            15,
+            103,
+            9
+        ],
+        "llm_factory.x_get_llm__mutmut_14": [
+            98,
+            15,
+            103,
+            9
+        ],
+        "llm_factory.x_get_llm__mutmut_15": [
+            98,
+            15,
+            103,
+            9
+        ],
+        "llm_factory.x_get_llm__mutmut_16": [
+            98,
+            15,
+            103,
+            9
+        ],
+        "llm_factory.x_get_llm__mutmut_17": [
+            98,
+            15,
+            103,
+            9
+        ],
+        "llm_factory.x_get_llm__mutmut_18": [
+            99,
+            18,
+            99,
+            66
+        ],
+        "llm_factory.x_get_llm__mutmut_19": [
+            99,
+            18,
+            99,
+            66
+        ],
+        "llm_factory.x_get_llm__mutmut_20": [
+            99,
+            18,
+            99,
+            66
+        ],
+        "llm_factory.x_get_llm__mutmut_21": [
+            99,
+            18,
+            99,
+            66
+        ],
+        "llm_factory.x_get_llm__mutmut_22": [
+            99,
+            28,
+            99,
+            42
+        ],
+        "llm_factory.x_get_llm__mutmut_23": [
+            99,
+            28,
+            99,
+            42
+        ],
+        "llm_factory.x_get_llm__mutmut_24": [
+            100,
+            27,
+            100,
+            54
+        ],
+        "llm_factory.x_get_llm__mutmut_25": [
+            100,
+            37,
+            100,
+            53
+        ],
+        "llm_factory.x_get_llm__mutmut_26": [
+            100,
+            37,
+            100,
+            53
+        ],
+        "llm_factory.x_get_llm__mutmut_27": [
+            105,
+            15,
+            105,
+            31
+        ],
+        "llm_factory.x_get_llm__mutmut_28": [
+            105,
+            19,
+            105,
+            31
+        ],
+        "llm_factory.x_get_llm__mutmut_29": [
+            105,
+            19,
+            105,
+            31
+        ],
+        "llm_factory.x_get_llm__mutmut_30": [
+            107,
+            15,
+            117,
+            9
+        ],
+        "llm_factory.x_get_llm__mutmut_31": [
+            107,
+            15,
+            117,
+            9
+        ],
+        "llm_factory.x_get_llm__mutmut_32": [
+            107,
+            15,
+            117,
+            9
+        ],
+        "llm_factory.x_get_llm__mutmut_33": [
+            107,
+            15,
+            117,
+            9
+        ],
+        "llm_factory.x_get_llm__mutmut_34": [
+            107,
+            15,
+            117,
+            9
+        ],
+        "llm_factory.x_get_llm__mutmut_35": [
+            107,
+            15,
+            117,
+            9
+        ],
+        "llm_factory.x_get_llm__mutmut_36": [
+            107,
+            15,
+            117,
+            9
+        ],
+        "llm_factory.x_get_llm__mutmut_37": [
+            107,
+            15,
+            117,
+            9
+        ],
+        "llm_factory.x_get_llm__mutmut_38": [
+            107,
+            15,
+            117,
+            9
+        ],
+        "llm_factory.x_get_llm__mutmut_39": [
+            107,
+            15,
+            117,
+            9
+        ],
+        "llm_factory.x_get_llm__mutmut_40": [
+            107,
+            15,
+            117,
+            9
+        ],
+        "llm_factory.x_get_llm__mutmut_41": [
+            107,
+            15,
+            117,
+            9
+        ],
+        "llm_factory.x_get_llm__mutmut_42": [
+            108,
+            18,
+            108,
+            74
+        ],
+        "llm_factory.x_get_llm__mutmut_43": [
+            108,
+            18,
+            108,
+            74
+        ],
+        "llm_factory.x_get_llm__mutmut_44": [
+            108,
+            18,
+            108,
+            74
+        ],
+        "llm_factory.x_get_llm__mutmut_45": [
+            108,
+            18,
+            108,
+            74
+        ],
+        "llm_factory.x_get_llm__mutmut_46": [
+            108,
+            28,
+            108,
+            46
+        ],
+        "llm_factory.x_get_llm__mutmut_47": [
+            108,
+            28,
+            108,
+            46
+        ],
+        "llm_factory.x_get_llm__mutmut_48": [
+            109,
+            27,
+            109,
+            58
+        ],
+        "llm_factory.x_get_llm__mutmut_49": [
+            109,
+            37,
+            109,
+            57
+        ],
+        "llm_factory.x_get_llm__mutmut_50": [
+            109,
+            37,
+            109,
+            57
+        ],
+        "llm_factory.x_get_llm__mutmut_51": [
+            110,
+            28,
+            110,
+            58
+        ],
+        "llm_factory.x_get_llm__mutmut_52": [
+            110,
+            28,
+            110,
+            58
+        ],
+        "llm_factory.x_get_llm__mutmut_53": [
+            112,
+            16,
+            112,
+            30
+        ],
+        "llm_factory.x_get_llm__mutmut_54": [
+            112,
+            16,
+            112,
+            30
+        ],
+        "llm_factory.x_get_llm__mutmut_55": [
+            112,
+            16,
+            112,
+            30
+        ],
+        "llm_factory.x_get_llm__mutmut_56": [
+            112,
+            32,
+            112,
+            57
+        ],
+        "llm_factory.x_get_llm__mutmut_57": [
+            112,
+            32,
+            112,
+            57
+        ],
+        "llm_factory.x_get_llm__mutmut_58": [
+            113,
+            16,
+            113,
+            25
+        ],
+        "llm_factory.x_get_llm__mutmut_59": [
+            113,
+            16,
+            113,
+            25
+        ],
+        "llm_factory.x_get_llm__mutmut_60": [
+            113,
+            16,
+            113,
+            25
+        ]
+    },
+    "removed_span_by_key": {
+        "llm_factory.x_extract_text__mutmut_1": [
+            37,
+            14,
+            37,
+            70
+        ],
+        "llm_factory.x_extract_text__mutmut_17": [
+            43,
+            16,
+            43,
+            18
+        ],
+        "llm_factory.x_extract_text__mutmut_19": [
+            48,
+            23,
+            48,
+            70
+        ],
+        "llm_factory.x_extract_text__mutmut_31": [
+            53,
+            23,
+            53,
+            51
+        ],
+        "llm_factory.x_active_model__mutmut_1": [
+            71,
+            15,
+            71,
+            32
+        ],
+        "llm_factory.x_get_llm__mutmut_6": [
+            93,
+            15,
+            93,
+            32
+        ],
+        "llm_factory.x_get_llm__mutmut_10": [
+            99,
+            12,
+            99,
+            66
+        ],
+        "llm_factory.x_get_llm__mutmut_11": [
+            100,
+            12,
+            100,
+            54
+        ],
+        "llm_factory.x_get_llm__mutmut_14": [
+            99,
+            12,
+            99,
+            66
+        ],
+        "llm_factory.x_get_llm__mutmut_15": [
+            100,
+            12,
+            100,
+            54
+        ],
+        "llm_factory.x_get_llm__mutmut_30": [
+            108,
+            12,
+            108,
+            74
+        ],
+        "llm_factory.x_get_llm__mutmut_31": [
+            109,
+            12,
+            109,
+            58
+        ],
+        "llm_factory.x_get_llm__mutmut_33": [
+            111,
+            12,
+            114,
+            13
+        ],
+        "llm_factory.x_get_llm__mutmut_36": [
+            108,
+            12,
+            108,
+            74
+        ],
+        "llm_factory.x_get_llm__mutmut_37": [
+            109,
+            12,
+            109,
+            58
+        ],
+        "llm_factory.x_get_llm__mutmut_39": [
+            111,
+            12,
+            114,
+            13
+        ]
+    }
+}

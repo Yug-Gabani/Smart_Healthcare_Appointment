@@ -1,0 +1,2161 @@
+{
+    "exit_code_by_key": {
+        "backend.app.chatbot.rag.retriever.x\u01c1RetrievedChunk\u01c1__init____mutmut_1": null,
+        "backend.app.chatbot.rag.retriever.x\u01c1RetrievedChunk\u01c1__init____mutmut_2": null,
+        "backend.app.chatbot.rag.retriever.x\u01c1RetrievedChunk\u01c1__init____mutmut_3": null,
+        "backend.app.chatbot.rag.retriever.x\u01c1RetrievedChunk\u01c1__init____mutmut_4": null,
+        "backend.app.chatbot.rag.retriever.x\u01c1RetrievedChunk\u01c1__init____mutmut_5": null,
+        "backend.app.chatbot.rag.retriever.x\u01c1RetrievedChunk\u01c1__init____mutmut_6": null,
+        "backend.app.chatbot.rag.retriever.x\u01c1RetrievedChunk\u01c1__init____mutmut_7": null,
+        "backend.app.chatbot.rag.retriever.x\u01c1RetrievedChunk\u01c1__init____mutmut_8": null,
+        "backend.app.chatbot.rag.retriever.x\u01c1RetrievedChunk\u01c1__init____mutmut_9": null,
+        "backend.app.chatbot.rag.retriever.x\u01c1RetrievedChunk\u01c1__init____mutmut_10": null,
+        "backend.app.chatbot.rag.retriever.x\u01c1RetrievedChunk\u01c1__init____mutmut_11": null,
+        "backend.app.chatbot.rag.retriever.x__bm25_sparse_score__mutmut_1": null,
+        "backend.app.chatbot.rag.retriever.x__bm25_sparse_score__mutmut_2": null,
+        "backend.app.chatbot.rag.retriever.x__bm25_sparse_score__mutmut_3": null,
+        "backend.app.chatbot.rag.retriever.x__bm25_sparse_score__mutmut_4": null,
+        "backend.app.chatbot.rag.retriever.x__bm25_sparse_score__mutmut_5": null,
+        "backend.app.chatbot.rag.retriever.x__bm25_sparse_score__mutmut_6": null,
+        "backend.app.chatbot.rag.retriever.x__bm25_sparse_score__mutmut_7": null,
+        "backend.app.chatbot.rag.retriever.x__bm25_sparse_score__mutmut_8": null,
+        "backend.app.chatbot.rag.retriever.x__bm25_sparse_score__mutmut_9": null,
+        "backend.app.chatbot.rag.retriever.x__bm25_sparse_score__mutmut_10": null,
+        "backend.app.chatbot.rag.retriever.x__bm25_sparse_score__mutmut_11": null,
+        "backend.app.chatbot.rag.retriever.x__bm25_sparse_score__mutmut_12": null,
+        "backend.app.chatbot.rag.retriever.x__bm25_sparse_score__mutmut_13": null,
+        "backend.app.chatbot.rag.retriever.x__bm25_sparse_score__mutmut_14": null,
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_1": null,
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_2": null,
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_3": null,
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_4": null,
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_5": null,
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_6": null,
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_7": null,
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_8": null,
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_9": null,
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_10": null,
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_11": null,
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_12": null,
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_13": null,
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_14": null,
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_15": null,
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_16": null,
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_17": null,
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_18": null,
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_19": null,
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_20": null,
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_21": null,
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_22": null,
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_23": null,
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_24": null,
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_25": null,
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_26": null,
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_27": null,
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_28": null,
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_29": null,
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_30": null,
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_31": null,
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_32": null,
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_33": null,
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_34": null,
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_35": null,
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_36": null,
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_37": null,
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_38": null,
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_39": null,
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_40": null,
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_41": null,
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_42": null,
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_43": null,
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_44": null,
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_45": null,
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_46": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_1": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_2": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_3": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_4": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_5": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_6": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_7": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_8": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_9": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_10": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_11": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_12": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_13": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_14": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_15": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_16": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_17": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_18": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_19": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_20": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_21": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_22": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_23": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_24": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_25": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_26": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_27": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_28": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_29": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_30": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_31": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_32": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_33": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_34": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_35": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_36": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_37": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_38": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_39": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_40": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_41": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_42": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_43": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_44": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_45": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_46": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_47": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_48": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_49": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_50": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_51": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_52": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_53": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_54": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_55": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_56": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_57": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_58": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_59": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_60": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_61": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_62": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_63": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_64": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_65": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_66": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_67": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_68": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_69": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_70": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_71": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_72": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_73": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_74": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_75": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_76": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_77": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_78": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_79": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_80": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_81": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_82": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_83": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_84": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_85": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_86": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_87": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_88": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_89": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_90": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_91": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_92": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_93": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_94": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_95": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_96": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_97": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_98": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_99": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_100": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_101": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_102": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_103": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_104": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_105": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_106": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_107": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_108": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_109": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_110": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_111": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_112": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_113": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_114": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_115": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_116": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_117": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_118": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_119": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_120": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_121": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_122": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_123": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_124": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_125": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_126": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_127": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_128": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_129": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_130": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_131": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_132": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_133": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_134": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_135": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_136": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_137": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_138": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_139": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_140": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_141": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_142": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_143": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_144": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_145": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_146": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_147": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_148": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_149": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_150": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_151": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_152": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_153": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_154": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_155": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_156": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_157": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_158": null,
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_159": null
+    },
+    "hash_by_function_name": {
+        "x\u01c1RetrievedChunk\u01c1__init__": "355a714a2fb6",
+        "x__bm25_sparse_score": "36988d725dea",
+        "x__rerank_candidates": "598dab5ba9fc",
+        "x_hybrid_retrieve": "4f182ff66557"
+    },
+    "type_check_error_by_key": {},
+    "durations_by_key": {},
+    "estimated_durations_by_key": {},
+    "source_span_by_key": {
+        "backend.app.chatbot.rag.retriever.x\u01c1RetrievedChunk\u01c1__init____mutmut_1": [
+            32,
+            8,
+            32,
+            32
+        ],
+        "backend.app.chatbot.rag.retriever.x\u01c1RetrievedChunk\u01c1__init____mutmut_2": [
+            33,
+            8,
+            33,
+            28
+        ],
+        "backend.app.chatbot.rag.retriever.x\u01c1RetrievedChunk\u01c1__init____mutmut_3": [
+            34,
+            8,
+            34,
+            26
+        ],
+        "backend.app.chatbot.rag.retriever.x\u01c1RetrievedChunk\u01c1__init____mutmut_4": [
+            35,
+            8,
+            35,
+            30
+        ],
+        "backend.app.chatbot.rag.retriever.x\u01c1RetrievedChunk\u01c1__init____mutmut_5": [
+            36,
+            8,
+            36,
+            30
+        ],
+        "backend.app.chatbot.rag.retriever.x\u01c1RetrievedChunk\u01c1__init____mutmut_6": [
+            37,
+            8,
+            37,
+            32
+        ],
+        "backend.app.chatbot.rag.retriever.x\u01c1RetrievedChunk\u01c1__init____mutmut_7": [
+            38,
+            8,
+            38,
+            38
+        ],
+        "backend.app.chatbot.rag.retriever.x\u01c1RetrievedChunk\u01c1__init____mutmut_8": [
+            39,
+            8,
+            39,
+            36
+        ],
+        "backend.app.chatbot.rag.retriever.x\u01c1RetrievedChunk\u01c1__init____mutmut_9": [
+            40,
+            8,
+            40,
+            40
+        ],
+        "backend.app.chatbot.rag.retriever.x\u01c1RetrievedChunk\u01c1__init____mutmut_10": [
+            41,
+            8,
+            41,
+            26
+        ],
+        "backend.app.chatbot.rag.retriever.x\u01c1RetrievedChunk\u01c1__init____mutmut_11": [
+            42,
+            8,
+            42,
+            32
+        ],
+        "backend.app.chatbot.rag.retriever.x__bm25_sparse_score__mutmut_1": [
+            56,
+            4,
+            56,
+            29
+        ],
+        "backend.app.chatbot.rag.retriever.x__bm25_sparse_score__mutmut_2": [
+            56,
+            17,
+            56,
+            29
+        ],
+        "backend.app.chatbot.rag.retriever.x__bm25_sparse_score__mutmut_3": [
+            57,
+            4,
+            57,
+            15
+        ],
+        "backend.app.chatbot.rag.retriever.x__bm25_sparse_score__mutmut_4": [
+            57,
+            12,
+            57,
+            15
+        ],
+        "backend.app.chatbot.rag.retriever.x__bm25_sparse_score__mutmut_5": [
+            59,
+            8,
+            59,
+            37
+        ],
+        "backend.app.chatbot.rag.retriever.x__bm25_sparse_score__mutmut_6": [
+            59,
+            16,
+            59,
+            37
+        ],
+        "backend.app.chatbot.rag.retriever.x__bm25_sparse_score__mutmut_7": [
+            60,
+            16,
+            60,
+            20
+        ],
+        "backend.app.chatbot.rag.retriever.x__bm25_sparse_score__mutmut_8": [
+            60,
+            19,
+            60,
+            20
+        ],
+        "backend.app.chatbot.rag.retriever.x__bm25_sparse_score__mutmut_9": [
+            61,
+            12,
+            61,
+            40
+        ],
+        "backend.app.chatbot.rag.retriever.x__bm25_sparse_score__mutmut_10": [
+            61,
+            12,
+            61,
+            40
+        ],
+        "backend.app.chatbot.rag.retriever.x__bm25_sparse_score__mutmut_11": [
+            61,
+            21,
+            61,
+            40
+        ],
+        "backend.app.chatbot.rag.retriever.x__bm25_sparse_score__mutmut_12": [
+            61,
+            21,
+            61,
+            24
+        ],
+        "backend.app.chatbot.rag.retriever.x__bm25_sparse_score__mutmut_13": [
+            61,
+            28,
+            61,
+            39
+        ],
+        "backend.app.chatbot.rag.retriever.x__bm25_sparse_score__mutmut_14": [
+            61,
+            36,
+            61,
+            39
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_1": [
+            68,
+            17,
+            68,
+            18
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_2": [
+            73,
+            7,
+            73,
+            21
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_3": [
+            76,
+            4,
+            76,
+            49
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_4": [
+            76,
+            15,
+            76,
+            49
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_5": [
+            77,
+            15,
+            77,
+            34
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_6": [
+            77,
+            19,
+            77,
+            34
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_7": [
+            77,
+            19,
+            77,
+            34
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_8": [
+            93,
+            4,
+            93,
+            27
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_9": [
+            93,
+            14,
+            93,
+            27
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_10": [
+            95,
+            8,
+            95,
+            41
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_11": [
+            95,
+            24,
+            95,
+            41
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_12": [
+            96,
+            8,
+            96,
+            37
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_13": [
+            96,
+            22,
+            96,
+            37
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_14": [
+            97,
+            8,
+            97,
+            41
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_15": [
+            97,
+            24,
+            97,
+            41
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_16": [
+            99,
+            8,
+            99,
+            19
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_17": [
+            99,
+            16,
+            99,
+            19
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_18": [
+            102,
+            15,
+            102,
+            52
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_19": [
+            102,
+            24,
+            102,
+            28
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_20": [
+            102,
+            27,
+            102,
+            28
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_21": [
+            102,
+            38,
+            102,
+            40
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_22": [
+            103,
+            16,
+            103,
+            29
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_23": [
+            103,
+            16,
+            103,
+            29
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_24": [
+            103,
+            25,
+            103,
+            29
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_25": [
+            104,
+            15,
+            104,
+            54
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_26": [
+            104,
+            24,
+            104,
+            28
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_27": [
+            104,
+            27,
+            104,
+            28
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_28": [
+            104,
+            38,
+            104,
+            40
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_29": [
+            105,
+            16,
+            105,
+            29
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_30": [
+            105,
+            16,
+            105,
+            29
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_31": [
+            105,
+            25,
+            105,
+            29
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_32": [
+            107,
+            11,
+            107,
+            56
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_33": [
+            107,
+            23,
+            107,
+            27
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_34": [
+            107,
+            26,
+            107,
+            27
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_35": [
+            107,
+            40,
+            107,
+            42
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_36": [
+            108,
+            12,
+            108,
+            25
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_37": [
+            108,
+            12,
+            108,
+            25
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_38": [
+            108,
+            21,
+            108,
+            25
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_39": [
+            110,
+            8,
+            110,
+            33
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_40": [
+            110,
+            18,
+            110,
+            33
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_41": [
+            112,
+            4,
+            112,
+            56
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_42": [
+            112,
+            4,
+            112,
+            56
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_43": [
+            112,
+            4,
+            112,
+            56
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_44": [
+            112,
+            4,
+            112,
+            56
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_45": [
+            112,
+            24,
+            112,
+            41
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_46": [
+            112,
+            51,
+            112,
+            55
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_1": [
+            119,
+            17,
+            119,
+            18
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_2": [
+            133,
+            4,
+            133,
+            44
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_3": [
+            133,
+            23,
+            133,
+            44
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_4": [
+            134,
+            4,
+            134,
+            67
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_5": [
+            134,
+            24,
+            134,
+            40
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_6": [
+            135,
+            4,
+            135,
+            107
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_7": [
+            135,
+            61,
+            135,
+            90
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_8": [
+            135,
+            61,
+            135,
+            90
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_9": [
+            135,
+            61,
+            135,
+            90
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_10": [
+            135,
+            61,
+            135,
+            90
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_11": [
+            135,
+            72,
+            135,
+            78
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_12": [
+            135,
+            80,
+            135,
+            89
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_13": [
+            135,
+            102,
+            135,
+            106
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_14": [
+            135,
+            105,
+            135,
+            106
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_15": [
+            138,
+            4,
+            138,
+            41
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_16": [
+            138,
+            11,
+            138,
+            41
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_17": [
+            140,
+            8,
+            140,
+            77
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_18": [
+            140,
+            15,
+            140,
+            77
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_19": [
+            140,
+            57,
+            140,
+            76
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_20": [
+            141,
+            15,
+            141,
+            17
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_21": [
+            142,
+            8,
+            142,
+            67
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_22": [
+            142,
+            15,
+            142,
+            67
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_23": [
+            144,
+            8,
+            144,
+            115
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_24": [
+            144,
+            15,
+            144,
+            115
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_25": [
+            144,
+            26,
+            144,
+            114
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_26": [
+            144,
+            26,
+            144,
+            114
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_27": [
+            144,
+            26,
+            144,
+            114
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_28": [
+            144,
+            26,
+            144,
+            114
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_29": [
+            144,
+            102,
+            144,
+            113
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_30": [
+            147,
+            4,
+            147,
+            35
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_31": [
+            147,
+            19,
+            147,
+            35
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_32": [
+            148,
+            4,
+            148,
+            35
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_33": [
+            149,
+            7,
+            149,
+            17
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_34": [
+            153,
+            8,
+            153,
+            103
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_35": [
+            153,
+            17,
+            153,
+            103
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_36": [
+            153,
+            33,
+            153,
+            102
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_37": [
+            153,
+            33,
+            153,
+            102
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_38": [
+            153,
+            33,
+            153,
+            102
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_39": [
+            153,
+            33,
+            153,
+            102
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_40": [
+            153,
+            46,
+            153,
+            71
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_41": [
+            153,
+            73,
+            153,
+            101
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_42": [
+            153,
+            73,
+            153,
+            101
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_43": [
+            155,
+            14,
+            155,
+            57
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_44": [
+            155,
+            14,
+            155,
+            57
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_45": [
+            155,
+            14,
+            155,
+            57
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_46": [
+            155,
+            14,
+            155,
+            57
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_47": [
+            155,
+            14,
+            155,
+            57
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_48": [
+            155,
+            14,
+            155,
+            57
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_49": [
+            155,
+            51,
+            155,
+            56
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_50": [
+            157,
+            8,
+            157,
+            39
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_51": [
+            157,
+            23,
+            157,
+            39
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_52": [
+            158,
+            8,
+            158,
+            39
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_53": [
+            159,
+            11,
+            159,
+            21
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_54": [
+            163,
+            4,
+            163,
+            39
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_55": [
+            164,
+            4,
+            164,
+            40
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_56": [
+            165,
+            4,
+            165,
+            53
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_57": [
+            168,
+            8,
+            168,
+            29
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_58": [
+            169,
+            8,
+            169,
+            43
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_59": [
+            169,
+            14,
+            169,
+            43
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_60": [
+            172,
+            8,
+            172,
+            85
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_61": [
+            172,
+            21,
+            172,
+            85
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_62": [
+            172,
+            25,
+            172,
+            54
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_63": [
+            172,
+            25,
+            172,
+            54
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_64": [
+            172,
+            25,
+            172,
+            54
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_65": [
+            172,
+            25,
+            172,
+            54
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_66": [
+            173,
+            8,
+            173,
+            40
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_67": [
+            176,
+            8,
+            176,
+            75
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_68": [
+            176,
+            31,
+            176,
+            75
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_69": [
+            176,
+            31,
+            176,
+            75
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_70": [
+            176,
+            31,
+            176,
+            75
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_71": [
+            176,
+            31,
+            176,
+            75
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_72": [
+            180,
+            4,
+            180,
+            95
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_73": [
+            180,
+            19,
+            180,
+            95
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_74": [
+            180,
+            19,
+            180,
+            95
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_75": [
+            180,
+            19,
+            180,
+            95
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_76": [
+            180,
+            19,
+            180,
+            95
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_77": [
+            180,
+            19,
+            180,
+            95
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_78": [
+            180,
+            19,
+            180,
+            95
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_79": [
+            180,
+            51,
+            180,
+            80
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_80": [
+            180,
+            90,
+            180,
+            94
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_81": [
+            181,
+            4,
+            181,
+            74
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_82": [
+            181,
+            24,
+            181,
+            32
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_83": [
+            181,
+            31,
+            181,
+            32
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_84": [
+            181,
+            50,
+            181,
+            73
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_85": [
+            184,
+            4,
+            184,
+            98
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_86": [
+            184,
+            20,
+            184,
+            98
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_87": [
+            184,
+            20,
+            184,
+            98
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_88": [
+            184,
+            20,
+            184,
+            98
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_89": [
+            184,
+            20,
+            184,
+            98
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_90": [
+            184,
+            20,
+            184,
+            98
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_91": [
+            184,
+            20,
+            184,
+            98
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_92": [
+            184,
+            53,
+            184,
+            83
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_93": [
+            184,
+            93,
+            184,
+            97
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_94": [
+            185,
+            4,
+            185,
+            76
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_95": [
+            185,
+            25,
+            185,
+            33
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_96": [
+            185,
+            32,
+            185,
+            33
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_97": [
+            185,
+            51,
+            185,
+            75
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_98": [
+            188,
+            4,
+            188,
+            14
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_99": [
+            188,
+            12,
+            188,
+            14
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_100": [
+            189,
+            4,
+            189,
+            41
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_101": [
+            192,
+            8,
+            192,
+            34
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_102": [
+            193,
+            8,
+            193,
+            36
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_103": [
+            194,
+            8,
+            194,
+            74
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_104": [
+            194,
+            20,
+            194,
+            74
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_105": [
+            194,
+            21,
+            194,
+            44
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_106": [
+            194,
+            21,
+            194,
+            24
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_107": [
+            194,
+            28,
+            194,
+            43
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_108": [
+            194,
+            49,
+            194,
+            73
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_109": [
+            194,
+            49,
+            194,
+            52
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_110": [
+            194,
+            56,
+            194,
+            72
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_111": [
+            197,
+            25,
+            197,
+            48
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_112": [
+            197,
+            29,
+            197,
+            48
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_113": [
+            197,
+            29,
+            197,
+            48
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_114": [
+            198,
+            12,
+            198,
+            29
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_115": [
+            198,
+            12,
+            198,
+            29
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_116": [
+            198,
+            25,
+            198,
+            29
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_117": [
+            200,
+            8,
+            200,
+            71
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_118": [
+            200,
+            15,
+            200,
+            71
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_119": [
+            200,
+            15,
+            200,
+            71
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_120": [
+            200,
+            15,
+            200,
+            43
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_121": [
+            201,
+            8,
+            215,
+            9
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_122": [
+            202,
+            12,
+            214,
+            13
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_123": [
+            202,
+            12,
+            214,
+            13
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_124": [
+            202,
+            12,
+            214,
+            13
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_125": [
+            202,
+            12,
+            214,
+            13
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_126": [
+            202,
+            12,
+            214,
+            13
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_127": [
+            202,
+            12,
+            214,
+            13
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_128": [
+            202,
+            12,
+            214,
+            13
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_129": [
+            202,
+            12,
+            214,
+            13
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_130": [
+            202,
+            12,
+            214,
+            13
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_131": [
+            202,
+            12,
+            214,
+            13
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_132": [
+            202,
+            12,
+            214,
+            13
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_133": [
+            202,
+            12,
+            214,
+            13
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_134": [
+            202,
+            12,
+            214,
+            13
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_135": [
+            202,
+            12,
+            214,
+            13
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_136": [
+            202,
+            12,
+            214,
+            13
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_137": [
+            202,
+            12,
+            214,
+            13
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_138": [
+            202,
+            12,
+            214,
+            13
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_139": [
+            202,
+            12,
+            214,
+            13
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_140": [
+            202,
+            12,
+            214,
+            13
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_141": [
+            202,
+            12,
+            214,
+            13
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_142": [
+            202,
+            12,
+            214,
+            13
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_143": [
+            202,
+            12,
+            214,
+            13
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_144": [
+            210,
+            27,
+            210,
+            46
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_145": [
+            210,
+            44,
+            210,
+            46
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_146": [
+            218,
+            4,
+            218,
+            56
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_147": [
+            218,
+            4,
+            218,
+            56
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_148": [
+            218,
+            4,
+            218,
+            56
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_149": [
+            218,
+            4,
+            218,
+            56
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_150": [
+            218,
+            24,
+            218,
+            41
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_151": [
+            218,
+            51,
+            218,
+            55
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_152": [
+            219,
+            4,
+            219,
+            63
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_153": [
+            222,
+            4,
+            222,
+            73
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_154": [
+            222,
+            19,
+            222,
+            73
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_155": [
+            222,
+            19,
+            222,
+            73
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_156": [
+            222,
+            19,
+            222,
+            73
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_157": [
+            222,
+            19,
+            222,
+            73
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_158": [
+            222,
+            19,
+            222,
+            73
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_159": [
+            222,
+            19,
+            222,
+            73
+        ]
+    },
+    "removed_span_by_key": {
+        "backend.app.chatbot.rag.retriever.x__bm25_sparse_score__mutmut_1": [
+            56,
+            17,
+            56,
+            29
+        ],
+        "backend.app.chatbot.rag.retriever.x__bm25_sparse_score__mutmut_5": [
+            59,
+            16,
+            59,
+            37
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_3": [
+            76,
+            15,
+            76,
+            49
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_8": [
+            93,
+            14,
+            93,
+            27
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_10": [
+            95,
+            24,
+            95,
+            41
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_12": [
+            96,
+            22,
+            96,
+            37
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_14": [
+            97,
+            24,
+            97,
+            41
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_39": [
+            110,
+            18,
+            110,
+            33
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_41": [
+            112,
+            20,
+            112,
+            41
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_43": [
+            112,
+            20,
+            112,
+            41
+        ],
+        "backend.app.chatbot.rag.retriever.x__rerank_candidates__mutmut_45": [
+            112,
+            34,
+            112,
+            41
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_2": [
+            133,
+            23,
+            133,
+            44
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_4": [
+            134,
+            23,
+            134,
+            67
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_6": [
+            135,
+            19,
+            135,
+            107
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_8": [
+            135,
+            80,
+            135,
+            89
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_10": [
+            135,
+            80,
+            135,
+            89
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_15": [
+            138,
+            11,
+            138,
+            41
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_17": [
+            140,
+            15,
+            140,
+            77
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_18": [
+            140,
+            26,
+            140,
+            76
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_21": [
+            142,
+            15,
+            142,
+            67
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_22": [
+            142,
+            26,
+            142,
+            66
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_23": [
+            144,
+            15,
+            144,
+            115
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_24": [
+            144,
+            26,
+            144,
+            114
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_25": [
+            144,
+            30,
+            144,
+            70
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_26": [
+            144,
+            72,
+            144,
+            113
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_27": [
+            144,
+            30,
+            144,
+            70
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_28": [
+            144,
+            72,
+            144,
+            113
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_30": [
+            147,
+            13,
+            147,
+            35
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_32": [
+            148,
+            13,
+            148,
+            35
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_34": [
+            153,
+            17,
+            153,
+            103
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_35": [
+            153,
+            33,
+            153,
+            102
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_36": [
+            153,
+            46,
+            153,
+            71
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_38": [
+            153,
+            46,
+            153,
+            71
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_50": [
+            157,
+            17,
+            157,
+            39
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_52": [
+            158,
+            17,
+            158,
+            39
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_54": [
+            163,
+            37,
+            163,
+            39
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_55": [
+            164,
+            38,
+            164,
+            40
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_56": [
+            165,
+            51,
+            165,
+            53
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_58": [
+            169,
+            14,
+            169,
+            43
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_59": [
+            169,
+            25,
+            169,
+            42
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_60": [
+            172,
+            21,
+            172,
+            85
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_61": [
+            172,
+            25,
+            172,
+            84
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_67": [
+            176,
+            31,
+            176,
+            75
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_69": [
+            176,
+            64,
+            176,
+            74
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_71": [
+            176,
+            64,
+            176,
+            74
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_72": [
+            180,
+            19,
+            180,
+            95
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_73": [
+            180,
+            26,
+            180,
+            45
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_74": [
+            180,
+            47,
+            180,
+            80
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_76": [
+            180,
+            26,
+            180,
+            45
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_77": [
+            180,
+            47,
+            180,
+            80
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_79": [
+            180,
+            63,
+            180,
+            80
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_81": [
+            181,
+            18,
+            181,
+            74
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_85": [
+            184,
+            20,
+            184,
+            98
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_86": [
+            184,
+            27,
+            184,
+            47
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_87": [
+            184,
+            49,
+            184,
+            83
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_89": [
+            184,
+            27,
+            184,
+            47
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_90": [
+            184,
+            49,
+            184,
+            83
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_92": [
+            184,
+            65,
+            184,
+            83
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_94": [
+            185,
+            19,
+            185,
+            76
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_100": [
+            189,
+            39,
+            189,
+            41
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_101": [
+            192,
+            18,
+            192,
+            34
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_102": [
+            193,
+            19,
+            193,
+            36
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_103": [
+            194,
+            20,
+            194,
+            74
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_117": [
+            200,
+            15,
+            200,
+            71
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_120": [
+            200,
+            26,
+            200,
+            42
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_121": [
+            202,
+            12,
+            214,
+            13
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_122": [
+            203,
+            16,
+            203,
+            30
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_123": [
+            204,
+            16,
+            204,
+            32
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_124": [
+            205,
+            16,
+            205,
+            30
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_125": [
+            206,
+            16,
+            206,
+            34
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_126": [
+            207,
+            16,
+            207,
+            34
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_127": [
+            208,
+            16,
+            208,
+            36
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_128": [
+            209,
+            16,
+            209,
+            42
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_129": [
+            210,
+            16,
+            210,
+            46
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_130": [
+            211,
+            16,
+            211,
+            44
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_133": [
+            203,
+            16,
+            203,
+            30
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_134": [
+            204,
+            16,
+            204,
+            32
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_135": [
+            205,
+            16,
+            205,
+            30
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_136": [
+            206,
+            16,
+            206,
+            34
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_137": [
+            207,
+            16,
+            207,
+            34
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_138": [
+            208,
+            16,
+            208,
+            36
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_139": [
+            209,
+            16,
+            209,
+            42
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_140": [
+            210,
+            16,
+            210,
+            46
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_141": [
+            211,
+            16,
+            211,
+            44
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_146": [
+            218,
+            20,
+            218,
+            41
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_148": [
+            218,
+            20,
+            218,
+            41
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_150": [
+            218,
+            34,
+            218,
+            41
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_152": [
+            219,
+            21,
+            219,
+            63
+        ],
+        "backend.app.chatbot.rag.retriever.x_hybrid_retrieve__mutmut_153": [
+            222,
+            19,
+            222,
+            73
+        ]
+    }
+}

@@ -1,0 +1,343 @@
+{
+    "exit_code_by_key": {
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_1": null,
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_2": null,
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_3": null,
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_4": null,
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_5": null,
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_6": null,
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_7": null,
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_8": null,
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_9": null,
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_10": null,
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_11": null,
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_12": null,
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_13": null,
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_14": null,
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_15": null,
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_16": null,
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_17": null,
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_18": null,
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_19": null,
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_20": null,
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_21": null,
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_22": null,
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_23": null,
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_24": null,
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_25": null,
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_26": null,
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_27": null,
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_28": null,
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_29": null,
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_30": null,
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_31": null,
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_32": null,
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_33": null,
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_34": null,
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_35": null,
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_36": null,
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_37": null,
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_38": null,
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_39": null,
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_40": null,
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_41": null
+    },
+    "hash_by_function_name": {
+        "x_lookup_medicine": "211e8c70ddc3"
+    },
+    "type_check_error_by_key": {},
+    "durations_by_key": {},
+    "estimated_durations_by_key": {},
+    "source_span_by_key": {
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_1": [
+            24,
+            4,
+            24,
+            29
+        ],
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_2": [
+            27,
+            4,
+            32,
+            5
+        ],
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_3": [
+            27,
+            19,
+            32,
+            5
+        ],
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_4": [
+            28,
+            8,
+            31,
+            9
+        ],
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_5": [
+            28,
+            8,
+            28,
+            24
+        ],
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_6": [
+            29,
+            12,
+            30,
+            60
+        ],
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_7": [
+            29,
+            13,
+            29,
+            51
+        ],
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_8": [
+            30,
+            13,
+            30,
+            59
+        ],
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_9": [
+            33,
+            4,
+            33,
+            34
+        ],
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_10": [
+            37,
+            12,
+            37,
+            20
+        ],
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_11": [
+            37,
+            12,
+            37,
+            20
+        ],
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_12": [
+            37,
+            22,
+            37,
+            38
+        ],
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_13": [
+            37,
+            22,
+            37,
+            38
+        ],
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_14": [
+            38,
+            12,
+            38,
+            20
+        ],
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_15": [
+            38,
+            12,
+            38,
+            20
+        ],
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_16": [
+            38,
+            22,
+            38,
+            52
+        ],
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_17": [
+            38,
+            22,
+            38,
+            52
+        ],
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_18": [
+            38,
+            22,
+            38,
+            52
+        ],
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_19": [
+            39,
+            12,
+            39,
+            27
+        ],
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_20": [
+            39,
+            12,
+            39,
+            27
+        ],
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_21": [
+            40,
+            12,
+            40,
+            26
+        ],
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_22": [
+            40,
+            12,
+            40,
+            26
+        ],
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_23": [
+            41,
+            12,
+            41,
+            25
+        ],
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_24": [
+            41,
+            12,
+            41,
+            25
+        ],
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_25": [
+            42,
+            12,
+            42,
+            29
+        ],
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_26": [
+            42,
+            12,
+            42,
+            29
+        ],
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_27": [
+            43,
+            12,
+            43,
+            25
+        ],
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_28": [
+            43,
+            12,
+            43,
+            25
+        ],
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_29": [
+            44,
+            12,
+            44,
+            31
+        ],
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_30": [
+            44,
+            12,
+            44,
+            31
+        ],
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_31": [
+            45,
+            12,
+            45,
+            33
+        ],
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_32": [
+            45,
+            12,
+            45,
+            33
+        ],
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_33": [
+            46,
+            12,
+            46,
+            35
+        ],
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_34": [
+            46,
+            12,
+            46,
+            35
+        ],
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_35": [
+            47,
+            12,
+            47,
+            29
+        ],
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_36": [
+            47,
+            12,
+            47,
+            29
+        ],
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_37": [
+            48,
+            12,
+            48,
+            24
+        ],
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_38": [
+            48,
+            12,
+            48,
+            24
+        ],
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_39": [
+            48,
+            26,
+            48,
+            112
+        ],
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_40": [
+            48,
+            26,
+            48,
+            112
+        ],
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_41": [
+            48,
+            26,
+            48,
+            112
+        ]
+    },
+    "removed_span_by_key": {
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_1": [
+            24,
+            17,
+            24,
+            29
+        ],
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_2": [
+            27,
+            13,
+            32,
+            5
+        ],
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_3": [
+            28,
+            8,
+            31,
+            9
+        ],
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_4": [
+            29,
+            12,
+            30,
+            60
+        ],
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_7": [
+            29,
+            33,
+            29,
+            50
+        ],
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_8": [
+            30,
+            41,
+            30,
+            58
+        ],
+        "backend.app.chatbot.tools.medicine_tools.x_lookup_medicine__mutmut_9": [
+            33,
+            10,
+            33,
+            34
+        ]
+    }
+}

@@ -1,0 +1,807 @@
+{
+    "exit_code_by_key": {
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_1": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_2": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_3": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_4": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_5": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_6": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_7": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_8": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_9": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_10": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_11": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_12": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_13": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_14": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_15": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_16": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_17": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_18": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_19": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_20": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_21": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_22": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_23": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_24": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_25": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_26": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_27": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_28": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_29": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_30": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_31": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_32": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_33": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_34": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_35": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_36": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_37": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_38": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_39": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_40": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_41": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_42": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_43": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_44": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_45": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_46": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_47": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_48": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_49": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_50": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_51": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_52": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_53": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_54": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_55": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_56": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_57": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_58": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_59": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_60": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_61": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_62": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_63": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_64": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_65": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_66": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_67": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_68": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_69": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_70": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_71": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_72": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_73": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_74": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_75": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_76": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_77": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_78": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_79": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_80": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_81": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_82": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_83": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_84": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_85": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_86": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_87": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_88": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_89": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_90": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_91": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_92": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_93": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_94": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_95": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_96": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_97": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_98": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_99": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_100": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_101": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_102": null,
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_103": null
+    },
+    "hash_by_function_name": {
+        "x_emergency_detector_node": "f3fa7f1dc10f"
+    },
+    "type_check_error_by_key": {},
+    "durations_by_key": {},
+    "estimated_durations_by_key": {},
+    "source_span_by_key": {
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_1": [
+            25,
+            4,
+            25,
+            28
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_2": [
+            26,
+            4,
+            26,
+            71
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_3": [
+            26,
+            12,
+            26,
+            71
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_4": [
+            26,
+            12,
+            26,
+            40
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_5": [
+            26,
+            22,
+            26,
+            39
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_6": [
+            26,
+            22,
+            26,
+            39
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_7": [
+            26,
+            44,
+            26,
+            71
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_8": [
+            26,
+            44,
+            26,
+            71
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_9": [
+            26,
+            44,
+            26,
+            71
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_10": [
+            26,
+            44,
+            26,
+            71
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_11": [
+            26,
+            54,
+            26,
+            66
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_12": [
+            26,
+            54,
+            26,
+            66
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_13": [
+            26,
+            68,
+            26,
+            70
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_14": [
+            27,
+            4,
+            27,
+            31
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_15": [
+            27,
+            18,
+            27,
+            31
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_16": [
+            29,
+            4,
+            29,
+            24
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_17": [
+            29,
+            19,
+            29,
+            24
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_18": [
+            30,
+            4,
+            30,
+            27
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_19": [
+            30,
+            25,
+            30,
+            27
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_20": [
+            33,
+            8,
+            33,
+            47
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_21": [
+            33,
+            16,
+            33,
+            47
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_22": [
+            33,
+            16,
+            33,
+            47
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_23": [
+            33,
+            16,
+            33,
+            47
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_24": [
+            33,
+            16,
+            33,
+            47
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_25": [
+            35,
+            12,
+            35,
+            31
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_26": [
+            35,
+            27,
+            35,
+            31
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_27": [
+            36,
+            12,
+            36,
+            47
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_28": [
+            36,
+            33,
+            36,
+            47
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_29": [
+            36,
+            45,
+            36,
+            46
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_30": [
+            37,
+            12,
+            37,
+            17
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_31": [
+            40,
+            8,
+            45,
+            9
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_32": [
+            41,
+            12,
+            44,
+            50
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_33": [
+            41,
+            12,
+            43,
+            50
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_34": [
+            41,
+            12,
+            42,
+            50
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_35": [
+            41,
+            12,
+            41,
+            20
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_36": [
+            41,
+            12,
+            41,
+            20
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_37": [
+            41,
+            21,
+            41,
+            23
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_38": [
+            42,
+            15,
+            42,
+            28
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_39": [
+            42,
+            15,
+            42,
+            28
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_40": [
+            42,
+            29,
+            42,
+            31
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_41": [
+            43,
+            15,
+            43,
+            28
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_42": [
+            43,
+            15,
+            43,
+            28
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_43": [
+            43,
+            29,
+            43,
+            31
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_44": [
+            44,
+            15,
+            44,
+            28
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_45": [
+            44,
+            15,
+            44,
+            28
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_46": [
+            44,
+            29,
+            44,
+            31
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_47": [
+            48,
+            12,
+            55,
+            13
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_48": [
+            49,
+            16,
+            49,
+            51
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_49": [
+            49,
+            16,
+            49,
+            51
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_50": [
+            57,
+            12,
+            64,
+            13
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_51": [
+            58,
+            16,
+            58,
+            56
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_52": [
+            58,
+            16,
+            58,
+            56
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_53": [
+            67,
+            12,
+            67,
+            26
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_54": [
+            67,
+            12,
+            67,
+            26
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_55": [
+            67,
+            28,
+            67,
+            32
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_56": [
+            68,
+            12,
+            68,
+            32
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_57": [
+            68,
+            12,
+            68,
+            32
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_58": [
+            69,
+            12,
+            69,
+            26
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_59": [
+            69,
+            12,
+            69,
+            26
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_60": [
+            70,
+            12,
+            70,
+            24
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_61": [
+            70,
+            12,
+            70,
+            24
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_62": [
+            70,
+            26,
+            70,
+            36
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_63": [
+            70,
+            26,
+            70,
+            36
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_64": [
+            71,
+            12,
+            71,
+            31
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_65": [
+            71,
+            12,
+            71,
+            31
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_66": [
+            71,
+            34,
+            71,
+            62
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_67": [
+            71,
+            34,
+            71,
+            62
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_68": [
+            71,
+            34,
+            71,
+            62
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_69": [
+            71,
+            64,
+            71,
+            90
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_70": [
+            71,
+            64,
+            71,
+            90
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_71": [
+            71,
+            64,
+            71,
+            90
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_72": [
+            71,
+            92,
+            71,
+            121
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_73": [
+            71,
+            92,
+            71,
+            121
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_74": [
+            71,
+            92,
+            71,
+            121
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_75": [
+            72,
+            12,
+            72,
+            29
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_76": [
+            72,
+            12,
+            72,
+            29
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_77": [
+            72,
+            34,
+            72,
+            66
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_78": [
+            72,
+            34,
+            72,
+            66
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_79": [
+            72,
+            34,
+            72,
+            66
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_80": [
+            72,
+            34,
+            72,
+            66
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_81": [
+            72,
+            44,
+            72,
+            61
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_82": [
+            72,
+            44,
+            72,
+            61
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_83": [
+            72,
+            68,
+            72,
+            88
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_84": [
+            72,
+            68,
+            72,
+            88
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_85": [
+            72,
+            90,
+            72,
+            123
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_86": [
+            72,
+            91,
+            72,
+            115
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_87": [
+            72,
+            119,
+            72,
+            123
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_88": [
+            76,
+            8,
+            76,
+            22
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_89": [
+            76,
+            8,
+            76,
+            22
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_90": [
+            76,
+            24,
+            76,
+            29
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_91": [
+            77,
+            8,
+            77,
+            25
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_92": [
+            77,
+            8,
+            77,
+            25
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_93": [
+            77,
+            30,
+            77,
+            62
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_94": [
+            77,
+            30,
+            77,
+            62
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_95": [
+            77,
+            30,
+            77,
+            62
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_96": [
+            77,
+            30,
+            77,
+            62
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_97": [
+            77,
+            40,
+            77,
+            57
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_98": [
+            77,
+            40,
+            77,
+            57
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_99": [
+            77,
+            64,
+            77,
+            84
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_100": [
+            77,
+            64,
+            77,
+            84
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_101": [
+            77,
+            86,
+            77,
+            119
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_102": [
+            77,
+            87,
+            77,
+            111
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_103": [
+            77,
+            115,
+            77,
+            119
+        ]
+    },
+    "removed_span_by_key": {
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_1": [
+            25,
+            17,
+            25,
+            28
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_2": [
+            26,
+            12,
+            26,
+            71
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_14": [
+            27,
+            18,
+            27,
+            31
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_20": [
+            33,
+            16,
+            33,
+            47
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_27": [
+            36,
+            33,
+            36,
+            47
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_31": [
+            41,
+            12,
+            44,
+            50
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_47": [
+            49,
+            16,
+            54,
+            74
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_50": [
+            58,
+            16,
+            63,
+            130
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_78": [
+            72,
+            63,
+            72,
+            65
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_80": [
+            72,
+            63,
+            72,
+            65
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_94": [
+            77,
+            59,
+            77,
+            61
+        ],
+        "backend.app.chatbot.graph.nodes.emergency_detector.x_emergency_detector_node__mutmut_96": [
+            77,
+            59,
+            77,
+            61
+        ]
+    }
+}

@@ -1,0 +1,254 @@
+{
+    "exit_code_by_key": {
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_1": null,
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_2": null,
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_3": null,
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_4": null,
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_5": null,
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_6": null,
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_7": null,
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_8": null,
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_9": null,
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_10": null,
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_11": null,
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_12": null,
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_13": null,
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_14": null,
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_15": null,
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_16": null,
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_17": null,
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_18": null,
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_19": null,
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_20": null,
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_21": null,
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_22": null,
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_23": null,
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_24": null,
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_25": null,
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_26": null,
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_27": null,
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_28": null,
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_29": null,
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_30": null
+    },
+    "hash_by_function_name": {
+        "x_execute_tool": "b98db8732a99"
+    },
+    "type_check_error_by_key": {},
+    "durations_by_key": {},
+    "estimated_durations_by_key": {},
+    "source_span_by_key": {
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_1": [
+            37,
+            29,
+            37,
+            32
+        ],
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_2": [
+            43,
+            4,
+            43,
+            47
+        ],
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_3": [
+            45,
+            20,
+            45,
+            40
+        ],
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_4": [
+            45,
+            24,
+            45,
+            40
+        ],
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_5": [
+            45,
+            24,
+            45,
+            40
+        ],
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_6": [
+            55,
+            22,
+            55,
+            46
+        ],
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_7": [
+            55,
+            26,
+            55,
+            46
+        ],
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_8": [
+            55,
+            26,
+            55,
+            46
+        ],
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_9": [
+            60,
+            22,
+            60,
+            51
+        ],
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_10": [
+            60,
+            26,
+            60,
+            51
+        ],
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_11": [
+            60,
+            26,
+            60,
+            51
+        ],
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_12": [
+            69,
+            22,
+            69,
+            41
+        ],
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_13": [
+            69,
+            26,
+            69,
+            41
+        ],
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_14": [
+            69,
+            26,
+            69,
+            41
+        ],
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_15": [
+            74,
+            22,
+            74,
+            47
+        ],
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_16": [
+            74,
+            26,
+            74,
+            47
+        ],
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_17": [
+            74,
+            26,
+            74,
+            47
+        ],
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_18": [
+            79,
+            22,
+            79,
+            43
+        ],
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_19": [
+            79,
+            26,
+            79,
+            43
+        ],
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_20": [
+            79,
+            26,
+            79,
+            43
+        ],
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_21": [
+            80,
+            12,
+            80,
+            56
+        ],
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_22": [
+            81,
+            12,
+            81,
+            62
+        ],
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_23": [
+            81,
+            19,
+            81,
+            62
+        ],
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_24": [
+            81,
+            19,
+            81,
+            62
+        ],
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_25": [
+            81,
+            19,
+            81,
+            62
+        ],
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_26": [
+            81,
+            19,
+            81,
+            62
+        ],
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_27": [
+            82,
+            25,
+            82,
+            72
+        ],
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_28": [
+            82,
+            25,
+            82,
+            72
+        ],
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_29": [
+            82,
+            25,
+            82,
+            72
+        ],
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_30": [
+            82,
+            25,
+            82,
+            72
+        ]
+    },
+    "removed_span_by_key": {
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_2": [
+            43,
+            16,
+            43,
+            46
+        ],
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_21": [
+            80,
+            24,
+            80,
+            56
+        ],
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_22": [
+            81,
+            19,
+            81,
+            62
+        ],
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_24": [
+            81,
+            42,
+            81,
+            61
+        ],
+        "backend.app.chatbot.tools.registry.x_execute_tool__mutmut_26": [
+            81,
+            42,
+            81,
+            61
+        ]
+    }
+}

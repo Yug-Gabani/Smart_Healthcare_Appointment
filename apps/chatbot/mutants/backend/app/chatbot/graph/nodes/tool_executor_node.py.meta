@@ -1,0 +1,820 @@
+{
+    "exit_code_by_key": {
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_1": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_2": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_3": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_4": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_5": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_6": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_7": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_8": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_9": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_10": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_11": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_12": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_13": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_14": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_15": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_16": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_17": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_18": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_19": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_20": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_21": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_22": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_23": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_24": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_25": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_26": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_27": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_28": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_29": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_30": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_31": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_32": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_33": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_34": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_35": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_36": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_37": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_38": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_39": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_40": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_41": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_42": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_43": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_44": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_45": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_46": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_47": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_48": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_49": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_50": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_51": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_52": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_53": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_54": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_55": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_56": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_57": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_58": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_59": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_60": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_61": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_62": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_63": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_64": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_65": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_66": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_67": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_68": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_69": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_70": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_71": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_72": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_73": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_74": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_75": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_76": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_77": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_78": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_79": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_80": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_81": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_82": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_83": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_84": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_85": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_86": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_87": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_88": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_89": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_90": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_91": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_92": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_93": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_94": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_95": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_96": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_97": null,
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_98": null
+    },
+    "hash_by_function_name": {
+        "x_tool_executor_node": "c7a0c2b861f1"
+    },
+    "type_check_error_by_key": {},
+    "durations_by_key": {},
+    "estimated_durations_by_key": {},
+    "source_span_by_key": {
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_1": [
+            20,
+            4,
+            20,
+            28
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_2": [
+            21,
+            4,
+            21,
+            36
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_3": [
+            21,
+            13,
+            21,
+            36
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_4": [
+            21,
+            13,
+            21,
+            36
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_5": [
+            21,
+            13,
+            21,
+            36
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_6": [
+            21,
+            13,
+            21,
+            36
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_7": [
+            21,
+            23,
+            21,
+            31
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_8": [
+            21,
+            23,
+            21,
+            31
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_9": [
+            22,
+            4,
+            22,
+            50
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_10": [
+            22,
+            15,
+            22,
+            50
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_11": [
+            22,
+            15,
+            22,
+            50
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_12": [
+            22,
+            15,
+            22,
+            50
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_13": [
+            22,
+            15,
+            22,
+            50
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_14": [
+            22,
+            25,
+            22,
+            45
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_15": [
+            22,
+            25,
+            22,
+            45
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_16": [
+            23,
+            4,
+            23,
+            114
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_17": [
+            23,
+            12,
+            23,
+            114
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_18": [
+            23,
+            13,
+            23,
+            105
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_19": [
+            23,
+            13,
+            23,
+            74
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_20": [
+            23,
+            13,
+            23,
+            42
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_21": [
+            23,
+            23,
+            23,
+            41
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_22": [
+            23,
+            23,
+            23,
+            41
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_23": [
+            23,
+            46,
+            23,
+            74
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_24": [
+            23,
+            56,
+            23,
+            73
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_25": [
+            23,
+            56,
+            23,
+            73
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_26": [
+            23,
+            78,
+            23,
+            105
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_27": [
+            23,
+            78,
+            23,
+            105
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_28": [
+            23,
+            78,
+            23,
+            105
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_29": [
+            23,
+            78,
+            23,
+            105
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_30": [
+            23,
+            88,
+            23,
+            100
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_31": [
+            23,
+            88,
+            23,
+            100
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_32": [
+            23,
+            102,
+            23,
+            104
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_33": [
+            25,
+            4,
+            25,
+            44
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_34": [
+            28,
+            7,
+            28,
+            22
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_35": [
+            28,
+            7,
+            28,
+            22
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_36": [
+            28,
+            23,
+            28,
+            25
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_37": [
+            37,
+            7,
+            37,
+            22
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_38": [
+            37,
+            7,
+            37,
+            22
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_39": [
+            37,
+            23,
+            37,
+            25
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_40": [
+            38,
+            8,
+            38,
+            48
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_41": [
+            38,
+            19,
+            38,
+            48
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_42": [
+            38,
+            32,
+            38,
+            47
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_43": [
+            38,
+            32,
+            38,
+            47
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_44": [
+            39,
+            11,
+            39,
+            23
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_45": [
+            47,
+            12,
+            50,
+            14
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_46": [
+            48,
+            16,
+            48,
+            22
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_47": [
+            48,
+            16,
+            48,
+            22
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_48": [
+            48,
+            24,
+            48,
+            41
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_49": [
+            48,
+            24,
+            48,
+            41
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_50": [
+            49,
+            16,
+            49,
+            22
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_51": [
+            49,
+            16,
+            49,
+            22
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_52": [
+            49,
+            25,
+            49,
+            31
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_53": [
+            49,
+            25,
+            49,
+            31
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_54": [
+            53,
+            7,
+            53,
+            23
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_55": [
+            53,
+            7,
+            53,
+            23
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_56": [
+            53,
+            24,
+            53,
+            26
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_57": [
+            61,
+            4,
+            61,
+            43
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_58": [
+            63,
+            8,
+            68,
+            9
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_59": [
+            63,
+            20,
+            68,
+            9
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_60": [
+            63,
+            20,
+            68,
+            9
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_61": [
+            63,
+            20,
+            68,
+            9
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_62": [
+            63,
+            20,
+            68,
+            9
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_63": [
+            63,
+            20,
+            68,
+            9
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_64": [
+            63,
+            20,
+            68,
+            9
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_65": [
+            63,
+            20,
+            68,
+            9
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_66": [
+            63,
+            20,
+            68,
+            9
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_67": [
+            64,
+            27,
+            64,
+            33
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_68": [
+            64,
+            27,
+            64,
+            33
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_69": [
+            65,
+            27,
+            65,
+            33
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_70": [
+            65,
+            27,
+            65,
+            33
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_71": [
+            69,
+            8,
+            73,
+            10
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_72": [
+            70,
+            12,
+            70,
+            18
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_73": [
+            70,
+            12,
+            70,
+            18
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_74": [
+            70,
+            25,
+            70,
+            31
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_75": [
+            70,
+            25,
+            70,
+            31
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_76": [
+            71,
+            12,
+            71,
+            19
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_77": [
+            71,
+            12,
+            71,
+            19
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_78": [
+            71,
+            26,
+            71,
+            32
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_79": [
+            71,
+            26,
+            71,
+            32
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_80": [
+            72,
+            12,
+            72,
+            20
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_81": [
+            72,
+            12,
+            72,
+            20
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_82": [
+            76,
+            8,
+            76,
+            20
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_83": [
+            76,
+            8,
+            76,
+            20
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_84": [
+            77,
+            8,
+            77,
+            22
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_85": [
+            77,
+            8,
+            77,
+            22
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_86": [
+            78,
+            8,
+            78,
+            25
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_87": [
+            78,
+            8,
+            78,
+            25
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_88": [
+            78,
+            30,
+            78,
+            62
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_89": [
+            78,
+            30,
+            78,
+            62
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_90": [
+            78,
+            30,
+            78,
+            62
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_91": [
+            78,
+            30,
+            78,
+            62
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_92": [
+            78,
+            40,
+            78,
+            57
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_93": [
+            78,
+            40,
+            78,
+            57
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_94": [
+            78,
+            64,
+            78,
+            79
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_95": [
+            78,
+            64,
+            78,
+            79
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_96": [
+            78,
+            81,
+            78,
+            114
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_97": [
+            78,
+            82,
+            78,
+            106
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_98": [
+            78,
+            110,
+            78,
+            114
+        ]
+    },
+    "removed_span_by_key": {
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_1": [
+            20,
+            17,
+            20,
+            28
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_2": [
+            21,
+            13,
+            21,
+            36
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_4": [
+            21,
+            33,
+            21,
+            35
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_6": [
+            21,
+            33,
+            21,
+            35
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_9": [
+            22,
+            15,
+            22,
+            50
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_11": [
+            22,
+            47,
+            22,
+            49
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_13": [
+            22,
+            47,
+            22,
+            49
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_16": [
+            23,
+            12,
+            23,
+            114
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_33": [
+            25,
+            42,
+            25,
+            44
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_40": [
+            38,
+            19,
+            38,
+            48
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_45": [
+            47,
+            33,
+            50,
+            13
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_57": [
+            61,
+            41,
+            61,
+            43
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_58": [
+            63,
+            14,
+            68,
+            9
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_59": [
+            64,
+            12,
+            64,
+            34
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_60": [
+            65,
+            12,
+            65,
+            34
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_63": [
+            64,
+            12,
+            64,
+            34
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_64": [
+            65,
+            12,
+            65,
+            34
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_71": [
+            69,
+            28,
+            73,
+            9
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_89": [
+            78,
+            59,
+            78,
+            61
+        ],
+        "backend.app.chatbot.graph.nodes.tool_executor_node.x_tool_executor_node__mutmut_91": [
+            78,
+            59,
+            78,
+            61
+        ]
+    }
+}

@@ -1,0 +1,165 @@
+{
+    "exit_code_by_key": {
+        "backend.app.core.database.x_get_db__mutmut_1": null,
+        "backend.app.core.database.x_get_db__mutmut_2": null,
+        "backend.app.core.database.x_get_db__mutmut_3": null,
+        "backend.app.core.database.x_init_db__mutmut_1": null,
+        "backend.app.core.database.x_init_db__mutmut_2": null,
+        "backend.app.core.database.x_init_db__mutmut_3": null,
+        "backend.app.core.database.x_init_db__mutmut_4": null,
+        "backend.app.core.database.x_init_db__mutmut_5": null,
+        "backend.app.core.database.x_init_db__mutmut_6": null,
+        "backend.app.core.database.x_init_db__mutmut_7": null,
+        "backend.app.core.database.x_init_db__mutmut_8": null,
+        "backend.app.core.database.x_init_db__mutmut_9": null,
+        "backend.app.core.database.x_init_db__mutmut_10": null,
+        "backend.app.core.database.x_init_db__mutmut_11": null,
+        "backend.app.core.database.x_init_db__mutmut_12": null,
+        "backend.app.core.database.x_init_db__mutmut_13": null,
+        "backend.app.core.database.x_init_db__mutmut_14": null,
+        "backend.app.core.database.x_init_db__mutmut_15": null
+    },
+    "hash_by_function_name": {
+        "x_get_db": "a6b8d7d951ea",
+        "x_init_db": "514b02d16ab3"
+    },
+    "type_check_error_by_key": {},
+    "durations_by_key": {},
+    "estimated_durations_by_key": {},
+    "source_span_by_key": {
+        "backend.app.core.database.x_get_db__mutmut_1": [
+            37,
+            7,
+            37,
+            22
+        ],
+        "backend.app.core.database.x_get_db__mutmut_2": [
+            41,
+            8,
+            41,
+            26
+        ],
+        "backend.app.core.database.x_get_db__mutmut_3": [
+            41,
+            22,
+            41,
+            26
+        ],
+        "backend.app.core.database.x_init_db__mutmut_1": [
+            71,
+            14,
+            71,
+            53
+        ],
+        "backend.app.core.database.x_init_db__mutmut_2": [
+            74,
+            7,
+            74,
+            15
+        ],
+        "backend.app.core.database.x_init_db__mutmut_3": [
+            74,
+            7,
+            74,
+            15
+        ],
+        "backend.app.core.database.x_init_db__mutmut_4": [
+            74,
+            16,
+            74,
+            18
+        ],
+        "backend.app.core.database.x_init_db__mutmut_5": [
+            77,
+            12,
+            79,
+            13
+        ],
+        "backend.app.core.database.x_init_db__mutmut_6": [
+            77,
+            34,
+            79,
+            13
+        ],
+        "backend.app.core.database.x_init_db__mutmut_7": [
+            78,
+            16,
+            78,
+            69
+        ],
+        "backend.app.core.database.x_init_db__mutmut_8": [
+            78,
+            21,
+            78,
+            68
+        ],
+        "backend.app.core.database.x_init_db__mutmut_9": [
+            78,
+            21,
+            78,
+            68
+        ],
+        "backend.app.core.database.x_init_db__mutmut_10": [
+            78,
+            21,
+            78,
+            68
+        ],
+        "backend.app.core.database.x_init_db__mutmut_11": [
+            80,
+            12,
+            80,
+            66
+        ],
+        "backend.app.core.database.x_init_db__mutmut_12": [
+            80,
+            27,
+            80,
+            28
+        ],
+        "backend.app.core.database.x_init_db__mutmut_13": [
+            81,
+            15,
+            81,
+            24
+        ],
+        "backend.app.core.database.x_init_db__mutmut_14": [
+            81,
+            15,
+            81,
+            24
+        ],
+        "backend.app.core.database.x_init_db__mutmut_15": [
+            81,
+            25,
+            81,
+            31
+        ]
+    },
+    "removed_span_by_key": {
+        "backend.app.core.database.x_init_db__mutmut_1": [
+            71,
+            28,
+            71,
+            52
+        ],
+        "backend.app.core.database.x_init_db__mutmut_5": [
+            77,
+            28,
+            79,
+            13
+        ],
+        "backend.app.core.database.x_init_db__mutmut_6": [
+            78,
+            16,
+            78,
+            69
+        ],
+        "backend.app.core.database.x_init_db__mutmut_11": [
+            80,
+            22,
+            80,
+            66
+        ]
+    }
+}
