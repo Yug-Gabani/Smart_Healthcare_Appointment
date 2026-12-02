@@ -30,6 +30,8 @@ spring:
 
 
 app:
+  upload:
+    dir: ${java.io.tmpdir}/healthcare-test-uploads
   security:
     jwt:
       secret: test-secret-test-secret-test-secret-32chars-min

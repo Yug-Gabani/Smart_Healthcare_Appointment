@@ -520,5 +520,174 @@ class MainAndGraphEdgeTests(unittest.TestCase):
         self.assertEqual(len(called), 1)
 
 
+class ChatbotTests(unittest.TestCase):
+    def test_chatbot_helpers_live_context_llm_and_endpoints(self):
+        import asyncio
+        import chatbot
+        from langchain_core.runnables import RunnableLambda
+        from starlette.requests import Request as StarletteRequest
+
+        # Reset state
+        chatbot._sessions.clear()
+        chatbot._feedback_log.clear()
+
+        # Session LRU eviction when >= _MAX_SESSIONS
+        orig_max = chatbot._MAX_SESSIONS
+        try:
+            chatbot._MAX_SESSIONS = 2
+            sid1, _ = chatbot._get_or_create_session("s1")
+            chatbot._get_or_create_session("s2")
+            chatbot._get_or_create_session(sid1)  # move_to_end
+            chatbot._get_or_create_session("")    # auto-uuid & pop oldest ('s2')
+            self.assertNotIn("s2", chatbot._sessions)
+        finally:
+            chatbot._MAX_SESSIONS = orig_max
+            chatbot._sessions.clear()
+
+        # _extract_specialty_hint coverage
+        self.assertEqual(chatbot._extract_specialty_hint("Need a heart specialist"), "Cardiology")
+        self.assertIsNone(chatbot._extract_specialty_hint("hello greeting without specialty"))
+
+        # _fetch_backend_json: 200 wrapped/raw, non-200, and exception
+        class _FakeResp:
+            def __init__(self, code, payload):
+                self.status_code = code
+                self._payload = payload
+
+            def json(self):
+                return self._payload
+
+        class _FakeClient:
+            def __init__(self, res):
+                self._res = res
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+            def get(self, url, headers=None):
+                if isinstance(self._res, Exception):
+                    raise self._res
+                return self._res
+
+        with patch.object(chatbot.httpx, "Client", return_value=_FakeClient(_FakeResp(200, {"data": [{"a": 1}]}))):
+            self.assertEqual(chatbot._fetch_backend_json("/ok", auth_header="Bearer tok"), [{"a": 1}])
+        with patch.object(chatbot.httpx, "Client", return_value=_FakeClient(_FakeResp(200, [1, 2]))):
+            self.assertEqual(chatbot._fetch_backend_json("/raw"), [1, 2])
+        with patch.object(chatbot.httpx, "Client", return_value=_FakeClient(_FakeResp(500, {}))):
+            self.assertIsNone(chatbot._fetch_backend_json("/err"))
+        with patch.object(chatbot.httpx, "Client", return_value=_FakeClient(RuntimeError("net err"))):
+            self.assertIsNone(chatbot._fetch_backend_json("/exc"))
+
+        # _build_live_db_context: doctors (with & without hint), hospitals, pharmacy, my appointments + unavailable
+        def fake_fetch(path, auth_header=None):
+            if path.startswith("/api/v1/doctors"):
+                return [
+                    {"fullName": "Dr A", "specialty": "Cardiology", "hospital": "City", "consultationFee": 500, "rating": 4.9, "openSlotCount": 3},
+                    {"fullName": "Dr B", "specialty": "Dermatology", "hospital": None, "consultationFee": None, "openSlotCount": 0},
+                ]
+            if path.startswith("/api/v1/hospitals"):
+                return {"content": [{"name": "Apollo", "city": "Ahmedabad", "state": "GJ"}]}
+            if path.startswith("/api/v1/pharmacy"):
+                return [{"name": "Paracetamol", "price": 25, "stockQuantity": 40}]
+            if path.startswith("/api/v1/appointments"):
+                return [{"doctorName": "Dr A", "doctorSpecialty": "Cardiology", "status": "CONFIRMED", "slotAt": "2026-12-03"}]
+            return None
+
+        with patch.object(chatbot, "_fetch_backend_json", side_effect=fake_fetch):
+            ctx, cites = chatbot._build_live_db_context(
+                "Find heart doctor hospital medicine price and my upcoming appointment", auth_header="Bearer jwt"
+            )
+            self.assertIn("LIVE DOCTORS DATABASE", ctx)
+            self.assertIn("Doctors matching 'Cardiology': 1", ctx)
+            self.assertIn("LIVE HOSPITALS DATABASE", ctx)
+            self.assertIn("LIVE PHARMACY CATALOG", ctx)
+            self.assertIn("YOUR LIVE APPOINTMENTS", ctx)
+            self.assertEqual(len(cites), 4)
+
+            ctx_all, _ = chatbot._build_live_db_context("How many registered doctors?", auth_header=None)
+            self.assertIn("Dr B", ctx_all)
+
+        with patch.object(chatbot, "_fetch_backend_json", return_value=None):
+            ctx_down, cites_down = chatbot._build_live_db_context("Find doctors available", auth_header=None)
+            self.assertIn("Temporarily unavailable", ctx_down)
+            self.assertEqual(cites_down, [])
+
+        # _suggest_actions
+        self.assertEqual(chatbot._suggest_actions("record report", False), ["Open Medical Records"])
+        self.assertEqual(chatbot._suggest_actions("hello", False), ["Find Doctors", "Book a Visit"])
+        self.assertEqual(chatbot._suggest_actions("chest pain", True), ["Call emergency services (112 / 911)", "Go to nearest ER"])
+
+        # _generate_reply: emergency, LLM ok (with history + live_context + kb_context), LLM fails -> fallback, general fallback
+        msg, cites, route, is_emg, _ = chatbot._generate_reply("I have chest pain", [])
+        self.assertTrue(is_emg)
+        self.assertEqual(route, "emergency")
+
+        with patch.object(chatbot, "_build_live_db_context", return_value=("LIVE DOCTORS DATABASE:\nDr A", [chatbot.Citation(title="T", section="S")])), \
+             patch.object(chatbot, "get_llm", return_value=RunnableLambda(lambda msgs: AIMessage(content="Live grounded answer"))):
+            msg, cites, route, is_emg, _ = chatbot._generate_reply(
+                "book doctor",
+                [{"role": "user", "content": "hi"}, {"role": "assistant", "content": "hello"}],
+                auth_header=None,
+            )
+            self.assertEqual(msg, "Live grounded answer")
+            self.assertEqual(route, "live_db")
+
+        def boom_llm(_):
+            raise RuntimeError("llm down")
+
+        with patch.object(chatbot, "_build_live_db_context", return_value=("LIVE DOCTORS DATABASE:\nDr A", [chatbot.Citation(title="T", section="S")])), \
+             patch.object(chatbot, "get_llm", return_value=RunnableLambda(boom_llm)):
+            msg, _, route, _, _ = chatbot._generate_reply("doctor", [])
+            self.assertIn("Dr A", msg)
+
+        with patch.object(chatbot, "_build_live_db_context", return_value=("", [])), \
+             patch.object(chatbot, "get_llm", return_value=None):
+            msg_kb, _, route_kb, _, _ = chatbot._generate_reply("how to book appointment", [])
+            self.assertEqual(route_kb, "pulsecare_kb")
+            self.assertIn("navigation bar", msg_kb)
+            msg_gen, _, route_gen, _, _ = chatbot._generate_reply("hi there", [])
+            self.assertEqual(route_gen, "general")
+            self.assertIn("What would you like to check?", msg_gen)
+
+        # Direct async route checks (send_message, stream_message with citations & truncation, feedback > 500, clear_session)
+        scope = {"type": "http", "headers": [(b"authorization", b"Bearer abc")]}
+        fake_req = StarletteRequest(scope)
+        long_hist = [{"role": "user", "content": f"u{i}"} for i in range(25)]
+        chatbot._sessions["long-sid"] = list(long_hist)
+
+        async def _run_routes():
+            with patch.object(chatbot, "_fetch_backend_json", return_value=None), \
+                 patch.object(chatbot, "get_llm", return_value=None):
+                out = await chatbot.send_message(chatbot.ChatInput(message="book appointment", session_id="long-sid"), fake_req)
+                self.assertEqual(out.info_badge, "verified")
+                self.assertEqual(len(chatbot._sessions["long-sid"]), chatbot._MAX_HISTORY_PER_SESSION)
+
+                chatbot._sessions["long-sid2"] = list(long_hist)
+                with patch.object(chatbot.asyncio, "sleep", return_value=None):
+                    stream_resp = await chatbot.stream_message(
+                        chatbot.ChatInput(message="how to book pharmacy medicine", session_id="long-sid2"), fake_req
+                    )
+                    chunks = []
+                    async for part in stream_resp.body_iterator:
+                        chunks.append(part.decode() if isinstance(part, bytes) else part)
+                    joined = "".join(chunks)
+                    self.assertIn("event: citations", joined)
+                    self.assertIn("event: done", joined)
+                    self.assertEqual(len(chatbot._sessions["long-sid2"]), chatbot._MAX_HISTORY_PER_SESSION)
+
+                chatbot._feedback_log.extend([{"message_id": i, "rating": "thumbs_up"} for i in range(505)])
+                fb = await chatbot.submit_feedback(chatbot.FeedbackInput(message_id=999, rating="thumbs_down"))
+                self.assertEqual(fb["status"], "recorded")
+                self.assertEqual(len(chatbot._feedback_log), 500)
+
+                clr = await chatbot.clear_session("long-sid")
+                self.assertEqual(clr["status"], "cleared")
+
+        asyncio.run(_run_routes())
+
+
 if __name__ == "__main__":
     unittest.main()

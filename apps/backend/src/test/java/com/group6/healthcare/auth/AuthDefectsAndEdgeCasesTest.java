@@ -3,7 +3,7 @@ package com.group6.healthcare.auth;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.group6.healthcare.auth.dto.LoginRequest;
 import com.group6.healthcare.auth.dto.RegisterRequest;
-import com.group6.healthcare.auth.service.LoginRateLimiter;
+import com.group6.healthcare.auth.service.AuthRateLimitService;
 import com.group6.healthcare.clinic.repository.DoctorRepository;
 import com.group6.healthcare.user.entity.Role;
 import com.group6.healthcare.user.entity.User;
@@ -40,11 +40,11 @@ public class AuthDefectsAndEdgeCasesTest {
     @Autowired private UserRepository userRepository;
     @Autowired private DoctorRepository doctorRepository;
     @Autowired private PasswordEncoder passwordEncoder;
-    @Autowired private LoginRateLimiter loginRateLimiter;
+    @Autowired private AuthRateLimitService authRateLimitService;
 
     @BeforeEach
     void setup() {
-        loginRateLimiter.clearAll();
+        authRateLimitService.clearAll();
         doctorRepository.deleteAll();
         userRepository.deleteAll();
     }

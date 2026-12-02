@@ -190,12 +190,12 @@ flowchart TD
 ## 6. Module 5 — `AuthService.register()` & `refresh()`
 
 **Source:** `apps/backend/src/main/java/com/group6/healthcare/auth/service/AuthService.java`  
-**Verified JUnit Suites:** `ComprehensiveAuthSecurityTest` (28 tests), `AuthFlowIntegrationTest` (10 tests), `AuthDefectsAndEdgeCasesTest` (5 active tests), `JwtServiceTest` (4 tests), `LoginRateLimiterTest` (1 test).
+**Verified JUnit Suites:** `ComprehensiveAuthSecurityTest` (28 tests), `AuthFlowIntegrationTest` (10 tests), `AuthDefectsAndEdgeCasesTest` (5 active tests), `AuthRateLimitIntegrationTest` (5 tests), `AuthRateLimitAndMainV2CoverageTest` (3 tests), `JwtServiceTest` (4 tests).
 
 | Method | $V(G)$ | Basis Paths Verified |
 |---|---|---|
 | `register()` | **7** (`existsByEmail`, `role in {ADMIN,PHARMACIST,STAFF}`, `role==DOCTOR`, `isBlank(specialty)`, `isBlank(regNumber)`) | Duplicate email `409`, `ADMIN`/`PHARMACIST`/`STAFF` blocked `400`, `DOCTOR` missing specialty/regNumber `400`, `PATIENT` success `201`, `DOCTOR` `PENDING` success `201` (`ComprehensiveAuthSecurityTest` TC-AUTH-01–06 + `AuthDefectsAndEdgeCasesTest`). |
-| `login()` | **6** (`loginRateLimiter.isBlocked`, `user found`, `enabled && !deleted`, `passwordEncoder.matches`) | Valid `200`, wrong password `401`, unknown email `401`, disabled user `401`, `>=5` rapid failures locked with `429 Too Many Requests` (`TooManyRequestsException` in `AuthDefectsAndEdgeCasesTest` & `LoginRateLimiterTest`). |
+| `login()` | **6** (`authRateLimitService.checkLoginAllowed`, `user found`, `enabled && !deleted`, `passwordEncoder.matches`) | Valid `200`, wrong password `401`, unknown email `401`, disabled user `401`, `>=5` rapid failures or IP cap locked with `429 Too Many Requests` + `Retry-After` (`RateLimitExceededException` in `AuthDefectsAndEdgeCasesTest`, `AuthRateLimitIntegrationTest` & `AuthRateLimitAndMainV2CoverageTest`). |
 | `refresh()` | **4** (`tokenHash found`, `rt.isActive()`, `user found`) | Valid rotation `200`, replay of revoked token `401`, expired/unknown token `401` (TC-AUTH-18A/18B/19). |
 
 ---

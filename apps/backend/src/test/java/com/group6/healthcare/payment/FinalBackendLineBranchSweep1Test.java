@@ -3,8 +3,8 @@ package com.group6.healthcare.payment;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.group6.healthcare.auth.service.AppUserPrincipal;
 import com.group6.healthcare.auth.service.AuthEmailService;
+import com.group6.healthcare.auth.service.AuthRateLimitService;
 import com.group6.healthcare.auth.service.JwtService;
-import com.group6.healthcare.auth.service.LoginRateLimiter;
 import com.group6.healthcare.clinic.controller.ConsultationController;
 import com.group6.healthcare.clinic.dto.AdminOverviewResponse;
 import com.group6.healthcare.clinic.dto.ConsultationEndRequest;
@@ -227,14 +227,15 @@ class FinalBackendLineBranchSweep1Test {
         assertThat(auditSvc.getLogsForOrder("ord1")).isEmpty();
         assertThat(auditSvc.getRecentLogs()).isEmpty();
 
-        // LoginRateLimiter expired-window eviction
-        LoginRateLimiter limiter = new LoginRateLimiter();
-        ReflectionTestUtils.invokeMethod(limiter, "recordFailure", "x@e.com");
-        @SuppressWarnings("unchecked")
-        Map<String, Deque<Instant>> attempts = (Map<String, Deque<Instant>>) ReflectionTestUtils.getField(limiter, "failuresByKey");
-        assertThat(attempts).hasSize(1);
-        attempts.get("x@e.com").addFirst(Instant.now().minusSeconds(3600));
-        assertThat(limiter.isBlocked("x@e.com")).isFalse();
+        // AuthRateLimitService in-memory fallback & reset
+        AuthRateLimitService limiter = new AuthRateLimitService();
+        ReflectionTestUtils.setField(limiter, "loginMaxFailedAttempts", 5);
+        ReflectionTestUtils.setField(limiter, "loginLockoutMinutes", 15);
+        ReflectionTestUtils.setField(limiter, "loginIpMaxAttempts", 30);
+        ReflectionTestUtils.setField(limiter, "loginIpWindowMinutes", 15);
+        limiter.recordLoginFailure("x@e.com");
+        limiter.checkLoginAllowed("x@e.com", "127.0.0.1");
+        limiter.recordLoginSuccess("x@e.com");
         limiter.clearAll();
 
         // GlobalExceptionHandler & ResourceNotFoundException
