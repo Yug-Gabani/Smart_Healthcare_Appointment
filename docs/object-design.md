@@ -127,10 +127,11 @@ PulseCare enforces a strict four-layer object model in `apps/backend` , paired w
 
 ---
 
+
 ## 4. Object Design Class Diagram (Core Services & Entities)
 
+```mermaid
 classDiagram
-
     class AuthService {
         -PasswordEncoder passwordEncoder
         -JwtService jwtService
@@ -215,16 +216,16 @@ classDiagram
         +verifyPayment(UUID, VerifyPharmacyPaymentRequest) CommerceOrderResponse
     }
 
-    %% Service Relationships
+    class UserNotificationService
 
     AppointmentService --> RedisSlotReservationService : reserves slots
     AppointmentService --> RefundService : processes refunds
     AppointmentService --> PaymentService : reads payment information
-
     PaymentService --> OutboxEventService : records payment success
-
     PharmacyCommerceOrderService --> PaymentService : processes payments
-
+    QueueManagerService --> UserNotificationService : sends notifications
+    ConsultationService --> UserNotificationService : sends notifications
+```
 
 ## 5. Frontend Service Object Specifications (`apps/frontend/src/`)
 
