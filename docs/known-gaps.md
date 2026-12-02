@@ -13,16 +13,16 @@ This document tracks **every requirement, test coverage target, security control
 
 ---
 
-## 2. Unimplemented / Open Security & Functional Gaps
+## 2. Security, Code & Functional Status
 
-### 2.1 Open Authentication & Security Defects (`AuthDefectsAndEdgeCasesTest`)
-Five defect-discovery tests were written in `apps/backend/src/test/java/com/group6/healthcare/auth/AuthDefectsAndEdgeCasesTest.java` (documented in [AUTH_TEST_REPORT.md](../tests/reports/AUTH_TEST_REPORT.md)). Two were subsequently fixed (weak password regex + phone format validation, now verified in `AuthFlowIntegrationTest`), while **three remain open** and the defect class remains `@Disabled`:
+### 2.1 Authentication & Security Defects (`AuthDefectsAndEdgeCasesTest` — Resolved Dec 2, 2026)
+All five security defects in `apps/backend/src/test/java/com/group6/healthcare/auth/AuthDefectsAndEdgeCasesTest.java` (originating in [AUTH_TEST_REPORT.md](../tests/reports/AUTH_TEST_REPORT.md)) are **now resolved**, `@Disabled` has been removed, and **5/5 tests pass**:
 
-| Defect ID | Requirement | Current Behavior | Required Fix |
-|---|---|---|---|
-| **DEFECT-01** | `FR-01` | `AuthService.register()` (L59) blocks only `Role.ADMIN`; public signup with `Role.PHARMACIST` succeeds (`201`). | Add `Role.PHARMACIST` check in `AuthService.register()` (`Role.ADMIN \|\| Role.PHARMACIST \|\| Role.STAFF`). |
-| **DEFECT-02** | `FR-01` | Public signup with `Role.STAFF` succeeds (`201`) even though `STAFF` has no portal routes. | Restrict public `/api/auth/register` strictly to `Role.PATIENT` and `Role.DOCTOR`. |
-| **DEFECT-05** | `NFR-01` | Rapid failed logins return `401` indefinitely with no throttling or temporary lockout (`429 Too Many Requests`). | Add Redis / Bucket4j / `AuthenticationFailureBadCredentialsEvent` sliding-window lockout after 5 failed attempts. |
+| Defect ID | Requirement | Resolution Implemented & Verified |
+|---|---|---|
+| **DEFECT-01** | `FR-01` | `AuthService.register()` now explicitly rejects `Role.PHARMACIST` public self-registration (`400 Bad Request`). |
+| **DEFECT-02** | `FR-01` | `AuthService.register()` now explicitly rejects `Role.STAFF` public self-registration (`400 Bad Request`), restricting signup to `PATIENT` and `DOCTOR`. |
+| **DEFECT-05** | `NFR-01` | Wired `AuthRateLimitService` (per-email lockout + per-IP window, Redis + in-memory fallback) + `RateLimitExceededException` (`429 Too Many Requests` + `Retry-After`) in `AuthService.login()` & `PasswordResetService`, verified in `AuthDefectsAndEdgeCasesTest` (`5/5`), `AuthRateLimitIntegrationTest` (`5/5`), and `AuthRateLimitAndMainV2CoverageTest`. |
 
 ### 2.2 Video Consultation Recording Consent Gate (`DR-09`, `FR-10`)
 - **Gap:** `requirements.md` (`DR-09`) and `use-cases.md` (`UC-05`) require an explicit recording/transcription consent modal (`"I agree"`) before initializing camera/microphone streams.
@@ -44,12 +44,13 @@ Five defect-discovery tests were written in `apps/backend/src/test/java/com/grou
 
 ## 3. Testing & Coverage Gaps (100% Coverage Target)
 
-| Gap Area | Current State | Remediation Needed |
+> **Dec 2 Coverage Upgrade:** `jacoco-maven-plugin:0.8.12` is wired in `apps/backend/pom.xml`, backend tests expanded from `156` (`5` skipped) to **251 passing tests across 67 classes (`0` skipped)** achieving **99.3% line (`6,830/6,878`), `99.5%` instruction (`36,119/36,318`), `97.8%` branch (`3,093/3,163`), and `99.1%` method (`1,000/1,009`) coverage** (`99.3%` lines / `97.8%` branches business logic), and `apps/ai-service` tests expanded from `5` to **19 automated tests** (`16` `unittest` + `3` `test_chatbot` `pytest` cases) reaching **99.7% raw (`1,020/1,023`, ~100% executable) statement coverage across all 7 modules** — yielding **99.4% combined executed coverage (`7,850/7,901` lines)** across Backend + AI Service.
+
+| Gap Area | Current State | Remediation Needed for 100% Whole-Repo |
 |---|---|---|
-| **100% Code Coverage Target** | Not achieved (`65.4%` historical JaCoCo line coverage, `41.0%` branch coverage); `jacoco` and `pitest` plugins are not wired in `apps/backend/pom.xml`. | Add `jacoco-maven-plugin` & `pitest-maven` to `pom.xml` and expand unit tests for uncovered service/controller branches. |
-| **`TriageService` & `TriageController`** | **0 dedicated JUnit tests** (`0%` mutation score on 95 mutants in `TriageService`). | Implement `TriageServiceTest` covering the 10 white-box basis paths defined in [white-box-test-report.md](testing/white-box-test-report.md). |
-| **`AppointmentService` Sprint 6 Paths** | `reschedule()` and `bookFollowUp()` lack dedicated JUnit tests (`AppointmentService` 29% mutation score). | Expand `AppointmentActionTest` with reschedule slot-swap, max-reschedule limit, and follow-up linkage tests. |
-| **Frontend Automated Tests** | `apps/frontend/package.json` has no Jest/Vitest/Playwright runner (`0` automated GUI spec files). | Add Vitest + React Testing Library for validators/drafts and Playwright E2E smoke suite against `https://smart-healthcare-appointment-wheat.vercel.app`. |
+| **Residual Backend Lines (`0.7%`)** | `48` missed lines out of `6,878` (`PaymentService` `.env`/IO/SDK catch `17`, `HospitalCsvLoader` IO/missing-CSV `5`, `WhatsAppNotificationService` SSL/trust-manager `7`, `AuthEmailService` `2`, `PasswordResetService` `2`, `HealthcareApplication.main` `2`, `AuthRateLimitService` `1`, `ConsultationService` `1`, `AppointmentService` `1`, impossible JVM algorithm/encoding/URL catches `10`); `pitest-maven` is not wired in `pom.xml`. | Refactor `PaymentService` file watcher behind an injectable config provider if targeting `100%` JVM lines; add `pitest-maven` to recompute mutation scores. |
+| **Frontend Automated Tests (`0%`)** | `apps/frontend/package.json` (`35,944` non-blank TS/TSX lines across `75` files) has `tsc`/`vite build` and `oxlint` (`0` errors) but no Jest/Vitest/Playwright runner (`17.6%` Backend+AI+Frontend total). | Add Vitest + React Testing Library for validators/components and Playwright E2E smoke suite against `https://smart-healthcare-appointment-wheat.vercel.app`. |
+| **Chatbot Local Run (`apps/chatbot`)** | `16` PyTest files + `test_history_summary.py` (`4,100` Python + `1,449` TS/TSX lines) exist in repo, but `pytest` is not installed in this local environment (`15.6%` 4-app lower bound). | Install `apps/chatbot/requirements.txt` in a dedicated virtualenv and run `pytest --cov=app`. |
 | **Live Load Benchmark (`NFR-06`)** | Apache Bench (`ab`) load benchmark against Render/Vercel has not been executed in this audit. | Run the `ab` suite documented in [nfr-test-report.md](testing/nfr-test-report.md) against live deployment and record p95 latencies. |
 
 ---

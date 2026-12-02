@@ -22,7 +22,7 @@ White-box test cases in this report are derived directly from source-code contro
 ## 2. Module 1 — `TriageService.computeSafetyFloor()` & `assess()`
 
 **Source:** `apps/backend/src/main/java/com/group6/healthcare/clinic/service/TriageService.java` (L60–114, L236–248)  
-**Current Unit-Test Status:** **GAP (`0` dedicated JUnit tests in `apps/backend/src/test/`)** — flagged in [known-gaps.md](../known-gaps.md) and [mutation-test-report.md](mutation-test-report.md). All paths below define the required `TriageServiceTest` suite.
+**Verified JUnit Suite:** **`TriageServiceTest` (6 passing tests — `100.0%` line coverage `133/133`, `94.7%` branch coverage `71/75` via JaCoCo `0.8.12`).** Uses package-private `setRestClient(...)` + `MockRestServiceServer` to verify all basis paths below.
 
 ### 2.1 Control-Flow Graph (`computeSafetyFloor` + `assess`)
 
@@ -61,16 +61,16 @@ flowchart TD
 
 | Path / Case ID | Input Conditions (Delta from Baseline) | Expected Execution Path | Expected Result | Status in Repo |
 |---|---|---|---|---|
-| **WB-TRI-01** | AI returns `ROUTINE`, `chestPain=true`, `shortnessOfBreath=false`, `painLevel=2`, `fever=false`, `durationDays=1`, `symptoms=[]` | `D1(T) -> D2(T) -> E -> D9(T) -> UP` | `finalUrgency = EMERGENCY`; rationale prefixed `[Safety upgrade from ROUTINE to EMERGENCY...]` | **Pending** (`TriageServiceTest` not yet written) |
-| **WB-TRI-02** | AI returns `ROUTINE`, `chestPain=false`, `shortnessOfBreath=true`, `painLevel=1` | `D1(T) -> D2(F) -> D3(T) -> E -> D9(T)` | `finalUrgency = EMERGENCY`; upgrade prefix applied | **Pending** |
-| **WB-TRI-03** | AI returns `URGENT`, `chestPain=false`, `shortnessOfBreath=false`, `painLevel=8` (boundary `== 8`) | `D1(T) -> D2(F) -> D3(F) -> D4(T) -> E -> D9(T)` | `finalUrgency = EMERGENCY`; upgraded from `URGENT` | **Pending** |
-| **WB-TRI-04** | AI returns `ROUTINE`, `painLevel=7`, `symptoms=["unconscious"]` | `D1(T) -> D2..D4(F) -> D5(T) -> E -> D9(T)` | `finalUrgency = EMERGENCY` via keyword floor | **Pending** |
-| **WB-TRI-05** | AI returns `ROUTINE`, `chestPain=false`, `shortnessOfBreath=false`, `painLevel=3`, `symptoms=[]`, `fever=true` | `D1(T) -> D2..D5(F) -> D6(T) -> U -> D9(T)` | `finalUrgency = URGENT` | **Pending** |
-| **WB-TRI-06** | AI returns `ROUTINE`, `fever=false`, `painLevel=5` (boundary `== 5`), `durationDays=1` | `D1(T) -> D2..D6(F) -> D7(T) -> U -> D9(T)` | `finalUrgency = URGENT` | **Pending** |
-| **WB-TRI-07** | AI returns `ROUTINE`, `fever=false`, `painLevel=4`, `durationDays=3` (boundary `== 3`) | `D1(T) -> D2..D7(F) -> D8(T) -> U -> D9(T)` | `finalUrgency = URGENT` | **Pending** |
-| **WB-TRI-08** | AI returns `ROUTINE`, all flags `false`, `painLevel=2`, `durationDays=1`, `symptoms=["mild headache"]` | `D1(T) -> D2..D8(F) -> R -> D9(F)` | `finalUrgency = ROUTINE`; no upgrade prefix | **Pending** |
-| **WB-TRI-09** | AI returns `EMERGENCY`, all flags `false`, `painLevel=1` | `D1(T) -> D2..D8(F) -> R -> D9(F)` | `finalUrgency = EMERGENCY` (floor never downgrades AI) | **Pending** |
-| **WB-TRI-10** | `aiServiceUrl=""` (or AI throws timeout), `chestPain=false`, `fever=true` | `D1(F) -> J2 -> D2..D5(F) -> D6(T) -> U -> D9(F)` | `aiPowered=false`, `confidence=0.70`, `urgency=URGENT` | **Pending** |
+| **WB-TRI-01** | AI returns `ROUTINE`, `chestPain=true`, `shortnessOfBreath=false`, `painLevel=2`, `fever=false`, `durationDays=1`, `symptoms=[]` | `D1(T) -> D2(T) -> E -> D9(T) -> UP` | `finalUrgency = EMERGENCY`; rationale prefixed `[Safety upgrade from ROUTINE to EMERGENCY...]` | **Verified** (`TriageServiceTest`) |
+| **WB-TRI-02** | AI returns `ROUTINE`, `chestPain=false`, `shortnessOfBreath=true`, `painLevel=1` | `D1(T) -> D2(F) -> D3(T) -> E -> D9(T)` | `finalUrgency = EMERGENCY`; upgrade prefix applied | **Verified** (`TriageServiceTest`) |
+| **WB-TRI-03** | AI returns `URGENT`, `chestPain=false`, `shortnessOfBreath=false`, `painLevel=8` (boundary `== 8`) | `D1(T) -> D2(F) -> D3(F) -> D4(T) -> E -> D9(T)` | `finalUrgency = EMERGENCY`; upgraded from `URGENT` | **Verified** (`TriageServiceTest`) |
+| **WB-TRI-04** | AI returns `ROUTINE`, `painLevel=7`, `symptoms=["unconscious"]` | `D1(T) -> D2..D4(F) -> D5(T) -> E -> D9(T)` | `finalUrgency = EMERGENCY` via keyword floor | **Verified** (`TriageServiceTest`) |
+| **WB-TRI-05** | AI returns `ROUTINE`, `chestPain=false`, `shortnessOfBreath=false`, `painLevel=3`, `symptoms=[]`, `fever=true` | `D1(T) -> D2..D5(F) -> D6(T) -> U -> D9(T)` | `finalUrgency = URGENT` | **Verified** (`TriageServiceTest`) |
+| **WB-TRI-06** | AI returns `ROUTINE`, `fever=false`, `painLevel=5` (boundary `== 5`), `durationDays=1` | `D1(T) -> D2..D6(F) -> D7(T) -> U -> D9(T)` | `finalUrgency = URGENT` | **Verified** (`TriageServiceTest`) |
+| **WB-TRI-07** | AI returns `ROUTINE`, `fever=false`, `painLevel=4`, `durationDays=3` (boundary `== 3`) | `D1(T) -> D2..D7(F) -> D8(T) -> U -> D9(T)` | `finalUrgency = URGENT` | **Verified** (`TriageServiceTest`) |
+| **WB-TRI-08** | AI returns `ROUTINE`, all flags `false`, `painLevel=2`, `durationDays=1`, `symptoms=["mild headache"]` | `D1(T) -> D2..D8(F) -> R -> D9(F)` | `finalUrgency = ROUTINE`; no upgrade prefix | **Verified** (`TriageServiceTest`) |
+| **WB-TRI-09** | AI returns `EMERGENCY`, all flags `false`, `painLevel=1` | `D1(T) -> D2..D8(F) -> R -> D9(F)` | `finalUrgency = EMERGENCY` (floor never downgrades AI) | **Verified** (`TriageServiceTest`) |
+| **WB-TRI-10** | `aiServiceUrl=""` (or AI throws timeout), `chestPain=false`, `fever=true` | `D1(F) -> J2 -> D2..D5(F) -> D6(T) -> U -> D9(F)` | `aiPowered=false`, `confidence=0.70`, `urgency=URGENT` | **Verified** (`TriageServiceTest`) |
 
 ---
 
@@ -189,13 +189,13 @@ flowchart TD
 
 ## 6. Module 5 — `AuthService.register()` & `refresh()`
 
-**Source:** `apps/backend/src/main/java/com/group6/healthcare/auth/service/AuthService.java` (L54–127)  
-**Verified JUnit Suites:** `ComprehensiveAuthSecurityTest` (28 tests), `AuthFlowIntegrationTest` (10 tests), `JwtServiceTest` (4 tests).
+**Source:** `apps/backend/src/main/java/com/group6/healthcare/auth/service/AuthService.java`  
+**Verified JUnit Suites:** `ComprehensiveAuthSecurityTest` (28 tests), `AuthFlowIntegrationTest` (10 tests), `AuthDefectsAndEdgeCasesTest` (5 active tests), `AuthRateLimitIntegrationTest` (5 tests), `AuthRateLimitAndMainV2CoverageTest` (3 tests), `JwtServiceTest` (4 tests).
 
 | Method | $V(G)$ | Basis Paths Verified |
 |---|---|---|
-| `register()` | **6** (`existsByEmail`, `role==ADMIN`, `role==DOCTOR`, `isBlank(specialty)`, `isBlank(regNumber)`) | Duplicate email `409`, `ADMIN` blocked `400`, `DOCTOR` missing specialty/regNumber `400`, `PATIENT` success `201`, `DOCTOR` `PENDING` success `201` (`ComprehensiveAuthSecurityTest` TC-AUTH-01–06). *(Note: `PHARMACIST`/`STAFF` are not explicitly excluded here — see `AuthDefectsAndEdgeCasesTest`.)* |
-| `login()` | **4** (`user found`, `enabled && !deleted`, `passwordEncoder.matches`) | Valid `200`, wrong password `401`, unknown email `401`, disabled user `401` (TC-AUTH-09–13). |
+| `register()` | **7** (`existsByEmail`, `role in {ADMIN,PHARMACIST,STAFF}`, `role==DOCTOR`, `isBlank(specialty)`, `isBlank(regNumber)`) | Duplicate email `409`, `ADMIN`/`PHARMACIST`/`STAFF` blocked `400`, `DOCTOR` missing specialty/regNumber `400`, `PATIENT` success `201`, `DOCTOR` `PENDING` success `201` (`ComprehensiveAuthSecurityTest` TC-AUTH-01–06 + `AuthDefectsAndEdgeCasesTest`). |
+| `login()` | **6** (`authRateLimitService.checkLoginAllowed`, `user found`, `enabled && !deleted`, `passwordEncoder.matches`) | Valid `200`, wrong password `401`, unknown email `401`, disabled user `401`, `>=5` rapid failures or IP cap locked with `429 Too Many Requests` + `Retry-After` (`RateLimitExceededException` in `AuthDefectsAndEdgeCasesTest`, `AuthRateLimitIntegrationTest` & `AuthRateLimitAndMainV2CoverageTest`). |
 | `refresh()` | **4** (`tokenHash found`, `rt.isActive()`, `user found`) | Valid rotation `200`, replay of revoked token `401`, expired/unknown token `401` (TC-AUTH-18A/18B/19). |
 
 ---

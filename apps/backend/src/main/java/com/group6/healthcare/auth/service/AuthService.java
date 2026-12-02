@@ -58,9 +58,12 @@ public class AuthService {
         if (userRepository.existsByEmailIgnoreCase(req.email())) {
             throw new ConflictException("Email already registered: " + req.email());
         }
-        // Admin and pharmacist self-signup is not allowed from the public endpoint.
+        // Admin, pharmacist, and staff self-signup is not allowed from the public endpoint.
         if (req.role() == Role.ADMIN) {
             throw new BusinessRuleException("Admin accounts cannot self-register");
+        }
+        if (req.role() == Role.PHARMACIST || req.role() == Role.STAFF) {
+            throw new BusinessRuleException(req.role().name() + " accounts cannot self-register");
         }
         if (req.role() == Role.DOCTOR) {
             if (isBlank(req.specialty())) {
