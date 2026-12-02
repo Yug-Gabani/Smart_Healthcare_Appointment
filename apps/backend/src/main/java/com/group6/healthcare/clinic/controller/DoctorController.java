@@ -29,11 +29,20 @@ public class DoctorController {
     }
 
     @GetMapping
-    @Operation(summary = "List doctors, optionally filtered by specialty substring and/or hospital id")
+    @Operation(summary = "List doctors, optionally filtered by specialty substring, hospital id, and/or free-text query")
     public ApiResponse<List<DoctorResponse>> list(
             @RequestParam(name = "specialty", required = false) String specialty,
-            @RequestParam(name = "hospitalId", required = false) UUID hospitalId) {
-        return ApiResponse.ok(doctorService.listDoctors(specialty, hospitalId));
+            @RequestParam(name = "hospitalId", required = false) UUID hospitalId,
+            @RequestParam(name = "q", required = false) String q) {
+        return ApiResponse.ok(doctorService.listDoctors(specialty, hospitalId, q));
+    }
+
+    @GetMapping("/public/search")
+    @Operation(summary = "Public doctor search by name, hospital, specialty, or clinical bio")
+    public ApiResponse<List<DoctorResponse>> publicSearch(
+            @RequestParam(name = "q", required = false) String q,
+            @RequestParam(name = "limit", defaultValue = "8") int limit) {
+        return ApiResponse.ok(doctorService.publicSearch(q, limit));
     }
 
     @GetMapping("/{id}")
