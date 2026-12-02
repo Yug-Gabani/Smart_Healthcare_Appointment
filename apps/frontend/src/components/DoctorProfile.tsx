@@ -101,11 +101,12 @@ export const DoctorProfile: React.FC = () => {
   };
 
   const handleResubmit = async () => {
+    const wasSuspended = me?.status === 'SUSPENDED';
     setSaving(true); setError(null);
     try {
       const saved = await doctorProfileApi.resubmit();
       setMe(saved);
-      flashBanner('Submitted for admin review');
+      flashBanner(wasSuspended ? 'Re-application submitted for admin review' : 'Submitted for admin review');
     } catch (e: any) {
       setError(e?.message || 'Could not re-submit');
     } finally {
@@ -549,7 +550,9 @@ const StatusCard: React.FC<{ me: DoctorMe; onResubmit: () => void; saving: boole
     PENDING:   'Your profile is being reviewed. You cannot edit anything until review is complete.',
     APPROVED:  'Your profile is live. You can edit at any time; changes do not require re-review.',
     REJECTED:  me.rejectionReason || 'The admin asked for changes. Edit your profile and resubmit.',
-    SUSPENDED: me.rejectionReason || 'Your practitioner account is currently suspended from patient booking. Please contact administration.',
+    SUSPENDED: me.rejectionReason
+      ? `${me.rejectionReason} — Update your profile if needed and re-apply for admin review.`
+      : 'Your practitioner account is currently suspended from patient booking. Update your profile if needed and re-apply for admin review.',
   }[me.status];
 
   return (
@@ -562,7 +565,7 @@ const StatusCard: React.FC<{ me: DoctorMe; onResubmit: () => void; saving: boole
       <div style={{ flex: 1 }}>
         <div style={{ fontWeight: 700, color: palette.ink, fontSize: 14, marginBottom: 4 }}>{label}</div>
         <div style={{ color: palette.ink, fontSize: 13, lineHeight: 1.5 }}>{body}</div>
-        {me.status === 'REJECTED' && (
+        {(me.status === 'REJECTED' || me.status === 'SUSPENDED') && (
           <button
             onClick={onResubmit}
             disabled={saving}
@@ -574,7 +577,7 @@ const StatusCard: React.FC<{ me: DoctorMe; onResubmit: () => void; saving: boole
             }}
           >
             {saving ? <Loader2 size={13} className="animate-spin" /> : <Send size={13} />}
-            Submit for review
+            {me.status === 'SUSPENDED' ? 'Re-apply for verification' : 'Submit for review'}
           </button>
         )}
       </div>

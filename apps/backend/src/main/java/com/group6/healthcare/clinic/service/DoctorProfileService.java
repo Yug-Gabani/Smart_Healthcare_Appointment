@@ -20,8 +20,15 @@ import com.group6.healthcare.clinic.repository.DoctorSlotRepository;
 import com.group6.healthcare.common.exception.BusinessRuleException;
 import com.group6.healthcare.common.exception.ConflictException;
 import com.group6.healthcare.common.exception.ResourceNotFoundException;
+import com.group6.healthcare.notification.entity.NotificationType;
+import com.group6.healthcare.notification.service.UserNotificationService;
+import com.group6.healthcare.user.entity.Role;
+import com.group6.healthcare.user.entity.User;
+import com.group6.healthcare.user.repository.UserRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,6 +48,8 @@ public class DoctorProfileService {
      */
     public static final int SLOT_HORIZON_DAYS = 30;
 
+    private static final Logger log = LoggerFactory.getLogger(DoctorProfileService.class);
+
     private final DoctorRepository doctorRepository;
     private final DoctorScheduleTemplateRepository templateRepository;
     private final DoctorSlotRepository slotRepository;
@@ -55,6 +64,12 @@ public class DoctorProfileService {
 
     @Autowired(required = false)
     private RedisSlotReservationService redisSlotReservationService;
+
+    @Autowired(required = false)
+    private UserRepository userRepository;
+
+    @Autowired(required = false)
+    private UserNotificationService notificationService;
 
     public DoctorProfileService(DoctorRepository doctorRepository,
                                 DoctorScheduleTemplateRepository templateRepository,
@@ -104,16 +119,44 @@ public class DoctorProfileService {
     @Transactional
     public DoctorMeResponse resubmitForReview(UUID userId) {
         Doctor d = findByUserId(userId);
-        if (d.getStatus() != DoctorStatus.REJECTED) {
-            throw new BusinessRuleException("Only rejected profiles can be re-submitted");
+        if (d.getStatus() != DoctorStatus.REJECTED && d.getStatus() != DoctorStatus.SUSPENDED) {
+            throw new BusinessRuleException("Only rejected or suspended profiles can be re-submitted");
         }
+        boolean wasSuspended = d.getStatus() == DoctorStatus.SUSPENDED;
         d.setStatus(DoctorStatus.PENDING);
         d.setRejectionReason(null);
         d.setSubmittedAt(OffsetDateTime.now());
         d.setReviewedAt(null);
         d.setReviewedBy(null);
         doctorRepository.save(d);
+
+        notifyAdminsOfResubmission(d, wasSuspended);
         return getMyProfile(userId);
+    }
+
+    private void notifyAdminsOfResubmission(Doctor d, boolean wasSuspended) {
+        if (notificationService == null || userRepository == null) {
+            return;
+        }
+        try {
+            String title = wasSuspended ? "Suspended doctor re-applied" : "Doctor profile resubmitted";
+            String specialty = d.getSpecialty() != null ? d.getSpecialty() : "General";
+            String message = String.format("Dr. %s (%s) has re-applied for verification review.",
+                    d.getFullName(), specialty);
+            List<User> admins = userRepository.findByRole(Role.ADMIN);
+            for (User admin : admins) {
+                notificationService.notify(
+                        admin.getId(),
+                        NotificationType.SYSTEM,
+                        title,
+                        message,
+                        "/admin#doctors",
+                        d.getId().toString()
+                );
+            }
+        } catch (Exception ex) {
+            log.warn("Failed to notify admins of doctor {} resubmission: {}", d.getId(), ex.getMessage());
+        }
     }
 
     @Transactional
