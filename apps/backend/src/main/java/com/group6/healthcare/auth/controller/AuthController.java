@@ -1,12 +1,15 @@
 package com.group6.healthcare.auth.controller;
 
+import com.group6.healthcare.auth.dto.ConfirmPasswordResetOtpRequest;
 import com.group6.healthcare.auth.dto.ConfirmPasswordResetRequest;
+import com.group6.healthcare.auth.dto.InstantPasswordResetRequest;
 import com.group6.healthcare.auth.dto.LoginRequest;
 import com.group6.healthcare.auth.dto.MeResponse;
 import com.group6.healthcare.auth.dto.RefreshRequest;
 import com.group6.healthcare.auth.dto.RegisterRequest;
 import com.group6.healthcare.auth.dto.RequestPasswordResetRequest;
 import com.group6.healthcare.auth.dto.TokenResponse;
+import com.group6.healthcare.auth.dto.VerifyPasswordResetOtpRequest;
 import com.group6.healthcare.auth.service.AppUserPrincipal;
 import com.group6.healthcare.auth.service.AuthService;
 import com.group6.healthcare.auth.service.PasswordResetService;
@@ -85,6 +88,34 @@ public class AuthController {
     public ApiResponse<Void> confirmPasswordReset(@Valid @RequestBody ConfirmPasswordResetRequest req) {
         passwordResetService.confirmReset(req.token(), req.newPassword());
         return ApiResponse.ok(null, "Password updated. You can now log in with the new password.");
+    }
+
+    @PostMapping("/password-reset/otp-request")
+    @Operation(summary = "Send a 6-digit OTP to the registered user's email for password reset.")
+    public ApiResponse<Void> requestPasswordResetOtp(@Valid @RequestBody RequestPasswordResetRequest req) {
+        passwordResetService.requestOtpReset(req.email());
+        return ApiResponse.ok(null, "If that email is registered, a 6-digit OTP has been sent.");
+    }
+
+    @PostMapping("/password-reset/verify-otp")
+    @Operation(summary = "Validate a 6-digit password reset OTP.")
+    public ApiResponse<Void> verifyPasswordResetOtp(@Valid @RequestBody VerifyPasswordResetOtpRequest req) {
+        passwordResetService.verifyOtp(req.email(), req.otp());
+        return ApiResponse.ok(null, "OTP verified.");
+    }
+
+    @PostMapping("/password-reset/confirm-otp")
+    @Operation(summary = "Complete a password reset using email + 6-digit OTP.")
+    public ApiResponse<Void> confirmPasswordResetOtp(@Valid @RequestBody ConfirmPasswordResetOtpRequest req) {
+        passwordResetService.confirmOtpReset(req.email(), req.otp(), req.newPassword());
+        return ApiResponse.ok(null, "Password updated. You can now log in with the new password.");
+    }
+
+    @PostMapping("/password-reset/instant")
+    @Operation(summary = "Instant password reset for registered accounts when enabled.")
+    public ApiResponse<Void> instantPasswordReset(@Valid @RequestBody InstantPasswordResetRequest req) {
+        passwordResetService.instantReset(req.email(), req.newPassword());
+        return ApiResponse.ok(null, "Password updated instantly. You can now log in.");
     }
 
     @GetMapping("/me")
