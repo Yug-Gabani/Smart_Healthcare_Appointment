@@ -392,8 +392,12 @@ public class PrescriptionPdfService {
     }
 
     private static String computeSha256(String input) {
+        return computeSha256(input, "SHA-256");
+    }
+
+    static String computeSha256(String input, String algorithm) {
         try {
-            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            MessageDigest md = MessageDigest.getInstance(algorithm);
             byte[] digest = md.digest(input.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(digest);
         } catch (Exception ignored) {
