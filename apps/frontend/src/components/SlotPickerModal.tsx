@@ -25,8 +25,13 @@ interface Props {
   onConfirm: (slotId: string, consultationType: ConsultationType) => Promise<void>;
 }
 
-function formatDateHeading(iso: string): string {
-  const d = new Date(iso);
+function getLocalDateKey(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function formatDateHeading(dateKey: string): string {
+  const [y, m, day] = dateKey.split('-').map(Number);
+  const d = new Date(y, m - 1, day);
   const today = new Date();
   const tomorrow = new Date(); tomorrow.setDate(today.getDate() + 1);
   const sameDay = (a: Date, b: Date) =>
@@ -80,7 +85,7 @@ export const SlotPickerModal: React.FC<Props> = ({
     const groups: Record<string, Slot[]> = {};
     for (const s of slots) {
       if (!s.slotAt) continue;
-      const dateKey = new Date(s.slotAt).toISOString().slice(0, 10);
+      const dateKey = getLocalDateKey(new Date(s.slotAt));
       (groups[dateKey] = groups[dateKey] || []).push(s);
     }
     return Object.entries(groups).sort(([a], [b]) => a.localeCompare(b));

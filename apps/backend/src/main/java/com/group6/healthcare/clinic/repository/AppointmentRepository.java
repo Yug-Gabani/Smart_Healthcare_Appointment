@@ -60,6 +60,14 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
 
     boolean existsByDoctorIdAndPatientId(UUID doctorId, UUID patientId);
 
+    boolean existsBySlotId(UUID slotId);
+
+    @Query("SELECT COUNT(a) > 0 FROM Appointment a " +
+           "WHERE a.slotId = :slotId " +
+           "  AND a.status IN (com.group6.healthcare.clinic.entity.AppointmentStatus.BOOKED, " +
+           "                   com.group6.healthcare.clinic.entity.AppointmentStatus.CONFIRMED)")
+    boolean existsLiveBySlotId(@Param("slotId") UUID slotId);
+
     long countByStatus(AppointmentStatus status);
 
     long countByDoctorId(UUID doctorId);
