@@ -129,70 +129,102 @@ PulseCare enforces a strict four-layer object model in `apps/backend` , paired w
 
 ## 4. Object Design Class Diagram (Core Services & Entities)
 
-```mermaid
 classDiagram
+
     class AuthService {
+        -PasswordEncoder passwordEncoder
+        -JwtService jwtService
+        -JwtProperties jwtProperties
         +register(RegisterRequest) TokenResponse
         +login(LoginRequest) TokenResponse
         +refresh(String) TokenResponse
+        +logout(UUID) void
+        +me(UUID) MeResponse
     }
+
     class TriageService {
+        -RestClient restClient
+        -ObjectMapper objectMapper
         +assess(UUID, TriageRequest) TriageResponse
         +computeSafetyFloor(TriageRequest, List~String~) Urgency
+        +tryAiAssessment(TriageRequest, List~String~) AiResult
     }
+
     class RedisSlotReservationService {
         +acquireHold(UUID, UUID, Integer) HoldResult
         +isSlotAvailableForPatient(UUID, UUID) boolean
         +releaseHold(UUID, UUID) void
     }
+
     class AppointmentService {
+        -RedisSlotReservationService reservationService
+        -RefundService refundService
+        -BookingProperties bookingProperties
         +book(UUID, BookAppointmentRequest) AppointmentResponse
         +reschedule(UUID, UUID, UUID) AppointmentResponse
         +bookFollowUp(UUID, UUID, UUID, ConsultationType) AppointmentResponse
         +doctorAction(UUID, UUID, PatchAppointmentRequest) AppointmentResponse
+        +cancel(UUID, UUID) AppointmentResponse
     }
+
     class QueueManagerService {
+        -UserNotificationService notificationService
         +checkIn(UUID, UUID) QueueActionResponse
         +claim(UUID, UUID) QueueActionResponse
         +release(UUID, UUID) QueueActionResponse
     }
+
     class ConsultationService {
+        -StringRedisTemplate redisTemplate
+        -RestClient restClient
+        -UserNotificationService notificationService
         +getOrCreateSession(UUID, UUID) ConsultationSessionResponse
         +startSession(UUID, UUID) ConsultationSessionResponse
         +endConsultation(UUID, UUID, ConsultationEndRequest) ConsultationSessionResponse
         +pushSignal(UUID, UUID, ConsultationSignalMessage) void
     }
+
     class PrescriptionService {
         +createDraft(UUID, CreatePrescriptionRequest) PrescriptionResponse
         +updateDraft(UUID, UUID, UpdatePrescriptionRequest) PrescriptionResponse
         +sign(UUID, UUID) PrescriptionResponse
         +voidSigned(UUID, UUID, VoidPrescriptionRequest) PrescriptionResponse
     }
+
     class PaymentService {
         +createOrder(CreatePaymentOrderRequest, UUID) CreatePaymentOrderResponse
         +verifyPayment(VerifyPaymentRequest) VerifyPaymentResponse
     }
+
     class RefundService {
         +calculateRefund(DoctorSlot, PaymentOrder, Double) RefundCalculationResult
         +processCancelAndRefund(UUID, UUID, CancelAndRefundRequest) CancelAndRefundResponse
     }
+
+    class OutboxEventService {
+        +recordPaymentSuccess(UUID) void
+    }
+
     class OutboxPublisherService {
         +publishPending() void
     }
+
     class PharmacyCommerceOrderService {
+        -PaymentService paymentService
         +createOrder(UUID, PharmacyCheckoutRequest) PharmacyCheckoutResponse
         +verifyPayment(UUID, VerifyPharmacyPaymentRequest) CommerceOrderResponse
     }
 
-    AppointmentService --> RedisSlotReservationService
-    AppointmentService --> RefundService
-    AppointmentService --> PaymentService : reads PaymentOrder
-    ConsultationService --> AppointmentService : closes session
-    PaymentService --> OutboxPublisherService : emits outbox
-    PharmacyCommerceOrderService --> PaymentService : Razorpay client
-```
+    %% Service Relationships
 
----
+    AppointmentService --> RedisSlotReservationService : reserves slots
+    AppointmentService --> RefundService : processes refunds
+    AppointmentService --> PaymentService : reads payment information
+
+    PaymentService --> OutboxEventService : records payment success
+
+    PharmacyCommerceOrderService --> PaymentService : processes payments
+
 
 ## 5. Frontend Service Object Specifications (`apps/frontend/src/`)
 
