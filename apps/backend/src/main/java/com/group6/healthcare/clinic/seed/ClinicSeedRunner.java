@@ -167,10 +167,23 @@ public class ClinicSeedRunner {
               UserRepository userRepository,
               HospitalRepository hospitalRepository,
               PasswordEncoder passwordEncoder) {
+        seed(DOCTORS, doctorRepository, slotRepository, templateRepository,
+                slotGenerator, userRepository, hospitalRepository, passwordEncoder);
+    }
+
+    @Transactional
+    void seed(List<SeedDoctor> doctors,
+              DoctorRepository doctorRepository,
+              DoctorSlotRepository slotRepository,
+              DoctorScheduleTemplateRepository templateRepository,
+              SlotGeneratorService slotGenerator,
+              UserRepository userRepository,
+              HospitalRepository hospitalRepository,
+              PasswordEncoder passwordEncoder) {
         cleanupLeakedTestRows(doctorRepository);
 
         int demoUsers = 0;
-        for (SeedDoctor sd : DOCTORS) {
+        for (SeedDoctor sd : doctors) {
             Hospital hospital = hospitalRepository.findFirstByNameIgnoreCase(sd.hospital())
                     .orElseGet(() -> {
                         log.info("Hospital '{}' not yet in DB; creating seed entry.", sd.hospital());
@@ -313,7 +326,7 @@ public class ClinicSeedRunner {
         }
     }
 
-    private record SeedDoctor(String name, String specialty, String hospital,
-                              String avatarUrl, BigDecimal rating, String loginEmail) {
+    record SeedDoctor(String name, String specialty, String hospital,
+                      String avatarUrl, BigDecimal rating, String loginEmail) {
     }
 }

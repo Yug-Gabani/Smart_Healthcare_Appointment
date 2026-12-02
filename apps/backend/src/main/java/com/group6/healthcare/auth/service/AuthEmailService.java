@@ -58,7 +58,7 @@ public class AuthEmailService {
             MimeMessageHelper helper = new MimeMessageHelper(message, false, "UTF-8");
             String sender = (mailFrom != null && !mailFrom.isBlank() && !mailFrom.equalsIgnoreCase("no-reply@pulsecare.app"))
                     ? mailFrom
-                    : (mailUsername != null && !mailUsername.isBlank() ? mailUsername : "no-reply@pulsecare.app");
+                    : mailUsername;
             try {
                 helper.setFrom(sender, productName);
             } catch (Exception ex) {

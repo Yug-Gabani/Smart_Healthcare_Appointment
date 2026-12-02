@@ -15,11 +15,21 @@ import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVParser;
 import org.apache.commons.csv.CSVRecord;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.io.StringReader;
 import java.math.BigDecimal;
+import java.net.URL;
+import java.net.URLConnection;
+import java.net.URLStreamHandler;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -27,6 +37,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -86,6 +97,92 @@ class FinalSeedCsvAndBranchSweepTest {
         ClinicSeedRunner runner = new ClinicSeedRunner();
         runner.seed(dRepo, sRepo, tRepo, slotGen, uRepo, hRepo, encoder);
         assertEquals(18, staleDoc.getReviewCount());
+
+        // SeedDoctor with null loginEmail -> covers 188, 206, 219
+        var noEmailSeed = new ClinicSeedRunner.SeedDoctor(
+                "Dr. No Email", "General Medicine", "PulseCare Hospital", "https://example.com/a.png",
+                BigDecimal.valueOf(4.5), null);
+        when(dRepo.findAll()).thenReturn(List.of());
+        runner.seed(List.of(noEmailSeed), dRepo, sRepo, tRepo, slotGen, uRepo, hRepo, encoder);
+
+        Doctor existingNoUser = Doctor.builder()
+                .id(UUID.randomUUID())
+                .fullName("Dr. No Email")
+                .specialty("General Medicine")
+                .hospital("PulseCare Hospital")
+                .userId(null)
+                .hospitalId(hId)
+                .reviewCount(5)
+                .build();
+        when(dRepo.findAll()).thenReturn(List.of(existingNoUser));
+        runner.seed(List.of(noEmailSeed), dRepo, sRepo, tRepo, slotGen, uRepo, hRepo, encoder);
+    }
+
+    @Test
+    void coversHospitalCsvMissingFileBlankBatchAndErrorBranches(@TempDir Path tempDir) throws Exception {
+        HospitalCsvLoader loader = new HospitalCsvLoader();
+        HospitalRepository emptyRepo = mock(HospitalRepository.class);
+        when(emptyRepo.count()).thenReturn(0L);
+
+        ClassLoader orig = Thread.currentThread().getContextClassLoader();
+        try {
+            // 1. Resource does not exist
+            Thread.currentThread().setContextClassLoader(new ClassLoader(orig) {
+                @Override
+                public URL getResource(String name) {
+                    if ("seed/hospitals.csv".equals(name)) {
+                        return null;
+                    }
+                    return super.getResource(name);
+                }
+            });
+            loader.load(emptyRepo);
+
+            // 2. Existing resource containing only invalid rows (h == null, batch.isEmpty())
+            Path blankCsv = tempDir.resolve("blank-hospitals.csv");
+            Files.writeString(blankCsv, "Hospital_Name,Address_Original_First_Line,District,State,Pincode,Telephone,Mobile_Number,Specialties\n0,Addr,City,ST,110001,0,0,NA\n");
+            URL blankUrl = blankCsv.toUri().toURL();
+            Thread.currentThread().setContextClassLoader(new ClassLoader(orig) {
+                @Override
+                public URL getResource(String name) {
+                    if ("seed/hospitals.csv".equals(name)) {
+                        return blankUrl;
+                    }
+                    return super.getResource(name);
+                }
+            });
+            loader.load(emptyRepo);
+
+            // 3. Valid URL whose stream throws IOException -> catch IllegalStateException
+            URL brokenUrl = URL.of(java.net.URI.create("memory://localhost/hospitals.csv"), new URLStreamHandler() {
+                @Override
+                protected URLConnection openConnection(URL u) {
+                    return new URLConnection(u) {
+                        @Override
+                        public void connect() throws IOException {
+                            throw new IOException("disk read error");
+                        }
+
+                        @Override
+                        public InputStream getInputStream() throws IOException {
+                            throw new IOException("stream error");
+                        }
+                    };
+                }
+            });
+            Thread.currentThread().setContextClassLoader(new ClassLoader(orig) {
+                @Override
+                public URL getResource(String name) {
+                    if ("seed/hospitals.csv".equals(name)) {
+                        return brokenUrl;
+                    }
+                    return super.getResource(name);
+                }
+            });
+            assertThrows(IllegalStateException.class, () -> loader.load(emptyRepo));
+        } finally {
+            Thread.currentThread().setContextClassLoader(orig);
+        }
     }
 }
 
