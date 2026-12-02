@@ -57,6 +57,7 @@ describe('appointmentStatus utilities', () => {
     assert.equal(isAppointmentExpired(undefined, 'BOOKED'), false);
     assert.equal(isAppointmentExpired('not-a-date', 'BOOKED'), false);
     assert.equal(isAppointmentExpired(isoOffsetMinutes(-46, fixedNow), 'BOOKED'), true);
+    assert.equal(isAppointmentExpired(isoOffsetMinutes(-45, fixedNow), 'BOOKED'), false);
     assert.equal(isAppointmentExpired(isoOffsetMinutes(-44, fixedNow), 'CONFIRMED'), false);
   });
 
@@ -67,10 +68,10 @@ describe('appointmentStatus utilities', () => {
     assert.equal(isAppointmentLive(undefined, 'NO_SHOW'), false);
     assert.equal(isAppointmentLive(undefined, 'BOOKED'), false);
     assert.equal(isAppointmentLive('invalid-iso', 'CONFIRMED'), false);
-    assert.equal(isAppointmentLive(isoOffsetMinutes(10, fixedNow), 'CONFIRMED'), true);
-    assert.equal(isAppointmentLive(isoOffsetMinutes(-30, fixedNow), 'BOOKED'), true);
-    assert.equal(isAppointmentLive(isoOffsetMinutes(20, fixedNow), 'BOOKED'), false);
-    assert.equal(isAppointmentLive(isoOffsetMinutes(-50, fixedNow), 'BOOKED'), false);
+    assert.equal(isAppointmentLive(isoOffsetMinutes(15, fixedNow), 'CONFIRMED'), true);
+    assert.equal(isAppointmentLive(isoOffsetMinutes(-45, fixedNow), 'BOOKED'), true);
+    assert.equal(isAppointmentLive(isoOffsetMinutes(16, fixedNow), 'BOOKED'), false);
+    assert.equal(isAppointmentLive(isoOffsetMinutes(-46, fixedNow), 'BOOKED'), false);
   });
 
   it('evaluates isAppointmentUpcoming across terminal statuses, invalid dates, and >15m future', () => {
@@ -80,8 +81,8 @@ describe('appointmentStatus utilities', () => {
     assert.equal(isAppointmentUpcoming(undefined, 'NO_SHOW'), false);
     assert.equal(isAppointmentUpcoming(undefined, 'BOOKED'), false);
     assert.equal(isAppointmentUpcoming('bad', 'BOOKED'), false);
-    assert.equal(isAppointmentUpcoming(isoOffsetMinutes(30, fixedNow), 'CONFIRMED'), true);
-    assert.equal(isAppointmentUpcoming(isoOffsetMinutes(10, fixedNow), 'CONFIRMED'), false);
+    assert.equal(isAppointmentUpcoming(isoOffsetMinutes(16, fixedNow), 'CONFIRMED'), true);
+    assert.equal(isAppointmentUpcoming(isoOffsetMinutes(15, fixedNow), 'CONFIRMED'), false);
   });
 
   it('formats appointment slots for missing, invalid, today, tomorrow, yesterday, and other days', () => {
@@ -107,74 +108,211 @@ describe('appointmentStatus utilities', () => {
 
   it('formats relative times across all ranges', () => {
     assert.equal(formatTimeRelative(undefined), '');
-    assert.equal(formatTimeRelative(isoOffsetMinutes(10, fixedNow)), 'in 10 min');
-    assert.equal(formatTimeRelative(isoOffsetMinutes(-10, fixedNow)), 'Live now · in session');
+    assert.equal(formatTimeRelative(isoOffsetMinutes(1, fixedNow)), 'in 1 min');
+    assert.equal(formatTimeRelative(isoOffsetMinutes(15, fixedNow)), 'in 15 min');
+    assert.equal(formatTimeRelative(isoOffsetMinutes(0, fixedNow)), 'Live now · in session');
+    assert.equal(formatTimeRelative(isoOffsetMinutes(-45, fixedNow)), 'Live now · in session');
+    assert.equal(formatTimeRelative(isoOffsetMinutes(-46, fixedNow)), 'Missed earlier today');
     assert.equal(formatTimeRelative(isoOffsetMinutes(-120, fixedNow)), 'Missed earlier today');
     assert.equal(formatTimeRelative(isoOffsetMinutes(-24 * 60, fixedNow)), 'Missed 1 day ago');
     assert.equal(formatTimeRelative(isoOffsetMinutes(-3 * 24 * 60, fixedNow)), 'Missed 3 days ago');
+    assert.equal(formatTimeRelative(isoOffsetMinutes(16, fixedNow)), 'in 0 h');
     assert.equal(formatTimeRelative(isoOffsetMinutes(120, fixedNow)), 'in 2 h');
+    assert.equal(formatTimeRelative(isoOffsetMinutes(23 * 60, fixedNow)), 'in 23 h');
     assert.equal(formatTimeRelative(isoOffsetMinutes(24 * 60, fixedNow)), 'in 1 day');
     assert.equal(formatTimeRelative(isoOffsetMinutes(72 * 60, fixedNow)), 'in 3 days');
   });
 
   it('builds status details for all lifecycle states', () => {
-    assert.equal(getAppointmentStatusDetails({ status: 'CANCELLED' }).key, 'CANCELLED');
-    assert.equal(getAppointmentStatusDetails({ status: 'COMPLETED' }).key, 'COMPLETED');
-    assert.equal(getAppointmentStatusDetails({ status: 'NO_SHOW' }).key, 'NO_SHOW');
-    assert.equal(
-      getAppointmentStatusDetails({ status: 'BOOKED', slotAt: isoOffsetMinutes(-60, fixedNow) }).key,
-      'EXPIRED',
+    assert.deepEqual(getAppointmentStatusDetails({ status: 'CANCELLED' }), {
+      key: 'CANCELLED',
+      label: 'Cancelled',
+      badgeColor: '#dc2626',
+      badgeBg: '#fef2f2',
+      badgeBorder: '#fecaca',
+      timeContext: 'Appointment cancelled',
+      canJoinCall: false,
+      canCancel: false,
+      isPast: true,
+      description: 'Consultation was cancelled. Slot was released.',
+    });
+    assert.deepEqual(getAppointmentStatusDetails({ status: 'COMPLETED' }), {
+      key: 'COMPLETED',
+      label: 'Completed',
+      badgeColor: '#059669',
+      badgeBg: '#ecfdf5',
+      badgeBorder: '#a7f3d0',
+      timeContext: 'Consultation completed',
+      canJoinCall: false,
+      canCancel: false,
+      isPast: true,
+      description: 'Consultation finished successfully. Clinical records and meeting summary available.',
+    });
+    assert.deepEqual(getAppointmentStatusDetails({ status: 'NO_SHOW' }), {
+      key: 'NO_SHOW',
+      label: 'Missed (No-show)',
+      badgeColor: '#d97706',
+      badgeBg: '#fffbeb',
+      badgeBorder: '#fde68a',
+      timeContext: 'Patient did not attend',
+      canJoinCall: false,
+      canCancel: false,
+      isPast: true,
+      description: 'Clinician marked as no-show. The consultation window has closed.',
+    });
+    assert.deepEqual(
+      getAppointmentStatusDetails({ status: 'BOOKED', slotAt: isoOffsetMinutes(-60, fixedNow) }),
+      {
+        key: 'EXPIRED',
+        label: 'Missed / Expired',
+        badgeColor: '#b91c1c',
+        badgeBg: '#fef2f2',
+        badgeBorder: '#fecaca',
+        timeContext: 'Missed earlier today',
+        canJoinCall: false,
+        canCancel: false,
+        isPast: true,
+        description: 'The scheduled consultation time has passed without attendance. The room is closed.',
+      },
     );
-    const live = getAppointmentStatusDetails({ status: 'CONFIRMED', slotAt: isoOffsetMinutes(5, fixedNow) });
-    assert.equal(live.key, 'LIVE_NOW');
-    assert.equal(live.canJoinCall, true);
-
-    const confirmedUpcoming = getAppointmentStatusDetails({
-      status: 'CONFIRMED',
-      slotAt: isoOffsetMinutes(120, fixedNow),
-    });
-    assert.equal(confirmedUpcoming.key, 'UPCOMING');
-    assert.equal(confirmedUpcoming.label, 'Confirmed');
-
-    const bookedUpcoming = getAppointmentStatusDetails({
-      status: 'BOOKED',
-      slotAt: isoOffsetMinutes(120, fixedNow),
-    });
-    assert.equal(bookedUpcoming.key, 'UPCOMING');
-    assert.equal(bookedUpcoming.label, 'Booked');
-    assert.equal(bookedUpcoming.canCancel, true);
+    assert.deepEqual(
+      getAppointmentStatusDetails({ status: 'CONFIRMED', slotAt: isoOffsetMinutes(5, fixedNow) }),
+      {
+        key: 'LIVE_NOW',
+        label: 'Live now',
+        badgeColor: '#059669',
+        badgeBg: '#ecfdf5',
+        badgeBorder: '#a7f3d0',
+        timeContext: 'Consultation window open',
+        canJoinCall: true,
+        canCancel: false,
+        isPast: false,
+        description: 'Your physician is available or in session. Click to enter the video room.',
+      },
+    );
+    assert.deepEqual(
+      getAppointmentStatusDetails({ status: 'CONFIRMED', slotAt: isoOffsetMinutes(120, fixedNow) }),
+      {
+        key: 'UPCOMING',
+        label: 'Confirmed',
+        badgeColor: '#0f766e',
+        badgeBg: '#eaf6f2',
+        badgeBorder: '#d9ece7',
+        timeContext: 'in 2 h',
+        canJoinCall: false,
+        canCancel: true,
+        isPast: false,
+        description: 'Scheduled on medical roster. Waiting for session start.',
+      },
+    );
+    assert.deepEqual(
+      getAppointmentStatusDetails({ status: 'BOOKED', slotAt: isoOffsetMinutes(120, fixedNow) }),
+      {
+        key: 'UPCOMING',
+        label: 'Booked',
+        badgeColor: '#0f766e',
+        badgeBg: '#eaf6f2',
+        badgeBorder: '#d9ece7',
+        timeContext: 'in 2 h',
+        canJoinCall: false,
+        canCancel: true,
+        isPast: false,
+        description: 'Scheduled on medical roster. Waiting for session start.',
+      },
+    );
   });
 });
 
 describe('passwordValidator & phoneValidator', () => {
   it('scores password strength levels from empty to strong', () => {
-    assert.equal(getPasswordStrength('').level, 'empty');
-    assert.equal(getPasswordStrength('ab').level, 'weak');
-    assert.equal(getPasswordStrength('Abcdefgh').level, 'fair');
-    assert.equal(getPasswordStrength('Abcdefg1').level, 'good');
+    const empty = getPasswordStrength('');
+    assert.equal(empty.level, 'empty');
+    assert.equal(empty.label, '');
+    assert.equal(empty.score, 0);
+    assert.equal(empty.maxScore, 5);
+    assert.deepEqual(
+      empty.requirements.map(r => [r.id, r.label, r.met]),
+      [
+        ['length', '8+ characters', false],
+        ['uppercase', 'Uppercase (A-Z)', false],
+        ['lowercase', 'Lowercase (a-z)', false],
+        ['number', 'Number (0-9)', false],
+        ['special', 'Symbol (!@#$...)', false],
+      ],
+    );
+
+    const weak1 = getPasswordStrength('a');
+    assert.equal(weak1.level, 'weak');
+    assert.equal(weak1.label, 'Weak');
+    assert.equal(weak1.score, 1);
+
+    const weak2 = getPasswordStrength('Ab');
+    assert.equal(weak2.level, 'weak');
+    assert.equal(weak2.label, 'Weak');
+    assert.equal(weak2.score, 2);
+
+    const fair = getPasswordStrength('Abcdefgh');
+    assert.equal(fair.level, 'fair');
+    assert.equal(fair.label, 'Fair');
+    assert.equal(fair.score, 3);
+
+    const good = getPasswordStrength('Abcdefg1');
+    assert.equal(good.level, 'good');
+    assert.equal(good.label, 'Good');
+    assert.equal(good.score, 4);
+
     const strong = getPasswordStrength('Abcdef1!');
     assert.equal(strong.level, 'strong');
+    assert.equal(strong.label, 'Strong');
     assert.equal(strong.score, 5);
     assert.equal(strong.maxScore, 5);
+    assert.ok(strong.requirements.every(r => r.met));
   });
 
   it('validates strong passwords across every rule', () => {
-    assert.equal(validateStrongPassword('').isValid, false);
-    assert.equal(validateStrongPassword('Ab1!').isValid, false);
-    assert.equal(validateStrongPassword('abcdefgh1!').isValid, false);
-    assert.equal(validateStrongPassword('ABCDEFGH1!').isValid, false);
-    assert.equal(validateStrongPassword('Abcdefgh!').isValid, false);
-    assert.equal(validateStrongPassword('Abcdefg1').isValid, false);
+    assert.deepEqual(validateStrongPassword(''), { isValid: false, message: 'Password is required' });
+    assert.deepEqual(validateStrongPassword('Ab1!def'), {
+      isValid: false,
+      message: 'Password must be at least 8 characters long',
+    });
+    assert.deepEqual(validateStrongPassword('abcdefgh1!'), {
+      isValid: false,
+      message: 'Password must contain at least one uppercase letter',
+    });
+    assert.deepEqual(validateStrongPassword('ABCDEFGH1!'), {
+      isValid: false,
+      message: 'Password must contain at least one lowercase letter',
+    });
+    assert.deepEqual(validateStrongPassword('Abcdefgh!'), {
+      isValid: false,
+      message: 'Password must contain at least one number',
+    });
+    assert.deepEqual(validateStrongPassword('Abcdefg1'), {
+      isValid: false,
+      message: 'Password must contain at least one special character',
+    });
     assert.deepEqual(validateStrongPassword('StrongPass1!'), { isValid: true, message: '' });
   });
 
   it('validates optional and formatted phone numbers', () => {
-    assert.equal(validatePhoneNumber(undefined).isValid, true);
-    assert.equal(validatePhoneNumber(null).isValid, true);
-    assert.equal(validatePhoneNumber('   ').isValid, true);
-    assert.equal(validatePhoneNumber('+91 98765-43210').isValid, true);
-    assert.equal(validatePhoneNumber('12345').isValid, false);
-    assert.equal(validatePhoneNumber('NOT_A_PHONE').isValid, false);
+    assert.deepEqual(validatePhoneNumber(undefined), { isValid: true, message: '' });
+    assert.deepEqual(validatePhoneNumber(null), { isValid: true, message: '' });
+    assert.deepEqual(validatePhoneNumber('   '), { isValid: true, message: '' });
+    assert.deepEqual(validatePhoneNumber('1234567'), { isValid: true, message: '' });
+    assert.deepEqual(validatePhoneNumber('+123456789012345'), { isValid: true, message: '' });
+    assert.deepEqual(validatePhoneNumber('+91 (987) 654-3210'), { isValid: true, message: '' });
+    assert.deepEqual(validatePhoneNumber('123456'), {
+      isValid: false,
+      message: 'Please enter a valid phone number (7–15 digits, optional + prefix)',
+    });
+    assert.deepEqual(validatePhoneNumber('1234567890123456'), {
+      isValid: false,
+      message: 'Please enter a valid phone number (7–15 digits, optional + prefix)',
+    });
+    assert.deepEqual(validatePhoneNumber('NOT_A_PHONE'), {
+      isValid: false,
+      message: 'Please enter a valid phone number (7–15 digits, optional + prefix)',
+    });
   });
 });
 
@@ -269,16 +407,40 @@ describe('bookingDraft localStorage persistence', () => {
 
 describe('motion presets', () => {
   it('exports valid easing and variant presets', () => {
-    assert.equal(EASE_ENTER.length, 4);
-    assert.equal(EASE_EXIT.length, 4);
-    assert.equal(transitionEnter.duration, 0.24);
-    assert.equal(transitionExit.duration, 0.2);
-    assert.ok(fadeInUp.animate);
-    assert.ok(fadeIn.animate);
-    assert.ok(scaleIn.animate);
-    assert.ok(slideInRight.animate);
-    assert.ok(staggerContainer.animate);
-    assert.ok(listItem.animate);
+    assert.deepEqual(EASE_ENTER, [0.22, 1, 0.36, 1]);
+    assert.deepEqual(EASE_EXIT, [0.4, 0, 0.2, 1]);
+    assert.deepEqual(transitionEnter, { duration: 0.24, ease: EASE_ENTER });
+    assert.deepEqual(transitionExit, { duration: 0.2, ease: EASE_EXIT });
+    assert.deepEqual(fadeInUp, {
+      initial: { opacity: 0, y: 8 },
+      animate: { opacity: 1, y: 0, transition: { duration: 0.24, ease: EASE_ENTER } },
+      exit: { opacity: 0, y: 8, transition: { duration: 0.2, ease: EASE_EXIT } },
+    });
+    assert.deepEqual(fadeIn, {
+      initial: { opacity: 0 },
+      animate: { opacity: 1, transition: { duration: 0.18, ease: EASE_ENTER } },
+      exit: { opacity: 0, transition: { duration: 0.15, ease: EASE_EXIT } },
+    });
+    assert.deepEqual(scaleIn, {
+      initial: { opacity: 0, scale: 0.96 },
+      animate: { opacity: 1, scale: 1, transition: { duration: 0.22, ease: EASE_ENTER } },
+      exit: { opacity: 0, scale: 0.96, transition: { duration: 0.18, ease: EASE_EXIT } },
+    });
+    assert.deepEqual(slideInRight, {
+      initial: { x: 24, opacity: 0 },
+      animate: { x: 0, opacity: 1, transition: { duration: 0.26, ease: EASE_ENTER } },
+      exit: { x: 24, opacity: 0, transition: { duration: 0.22, ease: EASE_EXIT } },
+    });
+    assert.deepEqual(staggerContainer, {
+      initial: {},
+      animate: { transition: { staggerChildren: 0.04, delayChildren: 0.05 } },
+      exit: { transition: { staggerChildren: 0.03, staggerDirection: -1 } },
+    });
+    assert.deepEqual(listItem, {
+      initial: { opacity: 0, y: 6 },
+      animate: { opacity: 1, y: 0, transition: { duration: 0.2, ease: EASE_ENTER } },
+      exit: { opacity: 0, y: 6, transition: { duration: 0.16, ease: EASE_EXIT } },
+    });
   });
 });
 
