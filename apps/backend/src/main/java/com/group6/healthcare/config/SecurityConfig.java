@@ -54,6 +54,7 @@ public class SecurityConfig {
             // Razorpay webhook: server-to-server, no user JWT
             "/api/v1/payments/**",
             "/api/v1/slots/**",
+            "/api/v1/doctors/public/**",
             "/api/v1/hospitals/public/**",
             "/api/v1/files/**",
             "/api/v1/reviews/landing",
