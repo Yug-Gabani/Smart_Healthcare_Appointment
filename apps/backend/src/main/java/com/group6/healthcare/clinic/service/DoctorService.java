@@ -52,9 +52,14 @@ public class DoctorService {
     public List<DoctorResponse> listDoctors(String specialtyQuery, UUID hospitalId, String query) {
         String spec = (specialtyQuery == null || specialtyQuery.isBlank()) ? null : specialtyQuery.trim();
         String q = (query == null || query.isBlank()) ? null : query.trim();
-        List<Doctor> doctors = (spec == null && hospitalId == null && q == null)
-                ? doctorRepository.findApprovedOrderByRatingDescFullNameAsc()
-                : doctorRepository.searchByFiltersAndQuery(spec, hospitalId, q);
+        List<Doctor> doctors;
+        if (spec == null && hospitalId == null && q == null) {
+            doctors = doctorRepository.findApprovedOrderByRatingDescFullNameAsc();
+        } else if (q == null) {
+            doctors = doctorRepository.searchByFilters(spec, hospitalId);
+        } else {
+            doctors = doctorRepository.searchByFiltersAndQuery(spec, hospitalId, q);
+        }
         OffsetDateTime now = OffsetDateTime.now();
         return doctors.stream().map(d -> toResponse(d, now, 3)).toList();
     }
