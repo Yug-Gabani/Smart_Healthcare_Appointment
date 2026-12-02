@@ -2,6 +2,7 @@ import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+  resolveApiBase,
   authApi,
   doctorsApi,
   slotsApi,
@@ -168,7 +169,39 @@ describe('frontend api.ts service layer', () => {
     }) as typeof fetch;
     await assert.rejects(() => profileApi.get(), /Unauthorized/);
 
-    // Logout with token & fetch throwing, plus checkHealth failure
+    // 401 with no refresh token stored
+    store.set('pulsecare_token', 'tok-no-refresh');
+    store.delete('pulsecare_refresh');
+    globalThis.fetch = (async () => new Response(JSON.stringify({ message: 'No refresh' }), { status: 401 })) as typeof fetch;
+    await assert.rejects(() => profileApi.get(), /No refresh/);
+
+    // Refresh returns unwrapped JSON (no .data wrapper) + empty response body / null data
+    store.set('pulsecare_token', 'tok-unwrap');
+    store.set('pulsecare_refresh', 'ref-unwrap');
+    globalThis.fetch = (async (url: unknown) => {
+      if (String(url).endsWith('/auth/refresh')) {
+        return new Response(JSON.stringify({ accessToken: 'unwrapped-acc' }), { status: 200 });
+      }
+      if (store.get('pulsecare_token') === 'tok-unwrap') {
+        return new Response('', { status: 401 });
+      }
+      return new Response('', { status: 200 });
+    }) as typeof fetch;
+    const emptyOk = await profileApi.get();
+    assert.deepEqual(emptyOk, {});
+    assert.equal(store.get('pulsecare_token'), 'unwrapped-acc');
+
+    // Response with explicit data: null returns raw json via ??
+    globalThis.fetch = (async () => new Response(JSON.stringify({ data: null }), { status: 200 })) as typeof fetch;
+    const nullData = await profileApi.get();
+    assert.deepEqual(nullData, { data: null });
+
+    // Logout without token, logout with token succeeding, logout with token & fetch throwing, plus checkHealth failure
+    store.delete('pulsecare_token');
+    await authApi.logout();
+    store.set('pulsecare_token', 'tok-ok');
+    globalThis.fetch = (async () => new Response('{}', { status: 200 })) as typeof fetch;
+    await authApi.logout();
     store.set('pulsecare_token', 'tok-to-clear');
     globalThis.fetch = (async () => {
       throw new Error('offline');
@@ -275,6 +308,7 @@ describe('frontend api.ts service layer', () => {
     await adminApi.getAppointments();
     await adminApi.getPayments();
     await adminApi.exportAppointmentsCsv({ from: '2026-01-01', to: '2026-12-31', status: 'BOOKED' });
+    await adminApi.exportTransactionsCsv({ from: '2026-01-01', to: '2026-12-31', status: 'PAID' });
     await adminApi.exportTransactionsCsv({ status: 'ALL' });
 
     const blob = new Blob(['test'], { type: 'text/plain' }) as unknown as File;
@@ -294,6 +328,7 @@ describe('frontend api.ts service layer', () => {
     await consultationsApi.getSession('a1');
     await consultationsApi.start('a1');
     await consultationsApi.end('a1', { doctorNotes: 'Rest' });
+    await consultationsApi.end('a1');
     await consultationsApi.sendSignal('a1', { type: 'OFFER', payload: '{}' });
     await consultationsApi.pollSignals('a1', 5);
     await consultationsApi.getDialogue('a1');
@@ -368,16 +403,36 @@ describe('frontend api.ts service layer', () => {
 
     const rtnAdvice = await aiAdvisorApi.getQueueAdvice({
       doctor_name: 'Dr. A',
-      queue: [{ id: '1', patient_name: 'Rtn', urgency: 'ROUTINE' }],
+      queue: [
+        { id: '1', patient_name: 'Rtn', urgency: 'ROUTINE' },
+        { id: '2', patient_name: 'Unk', urgency: 'OTHER' },
+        { id: '3', patient_name: 'Unk2', urgency: 'OTHER2' },
+      ],
     });
     assert.equal(rtnAdvice.routine_count, 1);
+    assert.equal(resolveApiBase(undefined), '/api');
+    assert.equal(resolveApiBase('https://host.example/'), 'https://host.example/api');
+    assert.equal(resolveApiBase('https://host.example/api/'), 'https://host.example/api');
 
-    // Upload & export failures
+    const emptyQueueAdvice = await aiAdvisorApi.getQueueAdvice({
+      doctor_name: 'Dr. A',
+      queue: undefined as unknown as [],
+    });
+    assert.equal(emptyQueueAdvice.routine_count, 0);
+
+    // publicHospitalsApi missing .data fallback
+    globalThis.fetch = (async () => new Response(JSON.stringify({}), { status: 200 })) as typeof fetch;
+    assert.deepEqual(await publicHospitalsApi.search(), []);
+
+    // Upload & export failures (JSON message, empty JSON, non-JSON)
     globalThis.fetch = (async () =>
       new Response(JSON.stringify({ message: 'Too large' }), { status: 413 })) as typeof fetch;
     await assert.rejects(() => filesApi.upload(new Blob(['x']) as unknown as File), /Too large/);
     await assert.rejects(() => adminApi.exportAppointmentsCsv(), /Too large/);
+    globalThis.fetch = (async () => new Response(JSON.stringify({}), { status: 500 })) as typeof fetch;
+    await assert.rejects(() => filesApi.upload(new Blob(['x']) as unknown as File), /File upload failed/);
     globalThis.fetch = (async () => new Response('not-json', { status: 500 })) as typeof fetch;
+    await assert.rejects(() => filesApi.upload(new Blob(['x']) as unknown as File), /File upload failed/);
     await assert.rejects(() => adminApi.exportTransactionsCsv(), /CSV export failed/);
     await assert.rejects(() => complianceApi.exportData(), /Data export failed/);
   });
