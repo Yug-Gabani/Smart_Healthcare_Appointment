@@ -1,0 +1,101 @@
+<mxfile host="app.diagrams.net" agent="PulseCare">
+  <diagram id="s2-class" name="Sprint 2 - Class Diagram">
+    <mxGraphModel dx="1401" dy="586" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;fontSize=18;fontStyle=1" value="Sprint 2 — Doctors, Hospitals, Slots (Class Diagram)" vertex="1">
+          <mxGeometry height="30" width="800" x="300" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="doctor" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;" value="&lt;b&gt;Doctor&lt;/b&gt;&lt;hr&gt;- id: UUID&lt;br&gt;- userId: UUID&lt;br&gt;- fullName: String&lt;br&gt;- specialty: String&lt;br&gt;- hospital: String&lt;br&gt;- hospitalId: UUID&lt;br&gt;- registrationNumber: String&lt;br&gt;- status: DoctorStatus&lt;br&gt;- rating: BigDecimal&lt;br&gt;- reviewCount: int&lt;br&gt;- avatarUrl: String&lt;br&gt;- bio: String&lt;br&gt;- submittedAt: OffsetDateTime" vertex="1">
+          <mxGeometry height="250" width="240" x="80" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="slot" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;" value="&lt;b&gt;DoctorSlot&lt;/b&gt;&lt;hr&gt;- id: UUID&lt;br&gt;- doctorId: UUID&lt;br&gt;- slotAt: OffsetDateTime&lt;br&gt;- booked: boolean" vertex="1">
+          <mxGeometry height="130" width="200" x="380" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="hospital" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;" value="&lt;b&gt;Hospital&lt;/b&gt;&lt;hr&gt;- id: UUID&lt;br&gt;- name: String&lt;br&gt;- address: String&lt;br&gt;- city, state, pincode: String&lt;br&gt;- phone: String&lt;br&gt;- specialties: String[]&lt;br&gt;- logoUrl: String" vertex="1">
+          <mxGeometry height="180" width="220" x="640" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="status" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;" value="&lt;b&gt;&lt;&lt;enum&gt;&gt; DoctorStatus&lt;/b&gt;&lt;hr&gt;PENDING&lt;br&gt;ACTIVE&lt;br&gt;REJECTED&lt;br&gt;SUSPENDED" vertex="1">
+          <mxGeometry height="130" width="180" x="920" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="sched" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;" value="&lt;b&gt;DoctorScheduleTemplate&lt;/b&gt;&lt;hr&gt;- id: UUID&lt;br&gt;- doctorId: UUID&lt;br&gt;- dayOfWeek: int&lt;br&gt;- startTime, endTime: LocalTime&lt;br&gt;- slotDurationMinutes: int&lt;br&gt;- active: boolean" vertex="1">
+          <mxGeometry height="170" width="230" x="1140" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="dservice" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;" value="&lt;b&gt;DoctorService&lt;/b&gt;&lt;hr&gt;+ listDoctors(specialty, hospitalId): List&amp;lt;DoctorResponse&amp;gt;&lt;br&gt;+ getDoctor(id): DoctorResponse&lt;br&gt;+ listOpenSlots(id): List&amp;lt;SlotResponse&amp;gt;&lt;br&gt;+ generateSlotsForDoctor(doctor): void" vertex="1">
+          <mxGeometry height="140" width="320" x="80" y="420" as="geometry" />
+        </mxCell>
+        <mxCell id="sgen" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;" value="&lt;b&gt;SlotGeneratorService&lt;/b&gt;&lt;hr&gt;- slotRepository: DoctorSlotRepository&lt;br&gt;- templateRepo: DoctorScheduleTemplateRepository&lt;hr&gt;+ generateUpcomingSlots(doctor): int&lt;br&gt;+ @Scheduled regenerateAll(): void" vertex="1">
+          <mxGeometry height="160" width="320" x="440" y="420" as="geometry" />
+        </mxCell>
+        <mxCell id="redis" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;" value="&lt;b&gt;RedisSlotReservationService&lt;/b&gt;&lt;hr&gt;- redisTemplate: StringRedisTemplate&lt;hr&gt;+ acquireHold(slotId, userId, ttl): SlotHoldResponse&lt;br&gt;+ releaseHold(slotId, userId): boolean&lt;br&gt;+ isSlotAvailableForPatient(slotId, userId): boolean&lt;br&gt;+ getHoldMetadata(slotId, userId): HoldMetadata" vertex="1">
+          <mxGeometry height="180" width="340" x="800" y="420" as="geometry" />
+        </mxCell>
+        <mxCell id="dctl" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;" value="&lt;b&gt;DoctorController&lt;/b&gt;&lt;hr&gt;GET /api/v1/doctors?specialty&amp;amp;hospitalId&lt;br&gt;GET /api/v1/doctors/{id}&lt;br&gt;GET /api/v1/doctors/{id}/slots" vertex="1">
+          <mxGeometry height="120" width="320" x="80" y="640" as="geometry" />
+        </mxCell>
+        <mxCell id="sctl" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;" value="&lt;b&gt;SlotController&lt;/b&gt;&lt;hr&gt;POST /api/v1/slots/{slotId}/hold&lt;br&gt;DELETE /api/v1/slots/{slotId}/hold&lt;br&gt;GET /api/v1/slots/{slotId}/hold-status" vertex="1">
+          <mxGeometry height="120" width="320" x="440" y="640" as="geometry" />
+        </mxCell>
+        <mxCell id="hctl" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;" value="&lt;b&gt;HospitalController&lt;/b&gt;&lt;hr&gt;GET /api/v1/hospitals?state&amp;amp;city&amp;amp;specialty&lt;br&gt;GET /api/v1/hospitals/{id}&lt;br&gt;GET /api/v1/hospitals/states&lt;br&gt;GET /api/v1/hospitals/cities" vertex="1">
+          <mxGeometry height="140" width="320" x="800" y="660" as="geometry" />
+        </mxCell>
+        <mxCell id="r1" edge="1" parent="1" source="slot" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=diamondThin;endSize=14;endFill=1;" target="doctor">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r1l" connectable="0" parent="r1" style="edgeLabel;html=1;" value="N — 1" vertex="1">
+          <mxGeometry relative="1" x="-0.1" as="geometry" />
+        </mxCell>
+        <mxCell id="r2" edge="1" parent="1" source="doctor" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=diamondThin;endSize=14;endFill=1;" target="hospital">
+          <mxGeometry relative="1" x="-0.04" as="geometry">
+            <Array as="points">
+              <mxPoint x="420" y="250" />
+              <mxPoint x="420" y="250" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r2l" connectable="0" parent="r2" style="edgeLabel;html=1;" value="N — 1" vertex="1">
+          <mxGeometry relative="1" x="-0.1233" as="geometry" />
+        </mxCell>
+        <mxCell id="r3" edge="1" parent="1" source="doctor" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endSize=10;" target="status">
+          <mxGeometry relative="1" x="-0.016" as="geometry">
+            <Array as="points">
+              <mxPoint x="1010" y="270" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r4" edge="1" parent="1" source="sched" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=diamondThin;endSize=14;endFill=1;" target="doctor">
+          <mxGeometry relative="1" x="-0.0802" as="geometry">
+            <Array as="points">
+              <mxPoint x="1255" y="290" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r4l" connectable="0" parent="r4" style="edgeLabel;html=1;" value="1 — 1" vertex="1">
+          <mxGeometry relative="1" x="-0.1722" as="geometry" />
+        </mxCell>
+        <mxCell id="r5" edge="1" parent="1" source="dctl" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endSize=10;dashed=1;" target="dservice">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r6" edge="1" parent="1" source="sctl" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endSize=10;dashed=1;" target="redis">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="970" y="620" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r7" edge="1" parent="1" source="sgen" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endSize=10;dashed=1;" target="sched">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="600" y="370" />
+              <mxPoint x="1255" y="370" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="legend" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;fontSize=11;" value="&lt;b&gt;Legend&lt;/b&gt;&lt;br&gt;Blue  = Entity&lt;br&gt;Green = Service&lt;br&gt;Purple = Controller&lt;br&gt;Yellow = Enum&lt;br&gt;&lt;br&gt;&lt;b&gt;FR/NFR:&lt;/b&gt; FR-03, FR-04, NFR-03" vertex="1">
+          <mxGeometry height="140" width="240" x="1140" y="620" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

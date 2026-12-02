@@ -1,0 +1,72 @@
+<mxfile host="app.diagrams.net" agent="PulseCare">
+  <diagram id="s4-class" name="Sprint 4 - Class Diagram">
+    <mxGraphModel dx="1538" dy="643" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1500" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;fontSize=18;fontStyle=1" value="Sprint 4 — Video Consultation + Pharmacy (Class Diagram)" vertex="1">
+          <mxGeometry height="30" width="900" x="300" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="session" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;" value="&lt;b&gt;ConsultationSession&lt;/b&gt;&lt;hr&gt;- id: UUID&lt;br&gt;- appointmentId: UUID&lt;br&gt;- status: ConsultationSessionStatus&lt;br&gt;- roomUrl: String&lt;br&gt;- startedAt, endedAt: OffsetDateTime&lt;br&gt;- transcriptText: String&lt;br&gt;- summaryJson: String&lt;br&gt;- aiPowered: boolean&lt;br&gt;- consentAt: OffsetDateTime" vertex="1">
+          <mxGeometry height="200" width="260" x="60" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="sstatus" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;" value="&lt;b&gt;&lt;&lt;enum&gt;&gt; ConsultationSessionStatus&lt;/b&gt;&lt;hr&gt;SCHEDULED&lt;br&gt;IN_PROGRESS&lt;br&gt;ENDED&lt;br&gt;SUMMARIZED" vertex="1">
+          <mxGeometry height="130" width="200" x="370" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="order" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;" value="&lt;b&gt;PharmacyOrder&lt;/b&gt;&lt;hr&gt;- id: UUID&lt;br&gt;- prescriptionId: UUID&lt;br&gt;- patientId: UUID&lt;br&gt;- pharmacyId: UUID&lt;br&gt;- status: PharmacyOrderStatus&lt;br&gt;- orderNumber: String&lt;br&gt;- totalPaise: long&lt;br&gt;- cancellationReason: String&lt;br&gt;- createdAt: OffsetDateTime" vertex="1">
+          <mxGeometry height="200" width="240" x="620" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="ostatus" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;" value="&lt;b&gt;&lt;&lt;enum&gt;&gt; PharmacyOrderStatus&lt;/b&gt;&lt;hr&gt;NEW&lt;br&gt;DISPENSED&lt;br&gt;PICKED_UP&lt;br&gt;CANCELLED" vertex="1">
+          <mxGeometry height="130" width="200" x="900" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="csvc" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;" value="&lt;b&gt;ConsultationService&lt;/b&gt;&lt;hr&gt;- sessionRepository&lt;br&gt;- appointmentRepository&lt;br&gt;- restClient: RestClient&lt;br&gt;- aiServiceUrl: String&lt;hr&gt;+ start(appointmentId): ConsultationSession&lt;br&gt;+ end(appointmentId, req): ConsultationSession&lt;br&gt;+ sendSignal(appointmentId, msg)&lt;br&gt;+ pollSignals(appointmentId, since)&lt;br&gt;- tryGenerateAiSummary(...)" vertex="1">
+          <mxGeometry height="220" width="320" x="60" y="340" as="geometry" />
+        </mxCell>
+        <mxCell id="psvc" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;" value="&lt;b&gt;PharmacyOrderService&lt;/b&gt;&lt;hr&gt;+ createFromPrescription(patientId, rxId)&lt;br&gt;+ listForPatient(patientId)&lt;br&gt;+ listForPharmacy(pharmacyId, status)&lt;br&gt;+ transition(orderId, newStatus, pharmUserId)&lt;br&gt;+ cancel(orderId, reason, pharmUserId)" vertex="1">
+          <mxGeometry height="180" width="340" x="420" y="340" as="geometry" />
+        </mxCell>
+        <mxCell id="aig" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;" value="&lt;b&gt;ai-service: LangGraph pipeline&lt;/b&gt;&lt;hr&gt;consultation_graph:&lt;br&gt;&amp;nbsp;&amp;nbsp;synthesize_communication_summary →&lt;br&gt;&amp;nbsp;&amp;nbsp;extract_observations →&lt;br&gt;&amp;nbsp;&amp;nbsp;generate_doctor_advice →&lt;br&gt;&amp;nbsp;&amp;nbsp;summarize_prescribed_actions →&lt;br&gt;&amp;nbsp;&amp;nbsp;generate_follow_up&lt;hr&gt;get_llm() via llm_factory:&lt;br&gt;&amp;nbsp;&amp;nbsp;Google Gemini / OpenRouter Claude" vertex="1">
+          <mxGeometry height="230" width="340" x="820" y="340" as="geometry" />
+        </mxCell>
+        <mxCell id="vroom" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;" value="&lt;b&gt;VideoConsultationRoom (frontend)&lt;/b&gt;&lt;hr&gt;- consultationsApi&lt;br&gt;- dailyIframe: Daily.co client&lt;br&gt;- deepgramStream: WebSocket&lt;hr&gt;+ joinRoom(appointmentId)&lt;br&gt;+ onTranscript(chunk) // live caption&lt;br&gt;+ endCall() // triggers summary" vertex="1">
+          <mxGeometry height="180" width="320" x="60" y="620" as="geometry" />
+        </mxCell>
+        <mxCell id="pdash" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;" value="&lt;b&gt;PharmacyDashboard (frontend)&lt;/b&gt;&lt;hr&gt;- patientOrdersApi&lt;br&gt;- orders grouped by status&lt;hr&gt;+ markDispensed(orderId)&lt;br&gt;+ markPickedUp(orderId)&lt;br&gt;+ cancel(orderId, reason)" vertex="1">
+          <mxGeometry height="180" width="320" x="430" y="620" as="geometry" />
+        </mxCell>
+        <mxCell id="r1" edge="1" parent="1" source="session" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endSize=12;" target="sstatus">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r2" edge="1" parent="1" source="order" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endSize=12;" target="ostatus">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r3" edge="1" parent="1" source="csvc" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endSize=12;dashed=1;" target="session">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r4" edge="1" parent="1" source="psvc" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endSize=12;dashed=1;" target="order">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r5" edge="1" parent="1" source="csvc" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endSize=12;dashed=1;" target="aig">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="750" y="550" />
+              <mxPoint x="750" y="550" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r5l" connectable="0" parent="r5" style="edgeLabel;html=1;" value="HTTP (RestClient)" vertex="1">
+          <mxGeometry relative="1" x="-0.1" as="geometry" />
+        </mxCell>
+        <mxCell id="r6" edge="1" parent="1" source="vroom" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endSize=12;dashed=1;" target="csvc">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r7" edge="1" parent="1" source="pdash" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endSize=12;dashed=1;" target="psvc">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="legend" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;fontSize=11;" value="&lt;b&gt;Legend&lt;/b&gt;&lt;br&gt;Blue  = Entity&lt;br&gt;Green = Service&lt;br&gt;Purple = Frontend / Controller&lt;br&gt;Red   = External service (ai-service)&lt;br&gt;Yellow = Enum&lt;br&gt;&lt;br&gt;&lt;b&gt;FR/DR:&lt;/b&gt; FR-10, FR-11, FR-12&lt;br&gt;DR-09 (consent), DR-15 (AI advisory)" vertex="1">
+          <mxGeometry height="180" width="340" x="820" y="620" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
