@@ -1,4 +1,4 @@
-import { pharmacyCommerceApi } from '../services/api';
+import { pharmacyCommerceApi } from '../services/api.ts';
 import type { Prescription } from '../types';
 
 /**

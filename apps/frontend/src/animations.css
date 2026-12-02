@@ -40,47 +40,10 @@
   box-shadow: 0 10px 24px rgba(20, 60, 55, 0.10);
 }
 
-/* Card Corner Edge Design (Soft Mint tokens, static corners) */
+/* Clean Card Container */
 .card,
 .card-hover {
   position: relative;
-}
-
-.card > *,
-.card-hover > * {
-  position: relative;
-}
-
-.card::before,
-.card::after,
-.card-hover::before,
-.card-hover::after {
-  position: absolute;
-  content: "";
-  width: 28px;
-  height: 28px;
-  background-color: var(--card-corner-bg, rgba(15, 118, 110, 0.08));
-  pointer-events: none;
-  z-index: 0;
-}
-
-.card::before,
-.card-hover::before {
-  top: 0;
-  right: 0;
-  border-radius: 0 16px 0 100%;
-}
-
-.card::after,
-.card-hover::after {
-  bottom: 0;
-  left: 0;
-  border-radius: 0 100% 0 16px;
-}
-
-/* Dark card variant (e.g. Next Appointment teal hero card) */
-.card-dark {
-  --card-corner-bg: rgba(255, 255, 255, 0.16);
 }
 
 .chip {
@@ -197,8 +160,7 @@
 [data-reveal].is-visible { opacity: 1; transform: none; }
 
 /* =========================================================
-   8. PulseCare Animated Input System (Adapted from Uiverse)
-   Expanding center-out underline bar + focus highlight pulse
+   8. PulseCare Input Focus Transitions (Restrained Neutral)
    ========================================================= */
 
 .form-group,
@@ -211,58 +173,39 @@
 .form-group .form-label,
 .field-group label,
 .group label {
-  transition: color 0.2s var(--enter);
+  transition: color 0.18s var(--enter);
 }
 
 .form-group:focus-within .form-label,
 .field-group:focus-within label,
 .group:focus-within label {
-  color: #0f766e !important;
+  color: #0b3f3a !important;
 }
 
-/* Universal input focus animation with expanding underline and highlight ripple */
-input[type="text"],
-input[type="email"],
-input[type="password"],
-input[type="number"],
-input[type="date"],
+/* Restrained focus treatment for boxed inputs (skip underline inputs) */
+input[type="text"]:not(.input),
+input[type="email"]:not(.input),
+input[type="password"]:not(.input),
+input[type="number"]:not(.input),
+input[type="date"]:not(.input),
 textarea,
 .form-input,
 .form-textarea {
   position: relative;
-  background-image: linear-gradient(#0f766e, #0f766e);
-  background-position: bottom center;
-  background-size: 0% 2.5px;
-  background-repeat: no-repeat;
-  transition: border-color 0.22s var(--enter),
-              box-shadow 0.22s var(--enter),
-              background-size 0.32s var(--enter);
+  transition: border-color 0.18s var(--enter), box-shadow 0.18s var(--enter);
 }
 
-input[type="text"]:focus,
-input[type="email"]:focus,
-input[type="password"]:focus,
-input[type="number"]:focus,
-input[type="date"]:focus,
+input[type="text"]:not(.input):focus,
+input[type="email"]:not(.input):focus,
+input[type="password"]:not(.input):focus,
+input[type="number"]:not(.input):focus,
+input[type="date"]:not(.input):focus,
 textarea:focus,
 .form-input:focus,
 .form-textarea:focus {
-  border-color: #0f766e !important;
-  background-size: 100% 2.5px;
-  animation: inputHighlighter 0.35s var(--enter) forwards;
+  border-color: rgba(15, 23, 42, 0.34) !important;
+  box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.06);
   outline: none;
-}
-
-@keyframes inputHighlighter {
-  0% {
-    box-shadow: 0 0 0 0 rgba(15, 118, 110, 0.3), 0 0 0 0 rgba(15, 118, 110, 0.15);
-  }
-  50% {
-    box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.18), 0 2px 8px rgba(15, 118, 110, 0.08);
-  }
-  100% {
-    box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14), 0 1px 4px rgba(15, 118, 110, 0.05);
-  }
 }
 
 /* Direct Uiverse classes (.group, .input, .bar, .highlight) support */
@@ -275,12 +218,12 @@ textarea:focus,
 .bar:before,
 .bar:after {
   content: '';
-  height: 2px;
+  height: 1.5px;
   width: 0;
   bottom: 0px;
   position: absolute;
-  background: #0f766e;
-  transition: width 0.3s var(--enter);
+  background: #334155;
+  transition: width 0.25s var(--enter);
 }
 
 .bar:before {
@@ -305,22 +248,7 @@ input:focus ~ .bar:after,
   top: 25%;
   left: 0;
   pointer-events: none;
-  opacity: 0.5;
-}
-
-input:focus ~ .highlight,
-.input:focus ~ .highlight {
-  animation: inputHighlighterSweep 0.3s ease;
-}
-
-@keyframes inputHighlighterSweep {
-  from {
-    background: #0f766e;
-  }
-  to {
-    width: 0;
-    background: transparent;
-  }
+  opacity: 0;
 }
 
 /* =========================================================
@@ -396,7 +324,7 @@ input:focus ~ .highlight,
 }
 
 /* =========================================================
-   10. Minimalist Underline Input System (Uiverse by Satwinder04)
+   10. Clean Underline Input System (.wave-group / WaveInput)
    ========================================================= */
 
 .input-container,
@@ -415,15 +343,16 @@ input:focus ~ .highlight,
   font-family: inherit;
   width: 100%;
   border: none;
-  border-bottom: 2px solid #d9ece7;
+  border-bottom: 1.5px solid #cbd5e1;
   border-radius: 0;
   padding: 8px 0;
   background-color: transparent;
+  background-image: none;
   outline: none;
-  color: #0b3f3a;
+  color: #111827;
   box-sizing: border-box;
   box-shadow: none;
-  transition: border-color 0.3s ease;
+  transition: border-color 0.2s ease;
 }
 
 .input-container input.has-icon,
@@ -445,17 +374,20 @@ input:focus ~ .highlight,
 .wave-group input:focus,
 .wave-group .input:focus {
   outline: none;
-  border-color: #d9ece7;
+  border-color: #cbd5e1;
   box-shadow: none;
+  animation: none;
+  background-image: none;
 }
 
 .input-container input:disabled,
 .input-container .input:disabled,
 .wave-group input:disabled,
 .wave-group .input:disabled {
-  color: #8aa39d;
+  color: #64748b;
   cursor: not-allowed;
   border-bottom-style: dashed;
+  border-bottom-color: #cbd5e1;
 }
 
 .input-container .icon-left,
@@ -464,17 +396,17 @@ input:focus ~ .highlight,
   left: 0;
   top: 50%;
   transform: translateY(-50%);
-  color: #8aa39d;
+  color: #64748b;
   pointer-events: none;
   display: flex;
   align-items: center;
-  transition: color 0.3s ease;
+  transition: color 0.2s ease;
   z-index: 2;
 }
 
 .input-container:focus-within .icon-left,
 .wave-group:focus-within .icon-left {
-  color: #0f766e;
+  color: #111827;
 }
 
 .input-container .element-right,
@@ -493,14 +425,14 @@ input:focus ~ .highlight,
   position: absolute;
   top: 8px;
   left: 0;
-  color: #8aa39d;
-  font-size: 15px;
+  color: #64748b;
+  font-size: 14px;
   font-weight: 400;
   pointer-events: none;
   display: flex;
   align-items: center;
   z-index: 2;
-  transition: all 0.3s ease;
+  transition: all 0.2s ease;
 }
 
 .input-container .label.has-icon,
@@ -520,9 +452,14 @@ input:focus ~ .highlight,
 .wave-group input:-webkit-autofill ~ .label,
 .wave-group.is-active .label {
   top: -18px;
-  font-size: 13px;
-  font-weight: 600;
-  color: #0f766e;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #475569;
+}
+
+.input-container:focus-within .label,
+.wave-group:focus-within .label {
+  color: #111827;
 }
 
 .input-container input:focus ~ .label.has-icon,
@@ -538,27 +475,23 @@ input:focus ~ .highlight,
   left: 0;
 }
 
-/* Satwinder04 .underline expanding effect */
+/* Focus-only underline accent (neutral charcoal, never green box/bar) */
 .input-container .underline,
 .wave-group .underline {
   position: absolute;
   bottom: 0;
   left: 0;
-  height: 2px;
+  height: 1.5px;
   width: 100%;
-  background-color: #0f766e;
+  background-color: #111827;
   transform: scaleX(0);
   transform-origin: center;
-  transition: transform 0.3s ease;
+  transition: transform 0.2s ease;
   pointer-events: none;
 }
 
 .input-container input:focus ~ .underline,
-.input-container input:valid ~ .underline,
-.input-container.is-active .underline,
-.wave-group input:focus ~ .underline,
-.wave-group input:valid ~ .underline,
-.wave-group.is-active .underline {
+.wave-group input:focus ~ .underline {
   transform: scaleX(1);
 }
 

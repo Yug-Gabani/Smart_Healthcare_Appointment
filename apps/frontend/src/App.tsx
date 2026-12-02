@@ -104,8 +104,6 @@ export const App: React.FC = () => {
         data-theme="light"
         style={{
           minHeight: '100vh',
-          height: isConsultationRoute ? '100vh' : undefined,
-          overflow: isConsultationRoute ? 'hidden' : undefined,
           display: 'flex',
           flexDirection: 'column',
           backgroundColor: '#eaf6f2',
@@ -129,7 +127,7 @@ export const App: React.FC = () => {
           </>
         )}
 
-      <main style={{ flex: 1, display: 'flex', flexDirection: 'column', width: '100%', overflow: isConsultationRoute ? 'hidden' : undefined }}>
+      <main style={{ flex: 1, display: 'flex', flexDirection: 'column', width: '100%' }}>
         <Routes>
           {/* Root: dashboard for signed-in users, landing otherwise */}
           {/*
@@ -307,7 +305,7 @@ export const App: React.FC = () => {
                 </ProtectedRoute>
               ) : (
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', color: '#0f766e' }}>
-                  <div className="animate-spin" style={{ width: 32, height: 32, border: '3px solid #d9ece7', borderTopColor: '#0f766e', borderRadius: '50%' }} />
+                  <div className="animate-spin" style={{ width: 32, height: 32, border: '3px solid rgba(15, 23, 42, 0.12)', borderTopColor: '#0f766e', borderRadius: '50%' }} />
                 </div>
               )
             }
@@ -321,7 +319,7 @@ export const App: React.FC = () => {
                 </ProtectedRoute>
               ) : (
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', color: '#0f766e' }}>
-                  <div className="animate-spin" style={{ width: 32, height: 32, border: '3px solid #d9ece7', borderTopColor: '#0f766e', borderRadius: '50%' }} />
+                  <div className="animate-spin" style={{ width: 32, height: 32, border: '3px solid rgba(15, 23, 42, 0.12)', borderTopColor: '#0f766e', borderRadius: '50%' }} />
                 </div>
               )
             }

@@ -51,8 +51,12 @@ export interface TokenResponseData {
   };
 }
 
-const RAW_API = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') || '';
-const API_BASE = RAW_API ? (RAW_API.endsWith('/api') ? RAW_API : `${RAW_API}/api`) : '/api';
+export function resolveApiBase(rawUrl?: string): string {
+  const cleaned = rawUrl?.replace(/\/$/, '') || '';
+  return cleaned ? (cleaned.endsWith('/api') ? cleaned : `${cleaned}/api`) : '/api';
+}
+
+const API_BASE = resolveApiBase(import.meta.env?.VITE_API_URL as string | undefined);
 
 function getToken(): string | null {
   return localStorage.getItem('pulsecare_token');

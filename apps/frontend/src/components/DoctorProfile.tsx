@@ -316,7 +316,7 @@ export const DoctorProfile: React.FC = () => {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
             style={{
-              background: '#dcfce7', border: '1px solid #86efac', color: '#166534',
+              background: '#dcfce7', border: '1px solid rgba(15, 23, 42, 0.09)', color: '#166534',
               padding: '10px 14px', borderRadius: 10, fontSize: 13, marginBottom: 16,
               display: 'flex', alignItems: 'center', gap: 8,
             }}
@@ -366,7 +366,7 @@ export const DoctorProfile: React.FC = () => {
             placeholder="A paragraph about your training, interests and approach to care."
             style={{
               width: '100%', padding: '12px 14px', borderRadius: 12,
-              border: '1px solid #d7e8e5', fontSize: 14, lineHeight: 1.5,
+              border: '1px solid rgba(15, 23, 42, 0.09)', fontSize: 14, lineHeight: 1.5,
               fontFamily: 'inherit', color: '#0b3f3a', background: readOnly ? '#f3faf8' : '#fff',
               resize: 'vertical', outline: 'none', boxSizing: 'border-box',
             }}
@@ -391,7 +391,7 @@ export const DoctorProfile: React.FC = () => {
         </p>
         {schedule.length === 0 && (
           <div style={{
-            padding: '20px', border: '1px dashed #d7e8e5', borderRadius: 12,
+            padding: '20px', border: '1px dashed rgba(15, 23, 42, 0.16)', borderRadius: 12,
             color: '#6b7280', fontSize: 13, textAlign: 'center', background: '#f3faf8',
           }}>
             <strong style={{ color: '#0b3f3a' }}>You have no availability yet.</strong><br />
@@ -406,7 +406,7 @@ export const DoctorProfile: React.FC = () => {
                 key={i}
                 style={{
                   padding: '10px 12px',
-                  border: `1px solid ${rowErr ? '#fca5a5' : '#d7e8e5'}`,
+                  border: `1px solid ${rowErr ? '#fca5a5' : 'rgba(15, 23, 42, 0.09)'}`,
                   borderRadius: 12,
                   background: rowErr ? '#fef2f2' : '#fff',
                 }}
@@ -468,7 +468,7 @@ export const DoctorProfile: React.FC = () => {
         )}
         {scheduleBanner && (
           <div style={{
-            marginTop: 12, background: '#dcfce7', border: '1px solid #86efac', color: '#166534',
+            marginTop: 12, background: '#dcfce7', border: '1px solid rgba(15, 23, 42, 0.09)', color: '#166534',
             padding: '10px 14px', borderRadius: 10, fontSize: 13,
             display: 'flex', alignItems: 'center', gap: 8,
           }}>
@@ -488,7 +488,7 @@ export const DoctorProfile: React.FC = () => {
             onClick={addRow}
             disabled={readOnly}
             style={{
-              background: 'transparent', border: '1px dashed #0f766e', color: '#0f766e',
+              background: 'transparent', border: '1px dashed rgba(15, 23, 42, 0.24)', color: '#0f766e',
               padding: '8px 14px', borderRadius: 10, fontSize: 13, fontWeight: 600,
               cursor: readOnly ? 'not-allowed' : 'pointer', opacity: readOnly ? 0.4 : 1,
               display: 'inline-flex', alignItems: 'center', gap: 6,
@@ -515,7 +515,7 @@ export const DoctorProfile: React.FC = () => {
 
         {/* Add Leave Form */}
         <div style={{
-          background: '#f8faf9', border: '1px solid #d9ece7', borderRadius: 12,
+          background: '#f8faf9', border: '1px solid rgba(15, 23, 42, 0.09)', borderRadius: 12,
           padding: '16px', marginBottom: 18,
         }}>
           <div style={{ fontSize: 13, fontWeight: 700, color: '#0b3f3a', marginBottom: 12 }}>
@@ -579,7 +579,7 @@ export const DoctorProfile: React.FC = () => {
           </div>
           {leaves.length === 0 ? (
             <div style={{
-              padding: '20px', border: '1px dashed #d7e8e5', borderRadius: 12,
+              padding: '20px', border: '1px dashed rgba(15, 23, 42, 0.16)', borderRadius: 12,
               color: '#6b7280', fontSize: 13, textAlign: 'center', background: '#f3faf8',
             }}>
               No leaves scheduled. You are available according to your weekly working hours.
@@ -648,7 +648,7 @@ const StatusCard: React.FC<{ me: DoctorMe; onResubmit: () => void; saving: boole
   const palette = useMemo(() => {
     switch (me.status) {
       case 'PENDING':   return { bg: '#fef3c7', border: '#fde68a', ink: '#92400e', icon: <Clock size={18} /> };
-      case 'APPROVED':  return { bg: '#dcfce7', border: '#86efac', ink: '#166534', icon: <Shield size={18} /> };
+      case 'APPROVED':  return { bg: '#dcfce7', border: 'rgba(15, 23, 42, 0.09)', ink: '#166534', icon: <Shield size={18} /> };
       case 'REJECTED':  return { bg: '#fee2e2', border: '#fecaca', ink: '#991b1b', icon: <AlertTriangle size={18} /> };
       case 'SUSPENDED': return { bg: '#fff1f2', border: '#fecdd3', ink: '#be123c', icon: <AlertTriangle size={18} /> };
     }
@@ -704,7 +704,7 @@ const SectionCard: React.FC<{ title: string; icon: React.ReactNode; children: Re
   <motion.section
     {...fadeInUp}
     style={{
-      background: '#ffffff', border: '1px solid #d7e8e5', borderRadius: 16,
+      background: '#ffffff', border: '1px solid rgba(15, 23, 42, 0.09)', borderRadius: 16,
       padding: '20px 22px', marginBottom: 20,
     }}
   >
@@ -731,7 +731,7 @@ const subLabel: React.CSSProperties = {
 };
 
 const inputStyle = (disabled: boolean): React.CSSProperties => ({
-  padding: '8px 10px', borderRadius: 8, border: '1px solid #d7e8e5',
+  padding: '8px 10px', borderRadius: 8, border: '1px solid rgba(15, 23, 42, 0.09)',
   fontSize: 13, outline: 'none', background: disabled ? '#f3faf8' : '#fff',
   color: '#0b3f3a', fontFamily: 'inherit', boxSizing: 'border-box', width: '100%',
 });

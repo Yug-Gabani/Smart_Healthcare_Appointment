@@ -154,7 +154,7 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({ currentUser 
   const quickActionPill: React.CSSProperties = {
     display: 'inline-flex', alignItems: 'center', gap: 8,
     background: '#fff', color: '#0b3f3a',
-    border: '1px solid #d9ece7', borderRadius: 9999,
+    border: '1px solid rgba(15, 23, 42, 0.09)', borderRadius: 9999,
     padding: '12px 20px',
     font: `500 13px ${FONT}`, cursor: 'pointer', fontFamily: FONT,
     transition: 'border-color 160ms ease, background-color 160ms ease',
@@ -165,12 +165,12 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({ currentUser 
       <style>{`
         .pd-wrap{width:94%;max-width:1680px;margin:0 auto;padding:40px clamp(20px,4vw,56px) 72px}
         .pd-zone{display:grid;grid-template-columns:70fr 30fr;gap:56px;align-items:start}
-        .pd-margin{border-left:1px solid #dbe8e3;padding-left:40px;position:sticky;top:24px}
+        .pd-margin{border-left:1px solid rgba(15, 23, 42, 0.09);padding-left:40px;position:sticky;top:24px}
         .pd-lists{display:grid;grid-template-columns:1fr 1fr;gap:48px}
         .pd-hgrid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
         .pd-card-interactive{transition:border-color 160ms ease}
-        .pd-card-interactive:hover{border-color:#b8d4cc}
-        .pd-pill:hover{border-color:#b8d4cc;background-color:#fafdfc}
+        .pd-card-interactive:hover{border-color:rgba(15, 23, 42, 0.24)}
+        .pd-pill:hover{border-color:rgba(15, 23, 42, 0.24);background-color:#fafdfc}
         @media(max-width:1024px){.pd-zone{gap:40px}}
         @media(max-width:900px){.pd-zone{grid-template-columns:1fr;gap:36px}.pd-margin{border-left:0;padding-left:0;position:static}}
         @media(max-width:560px){.pd-lists{grid-template-columns:1fr;gap:28px}}
@@ -219,7 +219,7 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({ currentUser 
             {/* Focal next-visit card — the dashboard's single moment. */}
             {loading ? (
               <div style={{
-                background: '#fff', border: '1px solid #d9ece7',
+                background: '#fff', border: '1px solid rgba(15, 23, 42, 0.09)',
                 borderRadius: 16, padding: 32, minHeight: 192,
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 color: '#52736d',
@@ -230,7 +230,7 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({ currentUser 
             ) : next ? (
               <div className="pd-card-interactive" style={{
                 padding: 32,
-                background: '#fff', border: '1px solid #d9ece7',
+                background: '#fff', border: '1px solid rgba(15, 23, 42, 0.09)',
                 borderRadius: 16,
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -280,13 +280,13 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({ currentUser 
                     style={{
                       display: 'inline-flex', alignItems: 'center', gap: 6,
                       background: 'transparent', color: '#0b3f3a',
-                      border: '1px solid #d3e2dd', borderRadius: 10,
+                      border: '1px solid rgba(15, 23, 42, 0.09)', borderRadius: 10,
                       padding: '12px 20px',
                       font: `500 14px ${FONT}`, cursor: 'pointer',
                       transition: 'border-color 160ms ease',
                     }}
-                    onMouseEnter={e => (e.currentTarget.style.borderColor = '#b8d4cc')}
-                    onMouseLeave={e => (e.currentTarget.style.borderColor = '#d3e2dd')}
+                    onMouseEnter={e => (e.currentTarget.style.borderColor = 'rgba(15, 23, 42, 0.24)')}
+                    onMouseLeave={e => (e.currentTarget.style.borderColor = 'rgba(15, 23, 42, 0.09)')}
                   >
                     View details
                   </button>
@@ -356,13 +356,13 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({ currentUser 
                     style={{
                       display: 'inline-flex', alignItems: 'center', gap: 6,
                       background: 'transparent', color: '#0b3f3a',
-                      border: '1px solid #d3e2dd', borderRadius: 10,
+                      border: '1px solid rgba(15, 23, 42, 0.09)', borderRadius: 10,
                       padding: '12px 20px',
                       font: `500 14px ${FONT}`, cursor: 'pointer',
                       transition: 'border-color 160ms ease',
                     }}
-                    onMouseEnter={e => (e.currentTarget.style.borderColor = '#b8d4cc')}
-                    onMouseLeave={e => (e.currentTarget.style.borderColor = '#d3e2dd')}
+                    onMouseEnter={e => (e.currentTarget.style.borderColor = 'rgba(15, 23, 42, 0.24)')}
+                    onMouseLeave={e => (e.currentTarget.style.borderColor = 'rgba(15, 23, 42, 0.09)')}
                   >
                     View details
                   </button>
@@ -371,7 +371,7 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({ currentUser 
             ) : (
               <div style={{
                 padding: 32,
-                background: '#fff', border: '1px dashed #c2e2db',
+                background: '#fff', border: '1px dashed rgba(15, 23, 42, 0.16)',
                 borderRadius: 16,
               }}>
                 <div style={{
@@ -430,7 +430,7 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({ currentUser 
                 {upcoming.slice(1, 4).map(a => (
                   <div key={a.id} style={{
                     display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                    padding: '12px 0', borderBottom: '1px solid #eef5f3',
+                    padding: '12px 0', borderBottom: '1px solid rgba(15, 23, 42, 0.09)',
                     font: `400 13px ${FONT}`, color: '#52736d',
                   }}>
                     <span>
@@ -468,7 +468,7 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({ currentUser 
                       {recentVisit.status === 'COMPLETED' && (
                         <span style={{
                           fontSize: '11px', fontWeight: 600, color: '#059669',
-                          backgroundColor: '#ecfdf5', border: '1px solid #a7f3d0',
+                          backgroundColor: '#ecfdf5', border: '1px solid rgba(15, 23, 42, 0.09)',
                           padding: '2px 8px', borderRadius: 9999,
                         }}>
                           Completed
@@ -540,7 +540,7 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({ currentUser 
                   style={{
                     padding: '24px',
                     background: '#fcfdfd',
-                    border: '1.5px dashed #c2e2db',
+                    border: '1.5px dashed rgba(15, 23, 42, 0.16)',
                     borderRadius: 16,
                     textAlign: 'center',
                   }}
@@ -584,7 +584,7 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({ currentUser 
                         className="pd-lift"
                         style={{
                           backgroundColor: '#ffffff',
-                          border: '1px solid #d9ece7',
+                          border: '1px solid rgba(15, 23, 42, 0.09)',
                           borderRadius: 16,
                           padding: '20px 22px',
                           boxShadow: '0 2px 8px rgba(11,63,58,.04)',
@@ -636,7 +636,7 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({ currentUser 
                         <div
                           style={{
                             backgroundColor: '#f0fdf9',
-                            border: '1px solid #ccfbf1',
+                            border: '1px solid rgba(15, 23, 42, 0.09)',
                             borderRadius: '12px',
                             padding: '14px 16px',
                             marginBottom: '14px',
@@ -690,7 +690,7 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({ currentUser 
                             padding: '12px 14px',
                             backgroundColor: '#f8faf9',
                             borderRadius: 12,
-                            border: '1px solid #e5efeb',
+                            border: '1px solid rgba(15, 23, 42, 0.09)',
                             marginBottom: 14,
                             fontSize: '12px',
                           }}
@@ -752,7 +752,7 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({ currentUser 
                                 gap: 5,
                                 background: 'transparent',
                                 color: '#0b3f3a',
-                                border: '1px solid #d3e2dd',
+                                border: '1px solid rgba(15, 23, 42, 0.09)',
                                 borderRadius: 9999,
                                 padding: '8px 14px',
                                 font: `600 12px ${FONT}`,

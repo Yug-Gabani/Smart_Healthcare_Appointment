@@ -184,7 +184,7 @@ public class PaymentService {
             this.razorpayKeyId = targetKeyId;
             this.razorpayKeySecret = targetKeySecret;
             try {
-                this.dynamicRazorpayClient = new RazorpayClient(targetKeyId, targetKeySecret);
+                this.dynamicRazorpayClient = createRazorpayClient(targetKeyId, targetKeySecret);
                 log.info("[RAZORPAY DYNAMIC CONFIG] Successfully initialized RazorpayClient with key: {}", targetKeyId);
             } catch (Exception ex) {
                 log.error("[RAZORPAY DYNAMIC CONFIG] Failed to initialize RazorpayClient: {}", ex.getMessage(), ex);
@@ -250,11 +250,15 @@ public class PaymentService {
         this.razorpayKeySecret = keySecret;
         if (keyId != null && !keyId.equals("rzp_test_key") && keySecret != null) {
             try {
-                this.dynamicRazorpayClient = new RazorpayClient(keyId, keySecret);
+                this.dynamicRazorpayClient = createRazorpayClient(keyId, keySecret);
             } catch (Exception ex) {
                 log.warn("Could not create RazorpayClient with keyId {}: {}", keyId, ex.getMessage());
             }
         }
+    }
+
+    RazorpayClient createRazorpayClient(String keyId, String keySecret) throws com.razorpay.RazorpayException {
+        return new RazorpayClient(keyId, keySecret);
     }
 
     @Transactional

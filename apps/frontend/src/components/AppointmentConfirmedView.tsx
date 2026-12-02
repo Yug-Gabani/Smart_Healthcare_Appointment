@@ -18,7 +18,6 @@ import {
   Phone,
   Printer,
   ShieldCheck,
-  Sparkles,
   Stethoscope,
   Video,
   X,
@@ -204,13 +203,14 @@ const DeviceTestModal: React.FC<DeviceTestModalProps> = ({ isOpen, onClose }) =>
       style={{
         position: 'fixed',
         inset: 0,
-        backgroundColor: 'rgba(11, 63, 58, 0.65)',
+        backgroundColor: 'rgba(15, 23, 42, 0.55)',
         backdropFilter: 'blur(6px)',
         zIndex: 10000,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
         padding: '20px',
+        overflowY: 'auto',
       }}
     >
       <div
@@ -218,21 +218,26 @@ const DeviceTestModal: React.FC<DeviceTestModalProps> = ({ isOpen, onClose }) =>
         style={{
           width: '100%',
           maxWidth: '520px',
+          maxHeight: '90dvh',
+          margin: 'auto',
+          display: 'flex',
+          flexDirection: 'column',
           backgroundColor: '#ffffff',
           borderRadius: '20px',
           overflow: 'hidden',
-          boxShadow: '0 20px 50px rgba(11, 63, 58, 0.25)',
-          border: '1px solid #d9ece7',
+          boxShadow: '0 20px 50px rgba(15, 23, 42, 0.22)',
+          border: '1px solid rgba(15, 23, 42, 0.09)',
         }}
       >
         <div
           style={{
             padding: '20px 24px',
-            borderBottom: '1px solid #d9ece7',
+            borderBottom: '1px solid rgba(15, 23, 42, 0.09)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            backgroundColor: '#f0fdf9',
+            backgroundColor: '#f8fafc',
+            flexShrink: 0,
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -274,7 +279,7 @@ const DeviceTestModal: React.FC<DeviceTestModalProps> = ({ isOpen, onClose }) =>
           </button>
         </div>
 
-        <div style={{ padding: '24px' }}>
+        <div style={{ padding: '24px', flex: 1, minHeight: 0, overflowY: 'auto' }}>
           {errorMsg ? (
             <div
               style={{
@@ -360,7 +365,7 @@ const DeviceTestModal: React.FC<DeviceTestModalProps> = ({ isOpen, onClose }) =>
                     padding: '12px',
                     borderRadius: '12px',
                     backgroundColor: cameraActive ? '#f0fdf4' : '#fef2f2',
-                    border: `1px solid ${cameraActive ? '#bbf7d0' : '#fecaca'}`,
+                    border: `1px solid ${cameraActive ? 'rgba(15, 23, 42, 0.09)' : '#fecaca'}`,
                     display: 'flex',
                     alignItems: 'center',
                     gap: '10px',
@@ -380,7 +385,7 @@ const DeviceTestModal: React.FC<DeviceTestModalProps> = ({ isOpen, onClose }) =>
                     padding: '12px',
                     borderRadius: '12px',
                     backgroundColor: micActive ? '#f0fdf4' : '#fef2f2',
-                    border: `1px solid ${micActive ? '#bbf7d0' : '#fecaca'}`,
+                    border: `1px solid ${micActive ? 'rgba(15, 23, 42, 0.09)' : '#fecaca'}`,
                     display: 'flex',
                     alignItems: 'center',
                     gap: '10px',
@@ -668,13 +673,11 @@ export const AppointmentConfirmedView: React.FC<AppointmentConfirmedViewProps> =
               backgroundColor: 'rgba(15, 118, 110, 0.12)',
               color: '#0f766e',
               fontSize: '12px',
-              fontWeight: 700,
-              letterSpacing: '0.04em',
-              textTransform: 'uppercase',
+              fontWeight: 600,
               marginBottom: '12px',
             }}
           >
-            <Sparkles size={14} /> Official Medical Booking Confirmed
+            <ShieldCheck size={14} /> Booking confirmed
           </div>
 
           <h1
@@ -712,7 +715,7 @@ export const AppointmentConfirmedView: React.FC<AppointmentConfirmedViewProps> =
                 color: '#166534',
                 fontSize: '12px',
                 fontWeight: 600,
-                border: '1px solid #bbf7d0',
+                border: '1px solid rgba(15, 23, 42, 0.09)',
               }}
             >
               <ShieldCheck size={15} color="#16a34a" /> {isFree ? '100% Free Consultation Verified' : `Razorpay Verified (₹${amountRupees} Paid)`}
@@ -774,7 +777,7 @@ export const AppointmentConfirmedView: React.FC<AppointmentConfirmedViewProps> =
                 padding: '26px',
                 borderRadius: '18px',
                 backgroundColor: '#ffffff',
-                border: '1px solid #d9ece7',
+                border: '1px solid rgba(15, 23, 42, 0.09)',
                 boxShadow: '0 4px 18px rgba(20, 60, 55, 0.06)',
               }}
             >
@@ -788,7 +791,7 @@ export const AppointmentConfirmedView: React.FC<AppointmentConfirmedViewProps> =
                       height: '68px',
                       borderRadius: '50%',
                       objectFit: 'cover',
-                      border: '3px solid #ccebe3',
+                      border: '3px solid rgba(15, 23, 42, 0.12)',
                       boxShadow: '0 4px 12px rgba(15, 118, 110, 0.15)',
                     }}
                   />
@@ -852,7 +855,7 @@ export const AppointmentConfirmedView: React.FC<AppointmentConfirmedViewProps> =
               <div
                 style={{
                   backgroundColor: '#f0fdf9',
-                  border: '1px solid #ccebe3',
+                  border: '1px solid rgba(15, 23, 42, 0.09)',
                   borderRadius: '14px',
                   padding: '16px 18px',
                   display: 'flex',
@@ -934,7 +937,7 @@ export const AppointmentConfirmedView: React.FC<AppointmentConfirmedViewProps> =
                     justifyContent: 'center',
                     gap: '6px',
                     borderRadius: '10px',
-                    border: '1px solid #ccebe3',
+                    border: '1px solid rgba(15, 23, 42, 0.09)',
                     backgroundColor: '#ffffff',
                     color: '#0b3f3a',
                     fontWeight: 600,
@@ -957,7 +960,7 @@ export const AppointmentConfirmedView: React.FC<AppointmentConfirmedViewProps> =
                     justifyContent: 'center',
                     gap: '6px',
                     borderRadius: '10px',
-                    border: '1px solid #ccebe3',
+                    border: '1px solid rgba(15, 23, 42, 0.09)',
                     backgroundColor: '#ffffff',
                     color: '#0b3f3a',
                     fontWeight: 600,
@@ -976,7 +979,7 @@ export const AppointmentConfirmedView: React.FC<AppointmentConfirmedViewProps> =
                 padding: '22px 24px',
                 borderRadius: '18px',
                 backgroundColor: '#ffffff',
-                border: '1px solid #d9ece7',
+                border: '1px solid rgba(15, 23, 42, 0.09)',
                 boxShadow: '0 4px 18px rgba(20, 60, 55, 0.05)',
               }}
             >
@@ -1091,8 +1094,8 @@ export const AppointmentConfirmedView: React.FC<AppointmentConfirmedViewProps> =
                       borderRadius: '10px',
                       fontSize: '13px',
                       fontWeight: 600,
-                      borderColor: '#0f766e',
-                      color: '#0f766e',
+                      borderColor: 'rgba(15, 23, 42, 0.16)',
+                      color: '#0b3f3a',
                     }}
                   >
                     <Camera size={15} /> Test Camera &amp; Microphone Pre-Flight
@@ -1150,7 +1153,7 @@ export const AppointmentConfirmedView: React.FC<AppointmentConfirmedViewProps> =
                 padding: '20px 24px',
                 borderRadius: '18px',
                 backgroundColor: '#ffffff',
-                border: '1px solid #d9ece7',
+                border: '1px solid rgba(15, 23, 42, 0.09)',
               }}
             >
               <h4
@@ -1206,7 +1209,7 @@ export const AppointmentConfirmedView: React.FC<AppointmentConfirmedViewProps> =
               style={{
                 borderRadius: '18px',
                 backgroundColor: '#ffffff',
-                border: '1px solid #d9ece7',
+                border: '1px solid rgba(15, 23, 42, 0.09)',
                 boxShadow: '0 4px 18px rgba(20, 60, 55, 0.06)',
                 overflow: 'hidden',
               }}
@@ -1253,7 +1256,7 @@ export const AppointmentConfirmedView: React.FC<AppointmentConfirmedViewProps> =
                     color: '#52736d',
                     marginBottom: '16px',
                     paddingBottom: '12px',
-                    borderBottom: '1px dashed #d9ece7',
+                    borderBottom: '1px dashed rgba(15, 23, 42, 0.16)',
                   }}
                 >
                   <div>
@@ -1281,7 +1284,7 @@ export const AppointmentConfirmedView: React.FC<AppointmentConfirmedViewProps> =
                         backgroundColor: '#f0fdf4',
                         padding: '7px 12px',
                         borderRadius: '8px',
-                        border: '1px solid #bbf7d0',
+                        border: '1px solid rgba(15, 23, 42, 0.09)',
                         fontSize: '12px',
                       }}
                     >
@@ -1321,7 +1324,7 @@ export const AppointmentConfirmedView: React.FC<AppointmentConfirmedViewProps> =
                     style={{
                       marginTop: '8px',
                       paddingTop: '12px',
-                      borderTop: '2px solid #d9ece7',
+                      borderTop: '2px solid rgba(15, 23, 42, 0.09)',
                       display: 'flex',
                       justifyContent: 'space-between',
                       alignItems: 'center',
@@ -1440,7 +1443,7 @@ export const AppointmentConfirmedView: React.FC<AppointmentConfirmedViewProps> =
                       display: 'flex',
                       alignItems: 'center',
                       gap: '6px',
-                      border: '1px solid #d9ece7',
+                      border: '1px solid rgba(15, 23, 42, 0.09)',
                     }}
                   >
                     <Printer size={15} /> Print
@@ -1459,7 +1462,7 @@ export const AppointmentConfirmedView: React.FC<AppointmentConfirmedViewProps> =
                       alignItems: 'center',
                       gap: '6px',
                       color: refundResult ? '#16a34a' : '#dc2626',
-                      borderColor: refundResult ? '#86efac' : 'rgba(220,38,38,0.3)',
+                      borderColor: refundResult ? 'rgba(15, 23, 42, 0.09)' : 'rgba(220,38,38,0.3)',
                       backgroundColor: refundResult ? '#f0fdf4' : '#fff5f5',
                     }}
                   >
@@ -1476,7 +1479,7 @@ export const AppointmentConfirmedView: React.FC<AppointmentConfirmedViewProps> =
                 padding: '22px 24px',
                 borderRadius: '18px',
                 backgroundColor: '#ffffff',
-                border: '1px solid #d9ece7',
+                border: '1px solid rgba(15, 23, 42, 0.09)',
                 boxShadow: '0 4px 18px rgba(20, 60, 55, 0.05)',
               }}
             >
@@ -1529,7 +1532,7 @@ export const AppointmentConfirmedView: React.FC<AppointmentConfirmedViewProps> =
                           padding: '10px 14px',
                           borderRadius: '12px',
                           backgroundColor: '#f0fdf4',
-                          border: '1px solid #bbf7d0',
+                          border: '1px solid rgba(15, 23, 42, 0.09)',
                         }}
                       >
                         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -1566,7 +1569,7 @@ export const AppointmentConfirmedView: React.FC<AppointmentConfirmedViewProps> =
                           padding: '10px 14px',
                           borderRadius: '12px',
                           backgroundColor: '#f0fdf4',
-                          border: '1px solid #bbf7d0',
+                          border: '1px solid rgba(15, 23, 42, 0.09)',
                         }}
                       >
                         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -1725,9 +1728,9 @@ export const AppointmentConfirmedView: React.FC<AppointmentConfirmedViewProps> =
                         alignItems: 'center',
                         justifyContent: 'center',
                         gap: '8px',
-                        border: '1px dashed #0f766e',
-                        color: '#0f766e',
-                        backgroundColor: '#f0fdf9',
+                        border: '1px dashed rgba(15, 23, 42, 0.24)',
+                        color: '#0b3f3a',
+                        backgroundColor: '#f8fafc',
                         fontWeight: 700,
                         cursor: 'pointer',
                       }}
@@ -1753,7 +1756,7 @@ export const AppointmentConfirmedView: React.FC<AppointmentConfirmedViewProps> =
             gap: '14px',
             flexWrap: 'wrap',
             paddingTop: '20px',
-            borderTop: '1px solid #d9ece7',
+            borderTop: '1px solid rgba(15, 23, 42, 0.09)',
           }}
         >
           <button
@@ -1783,7 +1786,7 @@ export const AppointmentConfirmedView: React.FC<AppointmentConfirmedViewProps> =
               fontSize: '14px',
               fontWeight: 600,
               borderRadius: '12px',
-              border: '1px solid #ccebe3',
+              border: '1px solid rgba(15, 23, 42, 0.09)',
               color: '#0b3f3a',
             }}
           >

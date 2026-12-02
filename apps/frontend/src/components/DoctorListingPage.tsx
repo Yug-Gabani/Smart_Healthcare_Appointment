@@ -354,7 +354,7 @@ export const DoctorListingPage: React.FC = () => {
                   width: '100%',
                   padding: '12px 16px 12px 46px',
                   borderRadius: 9999,
-                  border: '1px solid #d7e8e5',
+                  border: '1px solid rgba(15, 23, 42, 0.09)',
                   backgroundColor: '#ffffff',
                   fontSize: 14,
                   color: '#0b3f3a',
@@ -400,7 +400,7 @@ export const DoctorListingPage: React.FC = () => {
                     className="hover-lift"
                     style={{
                       background: '#ffffff',
-                      border: '1px solid #d7e8e5',
+                      border: '1px solid rgba(15, 23, 42, 0.09)',
                       borderRadius: 16,
                       padding: '24px 20px',
                       cursor: 'pointer',
@@ -470,7 +470,7 @@ export const DoctorListingPage: React.FC = () => {
                 alignItems: 'center',
                 gap: 6,
                 background: '#ffffff',
-                border: '1px solid #d7e8e5',
+                border: '1px solid rgba(15, 23, 42, 0.09)',
                 color: '#0f766e',
                 fontSize: 13,
                 fontWeight: 600,
@@ -528,7 +528,7 @@ export const DoctorListingPage: React.FC = () => {
                   width: '100%',
                   padding: '8px 12px 8px 34px',
                   borderRadius: 9999,
-                  border: '1px solid #d7e8e5',
+                  border: '1px solid rgba(15, 23, 42, 0.09)',
                   backgroundColor: '#fff',
                   fontSize: 13,
                   color: '#0b3f3a',
@@ -576,12 +576,12 @@ export const DoctorListingPage: React.FC = () => {
                   alignItems: 'center',
                   gap: 8,
                   backgroundColor: '#ffffff',
-                  border: hospitalDropdownOpen ? '1px solid #0f766e' : '1px solid #d9ece7',
+                  border: hospitalDropdownOpen ? '1px solid rgba(15, 23, 42, 0.28)' : '1px solid rgba(15, 23, 42, 0.14)',
                   borderRadius: 9999,
                   padding: '8px 14px',
                   boxShadow: hospitalDropdownOpen
-                    ? '0 4px 14px rgba(15, 118, 110, 0.10)'
-                    : '0 2px 6px rgba(15, 118, 110, 0.03)',
+                    ? '0 4px 14px rgba(15, 23, 42, 0.08)'
+                    : '0 2px 6px rgba(15, 23, 42, 0.03)',
                   transition: 'border-color 150ms ease, box-shadow 150ms ease',
                 }}
               >
@@ -664,9 +664,9 @@ export const DoctorListingPage: React.FC = () => {
                     left: 0,
                     right: 0,
                     backgroundColor: '#ffffff',
-                    border: '1px solid #d9ece7',
+                    border: '1px solid rgba(15, 23, 42, 0.09)',
                     borderRadius: 14,
-                    boxShadow: '0 12px 28px rgba(11, 63, 58, 0.12)',
+                    boxShadow: '0 12px 28px rgba(15, 23, 42, 0.12)',
                     zIndex: 40,
                     maxHeight: 280,
                     overflowY: 'auto',
@@ -820,7 +820,7 @@ export const DoctorListingPage: React.FC = () => {
                 textAlign: 'center',
                 color: '#64748b',
                 background: '#ffffff',
-                border: '1px dashed #d7e8e5',
+                border: '1px dashed rgba(15, 23, 42, 0.16)',
                 borderRadius: 16,
               }}
             >
@@ -838,7 +838,7 @@ export const DoctorListingPage: React.FC = () => {
                   style={{
                     padding: '8px 16px',
                     borderRadius: 9999,
-                    border: '1px solid #0f766e',
+                    border: '1px solid transparent',
                     backgroundColor: '#0f766e',
                     color: '#fff',
                     fontSize: 12,
@@ -866,7 +866,7 @@ export const DoctorListingPage: React.FC = () => {
                   onClick={() => handleOpenDoctorProfile(doc)}
                   style={{
                     backgroundColor: '#ffffff',
-                    border: '1px solid #d7e8e5',
+                    border: '1px solid rgba(15, 23, 42, 0.09)',
                     borderRadius: 16,
                     padding: '22px',
                     display: 'flex',
@@ -991,7 +991,7 @@ export const DoctorListingPage: React.FC = () => {
                         flex: 1,
                         padding: '9px 12px',
                         borderRadius: 10,
-                        border: '1px solid #d7e8e5',
+                        border: '1px solid rgba(15, 23, 42, 0.09)',
                         backgroundColor: '#ffffff',
                         color: '#0f766e',
                         fontSize: 13,

@@ -99,7 +99,7 @@ export const PharmacyDashboard: React.FC = () => {
             style={{
               display: 'inline-flex', alignItems: 'center', gap: 6,
               padding: '8px 16px', borderRadius: 9999,
-              border: tab === t.value ? '1px solid #0f766e' : '1px solid #d7e8e5',
+              border: tab === t.value ? '1px solid transparent' : '1px solid rgba(15, 23, 42, 0.09)',
               background: tab === t.value ? '#0f766e' : '#fff',
               color: tab === t.value ? '#fff' : '#5e7b76',
               fontSize: 13, fontWeight: 600, cursor: 'pointer',
@@ -122,7 +122,7 @@ export const PharmacyDashboard: React.FC = () => {
           <motion.div
             initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
             style={{
-              background: '#dcfce7', border: '1px solid #86efac', color: '#166534',
+              background: '#dcfce7', border: '1px solid rgba(15, 23, 42, 0.09)', color: '#166534',
               padding: '10px 14px', borderRadius: 10, fontSize: 13, marginBottom: 16,
               display: 'flex', alignItems: 'center', gap: 8,
             }}
@@ -147,7 +147,7 @@ export const PharmacyDashboard: React.FC = () => {
       ) : rows.length === 0 ? (
         <div style={{
           padding: '48px 24px', textAlign: 'center', color: '#6b7280',
-          border: '1px dashed #d7e8e5', borderRadius: 16, background: '#f3faf8', fontSize: 14,
+          border: '1px dashed rgba(15, 23, 42, 0.16)', borderRadius: 16, background: '#f3faf8', fontSize: 14,
         }}>
           No orders in <strong>{tab.replace('_', ' ').toLowerCase()}</strong>.
         </div>
@@ -165,7 +165,7 @@ export const PharmacyDashboard: React.FC = () => {
               onClick={() => setSelected(o)}
               className="hover-lift"
               style={{
-                background: '#fff', border: '1px solid #d7e8e5', borderRadius: 16,
+                background: '#fff', border: '1px solid rgba(15, 23, 42, 0.09)', borderRadius: 16,
                 padding: '20px 22px', cursor: 'pointer',
                 display: 'flex', flexDirection: 'column', justifyContent: 'space-between',
                 height: '100%', boxSizing: 'border-box',
@@ -306,7 +306,7 @@ export const PharmacyDashboard: React.FC = () => {
                     placeholder="e.g. Medicine unavailable — please visit another pharmacy"
                     style={{
                       width: '100%', padding: '12px 14px', borderRadius: 12,
-                      border: '1px solid #d7e8e5', fontSize: 14, lineHeight: 1.5,
+                      border: '1px solid rgba(15, 23, 42, 0.09)', fontSize: 14, lineHeight: 1.5,
                       fontFamily: 'inherit', color: '#0b3f3a', boxSizing: 'border-box',
                       resize: 'vertical', outline: 'none',
                     }}
@@ -318,7 +318,7 @@ export const PharmacyDashboard: React.FC = () => {
                     <button
                       onClick={() => { setCancelling(false); setCancelReason(''); }}
                       style={{
-                        flex: 1, background: '#fff', color: '#6b7280', border: '1px solid #d7e8e5',
+                        flex: 1, background: '#fff', color: '#6b7280', border: '1px solid rgba(15, 23, 42, 0.09)',
                         borderRadius: 9999, padding: '10px 18px', fontSize: 13, fontWeight: 600, cursor: 'pointer',
                       }}
                     >Keep order</button>
@@ -366,7 +366,7 @@ const sectionTitle: React.CSSProperties = {
 };
 
 const itemCard: React.CSSProperties = {
-  background: '#f3faf8', border: '1px solid #d7e8e5',
+  background: '#f3faf8', border: '1px solid rgba(15, 23, 42, 0.09)',
   borderRadius: 12, padding: '12px 14px',
 };
 

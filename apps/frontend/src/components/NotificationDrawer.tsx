@@ -121,8 +121,8 @@ export const NotificationDrawer: React.FC = () => {
               width: '410px',
               maxWidth: '100vw',
               backgroundColor: '#ffffff',
-              borderLeft: '1px solid #d9ece7',
-              boxShadow: '-12px 0 36px rgba(11, 63, 58, 0.14)',
+              borderLeft: '1px solid rgba(15, 23, 42, 0.09)',
+              boxShadow: '-12px 0 36px rgba(15, 23, 42, 0.14)',
               zIndex: 1101,
               display: 'flex',
               flexDirection: 'column',
@@ -133,11 +133,12 @@ export const NotificationDrawer: React.FC = () => {
             <div
               style={{
                 padding: '18px 20px',
-                borderBottom: '1px solid #e3f1ed',
+                borderBottom: '1px solid rgba(15, 23, 42, 0.09)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                backgroundColor: '#f8fbfa',
+                backgroundColor: '#f8fafc',
+                flexShrink: 0,
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -202,12 +203,13 @@ export const NotificationDrawer: React.FC = () => {
               <div
                 style={{
                   padding: '12px 20px',
-                  backgroundColor: '#eaf6f2',
-                  borderBottom: '1px solid #d9ece7',
+                  backgroundColor: '#f8fafc',
+                  borderBottom: '1px solid rgba(15, 23, 42, 0.09)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   gap: '12px',
+                  flexShrink: 0,
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: '#0b3f3a' }}>
@@ -240,9 +242,10 @@ export const NotificationDrawer: React.FC = () => {
               <div
                 style={{
                   padding: '8px 20px',
-                  borderBottom: '1px solid #f0f7f5',
+                  borderBottom: '1px solid rgba(15, 23, 42, 0.08)',
                   display: 'flex',
                   justifyContent: 'flex-end',
+                  flexShrink: 0,
                 }}
               >
                 <button
@@ -268,7 +271,7 @@ export const NotificationDrawer: React.FC = () => {
             )}
 
             {/* List */}
-            <div style={{ flex: 1, overflowY: 'auto', padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
               {loading && notifications.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '48px 16px', color: '#52736d', fontSize: '13px' }}>
                   Loading notifications…

@@ -51,7 +51,7 @@ export function getCategoryBadgeStyle(cat?: string): { bg: string; text: string;
     case 'PRIOR_PRESCRIPTION':
       return { bg: '#fffbeb', text: '#b45309', border: '#fde68a' };
     case 'LAB_REPORT':
-      return { bg: '#ecfdf5', text: '#047857', border: '#a7f3d0' };
+      return { bg: '#ecfdf5', text: '#047857', border: 'rgba(15, 23, 42, 0.09)' };
     case 'SYMPTOM_IMAGE':
       return { bg: '#fdf2f8', text: '#be185d', border: '#fbcfe8' };
     case 'OTHER':
@@ -116,6 +116,7 @@ export const MedicalDocumentPreviewModal: React.FC<MedicalDocumentPreviewModalPr
           alignItems: 'center',
           justifyContent: 'center',
           padding: '16px',
+          overflowY: 'auto',
         }}
       >
         {/* Backdrop */}
@@ -126,9 +127,9 @@ export const MedicalDocumentPreviewModal: React.FC<MedicalDocumentPreviewModalPr
           transition={{ duration: 0.2 }}
           onClick={onClose}
           style={{
-            position: 'absolute',
+            position: 'fixed',
             inset: 0,
-            backgroundColor: 'rgba(11, 63, 58, 0.65)',
+            backgroundColor: 'rgba(15, 23, 42, 0.65)',
             backdropFilter: 'blur(4px)',
           }}
         />
@@ -143,14 +144,15 @@ export const MedicalDocumentPreviewModal: React.FC<MedicalDocumentPreviewModalPr
             position: 'relative',
             width: '100%',
             maxWidth: '960px',
-            maxHeight: '92vh',
+            maxHeight: '92dvh',
+            margin: 'auto',
             backgroundColor: '#ffffff',
             borderRadius: '20px',
-            boxShadow: '0 25px 50px -12px rgba(11, 63, 58, 0.35)',
+            boxShadow: '0 25px 50px -12px rgba(15, 23, 42, 0.3)',
             display: 'flex',
             flexDirection: 'column',
             overflow: 'hidden',
-            border: '1px solid #d9ece7',
+            border: '1px solid rgba(15, 23, 42, 0.09)',
             zIndex: 1001,
             fontFamily: "'Space Grotesk', sans-serif",
           }}
@@ -159,12 +161,13 @@ export const MedicalDocumentPreviewModal: React.FC<MedicalDocumentPreviewModalPr
           <div
             style={{
               padding: '16px 24px',
-              borderBottom: '1px solid #eaf6f2',
+              borderBottom: '1px solid rgba(15, 23, 42, 0.09)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              backgroundColor: '#f8fbfa',
+              backgroundColor: '#f8fafc',
               gap: '16px',
+              flexShrink: 0,
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
@@ -245,7 +248,7 @@ export const MedicalDocumentPreviewModal: React.FC<MedicalDocumentPreviewModalPr
                   padding: '8px 14px',
                   borderRadius: '10px',
                   backgroundColor: '#eaf6f2',
-                  border: '1px solid #d9ece7',
+                  border: '1px solid rgba(15, 23, 42, 0.09)',
                   color: '#0f766e',
                   fontSize: '13px',
                   fontWeight: 600,
@@ -269,7 +272,7 @@ export const MedicalDocumentPreviewModal: React.FC<MedicalDocumentPreviewModalPr
                   padding: '8px 14px',
                   borderRadius: '10px',
                   backgroundColor: '#ffffff',
-                  border: '1px solid #d9ece7',
+                  border: '1px solid rgba(15, 23, 42, 0.09)',
                   color: '#0b3f3a',
                   fontSize: '13px',
                   fontWeight: 600,
@@ -308,13 +311,13 @@ export const MedicalDocumentPreviewModal: React.FC<MedicalDocumentPreviewModalPr
           <div
             style={{
               flex: 1,
+              minHeight: 0,
               overflowY: 'auto',
               backgroundColor: '#f1f5f9',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              minHeight: '400px',
-              maxHeight: 'calc(92vh - 80px)',
+              maxHeight: 'calc(92dvh - 80px)',
               position: 'relative',
               padding: isPdf ? '0' : '20px',
             }}
@@ -360,7 +363,7 @@ export const MedicalDocumentPreviewModal: React.FC<MedicalDocumentPreviewModalPr
                   padding: '40px',
                   backgroundColor: '#ffffff',
                   borderRadius: '16px',
-                  border: '1px solid #d9ece7',
+                  border: '1px solid rgba(15, 23, 42, 0.09)',
                   maxWidth: '420px',
                 }}
               >

@@ -18,6 +18,7 @@ import {
 import { PageTransition } from '../../motion/PageTransition';
 import { pharmacyCommerceApi, authApi } from '../../services/api';
 import type { Cart } from '../../types';
+import { ConfirmDialog } from '../ConfirmDialog';
 
 export const PharmacyCartPage: React.FC = () => {
   const navigate = useNavigate();
@@ -28,6 +29,8 @@ export const PharmacyCartPage: React.FC = () => {
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [banner, setBanner] = useState<string | null>(null);
+  const [confirmClearOpen, setConfirmClearOpen] = useState(false);
+  const [clearingCart, setClearingCart] = useState(false);
 
   const fetchCart = async () => {
     if (!currentUser) {
@@ -80,17 +83,22 @@ export const PharmacyCartPage: React.FC = () => {
     }
   };
 
-  const handleClearCart = async () => {
-    if (!window.confirm('Are you sure you want to clear your cart?')) return;
-    setLoading(true);
+  const handleClearCart = () => {
+    setConfirmClearOpen(true);
+  };
+
+  const confirmClearCart = async () => {
+    setClearingCart(true);
     try {
       const updated = await pharmacyCommerceApi.clearCart();
       setCart(updated);
       flashBanner('Cart cleared');
+      setConfirmClearOpen(false);
     } catch (err: any) {
       flashBanner(err?.message || 'Could not clear cart');
+      setConfirmClearOpen(false);
     } finally {
-      setLoading(false);
+      setClearingCart(false);
     }
   };
 
@@ -102,7 +110,7 @@ export const PharmacyCartPage: React.FC = () => {
   if (!currentUser) {
     return (
       <PageTransition style={{ width: '100%', maxWidth: '800px', margin: '48px auto', padding: '0 24px', textAlign: 'center' }}>
-        <div style={{ background: '#fff', borderRadius: 24, padding: 48, border: '1px solid #d9ece7' }}>
+        <div style={{ background: '#fff', borderRadius: 24, padding: 48, border: '1px solid rgba(15, 23, 42, 0.09)' }}>
           <ShoppingCart size={48} color="#0f766e" style={{ margin: '0 auto 16px', opacity: 0.7 }} />
           <h2 style={{ fontSize: 24, fontWeight: 700, color: '#0b3f3a', margin: '0 0 8px 0' }}>Sign in to view your cart</h2>
           <p style={{ color: '#5e7b76', margin: '0 0 24px 0', fontSize: 15 }}>
@@ -219,7 +227,7 @@ export const PharmacyCartPage: React.FC = () => {
           <p style={{ margin: 0, fontSize: 14 }}>{error}</p>
         </div>
       ) : !cart || cart.items.length === 0 ? (
-        <div style={{ background: '#fff', border: '1px solid #d9ece7', borderRadius: 24, padding: '56px 24px', textAlign: 'center', color: '#5e7b76' }}>
+        <div style={{ background: '#fff', border: '1px solid rgba(15, 23, 42, 0.09)', borderRadius: 24, padding: '56px 24px', textAlign: 'center', color: '#5e7b76' }}>
           <ShoppingCart size={52} color="#0f766e" style={{ margin: '0 auto 16px', opacity: 0.5 }} />
           <h3 style={{ fontSize: 20, fontWeight: 700, color: '#0b3f3a', margin: '0 0 8px 0' }}>Your cart is empty</h3>
           <p style={{ margin: '0 0 24px 0', fontSize: 15, maxWidth: 420, marginLeft: 'auto', marginRight: 'auto' }}>
@@ -279,7 +287,7 @@ export const PharmacyCartPage: React.FC = () => {
                   key={item.id}
                   style={{
                     background: '#fff',
-                    border: '1px solid #d9ece7',
+                    border: '1px solid rgba(15, 23, 42, 0.09)',
                     borderRadius: 18,
                     padding: '18px 20px',
                     display: 'flex',
@@ -325,7 +333,7 @@ export const PharmacyCartPage: React.FC = () => {
                   </div>
 
                   {/* Quantity Increment/Decrement */}
-                  <div style={{ display: 'flex', alignItems: 'center', border: '1.5px solid #d9ece7', borderRadius: 10, background: '#f4faf8' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', border: '1.5px solid rgba(15, 23, 42, 0.09)', borderRadius: 10, background: '#f4faf8' }}>
                     <button
                       onClick={() => handleUpdateQuantity(item.id, item.quantity - 1)}
                       disabled={isUpdating}
@@ -369,7 +377,7 @@ export const PharmacyCartPage: React.FC = () => {
             <div
               style={{
                 background: '#fff',
-                border: '1px solid #d9ece7',
+                border: '1px solid rgba(15, 23, 42, 0.09)',
                 borderRadius: 22,
                 padding: '28px 24px',
                 boxShadow: '0 8px 24px rgba(11, 63, 58, 0.05)',
@@ -389,7 +397,7 @@ export const PharmacyCartPage: React.FC = () => {
                     <span>You've unlocked <strong>FREE Delivery!</strong></span>
                   )}
                 </div>
-                <div style={{ background: '#d9ece7', borderRadius: 999, height: 6, width: '100%', overflow: 'hidden' }}>
+                <div style={{ background: '#e2e8f0', borderRadius: 999, height: 6, width: '100%', overflow: 'hidden' }}>
                   <div
                     style={{
                       background: '#0f766e',
@@ -423,7 +431,7 @@ export const PharmacyCartPage: React.FC = () => {
                   </span>
                 </div>
 
-                <div style={{ borderTop: '1px solid #eef5f3', paddingTop: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                <div style={{ borderTop: '1px solid rgba(15, 23, 42, 0.09)', paddingTop: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
                   <div>
                     <span style={{ fontSize: 16, fontWeight: 800, color: '#0b3f3a' }}>Total Amount</span>
                     <div style={{ fontSize: 11, color: '#8aa6a0' }}>Includes applicable GST</div>
@@ -466,6 +474,18 @@ export const PharmacyCartPage: React.FC = () => {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={confirmClearOpen}
+        title="Clear shopping cart?"
+        message="Remove all medicines from your pharmacy cart? You can add them again later."
+        confirmLabel={clearingCart ? 'Clearing…' : 'Clear cart'}
+        cancelLabel="Keep items"
+        tone="danger"
+        loading={clearingCart}
+        onConfirm={confirmClearCart}
+        onCancel={() => setConfirmClearOpen(false)}
+      />
     </PageTransition>
   );
 };

@@ -97,7 +97,7 @@ export const HospitalDetail: React.FC = () => {
                     style={{
                       padding: '3px 10px', borderRadius: '9999px',
                       fontSize: '12px', color: '#0b3f3a',
-                      backgroundColor: '#eaf6f2', border: '1px solid #d9ece7',
+                      backgroundColor: '#eaf6f2', border: '1px solid rgba(15, 23, 42, 0.09)',
                     }}
                   >{s}</span>
                 ))}

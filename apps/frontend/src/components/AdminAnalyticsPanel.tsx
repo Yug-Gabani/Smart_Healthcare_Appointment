@@ -110,7 +110,7 @@ export const AdminAnalyticsPanel: React.FC = () => {
       <div
         style={{
           backgroundColor: '#ffffff',
-          border: '1px solid #d9ece7',
+          border: '1px solid rgba(15, 23, 42, 0.09)',
           borderRadius: '16px',
           padding: '22px 24px',
         }}
@@ -147,7 +147,7 @@ export const AdminAnalyticsPanel: React.FC = () => {
                 style={{
                   padding: '7px 10px',
                   borderRadius: '8px',
-                  border: '1px solid #d9ece7',
+                  border: '1px solid rgba(15, 23, 42, 0.09)',
                   fontSize: '12.5px',
                   color: '#0b3f3a',
                   backgroundColor: '#f8faf9',
@@ -162,7 +162,7 @@ export const AdminAnalyticsPanel: React.FC = () => {
                 style={{
                   padding: '7px 10px',
                   borderRadius: '8px',
-                  border: '1px solid #d9ece7',
+                  border: '1px solid rgba(15, 23, 42, 0.09)',
                   fontSize: '12.5px',
                   color: '#0b3f3a',
                   backgroundColor: '#f8faf9',
@@ -177,7 +177,7 @@ export const AdminAnalyticsPanel: React.FC = () => {
               style={{
                 padding: '7px 10px',
                 borderRadius: '8px',
-                border: '1px solid #d9ece7',
+                border: '1px solid rgba(15, 23, 42, 0.09)',
                 fontSize: '12.5px',
                 color: '#0b3f3a',
                 backgroundColor: '#ffffff',
@@ -226,7 +226,7 @@ export const AdminAnalyticsPanel: React.FC = () => {
                 gap: '6px',
                 backgroundColor: '#eaf6f2',
                 color: '#0f766e',
-                border: '1px solid #bfe3da',
+                border: '1px solid rgba(15, 23, 42, 0.09)',
                 borderRadius: '10px',
                 padding: '8px 14px',
                 fontSize: '13px',
@@ -292,7 +292,7 @@ export const AdminAnalyticsPanel: React.FC = () => {
           <div
             style={{
               backgroundColor: '#ffffff',
-              border: '1px solid #d9ece7',
+              border: '1px solid rgba(15, 23, 42, 0.09)',
               borderRadius: '16px',
               padding: '22px 24px',
             }}
@@ -331,7 +331,7 @@ export const AdminAnalyticsPanel: React.FC = () => {
                     style={{
                       padding: '5px 12px',
                       borderRadius: '8px',
-                      border: '1px solid #d9ece7',
+                      border: '1px solid rgba(15, 23, 42, 0.09)',
                       backgroundColor: months === m ? '#0f766e' : '#ffffff',
                       color: months === m ? '#ffffff' : '#0b3f3a',
                       fontSize: '12px',
@@ -450,7 +450,7 @@ export const AdminAnalyticsPanel: React.FC = () => {
             <div
               style={{
                 backgroundColor: '#ffffff',
-                border: '1px solid #d9ece7',
+                border: '1px solid rgba(15, 23, 42, 0.09)',
                 borderRadius: '16px',
                 padding: '22px 24px',
               }}
@@ -518,7 +518,7 @@ export const AdminAnalyticsPanel: React.FC = () => {
             <div
               style={{
                 backgroundColor: '#ffffff',
-                border: '1px solid #d9ece7',
+                border: '1px solid rgba(15, 23, 42, 0.09)',
                 borderRadius: '16px',
                 padding: '22px 24px',
               }}
@@ -634,7 +634,7 @@ const MetricRateRow: React.FC<{
       padding: '8px 12px',
       borderRadius: '10px',
       backgroundColor: '#fbfdfd',
-      border: '1px solid #eef5f3',
+      border: '1px solid rgba(15, 23, 42, 0.09)',
     }}
   >
     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>

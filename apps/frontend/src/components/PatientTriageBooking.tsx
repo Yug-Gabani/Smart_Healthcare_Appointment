@@ -984,7 +984,7 @@ export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ curr
   };
   const btnGhost: React.CSSProperties = {
     padding: '12px 20px', background: 'transparent', color: 'var(--muted)',
-    border: '1.5px solid #cfe0da', borderRadius: 12, font: `600 14px ${FONT}`, cursor: 'pointer', minHeight: 46,
+    border: '1.5px solid rgba(15, 23, 42, 0.09)', borderRadius: 12, font: `600 14px ${FONT}`, cursor: 'pointer', minHeight: 46,
   };
 
   /* =========================== confirmation =========================== */
@@ -1064,7 +1064,8 @@ export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ curr
             const on = selectedSymptoms.includes(s);
             return (
               <button key={s} type="button" onClick={() => toggleSymptom(s)} style={{
-                padding: '9px 16px', borderRadius: 9999, border: `1.5px solid ${on ? 'var(--primary)' : 'var(--border)'}`,
+                padding: '9px 16px', borderRadius: 9999,
+                border: `1px solid ${on ? 'transparent' : 'var(--border)'}`,
                 background: on ? 'var(--primary)' : '#fff', color: on ? '#fff' : 'var(--ink)',
                 font: `500 13px ${FONT}`, cursor: 'pointer', transition: 'all .12s',
               }}>{s}</button>
@@ -1090,8 +1091,8 @@ export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ curr
             return (
               <button key={opt.d} type="button" onClick={() => setDurationDays(opt.d)} style={{
                 flex: '1 1 calc(50% - 6px)', padding: '14px 16px', borderRadius: 12,
-                border: `1.5px solid ${on ? 'var(--primary)' : 'var(--border)'}`,
-                background: on ? '#e3f1ed' : '#fff', color: on ? 'var(--primary)' : 'var(--ink)',
+                border: `1.5px solid ${on ? '#334155' : 'var(--border)'}`,
+                background: on ? '#f1f5f9' : '#fff', color: 'var(--ink)',
                 font: `600 14px ${FONT}`, cursor: 'pointer', textAlign: 'left',
               }}>{opt.l}</button>
             );
@@ -1126,8 +1127,8 @@ export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ curr
           ].map(it => (
             <label key={it.l} style={{
               display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px', borderRadius: 12,
-              border: `1.5px solid ${it.checked ? 'var(--primary)' : 'var(--border)'}`,
-              background: it.checked ? '#e3f1ed' : '#fff', cursor: 'pointer', font: `500 14px ${FONT}`, color: 'var(--ink)',
+              border: `1.5px solid ${it.checked ? '#334155' : 'var(--border)'}`,
+              background: it.checked ? '#f8fafc' : '#fff', cursor: 'pointer', font: `500 14px ${FONT}`, color: 'var(--ink)',
             }}>
               <input type="checkbox" checked={it.checked} onChange={e => it.set(e.target.checked)} style={{ width: 17, height: 17, accentColor: 'var(--primary)' }} />
               <span>{it.l}</span>
@@ -1146,15 +1147,15 @@ export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ curr
           {([['SYMPTOM_IMAGE', 'Photo'], ['PRIOR_PRESCRIPTION', 'Prescription'], ['LAB_REPORT', 'Lab report']] as const).map(([cat, label]) => (
             <button key={cat} type="button" onClick={() => setUploadCategory(cat)} style={{
               flex: 1, padding: '8px 10px', borderRadius: 8,
-              border: `1px solid ${uploadCategory === cat ? 'var(--primary)' : 'var(--border)'}`,
-              background: uploadCategory === cat ? '#e3f1ed' : '#fff', color: uploadCategory === cat ? 'var(--primary)' : 'var(--muted)',
+              border: `1px solid ${uploadCategory === cat ? '#334155' : 'var(--border)'}`,
+              background: uploadCategory === cat ? '#f1f5f9' : '#fff', color: uploadCategory === cat ? 'var(--ink)' : 'var(--muted)',
               font: `600 12px ${FONT}`, cursor: 'pointer',
             }}>{label}</button>
           ))}
         </div>
         <input ref={fileInputRef} type="file" multiple accept="image/*,application/pdf" style={{ display: 'none' }} onChange={e => handleFileUpload(e.target.files)} />
         <button type="button" onClick={() => fileInputRef.current?.click()} disabled={uploading} style={{
-          width: '100%', padding: '24px 16px', borderRadius: 12, border: '1.5px dashed #cfe0da',
+          width: '100%', padding: '24px 16px', borderRadius: 12, border: '1.5px dashed rgba(15, 23, 42, 0.16)',
           background: '#f8fbfa', cursor: 'pointer', font: `500 13px ${FONT}`, color: 'var(--muted)',
           display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6,
         }}>
@@ -1206,18 +1207,18 @@ export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ curr
         {/* STEP 1: Micro-Questions */}
         {step === 1 && (
           <div style={card}>
-            <div style={{ height: 4, background: '#eef5f3', borderRadius: 2, overflow: 'hidden', marginBottom: 28 }}>
+            <div style={{ height: 4, background: '#e2e8f0', borderRadius: 2, overflow: 'hidden', marginBottom: 28 }}>
               <div style={{ height: '100%', width: `${((subStep + 1) / 6) * 100}%`, background: 'var(--primary)', transition: 'width .2s ease' }} />
             </div>
 
             {subQuestions[subStep]}
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginTop: 30, paddingTop: 22, borderTop: '1px solid #eef5f3' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginTop: 30, paddingTop: 22, borderTop: '1px solid rgba(15, 23, 42, 0.09)' }}>
               <button
                 type="button"
                 disabled={subStep === 0}
                 onClick={() => setSubStep(s => Math.max(0, s - 1))}
-                style={{ ...btnGhost, color: subStep === 0 ? '#c3d0cc' : 'var(--muted)', borderColor: subStep === 0 ? '#eef5f3' : '#cfe0da', cursor: subStep === 0 ? 'default' : 'pointer' }}
+                style={{ ...btnGhost, color: subStep === 0 ? '#94a3b8' : 'var(--muted)', borderColor: 'rgba(15, 23, 42, 0.14)', cursor: subStep === 0 ? 'default' : 'pointer' }}
               >
                 <ArrowLeft size={15} /> Back
               </button>
@@ -1246,7 +1247,7 @@ export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ curr
                 <span style={{
                   font: `500 10px ${FONT}`, letterSpacing: '.06em', textTransform: 'uppercase',
                   padding: '2px 8px', borderRadius: 9999, background: '#ecfdf5',
-                  color: '#065f46', border: '1px solid #a7f3d0',
+                  color: '#065f46', border: '1px solid rgba(15, 23, 42, 0.09)',
                 }}>
                   AI assessed{assessment.confidence != null ? ' · ' + Math.round(assessment.confidence * 100) + '% confidence' : ''}
                 </span>
@@ -1286,7 +1287,7 @@ export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ curr
             {assessment.recommendedActions && assessment.recommendedActions.length > 0 && (
               <div style={{
                 marginTop: 14, padding: '12px 14px', borderRadius: 12,
-                background: '#f6fbf9', border: '1px solid #d9ece7',
+                background: '#f6fbf9', border: '1px solid rgba(15, 23, 42, 0.09)',
               }}>
                 <div style={{ font: `500 12px ${FONT}`, color: 'var(--ink)', marginBottom: 6 }}>
                   What to do next
@@ -1423,8 +1424,8 @@ export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ curr
                 return (
                   <div key={doc.id} style={{
                     borderRadius: 14,
-                    border: on ? '2px solid var(--primary)' : '1px solid var(--border)',
-                    background: on ? '#e3f1ed' : '#fff',
+                    border: on ? '1.5px solid #334155' : '1px solid var(--border)',
+                    background: on ? '#f8fafc' : '#fff',
                     overflow: 'hidden',
                   }}>
                     {/* Top row — selectable */}
@@ -1503,10 +1504,10 @@ export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ curr
                 return (
                   <button key={day.dateISO} type="button" onClick={() => { userPickedDayRef.current = true; setSelectedDayISO(day.dateISO); }} style={{
                     flex: '0 0 auto', minWidth: 92, padding: '11px 12px', borderRadius: 14, cursor: 'pointer', textAlign: 'center', scrollSnapAlign: 'start',
-                    border: on ? '2px solid var(--primary)' : '1px solid var(--border)', background: on ? '#e3f1ed' : '#fff',
+                    border: on ? '1.5px solid #334155' : '1px solid var(--border)', background: on ? '#f1f5f9' : '#fff',
                   }}>
-                    <span style={{ display: 'block', font: `700 12px ${FONT}`, textTransform: 'uppercase', letterSpacing: '.04em', color: on ? 'var(--primary)' : 'var(--ink)' }}>{day.dayName}</span>
-                    <span style={{ display: 'block', font: `600 12px ${FONT}`, color: on ? 'var(--primary)' : 'var(--ink-muted)', marginTop: 2 }}>{day.dateFormatted}</span>
+                    <span style={{ display: 'block', font: `700 12px ${FONT}`, textTransform: 'uppercase', letterSpacing: '.04em', color: 'var(--ink)' }}>{day.dayName}</span>
+                    <span style={{ display: 'block', font: `600 12px ${FONT}`, color: on ? '#334155' : 'var(--ink-muted)', marginTop: 2 }}>{day.dateFormatted}</span>
                     <span style={{
                       display: 'inline-block', marginTop: 7, padding: '2px 9px', borderRadius: 9999, font: `600 11px ${FONT}`,
                       background: has ? (on ? 'var(--primary)' : '#e3f1ed') : day.isWeekend ? 'rgba(220,38,38,.1)' : 'rgba(148,163,184,.15)',
@@ -1530,7 +1531,7 @@ export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ curr
                 ) : null}
               </div>
               {currentDaySlots.length === 0 ? (
-                <div style={{ padding: 16, border: '1px dashed #cbddd7', borderRadius: 10, background: '#fff', textAlign: 'center' }}>
+                <div style={{ padding: 16, border: '1px dashed rgba(15, 23, 42, 0.16)', borderRadius: 10, background: '#fff', textAlign: 'center' }}>
                   <div style={{ font: `700 14px ${FONT}`, color: 'var(--danger)', marginBottom: 4 }}>{currentDay?.isWeekend ? 'No weekend slots' : 'No open slots'}</div>
                   <div style={{ font: `400 13px/1.5 ${FONT}`, color: 'var(--muted)' }}>
                     {currentDay?.isWeekend ? 'This doctor has no open slots on this day. Try an open day from the strip above.' : 'No slots are available on this day. Try another day from the strip above.'}
@@ -1550,7 +1551,7 @@ export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ curr
                         style={{
                           display: 'inline-flex', alignItems: 'center', gap: 6, padding: '10px 18px', borderRadius: 9999,
                           font: `600 13px ${FONT}`, cursor: isHeldByOther ? 'not-allowed' : 'pointer',
-                          border: `1.5px solid ${on ? 'var(--primary)' : isHeldByOther ? '#fca5a5' : 'var(--border)'}`,
+                          border: `1.5px solid ${on ? 'transparent' : isHeldByOther ? '#fca5a5' : 'var(--border)'}`,
                           background: on ? 'var(--primary)' : isHeldByOther ? '#fef2f2' : '#fff',
                           color: on ? '#fff' : isHeldByOther ? '#dc2626' : 'var(--ink)',
                           opacity: isHeldByOther ? 0.7 : 1,
@@ -1574,7 +1575,7 @@ export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ curr
               {selectedSlot && holdSecondsRemaining !== null && holdSecondsRemaining > 0 && (
                 <div style={{
                   marginTop: 14, padding: '10px 14px', borderRadius: 10,
-                  backgroundColor: '#f0fdf9', border: '1px solid #a7f3d0',
+                  backgroundColor: '#f0fdf9', border: '1px solid rgba(15, 23, 42, 0.09)',
                   color: '#065f46', fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                 }}>
                   <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600 }}>
@@ -1608,7 +1609,7 @@ export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ curr
                   value={couponInput}
                   onChange={e => setCouponInput(e.target.value.toUpperCase())}
                   style={{
-                    flex: 1, padding: '9px 12px', borderRadius: 10, border: '1px solid #cfe0da',
+                    flex: 1, padding: '9px 12px', borderRadius: 10, border: '1px solid rgba(15, 23, 42, 0.09)',
                     fontSize: 13, fontFamily: FONT, outline: 'none',
                   }}
                 />
@@ -1635,7 +1636,7 @@ export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ curr
                     type="button"
                     onClick={() => handleApplyCoupon(c.code)}
                     style={{
-                      border: '1px dashed #0f766e', background: '#f0fdf9', color: '#0f766e',
+                      border: '1px dashed rgba(15, 23, 42, 0.24)', background: '#f8fafc', color: '#0f766e',
                       padding: '3px 8px', borderRadius: 6, fontSize: 11, fontWeight: 600, cursor: 'pointer',
                     }}
                   >
@@ -1667,7 +1668,7 @@ export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ curr
                 onChange={e => setPatientPhone(e.target.value)}
                 placeholder="+919876543210"
                 style={{
-                  width: '100%', padding: '10px 14px', borderRadius: 10, border: '1px solid #cfe0da',
+                  width: '100%', padding: '10px 14px', borderRadius: 10, border: '1px solid rgba(15, 23, 42, 0.09)',
                   font: `500 14px ${FONT}`, outline: 'none', background: '#f8faf9',
                 }}
               />
@@ -1718,7 +1719,7 @@ export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ curr
                   disabled={booking || !selectedDoctorId || !selectedSlotId}
                   style={{
                     display: 'inline-flex', alignItems: 'center', gap: 8, padding: '12px 18px',
-                    borderRadius: 12, border: '1.5px dashed #0f766e', color: '#0f766e', background: '#f0fdf9',
+                    borderRadius: 12, border: '1.5px dashed rgba(15, 23, 42, 0.24)', color: '#0b3f3a', background: '#f8fafc',
                     font: `600 13px ${FONT}`, cursor: (booking || !selectedSlotId) ? 'not-allowed' : 'pointer', minHeight: 46,
                     opacity: (booking || !selectedSlotId) ? 0.6 : 1,
                   }}

@@ -102,7 +102,7 @@ Verified Telehealth Medical Summary
       style={{
         position: 'fixed',
         inset: 0,
-        backgroundColor: 'rgba(11, 63, 58, 0.65)',
+        backgroundColor: 'rgba(15, 23, 42, 0.55)',
         backdropFilter: 'blur(6px)',
         zIndex: 10000,
         display: 'flex',
@@ -121,11 +121,12 @@ Verified Telehealth Medical Summary
           borderRadius: '24px',
           width: '100%',
           maxWidth: '720px',
-          maxHeight: '90vh',
+          maxHeight: '90dvh',
+          margin: 'auto',
           display: 'flex',
           flexDirection: 'column',
-          boxShadow: '0 20px 60px rgba(15, 118, 110, 0.25)',
-          border: '1px solid #d9ece7',
+          boxShadow: '0 20px 60px rgba(15, 23, 42, 0.22)',
+          border: '1px solid rgba(15, 23, 42, 0.09)',
           overflow: 'hidden',
           animation: 'fadeInUp 0.25s ease-out',
         }}
@@ -140,6 +141,7 @@ Verified Telehealth Medical Summary
             alignItems: 'flex-start',
             justifyContent: 'space-between',
             position: 'relative',
+            flexShrink: 0,
           }}
         >
           <div>
@@ -223,7 +225,7 @@ Verified Telehealth Medical Summary
         </div>
 
         {/* Content Body */}
-        <div style={{ flex: 1, overflowY: 'auto', padding: '24px 28px' }}>
+        <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '24px 28px' }}>
           {loading ? (
             <div style={{ textAlign: 'center', padding: '40px 0', color: '#52736d' }}>
               <Loader2 size={32} className="animate-spin" style={{ margin: '0 auto 12px', color: '#0f766e' }} />
@@ -237,7 +239,7 @@ Verified Telehealth Medical Summary
                     backgroundColor: '#f0fdf9',
                     borderRadius: '16px',
                     padding: '16px 20px',
-                    border: '1px solid #ccfbf1',
+                    border: '1px solid rgba(15, 23, 42, 0.09)',
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#0f766e', fontWeight: 700, fontSize: '14px', marginBottom: '6px' }}>
@@ -256,7 +258,7 @@ Verified Telehealth Medical Summary
                   backgroundColor: '#f5faf8',
                   borderRadius: '16px',
                   padding: '16px 20px',
-                  border: '1px solid #d9ece7',
+                  border: '1px solid rgba(15, 23, 42, 0.09)',
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#0f766e', fontWeight: 700, fontSize: '14px', marginBottom: '6px' }}>
@@ -274,7 +276,7 @@ Verified Telehealth Medical Summary
                   backgroundColor: '#ffffff',
                   borderRadius: '16px',
                   padding: '16px 20px',
-                  border: '1px solid #e2ece9',
+                  border: '1px solid rgba(15, 23, 42, 0.09)',
                   boxShadow: '0 2px 10px rgba(15, 118, 110, 0.04)',
                 }}
               >
@@ -349,12 +351,13 @@ Verified Telehealth Medical Summary
           style={{
             padding: '18px 28px',
             backgroundColor: '#f8fafc',
-            borderTop: '1px solid #e2ece9',
+            borderTop: '1px solid rgba(15, 23, 42, 0.09)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
             flexWrap: 'wrap',
             gap: '12px',
+            flexShrink: 0,
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>

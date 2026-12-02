@@ -379,7 +379,7 @@ export const MyPrescriptions: React.FC = () => {
                     {rx.notes && (
                       <div style={{
                         marginTop: '10px', padding: '10px 12px', borderRadius: '10px',
-                        backgroundColor: '#eaf6f2', border: '1px solid #d9ece7',
+                        backgroundColor: '#eaf6f2', border: '1px solid rgba(15, 23, 42, 0.09)',
                         fontSize: '13px', color: '#0b3f3a',
                       }}>
                         <strong>Notes:</strong> {rx.notes}
@@ -418,7 +418,7 @@ export const MyPrescriptions: React.FC = () => {
                           padding: '12px 14px',
                           borderRadius: 12,
                           backgroundColor: '#ecfdf5',
-                          border: '1px solid #a7f3d0',
+                          border: '1px solid rgba(15, 23, 42, 0.09)',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'space-between',
@@ -444,7 +444,7 @@ export const MyPrescriptions: React.FC = () => {
                           <span style={{
                             fontSize: 12, fontWeight: 500, color: '#065f46',
                             padding: '6px 12px', background: '#ffffff',
-                            border: '1px solid #a7f3d0', borderRadius: 10,
+                            border: '1px solid rgba(15, 23, 42, 0.09)', borderRadius: 10,
                           }}>
                             Follow-up booked
                           </span>
@@ -500,7 +500,7 @@ export const MyPrescriptions: React.FC = () => {
                             className="btn hover-lift"
                             style={{
                               background: '#f3faf8', color: '#0f766e',
-                              border: '1px solid #d7e8e5', fontSize: 13, fontWeight: 600,
+                              border: '1px solid rgba(15, 23, 42, 0.09)', fontSize: 13, fontWeight: 600,
                               padding: '8px 14px', borderRadius: 9999, cursor: 'pointer',
                               display: 'inline-flex', alignItems: 'center', gap: 6,
                             }}
@@ -543,8 +543,8 @@ export const MyPrescriptions: React.FC = () => {
                             disabled={ordering === rx.id}
                             className="hover-lift"
                             style={{
-                              background: 'transparent', color: '#0f766e',
-                              border: '1px solid #0f766e', fontSize: 13, fontWeight: 600,
+                              background: 'transparent', color: '#0b3f3a',
+                              border: '1px solid rgba(15, 23, 42, 0.16)', fontSize: 13, fontWeight: 600,
                               padding: '8px 14px', borderRadius: 9999,
                               cursor: ordering === rx.id ? 'not-allowed' : 'pointer',
                               display: 'inline-flex', alignItems: 'center', gap: 6,

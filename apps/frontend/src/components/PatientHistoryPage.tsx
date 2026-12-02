@@ -38,7 +38,7 @@ function formatSlot(iso?: string): string {
 
 function statusChipColors(status: Appointment['status']): { bg: string; fg: string; border: string } {
   switch (status) {
-    case 'COMPLETED': return { bg: '#ecfdf5', fg: '#065f46', border: '#a7f3d0' };
+    case 'COMPLETED': return { bg: '#ecfdf5', fg: '#065f46', border: 'rgba(15, 23, 42, 0.09)' };
     case 'BOOKED':
     case 'CONFIRMED': return { bg: '#eff6ff', fg: '#1e3a8a', border: '#bfdbfe' };
     case 'CANCELLED': return { bg: '#fef2f2', fg: '#991b1b', border: '#fecaca' };
@@ -188,7 +188,7 @@ export const PatientHistoryPage: React.FC = () => {
                 style={{
                   padding: '14px 16px',
                   background: '#ffffff',
-                  border: '1px solid #e3eceb',
+                  border: '1px solid rgba(15, 23, 42, 0.09)',
                   borderRadius: 14,
                 }}
               >
@@ -211,7 +211,7 @@ export const PatientHistoryPage: React.FC = () => {
           {timeline.length === 0 && (
             <div style={{
               padding: '32px 24px', textAlign: 'center', color: '#8aa39d',
-              background: '#ffffff', border: '1px dashed #e3eceb', borderRadius: 14,
+              background: '#ffffff', border: '1px dashed rgba(15, 23, 42, 0.16)', borderRadius: 14,
             }}>
               Your care history will show up here once you have your first consultation.
             </div>
@@ -229,7 +229,7 @@ export const PatientHistoryPage: React.FC = () => {
                   key={appt.id}
                   style={{
                     background: '#ffffff',
-                    border: '1px solid #e3eceb',
+                    border: '1px solid rgba(15, 23, 42, 0.09)',
                     borderRadius: 14,
                     padding: '16px 18px',
                     display: 'flex',
@@ -265,7 +265,7 @@ export const PatientHistoryPage: React.FC = () => {
                             fontSize: 11, fontWeight: 500,
                             padding: '2px 8px', borderRadius: 999,
                             background: '#ecfdf5', color: '#047857',
-                            border: '1px solid #a7f3d0',
+                            border: '1px solid rgba(15, 23, 42, 0.09)',
                           }}>
                             Follow-up
                           </span>
@@ -316,7 +316,7 @@ export const PatientHistoryPage: React.FC = () => {
                   {/* Prescriptions summary inside the visit row */}
                   {signedRx.length > 0 && (
                     <div style={{
-                      background: '#f6fbf9', border: '1px solid #d9ece7',
+                      background: '#f6fbf9', border: '1px solid rgba(15, 23, 42, 0.09)',
                       borderRadius: 10, padding: '10px 12px',
                     }}>
                       {signedRx.map(rx => (
@@ -357,7 +357,7 @@ export const PatientHistoryPage: React.FC = () => {
                         padding: '6px 12px',
                         background: '#ffffff',
                         color: '#0f766e',
-                        border: '1px solid #d9ece7',
+                        border: '1px solid rgba(15, 23, 42, 0.09)',
                         borderRadius: 10,
                         fontSize: 12,
                         fontWeight: 500,
@@ -380,7 +380,7 @@ export const PatientHistoryPage: React.FC = () => {
                           padding: '6px 12px',
                           background: '#ffffff',
                           color: '#0f766e',
-                          border: '1px solid #d9ece7',
+                          border: '1px solid rgba(15, 23, 42, 0.09)',
                           borderRadius: 10,
                           fontSize: 12,
                           fontWeight: 500,
@@ -436,7 +436,7 @@ export const PatientHistoryPage: React.FC = () => {
                             padding: '6px 12px',
                             background: '#f0fdf4',
                             color: '#166534',
-                            border: '1px solid #bbf7d0',
+                            border: '1px solid rgba(15, 23, 42, 0.09)',
                             borderRadius: 10,
                             fontSize: 12,
                             fontWeight: 600,

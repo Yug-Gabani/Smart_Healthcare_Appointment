@@ -209,7 +209,7 @@ export const MyAppointments: React.FC = () => {
       {actionBanner && (
         <div style={{
           marginBottom: '20px', padding: '12px 16px', borderRadius: '12px',
-          backgroundColor: '#ecfdf5', border: '1px solid #a7f3d0', color: '#065f46',
+          backgroundColor: '#ecfdf5', border: '1px solid rgba(15, 23, 42, 0.09)', color: '#065f46',
           fontSize: '13.5px', fontWeight: 600, display: 'flex', justifyContent: 'space-between', alignItems: 'center',
         }}>
           <span>{actionBanner}</span>
@@ -219,7 +219,7 @@ export const MyAppointments: React.FC = () => {
 
       <div style={{
         display: 'flex', gap: '8px', marginBottom: '24px',
-        borderBottom: '1px solid #d9ece7', paddingBottom: '2px',
+        borderBottom: '1px solid rgba(15, 23, 42, 0.09)', paddingBottom: '2px',
       }}>
         {([
           { k: 'upcoming', label: `Upcoming (${counts.upcoming})` },
@@ -323,7 +323,7 @@ export const MyAppointments: React.FC = () => {
                     <div style={{
                       display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                       flexWrap: 'wrap', gap: '12px',
-                      borderBottom: '1px solid #d9ece7',
+                      borderBottom: '1px solid rgba(15, 23, 42, 0.09)',
                       paddingBottom: '16px', marginBottom: '16px',
                     }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
@@ -370,7 +370,7 @@ export const MyAppointments: React.FC = () => {
                               fontWeight: 600,
                               color: appt.queueStatus === 'WAITING' || appt.queueStatus === 'DOCTOR_READY' || appt.queueStatus === 'CLAIMED' ? '#0f766e' : '#475569',
                               backgroundColor: appt.queueStatus === 'WAITING' || appt.queueStatus === 'DOCTOR_READY' || appt.queueStatus === 'CLAIMED' ? '#ccfbf1' : '#f1f5f9',
-                              border: '1px solid rgba(15, 118, 110, 0.2)',
+                              border: '1px solid rgba(15, 23, 42, 0.09)',
                             }}
                           >
                             {queueBadgeLabel(appt.queueStatus)}
@@ -401,7 +401,7 @@ export const MyAppointments: React.FC = () => {
                       backgroundColor: '#eaf6f2',
                       padding: '14px 18px', borderRadius: '12px',
                       marginBottom: '14px', fontSize: '13px',
-                      border: '1px solid #d9ece7',
+                      border: '1px solid rgba(15, 23, 42, 0.09)',
                     }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <Clock size={16} color="#0f766e" />
@@ -433,17 +433,17 @@ export const MyAppointments: React.FC = () => {
                       </div>
                     )}
                     {!details.isPast && details.key !== 'CANCELLED' && (appt.eligibleForWaitingRoom || appt.queueStatus === 'CHECK_IN_OPEN') && !appt.checkedInAt && (
-                      <div style={{ padding: '10px 14px', marginBottom: 12, borderRadius: '10px', border: '1px solid #5eead4', background: '#f0fdfa', color: '#0f766e', fontSize: 13, fontWeight: 500 }}>
+                      <div style={{ padding: '10px 14px', marginBottom: 12, borderRadius: '10px', border: '1px solid rgba(15, 23, 42, 0.09)', background: '#f0fdfa', color: '#0f766e', fontSize: 13, fontWeight: 500 }}>
                         Check-in is open! Click <strong>Check in</strong> below to join the doctor&apos;s waiting queue.
                       </div>
                     )}
                     {appt.queueStatus === 'WAITING' && (
-                      <div style={{ padding: '10px 14px', marginBottom: 12, borderRadius: '10px', border: '1px solid #99f6e4', background: '#f0fdfa', color: '#115e59', fontSize: 13 }}>
+                      <div style={{ padding: '10px 14px', marginBottom: 12, borderRadius: '10px', border: '1px solid rgba(15, 23, 42, 0.09)', background: '#f0fdfa', color: '#115e59', fontSize: 13 }}>
                         You are checked in and in the waiting queue for the doctor.
                       </div>
                     )}
                     {(appt.queueStatus === 'DOCTOR_READY' || appt.queueStatus === 'CLAIMED') && (
-                      <div style={{ padding: '10px 14px', marginBottom: 12, borderRadius: '10px', border: '1px solid #86efac', background: '#f0fdf4', color: '#166534', fontSize: 13, fontWeight: 600 }}>
+                      <div style={{ padding: '10px 14px', marginBottom: 12, borderRadius: '10px', border: '1px solid rgba(15, 23, 42, 0.09)', background: '#f0fdf4', color: '#166534', fontSize: 13, fontWeight: 600 }}>
                         Your doctor is ready. Join the consultation now.
                       </div>
                     )}

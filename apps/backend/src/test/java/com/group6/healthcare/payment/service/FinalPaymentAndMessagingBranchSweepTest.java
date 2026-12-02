@@ -398,4 +398,18 @@ class FinalPaymentAndMessagingBranchSweepTest {
         emailSvc.onPaymentSuccess(new PaymentSuccessEvent(
                 UUID.randomUUID(), "p@e.com", "P", "D", 50000L, "INR", "pay_err1", "order_test_err1", Instant.now(), "+9199", "10 AM"));
     }
+
+    @Test
+    void coversPaymentServiceRazorpayClientInitCatchBlocks(@org.junit.jupiter.api.io.TempDir java.nio.file.Path tempDir) throws Exception {
+        PaymentService paySvc = org.mockito.Mockito.spy(new PaymentService(
+                mock(PaymentOrderRepository.class), mock(UserRepository.class),
+                mock(DoctorRepository.class), new PdfReceiptGeneratorService(),
+                new PaymentReceiptEmailService()));
+        doThrow(new com.razorpay.RazorpayException("init boom"))
+                .when(paySvc).createRazorpayClient(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString());
+        java.io.File validYml = tempDir.resolve("rzp.yml").toFile();
+        java.nio.file.Files.writeString(validYml.toPath(), "razorpay:\n  key-id: rzp_err_1\n  key-secret: sec_err_1\n");
+        paySvc.refreshCredentialsFromFiles(new java.io.File[] { validYml }, new java.io.File[0]);
+        paySvc.setCredentials("rzp_live_err", "sec");
+    }
 }

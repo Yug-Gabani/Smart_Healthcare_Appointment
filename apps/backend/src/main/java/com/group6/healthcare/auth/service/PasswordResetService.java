@@ -367,8 +367,12 @@ public class PasswordResetService {
     }
 
     private String sha256(String input) {
+        return sha256(input, "SHA-256");
+    }
+
+    String sha256(String input, String algorithm) {
         try {
-            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            MessageDigest md = MessageDigest.getInstance(algorithm);
             byte[] digest = md.digest(input.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(digest);
         } catch (NoSuchAlgorithmException e) {

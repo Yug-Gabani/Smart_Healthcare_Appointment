@@ -19,7 +19,7 @@ export const SafetyDisclaimer: React.FC = () => {
 
       <div style={{ display: 'grid', gap: '20px' }}>
         {/* Principle 1 */}
-        <div className="card" style={{ padding: '28px', borderLeft: '4px solid var(--primary)' }}>
+        <div className="card" style={{ padding: '28px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '10px' }}>
             <Database size={24} color="var(--primary)" />
             <h2 style={{ fontSize: '18px', fontWeight: 600, color: 'var(--ink)' }}>
@@ -32,7 +32,7 @@ export const SafetyDisclaimer: React.FC = () => {
         </div>
 
         {/* Principle 2 */}
-        <div className="card" style={{ padding: '28px', borderLeft: '4px solid var(--accent-warm)' }}>
+        <div className="card" style={{ padding: '28px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '10px' }}>
             <FileCheck2 size={24} color="var(--accent-warm)" />
             <h2 style={{ fontSize: '18px', fontWeight: 600, color: 'var(--ink)' }}>
@@ -45,7 +45,7 @@ export const SafetyDisclaimer: React.FC = () => {
         </div>
 
         {/* Principle 3 */}
-        <div className="card" style={{ padding: '28px', borderLeft: '4px solid var(--success)' }}>
+        <div className="card" style={{ padding: '28px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '10px' }}>
             <Lock size={24} color="var(--success)" />
             <h2 style={{ fontSize: '18px', fontWeight: 600, color: 'var(--ink)' }}>
@@ -58,7 +58,7 @@ export const SafetyDisclaimer: React.FC = () => {
         </div>
 
         {/* Principle 4 */}
-        <div className="card" style={{ padding: '28px', borderLeft: '4px solid var(--ink)' }}>
+        <div className="card" style={{ padding: '28px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '10px' }}>
             <EyeOff size={24} color="var(--ink)" />
             <h2 style={{ fontSize: '18px', fontWeight: 600, color: 'var(--ink)' }}>

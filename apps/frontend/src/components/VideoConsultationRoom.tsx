@@ -1836,7 +1836,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
             backgroundColor: '#ffffff',
             borderRadius: '24px',
             padding: '36px',
-            border: '1px solid #d9ece7',
+            border: '1px solid rgba(15, 23, 42, 0.09)',
             boxShadow: '0 8px 30px rgba(15,118,110,0.06)',
           }}
         >
@@ -1870,7 +1870,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
             backgroundColor: '#ffffff',
             borderRadius: '24px',
             padding: '40px',
-            border: '1px solid #d9ece7',
+            border: '1px solid rgba(15, 23, 42, 0.09)',
             boxShadow: '0 8px 30px rgba(15,118,110,0.06)',
           }}
         >
@@ -1990,7 +1990,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
               padding: '16px 20px',
               borderRadius: '16px',
               backgroundColor: '#f5faf8',
-              border: '1px solid #d9ece7',
+              border: '1px solid rgba(15, 23, 42, 0.09)',
               textAlign: 'left',
               marginBottom: '28px',
               fontSize: '13px',
@@ -2074,41 +2074,39 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
         <div
           style={{
             backgroundColor: '#ffffff',
-            borderRadius: '24px',
-            padding: '36px',
-            border: '1px solid #d9ece7',
-            boxShadow: '0 8px 30px rgba(15,118,110,0.06)',
+            borderRadius: '20px',
+            padding: '32px',
+            border: '1px solid rgba(15, 23, 42, 0.09)',
+            boxShadow: '0 2px 10px rgba(15, 23, 42, 0.05)',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '20px' }}>
             <div
               style={{
-                width: '48px',
-                height: '48px',
+                width: '44px',
+                height: '44px',
                 borderRadius: '50%',
-                backgroundColor: '#eaf6f2',
-                color: '#059669',
+                backgroundColor: '#f1f5f9',
+                color: '#0f766e',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
-              <CheckCircle2 size={26} />
+              <CheckCircle2 size={24} />
             </div>
             <div>
               <div
                 style={{
-                  fontSize: '11px',
-                  fontWeight: 700,
-                  letterSpacing: '0.08em',
-                  color: '#059669',
-                  textTransform: 'uppercase',
+                  fontSize: '12px',
+                  fontWeight: 600,
+                  color: '#0f766e',
                 }}
               >
-                CONSULTATION CONCLUDED
+                Consultation concluded
               </div>
-              <h1 style={{ fontSize: '22px', fontWeight: 700, color: '#0b3f3a', margin: 0 }}>
-                Clinical Visit Summary & Instructions
+              <h1 style={{ fontSize: '22px', fontWeight: 600, color: '#0b3f3a', margin: 0 }}>
+                Clinical visit summary & instructions
               </h1>
             </div>
           </div>
@@ -2119,8 +2117,9 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
               gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
               gap: '12px',
               padding: '16px',
-              backgroundColor: '#eaf6f2',
-              borderRadius: '16px',
+              backgroundColor: '#f8fafc',
+              border: '1px solid rgba(15, 23, 42, 0.08)',
+              borderRadius: '12px',
               marginBottom: '24px',
               fontSize: '13px',
             }}
@@ -2141,22 +2140,21 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
             {commSummary && (
               <div
                 style={{
-                  backgroundColor: '#f0fdf9',
-                  border: '1px solid #ccfbf1',
-                  borderRadius: '14px',
+                  backgroundColor: '#f8fafc',
+                  border: '1px solid rgba(15, 23, 42, 0.09)',
+                  borderRadius: '12px',
                   padding: '14px 16px',
                 }}
               >
                 <div
                   style={{
-                    fontSize: '11px',
-                    fontWeight: 700,
-                    textTransform: 'uppercase',
+                    fontSize: '12px',
+                    fontWeight: 600,
                     color: '#0f766e',
                     marginBottom: '6px',
                   }}
                 >
-                  Optimal Consultation Summary
+                  Consultation summary
                 </div>
                 <div style={{ fontSize: '14px', color: '#134e48', lineHeight: 1.6, whiteSpace: 'pre-line' }}>
                   {commSummary}
@@ -2164,85 +2162,80 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
               </div>
             )}
 
-            <div style={{ borderLeft: '3px solid #0f766e', paddingLeft: '14px' }}>
+            <div style={{ borderLeft: '2px solid rgba(15, 23, 42, 0.16)', paddingLeft: '14px' }}>
               <div
                 style={{
                   fontSize: '12px',
-                  fontWeight: 700,
-                  textTransform: 'uppercase',
-                  color: '#52736d',
+                  fontWeight: 600,
+                  color: '#475569',
                   marginBottom: '4px',
                 }}
               >
-                1. Chief Complaint & Reported Concerns
+                1. Chief complaint & reported concerns
               </div>
               <div style={{ fontSize: '14px', color: '#0b3f3a', lineHeight: 1.6 }}>
                 {session.summaryChiefComplaint || appointment?.chiefComplaint || 'Reported medical concern.'}
               </div>
             </div>
 
-            <div style={{ borderLeft: '3px solid #0f766e', paddingLeft: '14px' }}>
+            <div style={{ borderLeft: '2px solid rgba(15, 23, 42, 0.16)', paddingLeft: '14px' }}>
               <div
                 style={{
                   fontSize: '12px',
-                  fontWeight: 700,
-                  textTransform: 'uppercase',
-                  color: '#52736d',
+                  fontWeight: 600,
+                  color: '#475569',
                   marginBottom: '4px',
                 }}
               >
-                2. Clinical Observations & Recorded Vitals
+                2. Clinical observations & recorded vitals
               </div>
               <div style={{ fontSize: '14px', color: '#0b3f3a', lineHeight: 1.6 }}>
                 {obsText || 'No additional clinical observations recorded.'}
               </div>
             </div>
 
-            <div style={{ borderLeft: '3px solid #0f766e', paddingLeft: '14px' }}>
+            <div style={{ borderLeft: '2px solid rgba(15, 23, 42, 0.16)', paddingLeft: '14px' }}>
               <div
                 style={{
                   fontSize: '12px',
-                  fontWeight: 700,
-                  textTransform: 'uppercase',
-                  color: '#52736d',
+                  fontWeight: 600,
+                  color: '#475569',
                   marginBottom: '4px',
                 }}
               >
-                3. Doctor's Medical Advice & Treatment Plan
+                3. Doctor's medical advice & treatment plan
               </div>
               <div style={{ fontSize: '14px', color: '#0b3f3a', lineHeight: 1.6 }}>
                 {session.summaryDoctorAdvice || 'Follow medical guidance provided.'}
               </div>
             </div>
 
-            <div style={{ borderLeft: '3px solid #0f766e', paddingLeft: '14px' }}>
+            <div style={{ borderLeft: '2px solid rgba(15, 23, 42, 0.16)', paddingLeft: '14px' }}>
               <div
                 style={{
                   fontSize: '12px',
-                  fontWeight: 700,
-                  textTransform: 'uppercase',
-                  color: '#52736d',
+                  fontWeight: 600,
+                  color: '#475569',
                   marginBottom: '4px',
                 }}
               >
-                4. Prescribed Medications & Actions
+                4. Prescribed medications & actions
               </div>
               <div style={{ fontSize: '14px', color: '#0b3f3a', lineHeight: 1.6 }}>
                 {session.summaryPrescribedActions || 'Digital prescription provided in patient portal.'}
               </div>
             </div>
 
-            <div style={{ borderLeft: '3px solid #d97706', paddingLeft: '14px' }}>
+            <div style={{ borderLeft: '2px solid #d97706', paddingLeft: '14px' }}>
               <div
                 style={{
                   fontSize: '12px',
-                  fontWeight: 700,
-                  textTransform: 'uppercase',
+                  fontWeight: 600,
                   color: '#d97706',
                   marginBottom: '4px',
                 }}
               >
-                5. Follow-Up Instructions & Warning Signs
+                5. Follow-up instructions & warning signs
               </div>
               <div style={{ fontSize: '14px', color: '#0b3f3a', lineHeight: 1.6 }}>
                 {session.summaryFollowUp || 'Follow up with clinician if symptoms do not improve.'}
@@ -2266,19 +2259,42 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
   // Active Live Video Consultation Suite
   return (
     <div
+      className="vcr-active-shell"
       style={{
         maxWidth: '1500px',
         margin: '0 auto',
         padding: '12px 18px',
-        height: '100vh',
-        maxHeight: '100vh',
-        overflow: 'hidden',
         display: 'flex',
         flexDirection: 'column',
         gap: '12px',
         boxSizing: 'border-box',
       }}
     >
+      <style>{`
+        .vcr-active-shell {
+          height: 100dvh;
+          max-height: 100dvh;
+          overflow: hidden;
+        }
+        .vcr-main-grid {
+          flex: 1;
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) 380px;
+          gap: 16px;
+          min-height: 0;
+        }
+        @media (max-width: 960px), (max-height: 620px) {
+          .vcr-active-shell {
+            height: auto;
+            max-height: none;
+            min-height: 100dvh;
+            overflow-y: auto;
+          }
+          .vcr-main-grid {
+            grid-template-columns: minmax(0, 1fr);
+          }
+        }
+      `}</style>
       {/* Top Header Bar */}
       <header
         style={{
@@ -2288,7 +2304,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
           padding: '12px 24px',
           backgroundColor: '#ffffff',
           borderRadius: '18px',
-          border: '1px solid #d9ece7',
+          border: '1px solid rgba(15, 23, 42, 0.09)',
           boxShadow: '0 2px 10px rgba(15,118,110,0.04)',
         }}
       >
@@ -2497,15 +2513,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
       </header>
 
       {/* Main Consultation Stage */}
-      <div
-        style={{
-          flex: 1,
-          display: 'grid',
-          gridTemplateColumns: 'minmax(0, 1fr) 380px',
-          gap: '16px',
-          minHeight: 0,
-        }}
-      >
+      <div className="vcr-main-grid">
         {/* Left: Video Tiles Stage */}
         <div
           style={{
@@ -2517,7 +2525,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
             justifyContent: 'space-between',
             position: 'relative',
             overflow: 'hidden',
-            border: '1px solid #1c3d37',
+            border: '1px solid rgba(255, 255, 255, 0.12)',
           }}
         >
           {mediaNotice && (
@@ -2574,7 +2582,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                border: '1px solid #234842',
+                border: '1px solid rgba(255, 255, 255, 0.12)',
               }}
             >
               <video
@@ -2656,7 +2664,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                border: '1px solid #234842',
+                border: '1px solid rgba(255, 255, 255, 0.12)',
               }}
             >
               <video
@@ -2985,18 +2993,19 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
           style={{
             backgroundColor: '#ffffff',
             borderRadius: '22px',
-            border: '1px solid #d9ece7',
+            border: '1px solid rgba(15, 23, 42, 0.09)',
             display: 'flex',
             flexDirection: 'column',
             overflow: 'hidden',
-            boxShadow: '0 4px 20px rgba(15,118,110,0.05)',
+            minHeight: 0,
+            boxShadow: '0 4px 20px rgba(15, 23, 42, 0.05)',
           }}
         >
           {/* Tabs */}
           <div
             style={{
               display: 'flex',
-              borderBottom: '1px solid #d9ece7',
+              borderBottom: '1px solid rgba(15, 23, 42, 0.09)',
               backgroundColor: '#f5faf8',
             }}
           >
@@ -3111,7 +3120,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
                       style={{
                         whiteSpace: 'nowrap',
                         backgroundColor: '#ffffff',
-                        border: '1px solid #d9ece7',
+                        border: '1px solid rgba(15, 23, 42, 0.09)',
                         borderRadius: '9999px',
                         padding: '3px 10px',
                         fontSize: '11px',
@@ -3171,7 +3180,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
                           color: isSelf ? '#ffffff' : '#0b3f3a',
                           padding: '8px 12px',
                           borderRadius: '12px',
-                          border: isSelf ? 'none' : '1px solid #d9ece7',
+                          border: isSelf ? 'none' : '1px solid rgba(15, 23, 42, 0.09)',
                           fontSize: '13px',
                           lineHeight: 1.4,
                         }}
@@ -3204,7 +3213,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
                 }}
                 style={{
                   padding: '12px',
-                  borderTop: '1px solid #d9ece7',
+                  borderTop: '1px solid rgba(15, 23, 42, 0.09)',
                   display: 'flex',
                   gap: '8px',
                 }}
@@ -3218,7 +3227,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
                     flex: 1,
                     padding: '9px 12px',
                     borderRadius: '10px',
-                    border: '1px solid #d9ece7',
+                    border: '1px solid rgba(15, 23, 42, 0.09)',
                     fontSize: '13px',
                     outline: 'none',
                   }}
@@ -3253,7 +3262,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
                 style={{
                   padding: '10px 14px',
                   backgroundColor: isTranscribing ? '#e6f7f2' : '#f8fafc',
-                  borderBottom: '1px solid #d9ece7',
+                  borderBottom: '1px solid rgba(15, 23, 42, 0.09)',
                   fontSize: '11px',
                   display: 'flex',
                   alignItems: 'center',
@@ -3345,7 +3354,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
                       style={{
                         whiteSpace: 'nowrap',
                         backgroundColor: '#ffffff',
-                        border: '1px solid #d9ece7',
+                        border: '1px solid rgba(15, 23, 42, 0.09)',
                         borderRadius: '9999px',
                         padding: '3px 9px',
                         fontSize: '10px',
@@ -3400,7 +3409,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
                           key={entry.id}
                           style={{
                             backgroundColor: isDoc ? '#f0fdf4' : '#f8fafc',
-                            border: `1px solid ${isDoc ? '#bbf7d0' : '#e2e8f0'}`,
+                            border: `1px solid ${isDoc ? 'rgba(15, 23, 42, 0.09)' : '#e2e8f0'}`,
                             borderRadius: '12px',
                             padding: '10px 12px',
                             fontSize: '13px',
@@ -3468,7 +3477,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
                 }}
                 style={{
                   padding: '12px',
-                  borderTop: '1px solid #d9ece7',
+                  borderTop: '1px solid rgba(15, 23, 42, 0.09)',
                   display: 'flex',
                   gap: '8px',
                 }}
@@ -3482,7 +3491,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
                     flex: 1,
                     padding: '9px 12px',
                     borderRadius: '10px',
-                    border: '1px solid #d9ece7',
+                    border: '1px solid rgba(15, 23, 42, 0.09)',
                     fontSize: '13px',
                     outline: 'none',
                   }}
@@ -3515,6 +3524,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
             <div
               style={{
                 flex: 1,
+                minHeight: 0,
                 padding: '16px',
                 overflowY: 'auto',
                 display: 'flex',
@@ -3537,7 +3547,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
                       width: '100%',
                       padding: '6px 10px',
                       borderRadius: '8px',
-                      border: '1px solid #d9ece7',
+                      border: '1px solid rgba(15, 23, 42, 0.09)',
                       fontSize: '12px',
                       marginTop: '2px',
                       boxSizing: 'border-box',
@@ -3555,7 +3565,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
                       width: '100%',
                       padding: '6px 10px',
                       borderRadius: '8px',
-                      border: '1px solid #d9ece7',
+                      border: '1px solid rgba(15, 23, 42, 0.09)',
                       fontSize: '12px',
                       marginTop: '2px',
                       boxSizing: 'border-box',
@@ -3575,7 +3585,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
                     width: '100%',
                     padding: '6px 10px',
                     borderRadius: '8px',
-                    border: '1px solid #d9ece7',
+                    border: '1px solid rgba(15, 23, 42, 0.09)',
                     fontSize: '12px',
                     marginTop: '2px',
                     boxSizing: 'border-box',
@@ -3596,7 +3606,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
                     width: '100%',
                     padding: '8px 10px',
                     borderRadius: '8px',
-                    border: '1px solid #d9ece7',
+                    border: '1px solid rgba(15, 23, 42, 0.09)',
                     fontSize: '12px',
                     marginTop: '4px',
                     fontFamily: 'inherit',
@@ -3619,7 +3629,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
                     width: '100%',
                     padding: '7px 10px',
                     borderRadius: '8px',
-                    border: '1px solid #d9ece7',
+                    border: '1px solid rgba(15, 23, 42, 0.09)',
                     fontSize: '12px',
                     marginTop: '4px',
                     boxSizing: 'border-box',
@@ -3640,7 +3650,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
                     width: '100%',
                     padding: '7px 10px',
                     borderRadius: '8px',
-                    border: '1px solid #d9ece7',
+                    border: '1px solid rgba(15, 23, 42, 0.09)',
                     fontSize: '12px',
                     marginTop: '4px',
                     boxSizing: 'border-box',
@@ -3660,12 +3670,13 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
               position: 'fixed',
               inset: 0,
               zIndex: 100,
-              backgroundColor: 'rgba(11, 31, 28, 0.65)',
+              backgroundColor: 'rgba(15, 23, 42, 0.65)',
               backdropFilter: 'blur(4px)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               padding: '20px',
+              overflowY: 'auto',
             }}
           >
             <motion.div
@@ -3678,10 +3689,11 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
                 padding: '32px',
                 maxWidth: '640px',
                 width: '100%',
-                maxHeight: '90vh',
+                maxHeight: '90dvh',
                 overflowY: 'auto',
+                margin: 'auto',
                 boxShadow: '0 20px 50px rgba(0,0,0,0.2)',
-                border: '1px solid #d9ece7',
+                border: '1px solid rgba(15, 23, 42, 0.09)',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
@@ -3702,7 +3714,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
                   backgroundColor: '#f5faf8',
                   borderRadius: '16px',
                   padding: '16px',
-                  border: '1px solid #d9ece7',
+                  border: '1px solid rgba(15, 23, 42, 0.09)',
                   marginBottom: '24px',
                   fontSize: '13px',
                   display: 'flex',
@@ -3781,7 +3793,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
                   onClick={handleEndConsultation}
                   disabled={isEnding}
                   className="btn btn-primary hover-lift"
-                  style={{ backgroundColor: '#059669', borderColor: '#059669' }}
+                  style={{ backgroundColor: '#059669', borderColor: 'transparent' }}
                 >
                   {isEnding ? (
                     <>
