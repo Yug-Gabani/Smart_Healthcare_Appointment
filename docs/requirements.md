@@ -151,11 +151,3 @@ Each requirement is tagged **MoSCoW**:
 | **Outbox** | Transactional outbox pattern (`payment_outbox`) persisting events atomically with payment updates |
 
 ---
-
-## 7. References
-
-- **Live Web App:** [https://smart-healthcare-appointment-wheat.vercel.app](https://smart-healthcare-appointment-wheat.vercel.app)
-- **GitHub Repository:** `github.com/Yug-Gabani/Smart_Healthcare_Appointment`
-- **Architecture & Design Docs:** [system-design.md](system-design.md) · [object-design.md](object-design.md) · [design-document.md](design-document.md) · [sprint-details.md](sprint-details.md)
-- **Requirements Traceability & Gaps:** [use-cases.md](use-cases.md) · [user-stories.md](user-stories.md) · [known-gaps.md](known-gaps.md)
-- **Testing & QA Reports:** [unit-test-report.md](testing/unit-test-report.md) · [white-box-test-report.md](testing/white-box-test-report.md) · [mutation-test-report.md](testing/mutation-test-report.md) · [system-test-cases.md](testing/system-test-cases.md) · [gui-test-cases.md](testing/gui-test-cases.md) · [nfr-test-report.md](testing/nfr-test-report.md)
