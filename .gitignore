@@ -1,5 +1,6 @@
 # ---- Java / Maven ----
 target/
+jacoco.exec
 *.class
 *.jar
 *.war
@@ -41,18 +42,25 @@ logs/
 *.pem
 *.key
 
-# ---- Node / frontend (for later) ----
+# ---- Node / frontend / testing results ----
 node_modules/
 dist/
 build/
 .vite/
 coverage/
+*.lcov
 .stryker-tmp/
+/reports/
 apps/frontend/reports/
+**/reports/mutation/
+test-results/
 apps/frontend/test-results/
 playwright-report/
+blob-report/
+playwright/.cache/
+*.jtl
 
-# ---- Python (ai-service, later) ----
+# ---- Python (ai-service / chatbot) ----
 __pycache__/
 *.pyc
 venv/
@@ -60,8 +68,10 @@ venv/
 .pytest_cache/
 .coverage
 .coverage.*
+coverage.xml
 htmlcov/
 mutants/
+.mutmut-cache
 
 # ---- Archives ----
 *.zip
