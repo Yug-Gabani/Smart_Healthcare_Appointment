@@ -8,6 +8,7 @@ import com.group6.healthcare.clinic.repository.DoctorRepository;
 import com.group6.healthcare.clinic.repository.DoctorScheduleTemplateRepository;
 import com.group6.healthcare.clinic.repository.DoctorSlotRepository;
 import com.group6.healthcare.clinic.repository.HospitalRepository;
+import com.group6.healthcare.clinic.service.SlotGeneratorService;
 import com.group6.healthcare.user.entity.Role;
 import com.group6.healthcare.user.entity.User;
 import com.group6.healthcare.user.repository.UserRepository;
@@ -21,10 +22,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.OffsetDateTime;
-import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 
@@ -147,31 +146,24 @@ public class ClinicSeedRunner {
 
     private static final String DEMO_DOCTOR_PASSWORD = "Password123!";
 
-    private static final List<LocalTime> DAILY_SLOT_TIMES = List.of(
-            LocalTime.of(9, 30),
-            LocalTime.of(10, 30),
-            LocalTime.of(11, 30),
-            LocalTime.of(14, 0),
-            LocalTime.of(15, 30),
-            LocalTime.of(17, 0)
-    );
-
     @Bean
     @org.springframework.core.annotation.Order(2)
     ApplicationRunner clinicSeed(DoctorRepository doctorRepository,
                                  DoctorSlotRepository slotRepository,
                                  DoctorScheduleTemplateRepository templateRepository,
+                                 SlotGeneratorService slotGenerator,
                                  UserRepository userRepository,
                                  HospitalRepository hospitalRepository,
                                  PasswordEncoder passwordEncoder) {
         return args -> seed(doctorRepository, slotRepository, templateRepository,
-                userRepository, hospitalRepository, passwordEncoder);
+                slotGenerator, userRepository, hospitalRepository, passwordEncoder);
     }
 
     @Transactional
     void seed(DoctorRepository doctorRepository,
               DoctorSlotRepository slotRepository,
               DoctorScheduleTemplateRepository templateRepository,
+              SlotGeneratorService slotGenerator,
               UserRepository userRepository,
               HospitalRepository hospitalRepository,
               PasswordEncoder passwordEncoder) {
@@ -240,7 +232,7 @@ public class ClinicSeedRunner {
             if (dirty) doctorRepository.save(doctor);
 
             seedTemplateFor(doctor, templateRepository);
-            seedSlotsFor(doctor, slotRepository);
+            seedSlotsFor(doctor, slotRepository, slotGenerator);
         }
         log.info("Clinic seed completed: {} doctors ensured, {} demo doctor users ({}), slot window regenerated.",
                 DOCTORS.size(), demoUsers, "password: " + DEMO_DOCTOR_PASSWORD);
@@ -305,35 +297,19 @@ public class ClinicSeedRunner {
         }
     }
 
-    private void seedSlotsFor(Doctor doctor, DoctorSlotRepository slotRepository) {
+    /**
+     * Populate concrete slots for a demo doctor ONLY from their saved weekly template
+     * (in the clinic timezone) when they currently have no active future open slots.
+     * Respects any custom weekly template (e.g., Mon–Wed) instead of re-inserting
+     * hardcoded Mon–Fri fallback slots on every restart.
+     */
+    private void seedSlotsFor(Doctor doctor,
+                              DoctorSlotRepository slotRepository,
+                              SlotGeneratorService slotGenerator) {
         OffsetDateTime now = OffsetDateTime.now();
         List<DoctorSlot> existing = slotRepository.findOpenSlots(doctor.getId(), now);
-        if (existing.size() >= DAILY_SLOT_TIMES.size() * 15) {
-            return; // already has a healthy forward window (at least 15 business days)
-        }
-        LocalDate today = LocalDate.now();
-        ZoneId zone = ZoneId.systemDefault();
-        for (int day = 0; day < 45; day++) {
-            LocalDate date = today.plusDays(day);
-            // Saturday and Sunday are holidays by default — do not generate open slots
-            if (date.getDayOfWeek() == java.time.DayOfWeek.SATURDAY || date.getDayOfWeek() == java.time.DayOfWeek.SUNDAY) {
-                continue;
-            }
-            for (LocalTime time : DAILY_SLOT_TIMES) {
-                OffsetDateTime slotAt = date.atTime(time).atZone(zone).toOffsetDateTime();
-                if (slotAt.isBefore(now)) continue;
-                boolean exists = existing.stream().anyMatch(s -> s.getSlotAt().equals(slotAt));
-                if (exists) continue;
-                try {
-                    slotRepository.save(DoctorSlot.builder()
-                            .doctorId(doctor.getId())
-                            .slotAt(slotAt)
-                            .booked(false)
-                            .build());
-                } catch (Exception ignored) {
-                    // unique(doctor_id, slot_at) may race with another startup — skip quietly
-                }
-            }
+        if (existing.isEmpty()) {
+            slotGenerator.ensureHorizon(doctor.getId(), 30);
         }
     }
 
