@@ -14,9 +14,12 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 public class DoctorService {
@@ -64,21 +67,34 @@ public class DoctorService {
     }
 
     /**
-     * Max slots returned per /slots call — the frontend grid only shows ~14
-     * business days
-     * (≈84 slots), so anything more is wasted bandwidth + wasted per-slot Redis
-     * lookups. Cap
-     * shaves /slots latency from ~5s to ~150ms for a doctor with hundreds of open
-     * slots.
+     * Forward horizon returned by /slots — matches DoctorProfileService.SLOT_HORIZON_DAYS
+     * plus a 1-day buffer so timezone offsets never clip the final day.
      */
-    private static final int SLOT_LIST_LIMIT = 120;
+    private static final int SLOT_LIST_HORIZON_DAYS = 31;
 
     @Transactional(readOnly = true)
     public List<SlotResponse> listOpenSlots(UUID doctorId) {
         doctorRepository.findById(doctorId)
                 .orElseThrow(() -> new ResourceNotFoundException("Doctor", doctorId));
-        List<DoctorSlot> slots = slotRepository.findSlotsLimited(
-                doctorId, OffsetDateTime.now(), PageRequest.of(0, SLOT_LIST_LIMIT));
+        OffsetDateTime now = OffsetDateTime.now();
+        OffsetDateTime horizonEnd = now.plusDays(SLOT_LIST_HORIZON_DAYS);
+        List<DoctorSlot> slots = slotRepository.findActiveSlotsBetween(doctorId, now, horizonEnd);
+        if (slots.isEmpty()) {
+            return List.of();
+        }
+
+        // Batch-load all AppointmentWindow rows for this doctor's horizon in a single query
+        // instead of issuing N+1 queries per slot.
+        OffsetDateTime minStart = slots.get(0).getSlotAt().withMinute(0).withSecond(0).withNano(0);
+        OffsetDateTime maxStart = slots.get(slots.size() - 1).getSlotAt().withMinute(0).withSecond(0).withNano(0);
+        Map<Instant, AppointmentWindow> windowsByStart = windowRepository
+                .findByDoctorIdAndWindowStartBetweenOrderByWindowStart(doctorId, minStart, maxStart)
+                .stream()
+                .collect(Collectors.toMap(
+                        w -> w.getWindowStart().toInstant(),
+                        w -> w,
+                        (a, b) -> a));
+
         /*
          * Deliberately skip per-slot Redis getHoldMetadata here — doing one Redis
          * round-trip
@@ -94,12 +110,14 @@ public class DoctorService {
          */
         return slots.stream()
                 .map(s -> {
-                    OffsetDateTime start = s.getSlotAt().withMinute(0).withSecond(0).withNano(0);
-                    AppointmentWindow w = windowRepository.findFirstByDoctorIdAndWindowStart(s.getDoctorId(), start).orElse(null);
+                    Instant hourStart = s.getSlotAt().withMinute(0).withSecond(0).withNano(0).toInstant();
+                    AppointmentWindow w = windowsByStart.get(hourStart);
                     int capacity = w != null ? w.getCapacity() : 6;
                     int count = w != null ? w.getBookedCount() : 0;
-                    return new SlotResponse(s.getId(), s.getDoctorId(), s.getSlotAt(), count >= capacity,
-                            false, false, 0L, capacity, count, Math.max(0, capacity - count));
+                    boolean full = s.isBooked() || count >= capacity;
+                    int remaining = s.isBooked() ? 0 : Math.max(0, capacity - count);
+                    return new SlotResponse(s.getId(), s.getDoctorId(), s.getSlotAt(), full,
+                            false, false, 0L, capacity, count, remaining);
                 })
                 .toList();
     }
@@ -114,9 +132,13 @@ public class DoctorService {
         List<Doctor> approved = doctorRepository.findApprovedOrderByRatingDescFullNameAsc();
         OffsetDateTime now = OffsetDateTime.now();
         for (Doctor doc : approved) {
+            if (templateRepository == null || slotGenerator == null) continue;
+            var templates = templateRepository.findByDoctorIdOrderByDayOfWeekAscStartTimeAsc(doc.getId());
+            if (templates.isEmpty()) continue;
+
             List<DoctorSlot> open = slotRepository.findOpenSlots(doc.getId(), now);
             if (open.size() < 24) {
-                replenishForwardSlots(doc, 30);
+                slotGenerator.ensureHorizon(doc.getId(), 30);
             }
         }
     }
@@ -154,6 +176,8 @@ public class DoctorService {
         List<DoctorResponse.SlotSummary> previews = openSlots.stream()
                 .map(s -> new DoctorResponse.SlotSummary(s.getId(), s.getSlotAt()))
                 .toList();
+        int totalOpen = (int) slotRepository.countActiveOpenSlots(
+                d.getId(), from, from.plusDays(SLOT_LIST_HORIZON_DAYS));
         return new DoctorResponse(
                 d.getId(),
                 d.getFullName(),
@@ -168,6 +192,6 @@ public class DoctorService {
                 d.getConsultationFee(),
                 d.getLanguages(),
                 previews,
-                previews.size());
+                totalOpen);
     }
 }
