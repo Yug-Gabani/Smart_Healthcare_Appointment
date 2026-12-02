@@ -50,6 +50,12 @@ public class PasswordResetService {
     @Value("${app.security.password-reset.validity-minutes:60}")
     private int validityMinutes;
 
+    @Value("${app.security.password-reset.otp-validity-minutes:10}")
+    private int otpValidityMinutes;
+
+    @Value("${app.security.password-reset.instant-reset-enabled:true}")
+    private boolean instantResetEnabled;
+
     public PasswordResetService(UserRepository userRepository,
                                 PasswordResetTokenRepository tokenRepository,
                                 RefreshTokenRepository refreshTokenRepository,
@@ -123,6 +129,103 @@ public class PasswordResetService {
 
         refreshTokenRepository.revokeAllForUser(user.getId());
         log.info("Password reset completed for user id={}", user.getId());
+    }
+
+    /**
+     * Send a 6-digit OTP to the registered user's email. Preserves anti-enumeration
+     * on the response while logging clearly for local/dev testing.
+     */
+    @Transactional
+    public void requestOtpReset(String email) {
+        var userOpt = userRepository.findByEmailIgnoreCase(email);
+        if (userOpt.isEmpty()) {
+            log.warn("Password reset OTP requested for unregistered email '{}'.", email);
+            return;
+        }
+        User user = userOpt.get();
+        if (!user.isEnabled() || user.isDeleted()) {
+            log.info("Password reset OTP requested for deactivated account id={}", user.getId());
+            return;
+        }
+
+        OffsetDateTime now = OffsetDateTime.now();
+        tokenRepository.invalidateActiveTokensForUser(user.getId(), now);
+
+        String otp = String.format("%06d", random.nextInt(1_000_000));
+        PasswordResetToken row = PasswordResetToken.builder()
+                .userId(user.getId())
+                .tokenHash(sha256(user.getId() + ":" + otp))
+                .expiresAt(now.plusMinutes(otpValidityMinutes))
+                .build();
+        tokenRepository.save(row);
+
+        authEmailService.sendPasswordResetOtpEmail(user, otp, otpValidityMinutes);
+    }
+
+    /**
+     * Validate a 6-digit OTP without consuming it yet so the UI can advance to the
+     * new-password step only after OTP verification succeeds.
+     */
+    @Transactional(readOnly = true)
+    public void verifyOtp(String email, String otp) {
+        User user = userRepository.findByEmailIgnoreCase(email)
+                .filter(u -> u.isEnabled() && !u.isDeleted())
+                .orElseThrow(() -> new BusinessRuleException("Invalid or expired OTP"));
+        String hash = sha256(user.getId() + ":" + otp.trim());
+        PasswordResetToken row = tokenRepository.findByTokenHash(hash)
+                .orElseThrow(() -> new BusinessRuleException("Invalid or expired OTP"));
+        if (!row.isUsable()) {
+            throw new BusinessRuleException("Invalid or expired OTP");
+        }
+    }
+
+    /**
+     * Verify the 6-digit OTP, update the password, consume the token, and revoke
+     * all active refresh tokens.
+     */
+    @Transactional
+    public void confirmOtpReset(String email, String otp, String newPassword) {
+        User user = userRepository.findByEmailIgnoreCase(email)
+                .filter(u -> u.isEnabled() && !u.isDeleted())
+                .orElseThrow(() -> new BusinessRuleException("Invalid or expired OTP"));
+        String hash = sha256(user.getId() + ":" + otp.trim());
+        PasswordResetToken row = tokenRepository.findByTokenHash(hash)
+                .orElseThrow(() -> new BusinessRuleException("Invalid or expired OTP"));
+        if (!row.isUsable()) {
+            throw new BusinessRuleException("Invalid or expired OTP");
+        }
+
+        OffsetDateTime now = OffsetDateTime.now();
+        user.setPasswordHash(passwordEncoder.encode(newPassword));
+        userRepository.save(user);
+
+        row.setUsedAt(now);
+        tokenRepository.save(row);
+
+        refreshTokenRepository.revokeAllForUser(user.getId());
+        log.info("Password reset via OTP completed for user id={}", user.getId());
+    }
+
+    /**
+     * Instant password reset path (configurable via app.security.password-reset.instant-reset-enabled).
+     */
+    @Transactional
+    public void instantReset(String email, String newPassword) {
+        if (!instantResetEnabled) {
+            throw new BusinessRuleException("Instant password reset is disabled. Please use Email OTP.");
+        }
+        User user = userRepository.findByEmailIgnoreCase(email)
+                .filter(u -> u.isEnabled() && !u.isDeleted())
+                .orElseThrow(() -> new BusinessRuleException("No active account found for that email"));
+
+        OffsetDateTime now = OffsetDateTime.now();
+        tokenRepository.invalidateActiveTokensForUser(user.getId(), now);
+
+        user.setPasswordHash(passwordEncoder.encode(newPassword));
+        userRepository.save(user);
+
+        refreshTokenRepository.revokeAllForUser(user.getId());
+        log.info("Instant password reset completed for user id={}", user.getId());
     }
 
     // ---------- helpers ----------
