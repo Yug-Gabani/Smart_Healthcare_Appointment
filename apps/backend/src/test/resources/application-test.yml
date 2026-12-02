@@ -30,6 +30,8 @@ spring:
 
 
 app:
+  kafka:
+    enabled: false
   upload:
     dir: ${java.io.tmpdir}/healthcare-test-uploads
   security:

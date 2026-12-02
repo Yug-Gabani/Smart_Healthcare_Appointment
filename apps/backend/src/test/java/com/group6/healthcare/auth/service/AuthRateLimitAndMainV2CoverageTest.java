@@ -241,7 +241,7 @@ class AuthRateLimitAndMainV2CoverageTest {
         ReflectionTestUtils.setField(emailSvc, "mailFrom", "no-reply@pulsecare.app");
         emailSvc.sendPasswordResetOtpEmail(u, "000111", 10);
 
-        // PasswordResetService OTP & instant reset error branches
+        // PasswordResetService OTP (Redis + TTL + fallback) & instant reset error branches
         UserRepository userRepo = mock(UserRepository.class);
         PasswordResetTokenRepository tokRepo = mock(PasswordResetTokenRepository.class);
         RefreshTokenRepository rtRepo = mock(RefreshTokenRepository.class);
@@ -250,7 +250,10 @@ class AuthRateLimitAndMainV2CoverageTest {
         PasswordResetService prSvc = new PasswordResetService(userRepo, tokRepo, rtRepo, encoder, aesMock);
         ReflectionTestUtils.setField(prSvc, "validityMinutes", 60);
         ReflectionTestUtils.setField(prSvc, "otpValidityMinutes", 10);
+        ReflectionTestUtils.setField(prSvc, "otpMaxAttempts", 5);
 
+        prSvc.requestOtpReset(null);
+        prSvc.requestOtpReset("   ");
         when(userRepo.findByEmailIgnoreCase("missing@e.com")).thenReturn(Optional.empty());
         prSvc.requestOtpReset("missing@e.com");
         User disabled = User.builder().id(UUID.randomUUID()).email("off@e.com").enabled(false).isDeleted(false).build();
@@ -260,17 +263,95 @@ class AuthRateLimitAndMainV2CoverageTest {
         when(userRepo.findByEmailIgnoreCase("del@e.com")).thenReturn(Optional.of(deleted));
         prSvc.requestOtpReset("del@e.com");
 
+        assertThatThrownBy(() -> prSvc.verifyOtp(null, "123456")).isInstanceOf(BusinessRuleException.class);
+        assertThatThrownBy(() -> prSvc.verifyOtp("off@e.com", " ")).isInstanceOf(BusinessRuleException.class);
         assertThatThrownBy(() -> prSvc.verifyOtp("off@e.com", "123456")).isInstanceOf(BusinessRuleException.class);
         assertThatThrownBy(() -> prSvc.verifyOtp("del@e.com", "123456")).isInstanceOf(BusinessRuleException.class);
-        when(userRepo.findByEmailIgnoreCase("u@e.com")).thenReturn(Optional.of(u));
-        String otpHash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-                .digest((u.getId() + ":123456").getBytes(StandardCharsets.UTF_8)));
-        when(tokRepo.findByTokenHash(otpHash)).thenReturn(Optional.of(PasswordResetToken.builder()
-                .userId(u.getId()).tokenHash(otpHash).expiresAt(OffsetDateTime.now().minusMinutes(1)).build()));
-        assertThatThrownBy(() -> prSvc.verifyOtp("u@e.com", "123456")).isInstanceOf(BusinessRuleException.class);
+        assertThatThrownBy(() -> prSvc.confirmOtpReset(null, "123456", "New#1234")).isInstanceOf(BusinessRuleException.class);
+        assertThatThrownBy(() -> prSvc.confirmOtpReset("off@e.com", " ", "New#1234")).isInstanceOf(BusinessRuleException.class);
         assertThatThrownBy(() -> prSvc.confirmOtpReset("off@e.com", "123456", "New#1234")).isInstanceOf(BusinessRuleException.class);
         assertThatThrownBy(() -> prSvc.confirmOtpReset("del@e.com", "123456", "New#1234")).isInstanceOf(BusinessRuleException.class);
-        assertThatThrownBy(() -> prSvc.confirmOtpReset("u@e.com", "123456", "New#1234")).isInstanceOf(BusinessRuleException.class);
+
+        // Local fallback expired OTP + user deactivated before confirmOtpReset + >5000 local eviction
+        when(userRepo.findByEmailIgnoreCase("u@e.com")).thenReturn(Optional.of(u));
+        prSvc.requestOtpReset("u@e.com");
+        var otpCaptor = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(aesMock).sendPasswordResetOtpEmail(eq(u), otpCaptor.capture(), eq(10));
+        String issuedOtp = otpCaptor.getValue();
+
+        // Wrong OTP attempts exhaust max attempts (5) in local fallback
+        for (int i = 0; i < 5; i++) {
+            String wrong = "000000".equals(issuedOtp) ? "111111" : "000000";
+            assertThatThrownBy(() -> prSvc.verifyOtp("u@e.com", wrong)).isInstanceOf(BusinessRuleException.class);
+        }
+        assertThatThrownBy(() -> prSvc.verifyOtp("u@e.com", issuedOtp)).isInstanceOf(BusinessRuleException.class);
+
+        // Local expired entry is discarded cleanly
+        prSvc.requestOtpReset("u@e.com");
+        @SuppressWarnings("unchecked")
+        Map<String, Object> localOtpMap = (Map<String, Object>) ReflectionTestUtils.getField(prSvc, "localOtpStore");
+        Object otpEntry = localOtpMap.get("auth:pwd-otp:u@e.com");
+        var otpCtor = otpEntry.getClass().getDeclaredConstructor(String.class, int.class, Instant.class);
+        otpCtor.setAccessible(true);
+        localOtpMap.put("auth:pwd-otp:u@e.com", otpCtor.newInstance("expiredhash", 0, Instant.now().minusSeconds(5)));
+        assertThatThrownBy(() -> prSvc.verifyOtp("u@e.com", "123456")).isInstanceOf(BusinessRuleException.class);
+
+        // Valid OTP in local fallback, then user turns disabled/missing before confirm
+        prSvc.requestOtpReset("u@e.com");
+        verify(aesMock, Mockito.times(3)).sendPasswordResetOtpEmail(eq(u), otpCaptor.capture(), eq(10));
+        String latestOtp = otpCaptor.getValue();
+        when(userRepo.findByEmailIgnoreCase("u@e.com")).thenReturn(Optional.of(disabled)).thenReturn(Optional.of(u));
+        assertThatThrownBy(() -> prSvc.confirmOtpReset("u@e.com", latestOtp, "New#1234")).isInstanceOf(BusinessRuleException.class);
+        when(userRepo.findByEmailIgnoreCase("u@e.com")).thenReturn(Optional.of(deleted)).thenReturn(Optional.of(u));
+        assertThatThrownBy(() -> prSvc.confirmOtpReset("u@e.com", latestOtp, "New#1234")).isInstanceOf(BusinessRuleException.class);
+
+        // >5000 local eviction
+        Instant pastOtp = Instant.now().minusSeconds(5);
+        for (int i = 0; i < 5005; i++) {
+            localOtpMap.put("otp:bulk:" + i, otpCtor.newInstance("h", 0, pastOtp));
+        }
+        when(userRepo.findByEmailIgnoreCase("u@e.com")).thenReturn(Optional.of(u));
+        prSvc.requestOtpReset("u@e.com");
+        assertThat(localOtpMap.size()).isLessThan(100);
+
+        // Redis-backed OTP store: hit, malformed payload, TTL preservation, max-attempts delete, and Redis error fallback
+        StringRedisTemplate otpRedis = mock(StringRedisTemplate.class);
+        @SuppressWarnings("unchecked")
+        ValueOperations<String, String> otpOps = mock(ValueOperations.class);
+        when(otpRedis.opsForValue()).thenReturn(otpOps);
+        ReflectionTestUtils.setField(prSvc, "redisTemplate", otpRedis);
+        prSvc.requestOtpReset("u@e.com");
+        verify(otpOps, Mockito.atLeastOnce()).set(eq("auth:pwd-otp:u@e.com"), anyString(), any(java.time.Duration.class));
+
+        String validRedisHash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                .digest("u@e.com:654321".getBytes(StandardCharsets.UTF_8)));
+        when(otpOps.get("auth:pwd-otp:u@e.com"))
+                .thenReturn(null)
+                .thenReturn("malformed")
+                .thenReturn(":0")
+                .thenReturn("abc:")
+                .thenReturn(validRedisHash + ":0")
+                .thenReturn(validRedisHash + ":0")
+                .thenReturn(validRedisHash + ":4");
+        when(otpRedis.getExpire("auth:pwd-otp:u@e.com")).thenReturn(300L).thenReturn(-1L).thenReturn(null);
+        assertThatThrownBy(() -> prSvc.verifyOtp("u@e.com", "654321")).isInstanceOf(BusinessRuleException.class);
+        assertThatThrownBy(() -> prSvc.verifyOtp("u@e.com", "654321")).isInstanceOf(BusinessRuleException.class);
+        assertThatThrownBy(() -> prSvc.verifyOtp("u@e.com", "654321")).isInstanceOf(BusinessRuleException.class);
+        assertThatThrownBy(() -> prSvc.verifyOtp("u@e.com", "654321")).isInstanceOf(BusinessRuleException.class);
+        prSvc.verifyOtp("u@e.com", "654321"); // hit
+        assertThatThrownBy(() -> prSvc.verifyOtp("u@e.com", "000000")).isInstanceOf(BusinessRuleException.class); // attempt 1
+        assertThatThrownBy(() -> prSvc.verifyOtp("u@e.com", "000000")).isInstanceOf(BusinessRuleException.class); // attempt 5 -> delete
+        verify(otpRedis, Mockito.atLeastOnce()).delete("auth:pwd-otp:u@e.com");
+
+        // Redis failure fallback on set/get/delete
+        Mockito.doThrow(new RuntimeException("redis down")).when(otpOps).set(anyString(), anyString(), any(java.time.Duration.class));
+        when(otpOps.get(anyString())).thenThrow(new RuntimeException("redis down"));
+        when(otpRedis.delete(anyString())).thenThrow(new RuntimeException("redis down"));
+        prSvc.requestOtpReset("u@e.com");
+        assertThatThrownBy(() -> prSvc.verifyOtp("u@e.com", "wrong1")).isInstanceOf(BusinessRuleException.class);
+        ReflectionTestUtils.setField(prSvc, "redisTemplate", null);
+        ReflectionTestUtils.invokeMethod(prSvc, "updateOtpAttempts", "u@e.com", "h", 1, null);
+        ReflectionTestUtils.invokeMethod(prSvc, "deleteOtp", "");
 
         ReflectionTestUtils.setField(prSvc, "instantResetEnabled", false);
         assertThatThrownBy(() -> prSvc.instantReset("u@e.com", "New#1234")).isInstanceOf(BusinessRuleException.class);

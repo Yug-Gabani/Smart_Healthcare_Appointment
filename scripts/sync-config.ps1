@@ -71,8 +71,8 @@ function Sync-Config {
     }
 
     $script:envContent = $envContent
-    Set-EnvVar "RAZORPAY_KEY_ID" $keyId
-    Set-EnvVar "RAZORPAY_KEY_SECRET" $keySecret
+    if ($keyId -and $keyId -notmatch 'placeholder') { Set-EnvVar "RAZORPAY_KEY_ID" $keyId }
+    if ($keySecret -and $keySecret -notmatch 'placeholder') { Set-EnvVar "RAZORPAY_KEY_SECRET" $keySecret }
     if ($mailPass) { Set-EnvVar "MAIL_PASSWORD" $mailPass }
     if ($mailUser) { Set-EnvVar "MAIL_USERNAME" $mailUser }
 
@@ -88,10 +88,11 @@ function Sync-Config {
 
 # Run initial sync
 $synced = Sync-Config
+$envFileArgs = if (Test-Path $envPath) { @("--env-file", $envPath) } else { @() }
 
 if ($RestartBackend -and $synced) {
     Write-Host "[CONFIG SYNC] Recreating/Restarting healthcare-backend container..." -ForegroundColor Yellow
-    docker compose -f "$rootDir\docker\docker-compose.yml" --profile full up -d --no-deps --force-recreate backend 2>$null
+    docker compose -f "$rootDir\docker\docker-compose.yml" @envFileArgs --profile full up -d --no-deps --force-recreate backend 2>$null
     if ($LASTEXITCODE -ne 0) {
         docker restart healthcare-backend 2>$null
     }
@@ -121,8 +122,9 @@ if ($Watch) {
             Start-Sleep -Milliseconds 200
             Write-Host "`n[CONFIG WATCHER] Change detected in application.yml at $($now.ToString('HH:mm:ss'))!" -ForegroundColor Magenta
             Sync-Config
+            $watchEnvArgs = if (Test-Path $envPath) { @("--env-file", $envPath) } else { @() }
             Write-Host "[CONFIG WATCHER] Recreating healthcare-backend container with latest keys..." -ForegroundColor Yellow
-            docker compose -f "$rootDir\docker\docker-compose.yml" --profile full up -d --no-deps --force-recreate backend 2>$null
+            docker compose -f "$rootDir\docker\docker-compose.yml" @watchEnvArgs --profile full up -d --no-deps --force-recreate backend 2>$null
             if ($LASTEXITCODE -ne 0) {
                 docker restart healthcare-backend 2>$null
             }

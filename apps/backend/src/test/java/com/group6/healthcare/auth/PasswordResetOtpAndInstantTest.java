@@ -69,6 +69,9 @@ class PasswordResetOtpAndInstantTest {
         String otp = otpCaptor.getValue();
         assertThat(otp).matches("^\\d{6}$");
 
+        // OTP is stored in cache/Redis with TTL, not in the SQL password_reset_tokens table
+        assertThat(tokenRepository.count()).isZero();
+
         // Wrong OTP is rejected
         mvc.perform(post("/api/auth/password-reset/verify-otp")
                         .contentType(MediaType.APPLICATION_JSON)

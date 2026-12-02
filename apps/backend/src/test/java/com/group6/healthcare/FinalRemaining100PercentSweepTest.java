@@ -561,8 +561,10 @@ class FinalRemaining100PercentSweepTest {
         ReflectionTestUtils.invokeMethod(paySvc, "refreshCredentialsFromFiles",
                 new File[] { validYml }, new File[] { writableEnv });
 
-        // Both key-id and key-secret already match -> no-op
+        // Both key-id and key-secret already match -> no-op, followed by cached timestamp hit
         ReflectionTestUtils.setField(paySvc, "lastConfigFileModified", 0L);
+        ReflectionTestUtils.invokeMethod(paySvc, "refreshCredentialsFromFiles",
+                new File[] { validYml }, new File[] { writableEnv });
         ReflectionTestUtils.invokeMethod(paySvc, "refreshCredentialsFromFiles",
                 new File[] { validYml }, new File[] { writableEnv });
 
@@ -590,6 +592,12 @@ class FinalRemaining100PercentSweepTest {
         ReflectionTestUtils.setField(paySvc, "lastConfigFileModified", 0L);
         ReflectionTestUtils.invokeMethod(paySvc, "refreshCredentialsFromFiles",
                 new File[] { blankSecYml }, new File[0]);
+
+        File placeholderSecYml = tempDir.resolve("placeholder-sec.yml").toFile();
+        java.nio.file.Files.writeString(placeholderSecYml.toPath(), "razorpay:\n  key-id: rzp_test_real\n  key-secret: placeholder_secret\n");
+        ReflectionTestUtils.setField(paySvc, "lastConfigFileModified", 0L);
+        ReflectionTestUtils.invokeMethod(paySvc, "refreshCredentialsFromFiles",
+                new File[] { placeholderSecYml }, new File[0]);
 
         // Unreadable/malformed UTF-8 bytes causing Files.readString MalformedInputException
         File badEncodingYml = tempDir.resolve("bad-utf8.yml").toFile();

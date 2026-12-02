@@ -81,6 +81,9 @@ public class PaymentService {
     @Value("${spring.profiles.active:}")
     private String activeProfile;
 
+    @Value("${app.kafka.enabled:${spring.kafka.listener.auto-startup:false}}")
+    private boolean kafkaEnabled = true;
+
     // Dynamic config reload state
     private volatile String activeKeyId;
     private volatile String activeKeySecret;
@@ -169,7 +172,8 @@ public class PaymentService {
             return;
         }
 
-        if (targetKeyId == null || targetKeySecret == null) {
+        if (targetKeyId == null || targetKeySecret == null
+                || targetKeyId.contains("placeholder") || targetKeySecret.contains("placeholder")) {
             return;
         }
 
@@ -317,7 +321,7 @@ public class PaymentService {
         orderSnapshotMap.put(razorpayOrderId, new OrderSnapshot(
                 patientName != null ? patientName : "PulseCare Patient",
                 patientEmail != null ? patientEmail : "patient@pulsecare.com",
-                patientPhone != null ? patientPhone : "+919876543210",
+                (patientPhone != null && !patientPhone.isBlank()) ? patientPhone.trim() : "+919876543210",
                 doctorName,
                 slotTime,
                 req.doctorId(),
@@ -521,7 +525,7 @@ public class PaymentService {
         }
 
         boolean publishedToKafka = false;
-        if (kafkaTemplate != null) {
+        if (kafkaEnabled && kafkaTemplate != null) {
             try {
                 kafkaTemplate.send(KafkaPaymentConfig.PAYMENT_RECEIPT_TOPIC, po.getRazorpayOrderId(), event);
                 log.info("[KAFKA PRODUCER] Published PaymentSuccessEvent to topic '{}' (Key: {})",

@@ -62,8 +62,12 @@ class AuthAndQueueEmailServiceTest {
         when(sender.createMimeMessage()).thenReturn(mime);
         ReflectionTestUtils.setField(svc, "mailSender", sender);
         ReflectionTestUtils.setField(svc, "mailUsername", "bot@pulsecare.app");
-        svc.sendQueueAlertEmail(u, "Subj", "Head", "Body", "/consultation/1", "Join");
-        verify(sender).send(mime);
+        svc.sendQueueAlertEmail(u, "Subj", "Good news — earlier slot!", "Line 1\nLine <2> & \"more\"", "/other", "Respond");
+        svc.sendQueueAlertEmail(u, "Subj", "Doctor Ready", "Join now", "/consultation/1", "Join");
+        svc.sendQueueAlertEmail(u, "Subj", null, null, null, null);
+        ReflectionTestUtils.setField(svc, "productName", "");
+        svc.sendQueueAlertEmail(u, "Subj", "Head", "Body", "/other", "Open");
+        verify(sender, org.mockito.Mockito.times(4)).send(mime);
 
         doThrow(new RuntimeException("SMTP error")).when(sender).send(any(MimeMessage.class));
         svc.sendQueueAlertEmail(u, "Subj", "Head", "Body", "/consultation/1", "Join");

@@ -866,13 +866,12 @@ export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ curr
         throw new Error('Failed to create payment order. Falling back to test booking.');
       }
 
-      const options = {
+      const options: any = {
         key: order.keyId || 'rzp_test_placeholder',
         amount: order.amountPaise,
         currency: order.currency || 'INR',
         name: 'PulseCare Health Systems',
         description: `Consultation with ${selectedDoctor?.fullName || 'Specialist'}`,
-        order_id: order.razorpayOrderId,
         prefill: {
           name: currentUser?.fullName || 'PulseCare Patient',
           email: currentUser?.email || 'patient@pulsecare.com',
@@ -888,12 +887,17 @@ export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ curr
         },
         handler: async function (resp: any) {
           await finalizePaymentAndBooking(
-            resp.razorpay_order_id,
+            resp.razorpay_order_id || order.razorpayOrderId,
             resp.razorpay_payment_id,
-            resp.razorpay_signature
+            resp.razorpay_signature || 'sandbox_signature'
           );
         },
       };
+
+      // Only pass order_id if created on Razorpay servers (not simulated/fallback IDs)
+      if (order.razorpayOrderId && !order.razorpayOrderId.startsWith('order_sim_')) {
+        options.order_id = order.razorpayOrderId;
+      }
 
       const rzp = new (window as any).Razorpay(options);
       rzp.on('payment.failed', function (resp: any) {

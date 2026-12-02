@@ -100,7 +100,9 @@ public class AuthController {
 
     @PostMapping("/password-reset/otp-request")
     @Operation(summary = "Send a 6-digit OTP to the registered user's email for password reset.")
-    public ApiResponse<Void> requestPasswordResetOtp(@Valid @RequestBody RequestPasswordResetRequest req) {
+    public ApiResponse<Void> requestPasswordResetOtp(@Valid @RequestBody RequestPasswordResetRequest req,
+                                                     HttpServletRequest httpRequest) {
+        authRateLimitService.checkPasswordResetAllowed(req.email(), extractClientIp(httpRequest));
         passwordResetService.requestOtpReset(req.email());
         return ApiResponse.ok(null, "If that email is registered, a 6-digit OTP has been sent.");
     }

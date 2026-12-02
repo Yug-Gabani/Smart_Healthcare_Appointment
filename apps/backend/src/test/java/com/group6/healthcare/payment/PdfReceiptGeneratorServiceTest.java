@@ -68,6 +68,11 @@ class PdfReceiptGeneratorServiceTest {
         assertThat(pdfBytes.length).isGreaterThan(1000);
         String header = new String(pdfBytes, 0, 5, StandardCharsets.US_ASCII);
         assertThat(header).isEqualTo("%PDF-");
+
+        PaymentSuccessEvent blankEvent = new PaymentSuccessEvent(
+                null, "  ", " ", " ", 5000L, " ", "pay_blank", "order_blank", null, " ", " ");
+        assertThat(new String(pdfGeneratorService.generateReceiptPdf(blankEvent), 0, 5, StandardCharsets.US_ASCII))
+                .isEqualTo("%PDF-");
     }
 }
 

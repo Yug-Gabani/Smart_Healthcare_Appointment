@@ -38,11 +38,11 @@ spring:
       max-file-size: 10MB
       max-request-size: 15MB
 
-  # Kafka Configuration
+  # Kafka Configuration (Aiven Cloud Kafka via SSL/SASL_SSL; falls back to direct dispatch when disabled)
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     consumer:
-      group-id: payment-receipt-group
+      group-id: ${KAFKA_CONSUMER_GROUP_ID:payment-receipt-group}
       auto-offset-reset: earliest
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
@@ -50,17 +50,20 @@ spring:
         spring.json.trusted.packages: "*"
         spring.json.value.default.type: com.group6.healthcare.payment.event.PaymentSuccessEvent
     listener:
-      concurrency: ${KAFKA_LISTENER_CONCURRENCY:3}
+      concurrency: ${KAFKA_LISTENER_CONCURRENCY:2}
       ack-mode: record
-      auto-startup: ${KAFKA_AUTO_STARTUP:false}
+      auto-startup: ${KAFKA_AUTO_STARTUP:${KAFKA_ENABLED:false}}
     topic:
-      auto-create: ${KAFKA_TOPIC_AUTO_CREATE:false}
+      auto-create: ${KAFKA_TOPIC_AUTO_CREATE:${KAFKA_ENABLED:false}}
 
   # Redis Cache & Distributed In-Memory Concurrency (2-Phase Slot Reservation)
   data:
     redis:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      ssl:
+        enabled: ${REDIS_SSL:false}
       timeout: 3000ms
 
   # Gmail SMTP Mail Sender
@@ -123,6 +126,8 @@ app:
       # email cannot be replayed hours later, long enough that a user who clicks
       # from their phone an hour after the mail arrives is still fine.
       validity-minutes: ${PASSWORD_RESET_VALIDITY_MINUTES:60}
+      otp-validity-minutes: ${PASSWORD_RESET_OTP_VALIDITY_MINUTES:10}
+      otp-max-attempts: ${PASSWORD_RESET_OTP_MAX_ATTEMPTS:5}
 
   # Remote object storage for file uploads. When all three creds are blank, FileStorageService
   # falls back to writing under ./uploads on local disk so dev runs without a Cloudinary account.
@@ -134,6 +139,32 @@ app:
 
   ai:
     service-url: ${AI_SERVICE_URL:http://localhost:8001}
+
+  # Aiven Kafka security & topic defaults (safe no-op when KAFKA_ENABLED=false)
+  kafka:
+    enabled: ${KAFKA_ENABLED:${KAFKA_AUTO_STARTUP:false}}
+    security-protocol: ${KAFKA_SECURITY_PROTOCOL:}
+    sasl-mechanism: ${KAFKA_SASL_MECHANISM:SCRAM-SHA-256}
+    username: ${KAFKA_USERNAME:}
+    password: ${KAFKA_PASSWORD:}
+    sasl-jaas-config: ${KAFKA_SASL_JAAS_CONFIG:}
+    topic:
+      partitions: ${KAFKA_TOPIC_PARTITIONS:2}
+      replicas: ${KAFKA_TOPIC_REPLICAS:1}
+    producer:
+      compression-type: ${KAFKA_PRODUCER_COMPRESSION_TYPE:snappy}
+    ssl:
+      ca-cert: ${KAFKA_SSL_CA_CERT:}
+      client-cert: ${KAFKA_SSL_CLIENT_CERT:}
+      client-key: ${KAFKA_SSL_CLIENT_KEY:}
+      key-password: ${KAFKA_SSL_KEY_PASSWORD:}
+      truststore-location: ${KAFKA_SSL_TRUSTSTORE_LOCATION:}
+      truststore-password: ${KAFKA_SSL_TRUSTSTORE_PASSWORD:}
+      truststore-type: ${KAFKA_SSL_TRUSTSTORE_TYPE:}
+      keystore-location: ${KAFKA_SSL_KEYSTORE_LOCATION:}
+      keystore-password: ${KAFKA_SSL_KEYSTORE_PASSWORD:}
+      keystore-type: ${KAFKA_SSL_KEYSTORE_TYPE:}
+      endpoint-identification-algorithm: ${KAFKA_SSL_ENDPOINT_IDENTIFICATION_ALGORITHM:https}
 
   # Booking gate — when true, POST /api/v1/appointments requires the caller to
   # pass paymentOrderId of a PAID PaymentOrder belonging to them. Set
@@ -191,6 +222,14 @@ whatsapp:
     auth-token: ${TWILIO_AUTH_TOKEN:}
     from-number: ${TWILIO_FROM_NUMBER:whatsapp:+14155238886}
     content-sid: ${TWILIO_CONTENT_SID:}
+
+# Twilio SMS Notification Gateway
+sms:
+  enabled: ${SMS_ENABLED:true}
+  twilio:
+    from-number: ${TWILIO_SMS_FROM_NUMBER:}
+    messaging-service-sid: ${TWILIO_MESSAGING_SERVICE_SID:}
+    template-body: ${TWILIO_SMS_TEMPLATE_BODY:}
 
 # MinIO / S3 Object Storage Configuration (Async PDF Receipt Storage)
 minio:

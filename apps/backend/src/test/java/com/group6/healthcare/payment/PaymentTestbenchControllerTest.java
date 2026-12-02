@@ -31,6 +31,7 @@ class PaymentTestbenchControllerTest {
 
     @Autowired private MockMvc mockMvc;
     @Autowired private ObjectMapper objectMapper;
+    @Autowired private com.group6.healthcare.payment.controller.PaymentTestbenchController testbenchController;
 
     @MockBean
     private KafkaTemplate<String, PaymentSuccessEvent> kafkaTemplate;
@@ -75,7 +76,47 @@ class PaymentTestbenchControllerTest {
                 .andExpect(jsonPath("$.data.openPdfInvoiceGenerator").exists())
                 .andExpect(jsonPath("$.data.gmailSmtpMailer").exists())
                 .andExpect(jsonPath("$.data.whatsAppDualEngine").exists())
+                .andExpect(jsonPath("$.data.smsNotificationEngine").exists())
                 .andExpect(jsonPath("$.data.apiCatalog").isArray());
+
+        // Exercise smsNotificationEngine READY / disabled / blank branches on testbenchController directly
+        Object origEnabled = org.springframework.test.util.ReflectionTestUtils.getField(testbenchController, "smsEnabled");
+        Object origFrom = org.springframework.test.util.ReflectionTestUtils.getField(testbenchController, "twilioSmsFrom");
+        Object origSid = org.springframework.test.util.ReflectionTestUtils.getField(testbenchController, "twilioContentSid");
+        try {
+            org.springframework.test.util.ReflectionTestUtils.setField(testbenchController, "twilioContentSid", "HXtest123");
+            org.springframework.test.util.ReflectionTestUtils.setField(testbenchController, "smsEnabled", true);
+            org.springframework.test.util.ReflectionTestUtils.setField(testbenchController, "twilioSmsFrom", "+15551234567");
+            var ready = testbenchController.checkAllApis().getBody().data();
+            @SuppressWarnings("unchecked")
+            var smsMap = (java.util.Map<String, Object>) ready.get("smsNotificationEngine");
+            org.assertj.core.api.Assertions.assertThat(smsMap.get("status")).isEqualTo("READY");
+
+            org.springframework.test.util.ReflectionTestUtils.setField(testbenchController, "twilioContentSid", null);
+            org.springframework.test.util.ReflectionTestUtils.setField(testbenchController, "smsEnabled", false);
+            var disabled = testbenchController.checkAllApis().getBody().data();
+            @SuppressWarnings("unchecked")
+            var smsDisabled = (java.util.Map<String, Object>) disabled.get("smsNotificationEngine");
+            org.assertj.core.api.Assertions.assertThat(smsDisabled.get("status")).isEqualTo("PENDING TWILIO SMS NUMBER");
+
+            org.springframework.test.util.ReflectionTestUtils.setField(testbenchController, "smsEnabled", true);
+            org.springframework.test.util.ReflectionTestUtils.setField(testbenchController, "twilioSmsFrom", null);
+            var nullFromEnabled = testbenchController.checkAllApis().getBody().data();
+            @SuppressWarnings("unchecked")
+            var smsNullEnabled = (java.util.Map<String, Object>) nullFromEnabled.get("smsNotificationEngine");
+            org.assertj.core.api.Assertions.assertThat(smsNullEnabled.get("fromNumber")).isEqualTo("NOT CONFIGURED");
+
+            org.springframework.test.util.ReflectionTestUtils.setField(testbenchController, "twilioSmsFrom", null);
+            org.springframework.test.util.ReflectionTestUtils.setField(testbenchController, "smsEnabled", false);
+            var nullFrom = testbenchController.checkAllApis().getBody().data();
+            @SuppressWarnings("unchecked")
+            var smsNull = (java.util.Map<String, Object>) nullFrom.get("smsNotificationEngine");
+            org.assertj.core.api.Assertions.assertThat(smsNull.get("fromNumber")).isEqualTo("NOT CONFIGURED");
+        } finally {
+            org.springframework.test.util.ReflectionTestUtils.setField(testbenchController, "smsEnabled", origEnabled);
+            org.springframework.test.util.ReflectionTestUtils.setField(testbenchController, "twilioSmsFrom", origFrom);
+            org.springframework.test.util.ReflectionTestUtils.setField(testbenchController, "twilioContentSid", origSid);
+        }
     }
 
     @Test

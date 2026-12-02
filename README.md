@@ -104,11 +104,13 @@ Smart_Healthcare_Appointment/
 │   ├── frontend/              # React + TypeScript + Vite SPA
 │   └── ai-service/            # FastAPI + LangGraph microservice (triage, queue advisor, summaries)
 ├── docker/
-│   └── docker-compose.yml     # Postgres, Redis, optional Silo/MinIO (--profile storage), full stack (--profile full)
-├── scripts/                   # Helper scripts (env/key sync, CDC helpers)
-├── tests/                     # API collections & QA/security verification reports
-├── run-all.sh / stop-all.sh   # One-command launch & shutdown for Linux / macOS
-└── start-all.ps1 / stop-all.ps1 # One-command launch & shutdown for Windows PowerShell
+│   └── docker-compose.yml # PostgreSQL, Redis, MinIO (optional), Backend, AI Service, Frontend
+├── scripts/               # Helper scripts (config sync)
+├── tests/                 # API collections and QA security/test reports
+├── run-all.sh             # One-command launcher for macOS/Linux
+├── stop-all.sh            # Graceful shutdown script for macOS/Linux
+├── start-all.ps1          # One-command launcher for Windows PowerShell
+└── stop-all.ps1           # Shutdown script for Windows PowerShell
 ```
 
 ---

@@ -50,14 +50,29 @@ public class PaymentTestbenchController {
   @Value("${spring.kafka.bootstrap-servers:localhost:9092}")
   private String kafkaBootstrapServers;
 
+  @Value("${app.kafka.enabled:${spring.kafka.listener.auto-startup:false}}")
+  private boolean kafkaEnabled = false;
+
+  @Value("${app.kafka.security-protocol:}")
+  private String kafkaSecurityProtocol = "";
+
+  @Value("${app.kafka.topic.partitions:2}")
+  private int kafkaTopicPartitions = 2;
+
+  @Value("${app.kafka.topic.replicas:1}")
+  private int kafkaTopicReplicas = 1;
+
   @Value("${spring.mail.host:smtp.gmail.com}")
   private String mailHost;
 
   @Value("${spring.mail.port:587}")
   private int mailPort;
 
-  @Value("${spring.mail.username:abhibrata.sarkar2020@gmail.com}")
-  private String mailUsername;
+  @Value("${spring.mail.username:}")
+  private String mailUsername = "";
+
+  @Value("${spring.mail.password:}")
+  private String mailPassword = "";
 
   @Value("${whatsapp.provider:meta}")
   private String whatsappProvider;
@@ -70,6 +85,15 @@ public class PaymentTestbenchController {
 
   @Value("${whatsapp.twilio.from-number:whatsapp:+17372508034}")
   private String twilioFrom;
+
+  @Value("${whatsapp.twilio.content-sid:}")
+  private String twilioContentSid = "";
+
+  @Value("${sms.enabled:true}")
+  private boolean smsEnabled = true;
+
+  @Value("${sms.twilio.from-number:}")
+  private String twilioSmsFrom = "";
 
   public PaymentTestbenchController(
       PaymentService paymentService,
@@ -169,6 +193,10 @@ public class PaymentTestbenchController {
     String formattedAmt = NumberFormat.getCurrencyInstance(new Locale("en", "IN")).format(amount / 100.0);
     String pdfUrl = "/api/v1/payments/receipt/" + orderId + "/pdf";
 
+    String kafkaEventStatus = kafkaEnabled
+        ? "DISPATCHED TO KAFKA (PaymentSuccessEvent)"
+        : "DISPATCHED VIA DIRECT FALLBACK (Kafka disabled)";
+
     SimulationReport report = new SimulationReport(
         verifyResp.status(),
         "Payment order created, cryptographically verified with HMAC-SHA256, persisted to DB, and OpenPDF medical invoice generated successfully.",
@@ -186,7 +214,7 @@ public class PaymentTestbenchController {
         pdfUrl,
         pdfBytes != null ? pdfBytes.length : 0,
         KafkaPaymentConfig.PAYMENT_RECEIPT_TOPIC,
-        "DISPATCHED (PaymentSuccessEvent)",
+        kafkaEventStatus,
         duration,
         Instant.now());
 
@@ -224,14 +252,21 @@ public class PaymentTestbenchController {
     rzpCheck.put("mode", "LIVE PRODUCTION RAZORPAY GATEWAY");
     report.put("razorpayGateway", rzpCheck);
 
-    // 3. Kafka Event Streaming Check
+    // 3. Kafka Event Streaming Check (Aiven Cloud Kafka / Direct Fallback)
     Map<String, Object> kafkaCheck = new LinkedHashMap<>();
+    kafkaCheck.put("enabled", kafkaEnabled);
+    kafkaCheck.put("provider", kafkaEnabled ? "Aiven Apache Kafka" : "Disabled (Direct In-Memory Fallback)");
     kafkaCheck.put("bootstrapServers", kafkaBootstrapServers);
+    kafkaCheck.put("securityProtocol", (kafkaSecurityProtocol != null && !kafkaSecurityProtocol.isBlank())
+        ? kafkaSecurityProtocol
+        : (kafkaEnabled ? "AUTO (SSL/SASL_SSL)" : "NONE"));
     kafkaCheck.put("topic", KafkaPaymentConfig.PAYMENT_RECEIPT_TOPIC);
-    kafkaCheck.put("partitions", 3);
+    kafkaCheck.put("dlqTopic", KafkaPaymentConfig.PAYMENT_RECEIPT_DLQ_TOPIC);
+    kafkaCheck.put("partitions", kafkaTopicPartitions);
+    kafkaCheck.put("replicas", kafkaTopicReplicas);
     kafkaCheck.put("idempotentProducer", true);
     kafkaCheck.put("consumerGroup", "payment-receipt-group");
-    kafkaCheck.put("resilientFallback", "ACTIVE (Direct consumer fallback if broker offline)");
+    kafkaCheck.put("resilientFallback", "ACTIVE (Direct consumer fallback if Kafka disabled or broker unreachable)");
     report.put("kafkaEventStreaming", kafkaCheck);
 
     // 4. OpenPDF Invoice Engine Check
@@ -243,13 +278,16 @@ public class PaymentTestbenchController {
     report.put("openPdfInvoiceGenerator", pdfCheck);
 
     // 5. Gmail SMTP Email Dispatcher Check
+    boolean mailConfigured = mailUsername != null && !mailUsername.isBlank()
+        && mailPassword != null && !mailPassword.isBlank();
     Map<String, Object> mailCheck = new LinkedHashMap<>();
     mailCheck.put("host", mailHost);
     mailCheck.put("port", mailPort);
     mailCheck.put("username", mailUsername);
+    mailCheck.put("configured", mailConfigured);
     mailCheck.put("starttls", true);
     mailCheck.put("attachmentFormat", "application/pdf (MIME)");
-    mailCheck.put("status", "CONFIGURED");
+    mailCheck.put("status", mailConfigured ? "CONFIGURED" : "SIMULATED (SMTP credentials pending)");
     report.put("gmailSmtpMailer", mailCheck);
 
     // 6. WhatsApp Notification Engine Check
@@ -262,10 +300,17 @@ public class PaymentTestbenchController {
         "24hrWindowFallback", "Template 'hello_world'"));
     waCheck.put("twilioSandboxFallback", Map.of(
         "fromNumber", twilioFrom,
-        "contentSid", "${whatsapp.twilio.content-sid:}"));
+        "contentSid", (twilioContentSid != null && !twilioContentSid.isBlank()) ? twilioContentSid : "NONE"));
     waCheck.put("resiliency", "Permissive SSLContext enabled for campus firewalls; Auto-failover Meta -> Twilio");
     waCheck.put("status", "READY");
     report.put("whatsAppDualEngine", waCheck);
+
+    Map<String, Object> smsCheck = new LinkedHashMap<>();
+    smsCheck.put("enabled", smsEnabled);
+    smsCheck.put("provider", "Twilio Programmable SMS");
+    smsCheck.put("fromNumber", (twilioSmsFrom != null && !twilioSmsFrom.isBlank()) ? twilioSmsFrom : "NOT CONFIGURED");
+    smsCheck.put("status", (smsEnabled && twilioSmsFrom != null && !twilioSmsFrom.isBlank()) ? "READY" : "PENDING TWILIO SMS NUMBER");
+    report.put("smsNotificationEngine", smsCheck);
 
     // 7. Repository Record Counts
     Map<String, Object> repoCheck = new LinkedHashMap<>();

@@ -8,7 +8,9 @@ import com.group6.healthcare.user.entity.User;
 import com.group6.healthcare.user.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,28 +19,35 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.HexFormat;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Self-service password reset.
  *
  * <p>Design notes:</p>
  * <ul>
- *   <li>The plaintext reset token is sent to the user's email. Only its SHA-256 hash
- *       is stored, so a leaked database row cannot be replayed.</li>
+ *   <li>Email-link tokens store only their SHA-256 hash in PostgreSQL.</li>
+ *   <li>6-digit OTP resets store only a SHA-256 hash + attempt counter in Redis with
+ *       automatic TTL expiration (with an in-memory TTL fallback when Redis is offline),
+ *       so invalid/expired OTP lookups never touch PostgreSQL and stale OTPs expire
+ *       automatically without database cleanup.</li>
  *   <li>Requesting a reset for an unknown email returns success without sending mail —
- *       this prevents account-enumeration via the reset endpoint.</li>
+ *       this prevents account-enumeration via the reset endpoints.</li>
  *   <li>Successful confirmation invalidates every outstanding refresh token for the
  *       user, forcing other sessions to re-authenticate with the new password.</li>
- *   <li>Tokens are single-use and expire after {@code app.security.password-reset.
- *       validity-minutes} (default 60).</li>
  * </ul>
  */
 @Service
 public class PasswordResetService {
 
     private static final Logger log = LoggerFactory.getLogger(PasswordResetService.class);
+    private static final String OTP_KEY_PREFIX = "auth:pwd-otp:";
 
     private final UserRepository userRepository;
     private final PasswordResetTokenRepository tokenRepository;
@@ -47,14 +56,25 @@ public class PasswordResetService {
     private final AuthEmailService authEmailService;
     private final SecureRandom random = new SecureRandom();
 
+    @Autowired(required = false)
+    private StringRedisTemplate redisTemplate;
+
+    private record LocalOtpEntry(String otpHash, int attempts, Instant expiresAt) {}
+    private record CachedOtpRecord(String otpHash, int attempts, Duration remainingTtl) {}
+
+    private final Map<String, LocalOtpEntry> localOtpStore = new ConcurrentHashMap<>();
+
     @Value("${app.security.password-reset.validity-minutes:60}")
-    private int validityMinutes;
+    private int validityMinutes = 60;
 
     @Value("${app.security.password-reset.otp-validity-minutes:10}")
-    private int otpValidityMinutes;
+    private int otpValidityMinutes = 10;
+
+    @Value("${app.security.password-reset.otp-max-attempts:5}")
+    private int otpMaxAttempts = 5;
 
     @Value("${app.security.password-reset.instant-reset-enabled:true}")
-    private boolean instantResetEnabled;
+    private boolean instantResetEnabled = true;
 
     public PasswordResetService(UserRepository userRepository,
                                 PasswordResetTokenRepository tokenRepository,
@@ -69,9 +89,8 @@ public class PasswordResetService {
     }
 
     /**
-     * Start a password-reset flow. Deliberately returns success for unknown emails to
-     * prevent account enumeration; the caller only ever sees "if that email exists we
-     * sent a link."
+     * Start a password-reset link flow. Deliberately returns success for unknown emails
+     * to prevent account enumeration.
      */
     @Transactional
     public void requestReset(String email) {
@@ -102,9 +121,7 @@ public class PasswordResetService {
     }
 
     /**
-     * Complete a password reset. The token is validated, marked used, the user's
-     * password is replaced, and all refresh tokens are revoked so existing sessions
-     * cannot keep using stale credentials.
+     * Complete a password reset via email link token.
      */
     @Transactional
     public void confirmReset(String rawToken, String newPassword) {
@@ -126,20 +143,25 @@ public class PasswordResetService {
 
         row.setUsedAt(OffsetDateTime.now());
         tokenRepository.save(row);
+        deleteOtp(normalizeEmail(user.getEmail()));
 
         refreshTokenRepository.revokeAllForUser(user.getId());
         log.info("Password reset completed for user id={}", user.getId());
     }
 
     /**
-     * Send a 6-digit OTP to the registered user's email. Preserves anti-enumeration
-     * on the response while logging clearly for local/dev testing.
+     * Generate a random 6-digit OTP, cache its SHA-256 hash in Redis with TTL, and email it.
+     * Preserves anti-enumeration on unknown/deactivated accounts.
      */
-    @Transactional
+    @Transactional(readOnly = true)
     public void requestOtpReset(String email) {
-        var userOpt = userRepository.findByEmailIgnoreCase(email);
+        String normalizedEmail = normalizeEmail(email);
+        if (normalizedEmail.isEmpty()) {
+            return;
+        }
+        var userOpt = userRepository.findByEmailIgnoreCase(normalizedEmail);
         if (userOpt.isEmpty()) {
-            log.warn("Password reset OTP requested for unregistered email '{}'.", email);
+            log.warn("Password reset OTP requested for unregistered email '{}'.", normalizedEmail);
             return;
         }
         User user = userOpt.get();
@@ -148,59 +170,49 @@ public class PasswordResetService {
             return;
         }
 
-        OffsetDateTime now = OffsetDateTime.now();
-        tokenRepository.invalidateActiveTokensForUser(user.getId(), now);
-
         String otp = String.format("%06d", random.nextInt(1_000_000));
-        PasswordResetToken row = PasswordResetToken.builder()
-                .userId(user.getId())
-                .tokenHash(sha256(user.getId() + ":" + otp))
-                .expiresAt(now.plusMinutes(otpValidityMinutes))
-                .build();
-        tokenRepository.save(row);
+        String otpHash = sha256(normalizedEmail + ":" + otp);
+        Duration ttl = Duration.ofMinutes(Math.max(1, otpValidityMinutes));
+        storeOtp(normalizedEmail, otpHash, ttl);
 
         authEmailService.sendPasswordResetOtpEmail(user, otp, otpValidityMinutes);
     }
 
     /**
-     * Validate a 6-digit OTP without consuming it yet so the UI can advance to the
-     * new-password step only after OTP verification succeeds.
+     * Validate a 6-digit OTP directly against Redis cache without hitting PostgreSQL.
+     * Does not consume the OTP so the UI can advance to the new-password form.
      */
-    @Transactional(readOnly = true)
     public void verifyOtp(String email, String otp) {
-        User user = userRepository.findByEmailIgnoreCase(email)
-                .filter(u -> u.isEnabled() && !u.isDeleted())
-                .orElseThrow(() -> new BusinessRuleException("Invalid or expired OTP"));
-        String hash = sha256(user.getId() + ":" + otp.trim());
-        PasswordResetToken row = tokenRepository.findByTokenHash(hash)
-                .orElseThrow(() -> new BusinessRuleException("Invalid or expired OTP"));
-        if (!row.isUsable()) {
+        String normalizedEmail = normalizeEmail(email);
+        String trimmedOtp = otp == null ? "" : otp.trim();
+        if (normalizedEmail.isEmpty() || trimmedOtp.isEmpty()) {
             throw new BusinessRuleException("Invalid or expired OTP");
         }
+        validateCachedOtp(normalizedEmail, trimmedOtp);
     }
 
     /**
-     * Verify the 6-digit OTP, update the password, consume the token, and revoke
-     * all active refresh tokens.
+     * Verify the 6-digit OTP against Redis first (zero DB work on invalid/expired codes),
+     * consume the OTP, update the password, and revoke all active refresh tokens.
      */
     @Transactional
     public void confirmOtpReset(String email, String otp, String newPassword) {
-        User user = userRepository.findByEmailIgnoreCase(email)
-                .filter(u -> u.isEnabled() && !u.isDeleted())
-                .orElseThrow(() -> new BusinessRuleException("Invalid or expired OTP"));
-        String hash = sha256(user.getId() + ":" + otp.trim());
-        PasswordResetToken row = tokenRepository.findByTokenHash(hash)
-                .orElseThrow(() -> new BusinessRuleException("Invalid or expired OTP"));
-        if (!row.isUsable()) {
+        String normalizedEmail = normalizeEmail(email);
+        String trimmedOtp = otp == null ? "" : otp.trim();
+        if (normalizedEmail.isEmpty() || trimmedOtp.isEmpty()) {
             throw new BusinessRuleException("Invalid or expired OTP");
         }
 
-        OffsetDateTime now = OffsetDateTime.now();
+        validateCachedOtp(normalizedEmail, trimmedOtp);
+
+        User user = userRepository.findByEmailIgnoreCase(normalizedEmail)
+                .filter(u -> u.isEnabled() && !u.isDeleted())
+                .orElseThrow(() -> new BusinessRuleException("Invalid or expired OTP"));
+
+        deleteOtp(normalizedEmail);
+
         user.setPasswordHash(passwordEncoder.encode(newPassword));
         userRepository.save(user);
-
-        row.setUsedAt(now);
-        tokenRepository.save(row);
 
         refreshTokenRepository.revokeAllForUser(user.getId());
         log.info("Password reset via OTP completed for user id={}", user.getId());
@@ -214,12 +226,14 @@ public class PasswordResetService {
         if (!instantResetEnabled) {
             throw new BusinessRuleException("Instant password reset is disabled. Please use Email OTP.");
         }
-        User user = userRepository.findByEmailIgnoreCase(email)
+        String normalizedEmail = normalizeEmail(email);
+        User user = userRepository.findByEmailIgnoreCase(normalizedEmail)
                 .filter(u -> u.isEnabled() && !u.isDeleted())
                 .orElseThrow(() -> new BusinessRuleException("No active account found for that email"));
 
         OffsetDateTime now = OffsetDateTime.now();
         tokenRepository.invalidateActiveTokensForUser(user.getId(), now);
+        deleteOtp(normalizedEmail);
 
         user.setPasswordHash(passwordEncoder.encode(newPassword));
         userRepository.save(user);
@@ -228,11 +242,125 @@ public class PasswordResetService {
         log.info("Instant password reset completed for user id={}", user.getId());
     }
 
-    // ---------- helpers ----------
+    // ---------- Redis + TTL cache helpers (with resilient in-memory fallback) ----------
+
+    private void validateCachedOtp(String normalizedEmail, String trimmedOtp) {
+        CachedOtpRecord cached = getOtp(normalizedEmail);
+        if (cached == null) {
+            throw new BusinessRuleException("Invalid or expired OTP");
+        }
+
+        String candidateHash = sha256(normalizedEmail + ":" + trimmedOtp);
+        boolean matched = MessageDigest.isEqual(
+                candidateHash.getBytes(StandardCharsets.UTF_8),
+                cached.otpHash().getBytes(StandardCharsets.UTF_8)
+        );
+        if (!matched) {
+            int nextAttempts = cached.attempts() + 1;
+            if (nextAttempts >= Math.max(1, otpMaxAttempts)) {
+                deleteOtp(normalizedEmail);
+                log.warn("OTP invalidated after {} failed verification attempts for '{}'", nextAttempts, normalizedEmail);
+            } else {
+                updateOtpAttempts(normalizedEmail, cached.otpHash(), nextAttempts, cached.remainingTtl());
+            }
+            throw new BusinessRuleException("Invalid or expired OTP");
+        }
+    }
+
+    private void storeOtp(String normalizedEmail, String otpHash, Duration ttl) {
+        String key = OTP_KEY_PREFIX + normalizedEmail;
+        String payload = otpHash + ":0";
+        if (redisTemplate != null) {
+            try {
+                redisTemplate.opsForValue().set(key, payload, ttl);
+                return;
+            } catch (Exception ex) {
+                log.debug("Redis unavailable storing OTP for {}, using in-memory fallback: {}", normalizedEmail, ex.getMessage());
+            }
+        }
+        evictExpiredLocalOtps();
+        localOtpStore.put(key, new LocalOtpEntry(otpHash, 0, Instant.now().plus(ttl)));
+    }
+
+    private void updateOtpAttempts(String normalizedEmail, String otpHash, int attempts, Duration remainingTtl) {
+        String key = OTP_KEY_PREFIX + normalizedEmail;
+        Duration effectiveTtl = (remainingTtl != null && !remainingTtl.isNegative() && !remainingTtl.isZero())
+                ? remainingTtl
+                : Duration.ofMinutes(Math.max(1, otpValidityMinutes));
+        if (redisTemplate != null) {
+            try {
+                redisTemplate.opsForValue().set(key, otpHash + ":" + attempts, effectiveTtl);
+                return;
+            } catch (Exception ex) {
+                log.debug("Redis unavailable updating OTP attempts for {}: {}", normalizedEmail, ex.getMessage());
+            }
+        }
+        localOtpStore.computeIfPresent(key, (k, existing) -> new LocalOtpEntry(otpHash, attempts, existing.expiresAt()));
+    }
+
+    private CachedOtpRecord getOtp(String normalizedEmail) {
+        String key = OTP_KEY_PREFIX + normalizedEmail;
+        if (redisTemplate != null) {
+            try {
+                String raw = redisTemplate.opsForValue().get(key);
+                if (raw == null) {
+                    return null;
+                }
+                int sep = raw.lastIndexOf(':');
+                if (sep <= 0 || sep == raw.length() - 1) {
+                    deleteOtp(normalizedEmail);
+                    return null;
+                }
+                String hash = raw.substring(0, sep);
+                int attempts = Integer.parseInt(raw.substring(sep + 1));
+                Long expireSeconds = redisTemplate.getExpire(key);
+                Duration remaining = (expireSeconds != null && expireSeconds > 0)
+                        ? Duration.ofSeconds(expireSeconds)
+                        : Duration.ofMinutes(Math.max(1, otpValidityMinutes));
+                return new CachedOtpRecord(hash, attempts, remaining);
+            } catch (Exception ex) {
+                log.debug("Redis unavailable reading OTP for {}, checking in-memory fallback: {}", normalizedEmail, ex.getMessage());
+            }
+        }
+
+        LocalOtpEntry local = localOtpStore.get(key);
+        if (local == null) {
+            return null;
+        }
+        if (Instant.now().isAfter(local.expiresAt())) {
+            localOtpStore.remove(key, local);
+            return null;
+        }
+        return new CachedOtpRecord(local.otpHash(), local.attempts(), Duration.between(Instant.now(), local.expiresAt()));
+    }
+
+    private void deleteOtp(String normalizedEmail) {
+        if (normalizedEmail.isEmpty()) {
+            return;
+        }
+        String key = OTP_KEY_PREFIX + normalizedEmail;
+        if (redisTemplate != null) {
+            try {
+                redisTemplate.delete(key);
+            } catch (Exception ex) {
+                log.debug("Redis unavailable deleting OTP for {}: {}", normalizedEmail, ex.getMessage());
+            }
+        }
+        localOtpStore.remove(key);
+    }
+
+    private void evictExpiredLocalOtps() {
+        if (localOtpStore.size() > 5000) {
+            Instant now = Instant.now();
+            localOtpStore.entrySet().removeIf(entry -> now.isAfter(entry.getValue().expiresAt()));
+        }
+    }
+
+    private String normalizeEmail(String email) {
+        return email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
+    }
 
     private String newToken() {
-        // 32 random bytes => 64-char hex. Enough entropy that guessing is infeasible
-        // and short enough that the full token still fits comfortably in a URL.
         byte[] bytes = new byte[32];
         random.nextBytes(bytes);
         return HexFormat.of().formatHex(bytes);

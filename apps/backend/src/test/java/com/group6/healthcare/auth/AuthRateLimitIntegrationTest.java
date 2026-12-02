@@ -170,4 +170,23 @@ class AuthRateLimitIntegrationTest {
                 .andExpect(status().isTooManyRequests())
                 .andExpect(header().exists("Retry-After"));
     }
+
+    @Test
+    @DisplayName("Password reset OTP request returns 429 after 3 requests for the same email")
+    void passwordResetOtpRequestIsRateLimitedPerEmail() throws Exception {
+        for (int i = 0; i < 3; i++) {
+            mvc.perform(post("/api/auth/password-reset/otp-request")
+                            .header("X-Forwarded-For", "198.51.100.30")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(json(new RequestPasswordResetRequest("otp-target@example.com"))))
+                    .andExpect(status().isOk());
+        }
+
+        mvc.perform(post("/api/auth/password-reset/otp-request")
+                        .header("X-Forwarded-For", "198.51.100.30")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json(new RequestPasswordResetRequest("otp-target@example.com"))))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().exists("Retry-After"));
+    }
 }

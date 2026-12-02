@@ -34,13 +34,15 @@ public class QueueManagerService {
         this.properties = properties;
     }
 
-    private Appointment owned(UUID doctorUserId, UUID id) {
+    private record OwnedContext(Doctor doctor, Appointment appointment) {}
+
+    private OwnedContext owned(UUID doctorUserId, UUID id) {
         var d = doctors.findByUserId(doctorUserId)
                 .orElseThrow(() -> new BusinessRuleException("Doctor profile not found"));
         var a = appointments.findForUpdate(id).orElseThrow(() -> new ResourceNotFoundException("Appointment", id));
         if (!d.getId().equals(a.getDoctorId()))
             throw new BusinessRuleException("Appointment belongs to a different doctor");
-        return a;
+        return new OwnedContext(d, a);
     }
 
     @Transactional
@@ -74,7 +76,9 @@ public class QueueManagerService {
 
     @Transactional
     public QueueActionResponse claim(UUID doctorUserId, UUID id) {
-        var a = owned(doctorUserId, id);
+        var ctx = owned(doctorUserId, id);
+        var doc = ctx.doctor();
+        var a = ctx.appointment();
         if (!a.isEligibleForWaitingRoom() || a.getQueueStatus() != QueueStatus.WAITING)
             throw new ConflictException("Appointment is not waiting in the active queue");
         var now = OffsetDateTime.now();
@@ -89,11 +93,17 @@ public class QueueManagerService {
                     "Your doctor is ready. Open PulseCare to join.", "/consultation/" + id,
                     id + ":DOCTOR_READY:" + now.toEpochSecond());
         if (queueEmailService != null && users != null) {
+            String docName = (doc.getFullName() != null && !doc.getFullName().isBlank())
+                    ? "Dr. " + doc.getFullName().trim() : "Your doctor";
+            String bodyCopy = String.format(
+                    "%s has called you from the waiting queue and is ready to start your consultation.\n"
+                            + "Join Window: Please join within %d minutes to keep your turn active.",
+                    docName, properties.getDoctorClaimTimeoutMinutes());
             users.findById(a.getPatientId()).ifPresent(patient -> queueEmailService.sendQueueAlertEmail(
                     patient,
-                    "PulseCare: Your consultation is ready",
-                    "Your doctor is ready to see you",
-                    "Your doctor has called you from the waiting queue. Open PulseCare to join your consultation.",
+                    "PulseCare: " + docName + " Is Ready to See You",
+                    "Your consultation room is open now",
+                    bodyCopy,
                     "/consultation/" + id,
                     "Join Consultation"));
         }
@@ -103,7 +113,7 @@ public class QueueManagerService {
 
     @Transactional
     public QueueActionResponse release(UUID doctorUserId, UUID id) {
-        var a = owned(doctorUserId, id);
+        var a = owned(doctorUserId, id).appointment();
         if (a.getQueueStatus() != QueueStatus.DOCTOR_READY && a.getQueueStatus() != QueueStatus.CLAIMED)
             throw new BusinessRuleException("Appointment is not claimed");
         a.setQueueStatus(QueueStatus.WAITING);

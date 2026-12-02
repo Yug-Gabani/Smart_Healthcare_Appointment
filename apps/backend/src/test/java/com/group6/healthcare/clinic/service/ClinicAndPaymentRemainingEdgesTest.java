@@ -625,6 +625,7 @@ class ClinicAndPaymentRemainingEdgesTest {
         assertThat(wa.sendPaymentReceipt(new PaymentSuccessEvent(
                 apptId, "u@e.com", "P", "D", 50000L, "INR", "p", "o", Instant.now(), "9876543210"))).isTrue();
         ReflectionTestUtils.setField(wa, "twilioContentSid", "");
-        assertThat((Boolean) ReflectionTestUtils.invokeMethod(wa, "sendViaTwilio", "+919876543210", "body")).isFalse();
+        assertThat((Boolean) ReflectionTestUtils.invokeMethod(wa, "sendViaTwilio", "+919876543210", "body")).isTrue();
+        assertThat((Boolean) ReflectionTestUtils.invokeMethod(wa, "sendViaTwilio", "+919876543210", "")).isFalse();
     }
 }
