@@ -170,7 +170,7 @@ export default function BodyMapHero({
         transition={{ duration: 0.5, ease: 'easeOut' }}
         style={{
           background: '#ffffff',
-          border: '1px solid #d9ece7',
+          border: '1px solid rgba(15, 23, 42, 0.09)',
           borderRadius: 16,
           padding: isWide ? '40px 44px' : '24px 20px',
           boxShadow: '0 2px 10px rgba(20, 60, 55, 0.08)',
@@ -290,7 +290,7 @@ export default function BodyMapHero({
                 <ArrowRight size={14} strokeWidth={2.4} />
               </button>
 
-              <div style={{ marginTop: 20, paddingTop: 16, borderTop: '1px solid #d9ece7', fontSize: 12, color: '#8aa39d', display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div style={{ marginTop: 20, paddingTop: 16, borderTop: '1px solid rgba(15, 23, 42, 0.09)', fontSize: 12, color: '#8aa39d', display: 'flex', alignItems: 'center', gap: 8 }}>
                 <AlertTriangle size={14} color="#dc2626" />
                 Severe symptoms? <a href="#emergency" style={{ color: '#dc2626', fontWeight: 600, textDecoration: 'none' }}>Get emergency care →</a>
               </div>
@@ -313,7 +313,7 @@ export default function BodyMapHero({
             gridColumn: isWide ? '1 / -1' : 'auto',
             marginTop: 10,
             paddingTop: 22,
-            borderTop: '1px solid #d9ece7',
+            borderTop: '1px solid rgba(15, 23, 42, 0.09)',
             display: 'flex',
             flexDirection: 'column',
             gap: 14,
@@ -353,17 +353,17 @@ export default function BodyMapHero({
                 display: 'flex',
                 alignItems: 'center',
                 background: '#ffffff',
-                border: '1px solid #d9ece7',
+                border: '1px solid rgba(15, 23, 42, 0.09)',
                 borderRadius: 10,
                 padding: '0 14px',
                 transition: 'border-color 160ms ease, box-shadow 160ms ease',
               }}
               onFocus={(e) => {
-                (e.currentTarget as HTMLDivElement).style.borderColor = '#0f766e';
-                (e.currentTarget as HTMLDivElement).style.boxShadow = '0 0 0 3px rgba(15, 118, 110, 0.12)';
+                (e.currentTarget as HTMLDivElement).style.borderColor = 'rgba(15, 23, 42, 0.28)';
+                (e.currentTarget as HTMLDivElement).style.boxShadow = '0 0 0 3px rgba(15, 23, 42, 0.06)';
               }}
               onBlur={(e) => {
-                (e.currentTarget as HTMLDivElement).style.borderColor = '#d9ece7';
+                (e.currentTarget as HTMLDivElement).style.borderColor = 'rgba(15, 23, 42, 0.09)';
                 (e.currentTarget as HTMLDivElement).style.boxShadow = 'none';
               }}
             >
@@ -423,7 +423,7 @@ export default function BodyMapHero({
                 }}
                 style={{
                   background: 'transparent',
-                  border: '1px solid #d9ece7',
+                  border: '1px solid rgba(15, 23, 42, 0.09)',
                   borderRadius: 9999,
                   padding: '4px 11px',
                   fontSize: 12,
@@ -434,13 +434,13 @@ export default function BodyMapHero({
                   transition: 'background-color 160ms ease, border-color 160ms ease, color 160ms ease',
                 }}
                 onMouseEnter={(e) => {
-                  e.currentTarget.style.background = '#eaf6f2';
-                  e.currentTarget.style.borderColor = '#0f766e';
+                  e.currentTarget.style.background = '#f8fafc';
+                  e.currentTarget.style.borderColor = 'rgba(15, 23, 42, 0.24)';
                   e.currentTarget.style.color = '#0b3f3a';
                 }}
                 onMouseLeave={(e) => {
                   e.currentTarget.style.background = 'transparent';
-                  e.currentTarget.style.borderColor = '#d9ece7';
+                  e.currentTarget.style.borderColor = 'rgba(15, 23, 42, 0.09)';
                   e.currentTarget.style.color = '#52736d';
                 }}
               >
@@ -531,7 +531,7 @@ function FigureCol({ src, label, viewActive, hotspots, allHotspots, activeIdx, o
 
 const pillStyle: React.CSSProperties = {
   display: 'inline-flex', alignItems: 'center', padding: '4px 12px', borderRadius: 9999,
-  background: '#eaf6f2', border: '1px solid #d9ece7', fontSize: 12, fontWeight: 500, color: '#0b3f3a',
+  background: '#eaf6f2', border: '1px solid rgba(15, 23, 42, 0.09)', fontSize: 12, fontWeight: 500, color: '#0b3f3a',
   fontFamily: "'Space Grotesk', sans-serif",
 };
 const ctaStyle: React.CSSProperties = {
@@ -543,14 +543,14 @@ const ctaStyle: React.CSSProperties = {
 };
 const kbdStyle: React.CSSProperties = {
   fontFamily: "'Space Grotesk', ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 10,
-  padding: '2px 6px', borderRadius: 4, background: '#ffffff', border: '1px solid #d9ece7', color: '#52736d',
+  padding: '2px 6px', borderRadius: 4, background: '#ffffff', border: '1px solid rgba(15, 23, 42, 0.09)', color: '#52736d',
 };
 const viewLabelStyle: React.CSSProperties = {
   display: 'inline-block', padding: '4px 12px', borderRadius: 9999, background: '#eaf6f2',
-  border: '1px solid #d9ece7', fontSize: 11, fontWeight: 600, color: '#52736d',
+  border: '1px solid rgba(15, 23, 42, 0.09)', fontSize: 11, fontWeight: 600, color: '#52736d',
   letterSpacing: '0.08em', textTransform: 'uppercase', transition: 'all 220ms ease',
   fontFamily: "'Space Grotesk', sans-serif",
 };
 const activeViewLabelStyle: React.CSSProperties = {
-  ...viewLabelStyle, background: '#0f766e', borderColor: '#0f766e', color: '#ffffff',
+  ...viewLabelStyle, background: '#0f766e', borderColor: 'transparent', color: '#ffffff',
 };

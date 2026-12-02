@@ -165,7 +165,7 @@ export const AppointmentDetail: React.FC = () => {
           <div style={{
             display: 'grid', gap: '10px',
             backgroundColor: '#eaf6f2', borderRadius: '14px',
-            padding: '14px 18px', border: '1px solid #d9ece7',
+            padding: '14px 18px', border: '1px solid rgba(15, 23, 42, 0.09)',
             fontSize: '14px', marginBottom: '16px',
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -243,7 +243,7 @@ export const AppointmentDetail: React.FC = () => {
                 onClick={() => navigate(`/consultation/${appt.id}`)}
                 className="btn btn-primary hover-lift"
                 style={{
-                  backgroundColor: '#10b981', borderColor: '#10b981',
+                  backgroundColor: '#10b981', borderColor: 'transparent',
                   display: 'inline-flex', alignItems: 'center', gap: '8px',
                 }}
               >
@@ -290,7 +290,7 @@ export const AppointmentDetail: React.FC = () => {
                   disabled={busyActionId === `rx-${rx.id}`}
                   className="btn btn-primary hover-lift"
                   style={{
-                    backgroundColor: '#0f766e', borderColor: '#0f766e',
+                    backgroundColor: '#0f766e', borderColor: 'transparent',
                     display: 'inline-flex', alignItems: 'center', gap: '8px',
                   }}
                 >
@@ -305,7 +305,7 @@ export const AppointmentDetail: React.FC = () => {
                     className="btn hover-lift"
                     style={{
                       background: '#f0fdf4', color: '#166534',
-                      border: '1px solid #bbf7d0',
+                      border: '1px solid rgba(15, 23, 42, 0.09)',
                       display: 'inline-flex', alignItems: 'center', gap: '8px',
                       fontWeight: 600,
                     }}

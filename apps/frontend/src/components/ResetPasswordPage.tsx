@@ -69,7 +69,7 @@ export const ResetPasswordPage: React.FC = () => {
               width: '100%',
               maxWidth: 440,
               background: '#ffffff',
-              border: '1px solid #e3eceb',
+              border: '1px solid rgba(15, 23, 42, 0.09)',
               borderRadius: 16,
               padding: '36px 32px',
             }}
@@ -132,7 +132,7 @@ export const ResetPasswordPage: React.FC = () => {
             width: '100%',
             maxWidth: 440,
             background: '#ffffff',
-            border: '1px solid #e3eceb',
+            border: '1px solid rgba(15, 23, 42, 0.09)',
             borderRadius: 16,
             padding: '36px 32px',
             boxShadow: '0 1px 2px rgba(15, 42, 40, 0.04)',

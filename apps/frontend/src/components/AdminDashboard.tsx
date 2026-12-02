@@ -299,7 +299,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ defaultTab = 'OV
               gap: '6px',
               backgroundColor: activeTab === 'ANALYTICS' ? '#0f766e' : '#eaf6f2',
               color: activeTab === 'ANALYTICS' ? '#ffffff' : '#0f766e',
-              border: '1px solid #bfe3da',
+              border: '1px solid rgba(15, 23, 42, 0.09)',
               borderRadius: '10px',
               padding: '7px 14px',
               fontSize: '12.5px',
@@ -411,7 +411,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ defaultTab = 'OV
                   onClick={k.onClick}
                   style={{
                     backgroundColor: '#ffffff',
-                    border: '1px solid #d9ece7',
+                    border: '1px solid rgba(15, 23, 42, 0.09)',
                     borderRadius: '16px',
                     padding: '20px 24px',
                     cursor: k.onClick ? 'pointer' : 'default',
@@ -419,13 +419,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ defaultTab = 'OV
                   }}
                   onMouseEnter={(e) => {
                     if (k.onClick) {
-                      e.currentTarget.style.borderColor = '#0f766e';
-                      e.currentTarget.style.boxShadow = '0 4px 12px rgba(15, 118, 110, 0.08)';
+                      e.currentTarget.style.borderColor = 'rgba(15, 23, 42, 0.24)';
+                      e.currentTarget.style.boxShadow = '0 4px 12px rgba(15, 23, 42, 0.06)';
                     }
                   }}
                   onMouseLeave={(e) => {
                     if (k.onClick) {
-                      e.currentTarget.style.borderColor = '#d9ece7';
+                      e.currentTarget.style.borderColor = 'rgba(15, 23, 42, 0.09)';
                       e.currentTarget.style.boxShadow = 'none';
                     }
                   }}
@@ -482,7 +482,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ defaultTab = 'OV
               <div
                 style={{
                   backgroundColor: '#ffffff',
-                  border: '1px solid #d9ece7',
+                  border: '1px solid rgba(15, 23, 42, 0.09)',
                   borderRadius: '16px',
                   padding: '20px 24px',
                   display: 'flex',
@@ -535,7 +535,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ defaultTab = 'OV
                         textAlign: 'center',
                         backgroundColor: '#f8faf9',
                         borderRadius: '12px',
-                        border: '1px dashed #d7e8e5',
+                        border: '1px dashed rgba(15, 23, 42, 0.16)',
                         color: '#5e7b76',
                         fontSize: '13px',
                       }}
@@ -564,7 +564,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ defaultTab = 'OV
                               padding: '10px 12px',
                               borderRadius: '10px',
                               backgroundColor: '#fbfdfd',
-                              border: '1px solid #eef5f3',
+                              border: '1px solid rgba(15, 23, 42, 0.09)',
                             }}
                           >
                             <div>
@@ -635,7 +635,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ defaultTab = 'OV
               <div
                 style={{
                   backgroundColor: '#ffffff',
-                  border: '1px solid #d9ece7',
+                  border: '1px solid rgba(15, 23, 42, 0.09)',
                   borderRadius: '16px',
                   padding: '20px 24px',
                   display: 'flex',
@@ -738,7 +738,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ defaultTab = 'OV
             <div
               style={{
                 backgroundColor: '#ffffff',
-                border: '1px solid #d9ece7',
+                border: '1px solid rgba(15, 23, 42, 0.09)',
                 borderRadius: '16px',
                 padding: '20px 24px',
               }}
@@ -805,7 +805,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ defaultTab = 'OV
                     }}
                   >
                     <thead>
-                      <tr style={{ borderBottom: '1px solid #d9ece7', color: '#8aa39d' }}>
+                      <tr style={{ borderBottom: '1px solid rgba(15, 23, 42, 0.09)', color: '#8aa39d' }}>
                         <th style={{ padding: '8px 12px', fontWeight: 500 }}>Patient</th>
                         <th style={{ padding: '8px 12px', fontWeight: 500 }}>Doctor</th>
                         <th style={{ padding: '8px 12px', fontWeight: 500 }}>Mode</th>
@@ -904,7 +904,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ defaultTab = 'OV
             <div
               style={{
                 backgroundColor: '#ffffff',
-                border: '1px solid #d9ece7',
+                border: '1px solid rgba(15, 23, 42, 0.09)',
                 borderRadius: '16px',
                 padding: '24px',
               }}
@@ -926,7 +926,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ defaultTab = 'OV
             <div
               style={{
                 backgroundColor: '#ffffff',
-                border: '1px solid #d9ece7',
+                border: '1px solid rgba(15, 23, 42, 0.09)',
                 borderRadius: '16px',
                 padding: '24px',
               }}
@@ -950,7 +950,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ defaultTab = 'OV
                       gap: '6px',
                       padding: '6px 12px',
                       backgroundColor: '#f8faf9',
-                      border: '1px solid #d9ece7',
+                      border: '1px solid rgba(15, 23, 42, 0.09)',
                       borderRadius: '8px',
                     }}
                   >
@@ -985,7 +985,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ defaultTab = 'OV
                     style={{
                       padding: '7px 12px',
                       borderRadius: '8px',
-                      border: '1px solid #d9ece7',
+                      border: '1px solid rgba(15, 23, 42, 0.09)',
                       backgroundColor: '#ffffff',
                       color: '#0b3f3a',
                       fontSize: '13px',
@@ -1006,7 +1006,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ defaultTab = 'OV
                     style={{
                       padding: '7px 12px',
                       borderRadius: '8px',
-                      border: '1px solid #d9ece7',
+                      border: '1px solid rgba(15, 23, 42, 0.09)',
                       backgroundColor: '#ffffff',
                       color: '#0b3f3a',
                       fontSize: '13px',
@@ -1053,7 +1053,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ defaultTab = 'OV
                     textAlign: 'center',
                     backgroundColor: '#f8faf9',
                     borderRadius: '12px',
-                    border: '1px dashed #d9ece7',
+                    border: '1px dashed rgba(15, 23, 42, 0.16)',
                     color: '#8aa39d',
                     fontSize: '13.5px',
                   }}
@@ -1071,7 +1071,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ defaultTab = 'OV
                     }}
                   >
                     <thead>
-                      <tr style={{ borderBottom: '1px solid #d9ece7', color: '#8aa39d' }}>
+                      <tr style={{ borderBottom: '1px solid rgba(15, 23, 42, 0.09)', color: '#8aa39d' }}>
                         <th style={{ padding: '10px 12px', fontWeight: 500 }}>Patient</th>
                         <th style={{ padding: '10px 12px', fontWeight: 500 }}>Doctor</th>
                         <th style={{ padding: '10px 12px', fontWeight: 500 }}>Mode</th>
@@ -1162,7 +1162,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ defaultTab = 'OV
             <div
               style={{
                 backgroundColor: '#ffffff',
-                border: '1px solid #d9ece7',
+                border: '1px solid rgba(15, 23, 42, 0.09)',
                 borderRadius: '16px',
                 padding: '24px',
               }}
@@ -1186,7 +1186,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ defaultTab = 'OV
                       gap: '6px',
                       padding: '6px 12px',
                       backgroundColor: '#f8faf9',
-                      border: '1px solid #d9ece7',
+                      border: '1px solid rgba(15, 23, 42, 0.09)',
                       borderRadius: '8px',
                     }}
                   >
@@ -1221,7 +1221,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ defaultTab = 'OV
                     style={{
                       padding: '7px 12px',
                       borderRadius: '8px',
-                      border: '1px solid #d9ece7',
+                      border: '1px solid rgba(15, 23, 42, 0.09)',
                       backgroundColor: '#ffffff',
                       color: '#0b3f3a',
                       fontSize: '13px',
@@ -1270,7 +1270,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ defaultTab = 'OV
                     textAlign: 'center',
                     backgroundColor: '#f8faf9',
                     borderRadius: '12px',
-                    border: '1px dashed #d9ece7',
+                    border: '1px dashed rgba(15, 23, 42, 0.16)',
                     color: '#8aa39d',
                     fontSize: '13.5px',
                   }}
@@ -1288,7 +1288,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ defaultTab = 'OV
                     }}
                   >
                     <thead>
-                      <tr style={{ borderBottom: '1px solid #d9ece7', color: '#8aa39d' }}>
+                      <tr style={{ borderBottom: '1px solid rgba(15, 23, 42, 0.09)', color: '#8aa39d' }}>
                         <th style={{ padding: '10px 12px', fontWeight: 500 }}>Razorpay Order</th>
                         <th style={{ padding: '10px 12px', fontWeight: 500 }}>Payment ID</th>
                         <th style={{ padding: '10px 12px', fontWeight: 500 }}>Patient</th>
@@ -1411,7 +1411,7 @@ const HealthRow: React.FC<{
       padding: '8px 10px',
       borderRadius: '8px',
       backgroundColor: '#fbfdfd',
-      border: '1px solid #eef5f3',
+      border: '1px solid rgba(15, 23, 42, 0.09)',
     }}
   >
     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>

@@ -135,7 +135,7 @@ export const HospitalAutocomplete: React.FC<HospitalAutocompleteProps> = ({
             padding: '6px 0',
             listStyle: 'none',
             background: '#fff',
-            border: '1px solid #d7e8e5',
+            border: '1px solid rgba(15, 23, 42, 0.09)',
             borderRadius: 10,
             boxShadow: '0 8px 24px rgba(15, 118, 110, 0.12)',
             maxHeight: 280,
@@ -157,8 +157,8 @@ export const HospitalAutocomplete: React.FC<HospitalAutocompleteProps> = ({
                 style={{
                   padding: '8px 12px',
                   cursor: 'pointer',
-                  background: isHi ? '#ecfdf5' : 'transparent',
-                  borderLeft: isHi ? '3px solid #0f766e' : '3px solid transparent',
+                  background: isHi ? '#f1f5f9' : 'transparent',
+                  borderLeft: isHi ? '3px solid #334155' : '3px solid transparent',
                 }}
               >
                 <div style={{ fontSize: 13, fontWeight: 600, color: '#0b3f3a' }}>{h.name}</div>

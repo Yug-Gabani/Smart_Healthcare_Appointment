@@ -112,9 +112,9 @@ export const SlotPickerModal: React.FC<Props> = ({
       role="dialog"
       aria-modal="true"
       style={{
-        position: 'fixed', inset: 0, backgroundColor: 'rgba(11, 63, 58, 0.45)',
+        position: 'fixed', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.45)',
         zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center',
-        padding: '24px',
+        padding: '24px', overflowY: 'auto',
       }}
       onClick={onClose}
     >
@@ -122,14 +122,14 @@ export const SlotPickerModal: React.FC<Props> = ({
         onClick={e => e.stopPropagation()}
         style={{
           backgroundColor: '#ffffff', width: '100%', maxWidth: 520,
-          maxHeight: '85vh', overflowY: 'auto',
-          borderRadius: 16, border: '1px solid #e3eceb',
-          boxShadow: '0 10px 40px rgba(11, 63, 58, 0.2)',
+          maxHeight: '88dvh', overflowY: 'auto', margin: 'auto',
+          borderRadius: 16, border: '1px solid rgba(15, 23, 42, 0.09)',
+          boxShadow: '0 10px 40px rgba(15, 23, 42, 0.18)',
         }}
       >
         <div style={{
           position: 'sticky', top: 0, background: '#ffffff', zIndex: 2,
-          padding: '20px 24px 16px', borderBottom: '1px solid #e3eceb',
+          padding: '20px 24px 16px', borderBottom: '1px solid rgba(15, 23, 42, 0.09)',
           display: 'flex', alignItems: 'start', justifyContent: 'space-between', gap: 12,
         }}>
           <div>
@@ -164,9 +164,9 @@ export const SlotPickerModal: React.FC<Props> = ({
                       flex: 1,
                       padding: '10px 14px',
                       borderRadius: 10,
-                      border: active ? '1px solid #0f766e' : '1px solid #e3eceb',
-                      background: active ? '#ecfdf5' : '#ffffff',
-                      color: active ? '#0f766e' : '#4c6360',
+                      border: active ? '1.5px solid #334155' : '1px solid rgba(15, 23, 42, 0.09)',
+                      background: active ? '#f1f5f9' : '#ffffff',
+                      color: active ? '#0b3f3a' : '#4c6360',
                       fontSize: 13,
                       fontWeight: 500,
                       cursor: 'pointer',
@@ -193,7 +193,7 @@ export const SlotPickerModal: React.FC<Props> = ({
 
           {!loading && !error && slots.length === 0 && (
             <div style={{
-              padding: 20, border: '1px dashed #e3eceb', borderRadius: 12,
+              padding: 20, border: '1px dashed rgba(15, 23, 42, 0.16)', borderRadius: 12,
               color: '#8aa39d', fontSize: 13, textAlign: 'center',
             }}>
               No open slots are currently available for this doctor.
@@ -221,7 +221,7 @@ export const SlotPickerModal: React.FC<Props> = ({
                       style={{
                         padding: '8px 14px',
                         borderRadius: 10,
-                        border: selected ? '1px solid #0f766e' : '1px solid #e3eceb',
+                        border: selected ? '1px solid transparent' : '1px solid rgba(15, 23, 42, 0.09)',
                         background: selected ? '#0f766e' : '#ffffff',
                         color: selected ? '#ffffff' : '#0b3f3a',
                         fontSize: 13,
@@ -271,7 +271,7 @@ export const SlotPickerModal: React.FC<Props> = ({
 
         <div style={{
           position: 'sticky', bottom: 0, background: '#ffffff', zIndex: 2,
-          padding: '14px 24px', borderTop: '1px solid #e3eceb',
+          padding: '14px 24px', borderTop: '1px solid rgba(15, 23, 42, 0.09)',
           display: 'flex', gap: 8, justifyContent: 'flex-end',
         }}>
           <button
@@ -281,7 +281,7 @@ export const SlotPickerModal: React.FC<Props> = ({
             style={{
               padding: '10px 16px', borderRadius: 10,
               background: '#ffffff', color: '#4c6360',
-              border: '1px solid #e3eceb',
+              border: '1px solid rgba(15, 23, 42, 0.09)',
               fontSize: 13, fontWeight: 500, cursor: 'pointer',
             }}
           >

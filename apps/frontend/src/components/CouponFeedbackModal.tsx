@@ -132,7 +132,7 @@ export const CouponFeedbackModal: React.FC<CouponFeedbackModalProps> = ({
       style={{
         position: 'fixed',
         inset: 0,
-        backgroundColor: 'rgba(11, 63, 58, 0.45)',
+        backgroundColor: 'rgba(15, 23, 42, 0.45)',
         backdropFilter: 'blur(6px)',
         WebkitBackdropFilter: 'blur(6px)',
         display: 'flex',
@@ -140,6 +140,7 @@ export const CouponFeedbackModal: React.FC<CouponFeedbackModalProps> = ({
         justifyContent: 'center',
         zIndex: 9999,
         padding: '16px',
+        overflowY: 'auto',
         animation: 'fadeIn 0.2s ease-out',
       }}
     >
@@ -151,8 +152,10 @@ export const CouponFeedbackModal: React.FC<CouponFeedbackModalProps> = ({
           borderRadius: '24px',
           width: '100%',
           maxWidth: '470px',
-          boxShadow: '0 25px 50px -12px rgba(15, 118, 110, 0.25), 0 0 0 1px rgba(15, 118, 110, 0.08)',
-          overflow: 'hidden',
+          maxHeight: '90dvh',
+          overflowY: 'auto',
+          margin: 'auto',
+          boxShadow: '0 25px 50px -12px rgba(15, 23, 42, 0.22), 0 0 0 1px rgba(15, 23, 42, 0.08)',
           animation: 'scaleIn 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
         }}
       >
@@ -238,7 +241,7 @@ export const CouponFeedbackModal: React.FC<CouponFeedbackModalProps> = ({
                   padding: '18px',
                   borderRadius: '16px',
                   backgroundColor: '#f0fdf4',
-                  border: '1.5px dashed #86efac',
+                  border: '1.5px dashed rgba(15, 23, 42, 0.16)',
                   position: 'relative',
                   marginBottom: '20px',
                 }}
@@ -275,7 +278,7 @@ export const CouponFeedbackModal: React.FC<CouponFeedbackModalProps> = ({
                     backgroundColor: '#ffffff',
                     borderRadius: '12px',
                     padding: '12px 14px',
-                    border: '1px solid #bbf7d0',
+                    border: '1px solid rgba(15, 23, 42, 0.09)',
                     display: 'flex',
                     flexDirection: 'column',
                     gap: '6px',
@@ -456,8 +459,8 @@ export const CouponFeedbackModal: React.FC<CouponFeedbackModalProps> = ({
                         transition: 'all 0.15s ease',
                       }}
                       onMouseEnter={(e) => {
-                        e.currentTarget.style.borderColor = '#0f766e';
-                        e.currentTarget.style.backgroundColor = '#f0fdf9';
+                        e.currentTarget.style.borderColor = 'rgba(15, 23, 42, 0.24)';
+                        e.currentTarget.style.backgroundColor = '#f8fafc';
                       }}
                       onMouseLeave={(e) => {
                         e.currentTarget.style.borderColor = '#e2e8f0';

@@ -15,7 +15,6 @@ import {
   Loader2,
   ArrowRight,
   Info,
-  Sparkles,
 } from 'lucide-react';
 import { PageTransition } from '../../motion/PageTransition';
 import { fadeInUp } from '../../motion/presets';
@@ -174,7 +173,7 @@ export const PharmacyStore: React.FC = () => {
       >
         <div style={{ position: 'relative', zIndex: 1, maxWidth: 640 }}>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'rgba(255,255,255,0.15)', padding: '6px 14px', borderRadius: 999, fontSize: 13, fontWeight: 600, marginBottom: 16 }}>
-            <Sparkles size={14} /> Certified Pharmacy E-Commerce
+            <ShieldCheck size={14} /> Certified Pharmacy Store
           </div>
           <h1 style={{ fontSize: 36, fontWeight: 800, margin: '0 0 12px 0', letterSpacing: '-0.02em', lineHeight: 1.2 }}>
             PulseCare Online Pharmacy
@@ -244,7 +243,7 @@ export const PharmacyStore: React.FC = () => {
                 width: '100%',
                 padding: '14px 16px 14px 44px',
                 borderRadius: 14,
-                border: '1.5px solid #d9ece7',
+                border: '1.5px solid rgba(15, 23, 42, 0.09)',
                 background: '#fff',
                 fontSize: 15,
                 color: '#0b3f3a',
@@ -252,8 +251,8 @@ export const PharmacyStore: React.FC = () => {
                 boxSizing: 'border-box',
                 transition: 'border-color 0.2s',
               }}
-              onFocus={e => (e.target.style.borderColor = '#0f766e')}
-              onBlur={e => (e.target.style.borderColor = '#d9ece7')}
+              onFocus={e => (e.target.style.borderColor = 'rgba(15, 23, 42, 0.35)')}
+              onBlur={e => (e.target.style.borderColor = 'rgba(15, 23, 42, 0.09)')}
             />
             {searchQuery && (
               <button
@@ -326,7 +325,7 @@ export const PharmacyStore: React.FC = () => {
               padding: '8px 16px',
               borderRadius: 999,
               border: '1px solid',
-              borderColor: selectedCategory === null ? '#0f766e' : '#d9ece7',
+              borderColor: selectedCategory === null ? 'transparent' : 'rgba(15, 23, 42, 0.09)',
               background: selectedCategory === null ? '#0f766e' : '#fff',
               color: selectedCategory === null ? '#fff' : '#0b3f3a',
               fontSize: 13,
@@ -348,7 +347,7 @@ export const PharmacyStore: React.FC = () => {
                   padding: '8px 16px',
                   borderRadius: 999,
                   border: '1px solid',
-                  borderColor: isSelected ? '#0f766e' : '#d9ece7',
+                  borderColor: isSelected ? 'transparent' : 'rgba(15, 23, 42, 0.09)',
                   background: isSelected ? '#0f766e' : '#fff',
                   color: isSelected ? '#fff' : '#0b3f3a',
                   fontSize: 13,
@@ -378,7 +377,7 @@ export const PharmacyStore: React.FC = () => {
           <p style={{ margin: 0, fontSize: 14 }}>{error}</p>
         </div>
       ) : medicines.length === 0 ? (
-        <div style={{ background: '#fff', border: '1px solid #d9ece7', borderRadius: 20, padding: 48, textAlign: 'center', color: '#5e7b76' }}>
+        <div style={{ background: '#fff', border: '1px solid rgba(15, 23, 42, 0.09)', borderRadius: 20, padding: 48, textAlign: 'center', color: '#5e7b76' }}>
           <Pill size={40} color="#0f766e" style={{ margin: '0 auto 12px', opacity: 0.6 }} />
           <h3 style={{ margin: '0 0 8px 0', fontSize: 18, color: '#0b3f3a' }}>No medicines found</h3>
           <p style={{ margin: '0 0 16px 0', fontSize: 14 }}>Try adjusting your search query or selecting a different category.</p>
@@ -404,7 +403,7 @@ export const PharmacyStore: React.FC = () => {
                 transition={{ duration: 0.2 }}
                 style={{
                   background: '#fff',
-                  border: '1px solid #d9ece7',
+                  border: '1px solid rgba(15, 23, 42, 0.09)',
                   borderRadius: 18,
                   overflow: 'hidden',
                   display: 'flex',
@@ -471,7 +470,7 @@ export const PharmacyStore: React.FC = () => {
                     </p>
                   )}
 
-                  <div style={{ marginTop: 'auto', paddingTop: 12, borderTop: '1px solid #eef5f3', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <div style={{ marginTop: 'auto', paddingTop: 12, borderTop: '1px solid rgba(15, 23, 42, 0.09)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <div>
                       <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
                         <span style={{ fontSize: 18, fontWeight: 800, color: '#0b3f3a' }}>
@@ -492,7 +491,7 @@ export const PharmacyStore: React.FC = () => {
                         title="View Details"
                         style={{
                           background: '#f4faf8',
-                          border: '1px solid #d9ece7',
+                          border: '1px solid rgba(15, 23, 42, 0.09)',
                           color: '#0f766e',
                           borderRadius: 10,
                           padding: '8px 10px',
@@ -605,13 +604,14 @@ export const PharmacyStore: React.FC = () => {
             style={{
               position: 'fixed',
               inset: 0,
-              background: 'rgba(11, 63, 58, 0.6)',
+              background: 'rgba(15, 23, 42, 0.55)',
               backdropFilter: 'blur(4px)',
               zIndex: 1000,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               padding: 16,
+              overflowY: 'auto',
             }}
             onClick={() => setSelectedMedicine(null)}
           >
@@ -624,8 +624,9 @@ export const PharmacyStore: React.FC = () => {
                 borderRadius: 24,
                 width: '100%',
                 maxWidth: 680,
-                maxHeight: '90vh',
+                maxHeight: '90dvh',
                 overflowY: 'auto',
+                margin: 'auto',
                 boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
                 position: 'relative',
               }}
@@ -672,7 +673,7 @@ export const PharmacyStore: React.FC = () => {
                         Prescription Required (Rx)
                       </span>
                     ) : (
-                      <span style={{ background: '#ccfbf1', color: '#0f766e', fontSize: 12, fontWeight: 700, padding: '4px 10px', borderRadius: 8 }}>
+                      <span style={{ background: '#eaf6f2', color: '#0f766e', fontSize: 12, fontWeight: 700, padding: '4px 10px', borderRadius: 8 }}>
                         Over-the-Counter (OTC)
                       </span>
                     )}
@@ -704,7 +705,7 @@ export const PharmacyStore: React.FC = () => {
 
                   {/* Quantity & Add */}
                   <div style={{ display: 'flex', gap: 14, alignItems: 'center', marginBottom: 24 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', border: '1.5px solid #d9ece7', borderRadius: 12, background: '#f4faf8' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', border: '1.5px solid rgba(15, 23, 42, 0.09)', borderRadius: 12, background: '#f4faf8' }}>
                       <button
                         onClick={() => setModalQty(Math.max(1, modalQty - 1))}
                         disabled={modalQty <= 1}
@@ -749,7 +750,7 @@ export const PharmacyStore: React.FC = () => {
                   </div>
 
                   {/* Accordion / Medical Information Tabs */}
-                  <div style={{ borderTop: '1px solid #eef5f3', paddingTop: 18, display: 'flex', flexDirection: 'column', gap: 14 }}>
+                  <div style={{ borderTop: '1px solid rgba(15, 23, 42, 0.09)', paddingTop: 18, display: 'flex', flexDirection: 'column', gap: 14 }}>
                     {selectedMedicine.composition && (
                       <div>
                         <h4 style={{ fontSize: 13, fontWeight: 700, color: '#0b3f3a', margin: '0 0 4px 0', textTransform: 'uppercase', letterSpacing: '0.04em' }}>

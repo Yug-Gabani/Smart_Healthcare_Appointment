@@ -6,6 +6,7 @@ import type { MealTiming, Prescription, PrescriptionItem } from '../types';
 import { describePrescriptionItem } from '../types';
 import { prescriptionsApi } from '../services/api';
 import { downloadPdfBlob } from '../utils/pharmacyCartUtils';
+import { ConfirmDialog } from './ConfirmDialog';
 
 // Chips omit UNSPECIFIED from the regular lists; it's a separate "none" state.
 
@@ -88,6 +89,7 @@ export const PrescriptionEditor: React.FC<PrescriptionEditorProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [voidOpen, setVoidOpen] = useState(false);
   const [voidReason, setVoidReason] = useState('');
+  const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false);
 
   const load = () => {
     setBusy('load');
@@ -221,15 +223,21 @@ export const PrescriptionEditor: React.FC<PrescriptionEditorProps> = ({
     }
   };
 
-  const discardDraft = async () => {
+  const discardDraft = () => {
     if (!active || active.status !== 'DRAFT') return;
-    if (!confirm('Discard this draft?')) return;
+    setDiscardConfirmOpen(true);
+  };
+
+  const confirmDiscardDraft = async () => {
+    if (!active || active.status !== 'DRAFT') return;
     setBusy('delete');
     try {
       await prescriptionsApi.deleteDraft(active.id);
+      setDiscardConfirmOpen(false);
       load();
     } catch (e: any) {
       setError(e?.message || 'Could not delete draft');
+      setDiscardConfirmOpen(false);
     } finally {
       setBusy(null);
     }
@@ -257,9 +265,10 @@ export const PrescriptionEditor: React.FC<PrescriptionEditorProps> = ({
       transition={{ duration: 0.18 }}
       style={{
         position: 'fixed', inset: 0, zIndex: 1200,
-        backgroundColor: 'rgba(11, 63, 58, 0.65)',
+        backgroundColor: 'rgba(15, 23, 42, 0.55)',
         backdropFilter: 'blur(4px)',
         display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px',
+        overflowY: 'auto',
       }}
     >
       <motion.div
@@ -269,13 +278,13 @@ export const PrescriptionEditor: React.FC<PrescriptionEditorProps> = ({
         exit="exit"
         style={{
           backgroundColor: '#ffffff', borderRadius: '20px',
-          maxWidth: '820px', width: '100%', maxHeight: '92vh', overflow: 'auto',
-          boxShadow: '0 24px 64px rgba(20, 60, 55, 0.20)',
-          border: '1px solid #d9ece7',
+          maxWidth: '820px', width: '100%', maxHeight: '90dvh', overflow: 'auto', margin: 'auto',
+          boxShadow: '0 24px 64px rgba(15, 23, 42, 0.22)',
+          border: '1px solid rgba(15, 23, 42, 0.09)',
         }}
       >
         <div style={{
-          padding: '20px 24px', borderBottom: '1px solid #d9ece7',
+          padding: '20px 24px', borderBottom: '1px solid rgba(15, 23, 42, 0.09)',
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
           position: 'sticky', top: 0, backgroundColor: '#ffffff', zIndex: 2,
         }}>
@@ -290,7 +299,7 @@ export const PrescriptionEditor: React.FC<PrescriptionEditorProps> = ({
                   fontSize: '11px', fontWeight: 700, padding: '2px 8px', borderRadius: '9999px',
                   backgroundColor: active.status === 'SIGNED' ? '#ecfdf5' : '#eaf6f2',
                   color: active.status === 'SIGNED' ? '#065f46' : '#0f766e',
-                  border: active.status === 'SIGNED' ? '1px solid #a7f3d0' : '1px solid #d9ece7',
+                  border: active.status === 'SIGNED' ? '1px solid rgba(15, 23, 42, 0.09)' : '1px solid rgba(15, 23, 42, 0.09)',
                 }}>
                   {active.status}
                 </span>
@@ -347,7 +356,7 @@ export const PrescriptionEditor: React.FC<PrescriptionEditorProps> = ({
                 placeholder="e.g. patient has mild penicillin sensitivity; monitor for rash."
                 style={{
                   width: '100%', minHeight: '60px', padding: '10px 12px',
-                  borderRadius: '10px', border: '1px solid #d9ece7',
+                  borderRadius: '10px', border: '1px solid rgba(15, 23, 42, 0.09)',
                   fontFamily: 'inherit', fontSize: '14px', color: '#0b3f3a',
                   backgroundColor: canEdit ? '#ffffff' : '#eaf6f2',
                   outline: 'none', resize: 'vertical',
@@ -375,7 +384,7 @@ export const PrescriptionEditor: React.FC<PrescriptionEditorProps> = ({
                       placeholder="e.g. 14"
                       style={{
                         width: 90, padding: '8px 10px', borderRadius: 10,
-                        border: '1px solid #d9ece7', fontSize: 13, color: '#0b3f3a',
+                        border: '1px solid rgba(15, 23, 42, 0.09)', fontSize: 13, color: '#0b3f3a',
                         fontFamily: 'inherit', backgroundColor: canEdit ? '#ffffff' : '#eaf6f2',
                         outline: 'none', fontVariantNumeric: 'tabular-nums',
                       }}
@@ -396,7 +405,7 @@ export const PrescriptionEditor: React.FC<PrescriptionEditorProps> = ({
                   placeholder="Short note the patient sees (e.g. to review blood pressure trend)"
                   style={{
                     width: '100%', padding: '9px 12px', borderRadius: 10,
-                    border: '1px solid #d9ece7', fontSize: 13, color: '#0b3f3a',
+                    border: '1px solid rgba(15, 23, 42, 0.09)', fontSize: 13, color: '#0b3f3a',
                     fontFamily: 'inherit',
                     backgroundColor: canEdit && followUpAfterDays ? '#ffffff' : '#eaf6f2',
                     outline: 'none',
@@ -417,8 +426,8 @@ export const PrescriptionEditor: React.FC<PrescriptionEditorProps> = ({
                     onClick={addItem}
                     className="hover-lift"
                     style={{
-                      backgroundColor: 'transparent', border: '1px dashed #0f766e',
-                      color: '#0f766e', borderRadius: '9999px',
+                      backgroundColor: 'transparent', border: '1px dashed rgba(15, 23, 42, 0.24)',
+                      color: '#0b3f3a', borderRadius: '9999px',
                       padding: '6px 14px', fontSize: '12px', fontWeight: 600,
                       display: 'inline-flex', alignItems: 'center', gap: '6px',
                       cursor: 'pointer',
@@ -444,7 +453,7 @@ export const PrescriptionEditor: React.FC<PrescriptionEditorProps> = ({
                         gridTemplateColumns: '1.4fr 0.8fr 1fr 0.9fr 36px',
                         gap: '8px', alignItems: 'start',
                         padding: '12px', borderRadius: '12px',
-                        border: '1px solid #d9ece7',
+                        border: '1px solid rgba(15, 23, 42, 0.09)',
                         backgroundColor: canEdit ? '#ffffff' : '#eaf6f2',
                       }}
                     >
@@ -552,7 +561,7 @@ export const PrescriptionEditor: React.FC<PrescriptionEditorProps> = ({
                         fontSize: '12px', color: '#0f766e',
                         backgroundColor: '#eaf6f2', padding: '6px 10px',
                         borderRadius: '8px', fontStyle: 'italic',
-                        border: '1px dashed #d9ece7',
+                        border: '1px dashed rgba(15, 23, 42, 0.16)',
                       }}>
                         Patient will see: <strong>{it.drugName || '(drug)'}</strong> — {describePrescriptionItem(it) || '…'}
                         {it.instructions ? ` · ${it.instructions}` : ''}
@@ -586,7 +595,7 @@ export const PrescriptionEditor: React.FC<PrescriptionEditorProps> = ({
 
         {/* Footer */}
         <div style={{
-          padding: '16px 24px', borderTop: '1px solid #d9ece7',
+          padding: '16px 24px', borderTop: '1px solid rgba(15, 23, 42, 0.09)',
           display: 'flex', gap: '10px', flexWrap: 'wrap', justifyContent: 'flex-end',
           backgroundColor: '#eaf6f2',
         }}>
@@ -643,7 +652,7 @@ export const PrescriptionEditor: React.FC<PrescriptionEditorProps> = ({
                 placeholder="Reason (required)"
                 style={{
                   width: '100%', padding: '10px 12px', borderRadius: '10px',
-                  border: '1px solid #d9ece7', fontSize: '14px',
+                  border: '1px solid rgba(15, 23, 42, 0.09)', fontSize: '14px',
                   margin: '12px 0', outline: 'none',
                 }}
               />
@@ -658,6 +667,18 @@ export const PrescriptionEditor: React.FC<PrescriptionEditorProps> = ({
             </div>
           </div>
         )}
+
+        <ConfirmDialog
+          open={discardConfirmOpen}
+          title="Discard draft prescription?"
+          message="This removes the unsigned draft from this appointment. This action cannot be undone."
+          confirmLabel={busy === 'delete' ? 'Discarding…' : 'Discard draft'}
+          cancelLabel="Keep draft"
+          tone="danger"
+          loading={busy === 'delete'}
+          onConfirm={confirmDiscardDraft}
+          onCancel={() => setDiscardConfirmOpen(false)}
+        />
       </motion.div>
     </motion.div>
   );
@@ -666,7 +687,7 @@ export const PrescriptionEditor: React.FC<PrescriptionEditorProps> = ({
 function cellStyle(editable: boolean): React.CSSProperties {
   return {
     padding: '8px 10px', borderRadius: '8px',
-    border: '1px solid #d9ece7', fontSize: '13px', color: '#0b3f3a',
+    border: '1px solid rgba(15, 23, 42, 0.09)', fontSize: '13px', color: '#0b3f3a',
     backgroundColor: editable ? '#ffffff' : 'transparent',
     outline: 'none', fontFamily: 'inherit', minWidth: 0, width: '100%',
     boxSizing: 'border-box',
@@ -698,10 +719,10 @@ const TimingChip: React.FC<TimingChipProps> = ({ label, active, disabled, muted,
     fontFamily: 'inherit',
   };
   const inactive: React.CSSProperties = muted
-    ? { backgroundColor: '#ffffff', borderColor: '#d9ece7', color: '#8aa39d' }
-    : { backgroundColor: '#eaf6f2', borderColor: '#d9ece7', color: '#0b3f3a' };
+    ? { backgroundColor: '#ffffff', borderColor: 'rgba(15, 23, 42, 0.09)', color: '#8aa39d' }
+    : { backgroundColor: '#eaf6f2', borderColor: 'rgba(15, 23, 42, 0.09)', color: '#0b3f3a' };
   const activeStyle: React.CSSProperties = {
-    backgroundColor: '#0f766e', borderColor: '#0f766e', color: '#ffffff', fontWeight: 600,
+    backgroundColor: '#0f766e', borderColor: 'transparent', color: '#ffffff', fontWeight: 600,
   };
   const style = { ...base, ...(active ? activeStyle : inactive), opacity: disabled && !active ? 0.5 : 1 };
   return (
@@ -714,10 +735,10 @@ const TimingChip: React.FC<TimingChipProps> = ({ label, active, disabled, muted,
       className="chip"
       style={style}
       onMouseEnter={e => {
-        if (!disabled && !active) e.currentTarget.style.borderColor = '#0f766e';
+        if (!disabled && !active) e.currentTarget.style.borderColor = 'rgba(15, 23, 42, 0.24)';
       }}
       onMouseLeave={e => {
-        if (!disabled && !active) e.currentTarget.style.borderColor = '#d9ece7';
+        if (!disabled && !active) e.currentTarget.style.borderColor = 'rgba(15, 23, 42, 0.09)';
       }}
     >
       {label}

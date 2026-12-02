@@ -106,11 +106,11 @@ export const CancelRefundModal: React.FC<CancelRefundModalProps> = ({
   const currentTier = preview?.tier ?? 'FULL_100';
 
   const tierColors: Record<RefundTier, { bg: string; border: string; text: string; badge: string }> = {
-    FULL_100: { bg: '#ecfdf5', border: '#10b981', text: '#065f46', badge: '#d1fae5' },
+    FULL_100: { bg: '#ecfdf5', border: 'rgba(15, 23, 42, 0.09)', text: '#065f46', badge: '#d1fae5' },
     PARTIAL_50: { bg: '#fefce8', border: '#eab308', text: '#854d0e', badge: '#fef08a' },
     PARTIAL_25: { bg: '#fff7ed', border: '#f97316', text: '#9a3412', badge: '#ffedd5' },
     NO_REFUND_0: { bg: '#fef2f2', border: '#ef4444', text: '#991b1b', badge: '#fee2e2' },
-    FREE_CONSULTATION: { bg: '#f0fdfa', border: '#14b8a6', text: '#115e59', badge: '#ccfbf1' },
+    FREE_CONSULTATION: { bg: '#f0fdfa', border: 'rgba(15, 23, 42, 0.09)', text: '#115e59', badge: '#ccfbf1' },
   };
 
   return (
@@ -125,6 +125,7 @@ export const CancelRefundModal: React.FC<CancelRefundModalProps> = ({
         alignItems: 'center',
         justifyContent: 'center',
         padding: '16px',
+        overflowY: 'auto',
       }}
       onClick={(e) => {
         if (e.target === e.currentTarget && !cancelling) onClose();
@@ -136,10 +137,11 @@ export const CancelRefundModal: React.FC<CancelRefundModalProps> = ({
           borderRadius: '20px',
           width: '100%',
           maxWidth: '640px',
-          maxHeight: '92vh',
+          maxHeight: '90dvh',
           overflowY: 'auto',
+          margin: 'auto',
           boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
-          border: '1px solid #e2e8f0',
+          border: '1px solid rgba(15, 23, 42, 0.09)',
           animation: 'fadeInScale 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
         }}
       >
@@ -221,7 +223,7 @@ export const CancelRefundModal: React.FC<CancelRefundModalProps> = ({
               <div
                 style={{
                   backgroundColor: '#ecfdf5',
-                  border: '1px solid #a7f3d0',
+                  border: '1px solid rgba(15, 23, 42, 0.09)',
                   borderRadius: '16px',
                   padding: '20px',
                   textAlign: 'center',
@@ -298,7 +300,7 @@ export const CancelRefundModal: React.FC<CancelRefundModalProps> = ({
                         fontWeight: 600,
                         color: '#0f766e',
                         background: '#f0fdfa',
-                        border: '1px solid #ccfbf1',
+                        border: '1px solid rgba(15, 23, 42, 0.09)',
                         borderRadius: '6px',
                         padding: '4px 8px',
                         cursor: 'pointer',

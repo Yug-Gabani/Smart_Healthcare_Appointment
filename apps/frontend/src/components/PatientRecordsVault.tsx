@@ -25,6 +25,7 @@ import {
   formatFileSize,
   formatDate,
 } from './MedicalDocumentPreviewModal';
+import { ConfirmDialog } from './ConfirmDialog';
 
 const FONT = "'Space Grotesk', sans-serif";
 
@@ -55,6 +56,7 @@ export const PatientRecordsVault: React.FC = () => {
 
   // Preview & Delete state
   const [previewDoc, setPreviewDoc] = useState<Attachment | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<Attachment | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const fetchRecords = async () => {
@@ -101,17 +103,19 @@ export const PatientRecordsVault: React.FC = () => {
     }
   };
 
-  const handleDelete = async (id: string, name: string) => {
-    if (!window.confirm(`Are you sure you want to delete "${name}" from your records vault?`)) {
-      return;
-    }
+  const confirmDelete = async () => {
+    if (!pendingDelete) return;
+    const { id, fileName } = pendingDelete;
     setDeletingId(id);
+    setError(null);
     try {
       await filesApi.deleteAttachment(id);
       setRecords(prev => prev.filter(r => r.id !== id));
-      setSuccessMsg(`Deleted "${name}" from vault.`);
+      setSuccessMsg(`Deleted "${fileName}" from vault.`);
+      setPendingDelete(null);
     } catch (err: any) {
-      alert(err?.message || 'Failed to delete record');
+      setError(err?.message || 'Failed to delete record');
+      setPendingDelete(null);
     } finally {
       setDeletingId(null);
     }
@@ -181,7 +185,7 @@ export const PatientRecordsVault: React.FC = () => {
                 padding: '14px 18px',
                 borderRadius: '12px',
                 backgroundColor: '#ecfdf5',
-                border: '1px solid #a7f3d0',
+                border: '1px solid rgba(15, 23, 42, 0.09)',
                 color: '#065f46',
                 fontSize: '14px',
                 fontWeight: 500,
@@ -239,7 +243,7 @@ export const PatientRecordsVault: React.FC = () => {
           style={{
             backgroundColor: '#ffffff',
             borderRadius: '20px',
-            border: '1px solid #d9ece7',
+            border: '1px solid rgba(15, 23, 42, 0.09)',
             padding: '24px 28px',
             boxShadow: '0 4px 20px rgba(11, 63, 58, 0.04)',
             marginBottom: '40px',
@@ -269,8 +273,8 @@ export const PatientRecordsVault: React.FC = () => {
                     gap: '8px',
                     padding: '8px 16px',
                     borderRadius: '9999px',
-                    border: active ? '1.5px solid #0f766e' : '1px solid #d9ece7',
-                    backgroundColor: active ? '#eaf6f2' : '#ffffff',
+                    border: active ? '1.5px solid #334155' : '1px solid rgba(15, 23, 42, 0.09)',
+                    backgroundColor: active ? '#f8fafc' : '#ffffff',
                     color: active ? '#0f766e' : '#0b3f3a',
                     fontSize: '13px',
                     fontWeight: active ? 700 : 500,
@@ -303,8 +307,8 @@ export const PatientRecordsVault: React.FC = () => {
             }}
             style={{
               borderRadius: '16px',
-              border: isDragOver ? '2px dashed #0f766e' : '2px dashed #cfe0da',
-              backgroundColor: isDragOver ? '#eaf6f2' : '#f8fbfa',
+              border: isDragOver ? '2px dashed #475569' : '2px dashed rgba(15, 23, 42, 0.16)',
+              backgroundColor: isDragOver ? '#f8fafc' : '#f8fbfa',
               padding: '36px 20px',
               textAlign: 'center',
               cursor: uploading ? 'wait' : 'pointer',
@@ -385,7 +389,7 @@ export const PatientRecordsVault: React.FC = () => {
                   style={{
                     padding: '8px 14px',
                     borderRadius: '10px',
-                    border: active ? '1px solid #0f766e' : '1px solid #d9ece7',
+                    border: active ? '1px solid transparent' : '1px solid rgba(15, 23, 42, 0.09)',
                     backgroundColor: active ? '#0f766e' : '#ffffff',
                     color: active ? '#ffffff' : '#0b3f3a',
                     fontSize: '13px',
@@ -410,7 +414,7 @@ export const PatientRecordsVault: React.FC = () => {
                 gap: '8px',
                 padding: '6px 14px',
                 backgroundColor: '#ffffff',
-                border: '1px solid #d9ece7',
+                border: '1px solid rgba(15, 23, 42, 0.09)',
                 borderRadius: '10px',
               }}
             >
@@ -448,7 +452,7 @@ export const PatientRecordsVault: React.FC = () => {
                 gap: '6px',
                 padding: '8px 14px',
                 borderRadius: '10px',
-                border: '1px solid #d9ece7',
+                border: '1px solid rgba(15, 23, 42, 0.09)',
                 backgroundColor: '#ffffff',
                 color: '#0b3f3a',
                 fontSize: '13px',
@@ -475,7 +479,7 @@ export const PatientRecordsVault: React.FC = () => {
               padding: '80px 20px',
               backgroundColor: '#ffffff',
               borderRadius: '20px',
-              border: '1px solid #d9ece7',
+              border: '1px solid rgba(15, 23, 42, 0.09)',
               gap: '12px',
             }}
           >
@@ -489,7 +493,7 @@ export const PatientRecordsVault: React.FC = () => {
               padding: '64px 20px',
               backgroundColor: '#ffffff',
               borderRadius: '20px',
-              border: '1px solid #d9ece7',
+              border: '1px solid rgba(15, 23, 42, 0.09)',
             }}
           >
             <FolderOpen size={48} color="#0f766e" style={{ margin: '0 auto 16px', opacity: 0.8 }} />
@@ -511,7 +515,7 @@ export const PatientRecordsVault: React.FC = () => {
                   padding: '8px 16px',
                   borderRadius: '10px',
                   backgroundColor: '#eaf6f2',
-                  border: '1px solid #d9ece7',
+                  border: '1px solid rgba(15, 23, 42, 0.09)',
                   color: '#0f766e',
                   fontSize: '13px',
                   fontWeight: 600,
@@ -547,7 +551,7 @@ export const PatientRecordsVault: React.FC = () => {
                   style={{
                     backgroundColor: '#ffffff',
                     borderRadius: '16px',
-                    border: '1px solid #d9ece7',
+                    border: '1px solid rgba(15, 23, 42, 0.09)',
                     overflow: 'hidden',
                     display: 'flex',
                     flexDirection: 'column',
@@ -691,7 +695,7 @@ export const PatientRecordsVault: React.FC = () => {
                         justifyContent: 'space-between',
                         marginTop: 'auto',
                         paddingTop: '12px',
-                        borderTop: '1px solid #eaf6f2',
+                        borderTop: '1px solid rgba(15, 23, 42, 0.09)',
                       }}
                     >
                       <div style={{ display: 'flex', gap: '8px' }}>
@@ -741,7 +745,7 @@ export const PatientRecordsVault: React.FC = () => {
 
                       <button
                         type="button"
-                        onClick={() => handleDelete(doc.id, doc.fileName)}
+                        onClick={() => setPendingDelete(doc)}
                         disabled={deletingId === doc.id}
                         aria-label={`Delete ${doc.fileName}`}
                         style={{
@@ -770,6 +774,23 @@ export const PatientRecordsVault: React.FC = () => {
         <MedicalDocumentPreviewModal
           document={previewDoc}
           onClose={() => setPreviewDoc(null)}
+        />
+
+        {/* In-App Delete Confirmation Modal */}
+        <ConfirmDialog
+          open={Boolean(pendingDelete)}
+          title="Delete document?"
+          message={
+            <>
+              Are you sure you want to delete <strong>"{pendingDelete?.fileName}"</strong> from your records vault? This cannot be undone.
+            </>
+          }
+          confirmLabel={deletingId ? 'Deleting…' : 'Delete document'}
+          cancelLabel="Keep document"
+          tone="danger"
+          loading={Boolean(deletingId)}
+          onConfirm={confirmDelete}
+          onCancel={() => setPendingDelete(null)}
         />
       </div>
     </PageTransition>

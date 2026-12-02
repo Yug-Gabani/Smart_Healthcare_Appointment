@@ -105,26 +105,26 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
       case 'input':
         return {
           backgroundColor: '#ffffff',
-          border: '1px solid #d9ece7',
+          border: '1px solid rgba(15, 23, 42, 0.14)',
           borderRadius: '10px',
           padding: '10px 32px 10px 14px',
           fontSize: '14px',
           fontWeight: 500,
           color: '#0b3f3a',
-          boxShadow: '0 2px 10px rgba(20, 60, 55, 0.08)',
+          boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
           fontFamily: "'Space Grotesk', sans-serif",
         };
       case 'pill':
       default:
         return {
           backgroundColor: '#ffffff',
-          border: '1px solid #d9ece7',
+          border: '1px solid rgba(15, 23, 42, 0.14)',
           borderRadius: '9999px',
           padding: '7px 28px 7px 14px',
           fontSize: '13px',
           fontWeight: 500,
           color: '#0b3f3a',
-          boxShadow: '0 2px 10px rgba(20, 60, 55, 0.08)',
+          boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
           fontFamily: "'Space Grotesk', sans-serif",
         };
     }
@@ -161,12 +161,12 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
         }}
         onMouseEnter={e => {
           if (!disabled && variant !== 'borderless') {
-            e.currentTarget.style.borderColor = '#0f766e';
+            e.currentTarget.style.borderColor = 'rgba(15, 23, 42, 0.28)';
           }
         }}
         onMouseLeave={e => {
           if (!disabled && variant !== 'borderless' && !isOpen) {
-            e.currentTarget.style.borderColor = '#d9ece7';
+            e.currentTarget.style.borderColor = 'rgba(15, 23, 42, 0.14)';
           }
         }}
       >
@@ -185,7 +185,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
           style={{
             display: 'inline-flex',
             alignItems: 'center',
-            color: '#0f766e',
+            color: '#64748b',
             flexShrink: 0,
             position: variant === 'borderless' ? 'absolute' : undefined,
             right: variant === 'borderless' ? 0 : undefined,
@@ -210,10 +210,10 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
               width: 'max-content',
               maxWidth: '300px',
               backgroundColor: '#ffffff',
-              border: '1px solid #d9ece7',
+              border: '1px solid rgba(15, 23, 42, 0.12)',
               borderRadius: '14px',
               padding: '6px',
-              boxShadow: '0 12px 30px rgba(11, 63, 58, 0.16), 0 2px 8px rgba(11, 63, 58, 0.08)',
+              boxShadow: '0 12px 30px rgba(15, 23, 42, 0.12), 0 2px 8px rgba(15, 23, 42, 0.06)',
               zIndex: 1000,
               maxHeight: '260px',
               overflowY: 'auto',
@@ -227,7 +227,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
                   top: 0,
                   backgroundColor: '#ffffff',
                   padding: '4px 4px 8px',
-                  borderBottom: '1px solid #eef5f3',
+                  borderBottom: '1px solid rgba(15, 23, 42, 0.08)',
                   marginBottom: '4px',
                   zIndex: 2,
                 }}
@@ -235,7 +235,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
                 <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
                   <Search
                     size={13}
-                    color="#0f766e"
+                    color="#64748b"
                     style={{ position: 'absolute', left: '8px', pointerEvents: 'none' }}
                   />
                   <input
@@ -257,9 +257,9 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
                       padding: '6px 24px 6px 26px',
                       fontSize: '12px',
                       borderRadius: '8px',
-                      border: '1px solid #d9ece7',
+                      border: '1px solid rgba(15, 23, 42, 0.12)',
                       outline: 'none',
-                      backgroundColor: '#f8faf9',
+                      backgroundColor: '#f8fafc',
                       color: '#0b3f3a',
                       fontFamily: "'Space Grotesk', sans-serif",
                       boxSizing: 'border-box',

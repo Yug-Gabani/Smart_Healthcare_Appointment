@@ -88,7 +88,7 @@ export const NotificationOptInPrompt: React.FC<{ currentUser: User | null }> = (
                 style={{
                   padding: '6px 10px',
                   borderRadius: '8px',
-                  border: '1px solid #d9ece7',
+                  border: '1px solid rgba(15, 23, 42, 0.09)',
                   backgroundColor: '#ffffff',
                   color: '#52736d',
                   fontSize: '12px',

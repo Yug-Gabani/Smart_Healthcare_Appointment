@@ -201,7 +201,7 @@ export const AdminDoctors: React.FC<AdminDoctorsProps> = ({ embedded = false, in
               backgroundColor: '#ecfdf5',
               padding: '3px 9px',
               borderRadius: 9999,
-              border: '1px solid #a7f3d0',
+              border: '1px solid rgba(15, 23, 42, 0.09)',
             }}
           >
             <span style={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#10b981' }} />
@@ -315,7 +315,7 @@ export const AdminDoctors: React.FC<AdminDoctorsProps> = ({ embedded = false, in
                   gap: 6,
                   padding: '7px 14px',
                   borderRadius: 9999,
-                  border: isSelected ? '1px solid #0f766e' : '1px solid #d7e8e5',
+                  border: isSelected ? '1px solid transparent' : '1px solid rgba(15, 23, 42, 0.09)',
                   background: isSelected ? '#0f766e' : '#fff',
                   color: isSelected ? '#fff' : '#5e7b76',
                   fontSize: 13,
@@ -350,7 +350,7 @@ export const AdminDoctors: React.FC<AdminDoctorsProps> = ({ embedded = false, in
             backgroundColor: '#f1f7f5',
             borderRadius: 8,
             padding: 3,
-            border: '1px solid #d7e8e5',
+            border: '1px solid rgba(15, 23, 42, 0.09)',
           }}
         >
           <button
@@ -418,7 +418,7 @@ export const AdminDoctors: React.FC<AdminDoctorsProps> = ({ embedded = false, in
               width: '100%',
               padding: '8px 12px 8px 36px',
               borderRadius: 9999,
-              border: '1px solid #d7e8e5',
+              border: '1px solid rgba(15, 23, 42, 0.09)',
               fontSize: 13,
               color: '#0b3f3a',
               backgroundColor: '#fff',
@@ -436,7 +436,7 @@ export const AdminDoctors: React.FC<AdminDoctorsProps> = ({ embedded = false, in
             style={{
               padding: '8px 14px',
               borderRadius: 9999,
-              border: '1px solid #d7e8e5',
+              border: '1px solid rgba(15, 23, 42, 0.09)',
               fontSize: 13,
               color: '#0b3f3a',
               backgroundColor: '#fff',
@@ -508,7 +508,7 @@ export const AdminDoctors: React.FC<AdminDoctorsProps> = ({ embedded = false, in
             padding: '56px 24px',
             textAlign: 'center',
             color: '#6b7280',
-            border: '1px dashed #d7e8e5',
+            border: '1px dashed rgba(15, 23, 42, 0.16)',
             borderRadius: 16,
             background: '#f8fcfa',
             fontSize: 14,
@@ -625,7 +625,7 @@ export const AdminDoctors: React.FC<AdminDoctorsProps> = ({ embedded = false, in
                         style={{
                           padding: '6px 12px',
                           borderRadius: 8,
-                          border: '1px solid #d7e8e5',
+                          border: '1px solid rgba(15, 23, 42, 0.09)',
                           backgroundColor: '#ffffff',
                           color: '#0f766e',
                           fontWeight: 600,
@@ -666,7 +666,7 @@ export const AdminDoctors: React.FC<AdminDoctorsProps> = ({ embedded = false, in
                           style={{
                             padding: '6px 10px',
                             borderRadius: 8,
-                            border: '1px solid #a7f3d0',
+                            border: '1px solid rgba(15, 23, 42, 0.09)',
                             backgroundColor: '#ecfdf5',
                             color: '#059669',
                             fontWeight: 600,
@@ -726,7 +726,7 @@ export const AdminDoctors: React.FC<AdminDoctorsProps> = ({ embedded = false, in
               className="hover-lift"
               style={{
                 background: '#fff',
-                border: '1px solid #d7e8e5',
+                border: '1px solid rgba(15, 23, 42, 0.09)',
                 borderRadius: 16,
                 padding: '20px',
                 display: 'flex',
@@ -813,7 +813,7 @@ export const AdminDoctors: React.FC<AdminDoctorsProps> = ({ embedded = false, in
                     flex: 1,
                     padding: '8px',
                     borderRadius: 8,
-                    border: '1px solid #d7e8e5',
+                    border: '1px solid rgba(15, 23, 42, 0.09)',
                     backgroundColor: '#ffffff',
                     color: '#0f766e',
                     fontSize: 12,
@@ -849,7 +849,7 @@ export const AdminDoctors: React.FC<AdminDoctorsProps> = ({ embedded = false, in
                     style={{
                       padding: '8px 12px',
                       borderRadius: 8,
-                      border: '1px solid #a7f3d0',
+                      border: '1px solid rgba(15, 23, 42, 0.09)',
                       backgroundColor: '#ecfdf5',
                       color: '#059669',
                       fontSize: 12,
@@ -1164,7 +1164,7 @@ export const AdminDoctors: React.FC<AdminDoctorsProps> = ({ embedded = false, in
                         flex: 1,
                         background: '#f0fdf9',
                         color: '#0f766e',
-                        border: '1px solid #ccfbf1',
+                        border: '1px solid rgba(15, 23, 42, 0.09)',
                         borderRadius: 10,
                         padding: '11px',
                         fontSize: 13,
@@ -1269,6 +1269,7 @@ export const AdminDoctors: React.FC<AdminDoctorsProps> = ({ embedded = false, in
               alignItems: 'center',
               justifyContent: 'center',
               padding: 20,
+              overflowY: 'auto',
             }}
           >
             <motion.div
@@ -1277,11 +1278,14 @@ export const AdminDoctors: React.FC<AdminDoctorsProps> = ({ embedded = false, in
               exit={{ scale: 0.95, opacity: 0 }}
               style={{
                 width: 'min(480px, 100%)',
+                maxHeight: '90dvh',
+                overflowY: 'auto',
+                margin: 'auto',
                 backgroundColor: '#ffffff',
                 borderRadius: 16,
                 padding: '24px',
                 boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)',
-                border: '1px solid #e2e8f0',
+                border: '1px solid rgba(15, 23, 42, 0.09)',
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>

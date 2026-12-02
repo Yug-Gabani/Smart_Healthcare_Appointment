@@ -207,7 +207,7 @@ export const PatientProfile: React.FC = () => {
           {/* Address */}
           <SectionHeading label="Address" />
           <WaveInput
-            label="Street Address"
+            label="Street address"
             value={profile.addressStreet ?? ''}
             onChange={v => set('addressStreet', v)}
           />
@@ -236,12 +236,12 @@ export const PatientProfile: React.FC = () => {
           <SectionHeading label="Emergency contact" />
           <Row>
             <WaveInput
-              label="Emergency Contact Name"
+              label="Emergency contact name"
               value={profile.emergencyContactName ?? ''}
               onChange={v => set('emergencyContactName', v)}
             />
             <WaveInput
-              label="Emergency Contact Phone"
+              label="Emergency contact phone"
               value={profile.emergencyContactPhone ?? ''}
               onChange={v => set('emergencyContactPhone', v)}
             />
@@ -300,14 +300,14 @@ export const PatientProfile: React.FC = () => {
           <div style={{
             backgroundColor: '#ffffff',
             borderRadius: '16px',
-            border: '1px solid #d9ece7',
+            border: '1px solid rgba(15, 23, 42, 0.09)',
             padding: '24px 28px',
-            boxShadow: '0 4px 16px rgba(11, 63, 58, 0.05)',
+            boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)',
             marginBottom: '40px',
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
               <ShieldCheck size={20} color="#0f766e" />
-              <h2 style={{ fontSize: '18px', fontWeight: 700, color: '#0b3f3a', margin: 0 }}>
+              <h2 style={{ fontSize: '18px', fontWeight: 600, color: '#0b3f3a', margin: 0 }}>
                 Privacy & Health Data Compliance
               </h2>
             </div>
@@ -320,8 +320,8 @@ export const PatientProfile: React.FC = () => {
               <div style={{
                 padding: '16px 18px',
                 borderRadius: '12px',
-                border: '1px solid #d9ece7',
-                backgroundColor: '#f5faf8',
+                border: '1px solid rgba(15, 23, 42, 0.09)',
+                backgroundColor: '#f8fafc',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
@@ -413,13 +413,14 @@ export const PatientProfile: React.FC = () => {
               <div style={{
                 position: 'fixed',
                 inset: 0,
-                backgroundColor: 'rgba(11, 63, 58, 0.55)',
+                backgroundColor: 'rgba(15, 23, 42, 0.55)',
                 backdropFilter: 'blur(4px)',
                 zIndex: 1000,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 padding: '16px',
+                overflowY: 'auto',
               }}>
                 <motion.div
                   initial={{ opacity: 0, scale: 0.95 }}
@@ -430,6 +431,9 @@ export const PatientProfile: React.FC = () => {
                     borderRadius: '16px',
                     maxWidth: '480px',
                     width: '100%',
+                    maxHeight: '90dvh',
+                    overflowY: 'auto',
+                    margin: 'auto',
                     padding: '24px',
                     boxShadow: '0 20px 40px rgba(0,0,0,0.2)',
                     border: '1px solid #fee2e2',
@@ -554,10 +558,9 @@ export const PatientProfile: React.FC = () => {
 const SectionHeading: React.FC<{ icon?: React.ReactNode; label: string }> = ({ icon, label }) => (
   <div style={{
     display: 'flex', alignItems: 'center', gap: '8px',
-    fontSize: '11px', fontWeight: 700, color: '#8aa39d',
-    textTransform: 'uppercase', letterSpacing: '0.08em',
-    margin: '20px 0 10px 0', paddingTop: '12px',
-    borderTop: '1px solid #d9ece7',
+    fontSize: '13px', fontWeight: 600, color: '#475569',
+    margin: '24px 0 12px 0', paddingTop: '14px',
+    borderTop: '1px solid rgba(15, 23, 42, 0.09)',
   }}>
     {icon}{label}
   </div>
@@ -571,7 +574,7 @@ const Row: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 
 const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
   <div>
-    <div style={{ fontSize: '11px', fontWeight: 700, color: '#8aa39d', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '4px' }}>
+    <div style={{ fontSize: '12px', fontWeight: 500, color: '#475569', marginBottom: '6px' }}>
       {label}
     </div>
     {children}
