@@ -1984,15 +1984,19 @@ export const DoctorDashboard: React.FC = () => {
               cells: SlotCell[];
             };
 
+            // Filter to slots that actually have remaining capacity.
+            const liveOpenSlots = ownSlots.filter(s => (s.remainingCapacity ?? (s.booked ? 0 : 1)) > 0);
+
             // Index backend slots by "YYYY-MM-DD_HH:MM" for O(1) match.
             const openByKey = new Map<string, Slot>();
-            for (const s of ownSlots) {
+            for (const s of liveOpenSlots) {
               const d = new Date(s.slotAt);
               const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}_${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
               openByKey.set(key, s);
             }
 
             const days: DayCell[] = [];
+            const coveredKeys = new Set<string>();
             for (let i = 0; i < AVAILABILITY_HORIZON_DAYS; i++) {
               const d = new Date(today);
               d.setDate(d.getDate() + i);
@@ -2016,6 +2020,7 @@ export const DoctorDashboard: React.FC = () => {
                   // Skip times already in the past for today
                   if (slotDate < now) { curMin += tpl.slotDurationMinutes; continue; }
                   const key = `${dateISO}_${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+                  coveredKeys.add(key);
                   const live = openByKey.get(key);
                   cells.push({
                     key, dateISO, slotAt: slotDate,
@@ -2037,8 +2042,49 @@ export const DoctorDashboard: React.FC = () => {
               });
             }
 
-            const totalOpen = ownSlots.length;
-            const nextSlot = ownSlots
+            // Include any open ad-hoc slots on dates/times outside the weekly template
+            // within the availability horizon so the doctor sees everything patients see.
+            const horizonCutoff = new Date(today);
+            horizonCutoff.setDate(horizonCutoff.getDate() + AVAILABILITY_HORIZON_DAYS);
+            const extraByDate = new Map<string, { date: Date; cells: SlotCell[] }>();
+            for (const [key, s] of openByKey.entries()) {
+              if (coveredKeys.has(key)) continue;
+              const slotDate = new Date(s.slotAt);
+              if (slotDate < now || slotDate >= horizonCutoff) continue;
+              const dateISO = key.split('_')[0];
+              const existingDay = days.find(day => day.dateISO === dateISO);
+              const cell: SlotCell = {
+                key,
+                dateISO,
+                slotAt: slotDate,
+                label: slotDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true }),
+                slotId: s.id,
+              };
+              if (existingDay) {
+                existingDay.cells.push(cell);
+                existingDay.cells.sort((a, b) => a.slotAt.getTime() - b.slotAt.getTime());
+              } else {
+                const entry = extraByDate.get(dateISO) || { date: new Date(slotDate.getFullYear(), slotDate.getMonth(), slotDate.getDate()), cells: [] };
+                entry.cells.push(cell);
+                extraByDate.set(dateISO, entry);
+              }
+            }
+            for (const [dateISO, entry] of extraByDate.entries()) {
+              const diffDays = Math.round((entry.date.getTime() - today.getTime()) / 86400000);
+              entry.cells.sort((a, b) => a.slotAt.getTime() - b.slotAt.getTime());
+              days.push({
+                dateISO,
+                dateLabel: entry.date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+                dayLabel: diffDays === 0 ? 'Today' : diffDays === 1 ? 'Tomorrow' : entry.date.toLocaleDateString(undefined, { weekday: 'short' }),
+                isToday: diffDays === 0,
+                leave: leaves.find(l => dateISO >= l.startDate && dateISO <= l.endDate),
+                cells: entry.cells,
+              });
+            }
+            days.sort((a, b) => a.dateISO.localeCompare(b.dateISO));
+
+            const totalOpen = liveOpenSlots.length;
+            const nextSlot = liveOpenSlots
               .slice()
               .sort((a, b) => new Date(a.slotAt).getTime() - new Date(b.slotAt).getTime())[0];
             const nextSlotLabel = nextSlot

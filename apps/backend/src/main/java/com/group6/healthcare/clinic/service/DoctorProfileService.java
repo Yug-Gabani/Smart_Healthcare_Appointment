@@ -20,15 +20,26 @@ import com.group6.healthcare.clinic.repository.DoctorSlotRepository;
 import com.group6.healthcare.common.exception.BusinessRuleException;
 import com.group6.healthcare.common.exception.ConflictException;
 import com.group6.healthcare.common.exception.ResourceNotFoundException;
+import com.group6.healthcare.notification.entity.NotificationType;
+import com.group6.healthcare.notification.service.UserNotificationService;
+import com.group6.healthcare.user.entity.Role;
+import com.group6.healthcare.user.entity.User;
+import com.group6.healthcare.user.repository.UserRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -40,6 +51,12 @@ public class DoctorProfileService {
      * instead of the 14/30 split that left patients seeing slots vanish after day 14.
      */
     public static final int SLOT_HORIZON_DAYS = 30;
+    private static final Set<Integer> ALLOWED_SLOT_DURATIONS = Set.of(15, 20, 30, 45, 60);
+
+    @Value("${app.clinic.timezone:Asia/Kolkata}")
+    private String clinicTimezone = "Asia/Kolkata";
+
+    private static final Logger log = LoggerFactory.getLogger(DoctorProfileService.class);
 
     private final DoctorRepository doctorRepository;
     private final DoctorScheduleTemplateRepository templateRepository;
@@ -55,6 +72,12 @@ public class DoctorProfileService {
 
     @Autowired(required = false)
     private RedisSlotReservationService redisSlotReservationService;
+
+    @Autowired(required = false)
+    private UserRepository userRepository;
+
+    @Autowired(required = false)
+    private UserNotificationService notificationService;
 
     public DoctorProfileService(DoctorRepository doctorRepository,
                                 DoctorScheduleTemplateRepository templateRepository,
@@ -104,16 +127,44 @@ public class DoctorProfileService {
     @Transactional
     public DoctorMeResponse resubmitForReview(UUID userId) {
         Doctor d = findByUserId(userId);
-        if (d.getStatus() != DoctorStatus.REJECTED) {
-            throw new BusinessRuleException("Only rejected profiles can be re-submitted");
+        if (d.getStatus() != DoctorStatus.REJECTED && d.getStatus() != DoctorStatus.SUSPENDED) {
+            throw new BusinessRuleException("Only rejected or suspended profiles can be re-submitted");
         }
+        boolean wasSuspended = d.getStatus() == DoctorStatus.SUSPENDED;
         d.setStatus(DoctorStatus.PENDING);
         d.setRejectionReason(null);
         d.setSubmittedAt(OffsetDateTime.now());
         d.setReviewedAt(null);
         d.setReviewedBy(null);
         doctorRepository.save(d);
+
+        notifyAdminsOfResubmission(d, wasSuspended);
         return getMyProfile(userId);
+    }
+
+    private void notifyAdminsOfResubmission(Doctor d, boolean wasSuspended) {
+        if (notificationService == null || userRepository == null) {
+            return;
+        }
+        try {
+            String title = wasSuspended ? "Suspended doctor re-applied" : "Doctor profile resubmitted";
+            String specialty = d.getSpecialty() != null ? d.getSpecialty() : "General";
+            String message = String.format("Dr. %s (%s) has re-applied for verification review.",
+                    d.getFullName(), specialty);
+            List<User> admins = userRepository.findByRole(Role.ADMIN);
+            for (User admin : admins) {
+                notificationService.notify(
+                        admin.getId(),
+                        NotificationType.SYSTEM,
+                        title,
+                        message,
+                        "/admin#doctors",
+                        d.getId().toString()
+                );
+            }
+        } catch (Exception ex) {
+            log.warn("Failed to notify admins of doctor {} resubmission: {}", d.getId(), ex.getMessage());
+        }
     }
 
     @Transactional
@@ -125,6 +176,9 @@ public class DoctorProfileService {
         for (ScheduleTemplateDto dto : req.templates()) {
             if (!dto.endTime().isAfter(dto.startTime())) {
                 throw new BusinessRuleException("End time must be after start time");
+            }
+            if (!ALLOWED_SLOT_DURATIONS.contains(dto.slotDurationMinutes())) {
+                throw new BusinessRuleException("Slot duration must be 15, 20, 30, 45, or 60 minutes");
             }
         }
         templateRepository.deleteByDoctorId(d.getId());
@@ -150,23 +204,32 @@ public class DoctorProfileService {
         if (slotAt.isBefore(OffsetDateTime.now())) {
             throw new BusinessRuleException("Slot time must be in the future");
         }
-        // Reject duplicates up front — without this the DB UNIQUE (doctor_id,
-        // slot_at) throws a DataIntegrityViolationException that surfaces as a
-        // generic 500. A friendly 409 keeps the UI usable.
-        if (slotRepository.existsByDoctorIdAndSlotAt(d.getId(), slotAt)) {
-            throw new ConflictException("A slot already exists at this time");
-        }
+        ZoneId clinicZone = resolveClinicZone();
         // Reject an ad-hoc slot that lands on one of the doctor's own leave
         // dates — otherwise patients see an available slot on a day the
         // doctor is on vacation.
-        if (leaveRepository.isDoctorOnLeave(d.getId(), slotAt.toLocalDate())) {
+        if (leaveRepository.isDoctorOnLeave(d.getId(), slotAt.atZoneSameInstant(clinicZone).toLocalDate())) {
             throw new BusinessRuleException(
                     "Cannot add a slot on a leave date — cancel the leave first or pick another day");
+        }
+        // Reject active duplicates up front — without this the DB UNIQUE (doctor_id,
+        // slot_at) throws a DataIntegrityViolationException that surfaces as a
+        // generic 500. A friendly 409 keeps the UI usable.
+        Optional<DoctorSlot> existingOpt = slotRepository.findByDoctorIdAndSlotAt(d.getId(), slotAt);
+        if (existingOpt.isPresent()) {
+            DoctorSlot existing = existingOpt.get();
+            if (existing.isActive()) {
+                throw new ConflictException("A slot already exists at this time");
+            }
+            existing.setActive(true);
+            existing.setBooked(false);
+            return slotRepository.save(existing);
         }
         return slotRepository.save(DoctorSlot.builder()
                 .doctorId(d.getId())
                 .slotAt(slotAt)
                 .booked(false)
+                .active(true)
                 .build());
     }
 
@@ -178,10 +241,15 @@ public class DoctorProfileService {
         if (!s.getDoctorId().equals(d.getId())) {
             throw new BusinessRuleException("Cannot delete another doctor's slot");
         }
-        if (s.isBooked()) {
+        if (s.isBooked() || (appointmentRepository != null && appointmentRepository.existsLiveBySlotId(slotId))) {
             throw new BusinessRuleException("Cannot delete a booked slot");
         }
-        slotRepository.delete(s);
+        if (appointmentRepository != null && appointmentRepository.existsBySlotId(slotId)) {
+            s.setActive(false);
+            slotRepository.save(s);
+        } else {
+            slotRepository.delete(s);
+        }
         // If a patient was mid-checkout on this slot, their Redis hold would
         // outlive the row and send them to a 404 after Razorpay returns.
         // Drop the hold so the UI can show "slot removed by doctor" cleanly.
@@ -198,13 +266,15 @@ public class DoctorProfileService {
         if (d.getStatus() == DoctorStatus.PENDING) {
             throw new BusinessRuleException("Leaves cannot be marked while pending admin review");
         }
+        ZoneId clinicZone = resolveClinicZone();
+        LocalDate today = LocalDate.now(clinicZone);
         if (req.startDate().isAfter(req.endDate())) {
             throw new BusinessRuleException("Start date cannot be after end date");
         }
-        if (req.endDate().isBefore(LocalDate.now())) {
+        if (req.endDate().isBefore(today)) {
             throw new BusinessRuleException("Leave end date cannot be in the past");
         }
-        if (req.startDate().isBefore(LocalDate.now())) {
+        if (req.startDate().isBefore(today)) {
             throw new BusinessRuleException("Leave start date cannot be in the past");
         }
 
@@ -213,8 +283,8 @@ public class DoctorProfileService {
         // range, the doctor has to cancel or reschedule those first — surfacing
         // the conflict instead of stranding patients.
         if (appointmentRepository != null) {
-            OffsetDateTime from = req.startDate().atStartOfDay().atOffset(OffsetDateTime.now().getOffset());
-            OffsetDateTime to = req.endDate().atTime(23, 59, 59, 999_999_999).atOffset(OffsetDateTime.now().getOffset());
+            OffsetDateTime from = req.startDate().atStartOfDay(clinicZone).toOffsetDateTime();
+            OffsetDateTime to = req.endDate().atTime(23, 59, 59, 999_999_999).atZone(clinicZone).toOffsetDateTime();
             List<Appointment> clashes = appointmentRepository.findLiveByDoctorAndSlotBetween(d.getId(), from, to);
             if (!clashes.isEmpty()) {
                 throw new ConflictException(String.format(
@@ -271,6 +341,10 @@ public class DoctorProfileService {
     }
 
     // ---------- helpers ----------
+
+    private ZoneId resolveClinicZone() {
+        return ZoneId.of(clinicTimezone != null && !clinicTimezone.isBlank() ? clinicTimezone : "Asia/Kolkata");
+    }
 
     private Doctor findByUserId(UUID userId) {
         return doctorRepository.findByUserId(userId)

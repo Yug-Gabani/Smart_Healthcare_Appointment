@@ -344,6 +344,7 @@ export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ curr
   const [doctorSlots, setDoctorSlots] = useState<Slot[]>([]);
   const [slotsLoading, setSlotsLoading] = useState(false);
   const [selectedDayISO, setSelectedDayISO] = useState('');
+  const userPickedDayRef = useRef(false);
   const [consultationType, setConsultationType] = useState<ConsultationType>('VIDEO');
   const [booking, setBooking] = useState(false);
   const [bookingError, setBookingError] = useState<string | null>(null);
@@ -621,6 +622,14 @@ export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ curr
    * only falls through to the network for a cache miss — e.g. if the prefetch is still inflight
    * when the user clicks a different doctor, or failed for this one. */
   useEffect(() => {
+    userPickedDayRef.current = false;
+    setSelectedDayISO('');
+    setSelectedSlotId(prev => {
+      if (prev) slotsApi.release(prev).catch(() => {});
+      return '';
+    });
+    setHoldSecondsRemaining(null);
+    setSlotReservationMessage(null);
     if (!selectedDoctorId) { setDoctorSlots([]); return; }
     const cached = slotsCacheRef.current[selectedDoctorId];
     if (cached) { setDoctorSlots(cached); setSlotsLoading(false); return; }
@@ -661,15 +670,15 @@ export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ curr
     return Array.from(map.values()).sort((a, b) => a.dateISO.localeCompare(b.dateISO));
   }, [availableSlots]);
 
-  // Auto-pick first day with slots
+  // Auto-pick first day with slots once slots finish loading
   useEffect(() => {
-    if (!scheduleDays.length) return;
+    if (!scheduleDays.length || slotsLoading) return;
     const cur = scheduleDays.find(d => d.dateISO === selectedDayISO);
-    if (!cur) {
+    if (!cur || (!userPickedDayRef.current && cur.slots.length === 0 && availableSlots.length > 0)) {
       const first = scheduleDays.find(d => d.slots.length) || scheduleDays[0];
       setSelectedDayISO(first.dateISO);
     }
-  }, [scheduleDays, selectedDayISO]);
+  }, [scheduleDays, selectedDayISO, slotsLoading, availableSlots.length]);
 
   // Redis 2-phase hold countdown timer
   useEffect(() => {
@@ -1488,7 +1497,7 @@ export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ curr
               {scheduleDays.map(day => {
                 const on = selectedDayISO === day.dateISO, has = day.slots.length > 0;
                 return (
-                  <button key={day.dateISO} type="button" onClick={() => setSelectedDayISO(day.dateISO)} style={{
+                  <button key={day.dateISO} type="button" onClick={() => { userPickedDayRef.current = true; setSelectedDayISO(day.dateISO); }} style={{
                     flex: '0 0 auto', minWidth: 92, padding: '11px 12px', borderRadius: 14, cursor: 'pointer', textAlign: 'center', scrollSnapAlign: 'start',
                     border: on ? '2px solid var(--primary)' : '1px solid var(--border)', background: on ? '#e3f1ed' : '#fff',
                   }}>
@@ -1518,9 +1527,9 @@ export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ curr
               </div>
               {currentDaySlots.length === 0 ? (
                 <div style={{ padding: 16, border: '1px dashed #cbddd7', borderRadius: 10, background: '#fff', textAlign: 'center' }}>
-                  <div style={{ font: `700 14px ${FONT}`, color: 'var(--danger)', marginBottom: 4 }}>{currentDay?.isWeekend ? 'Weekend clinic holiday' : 'No open slots'}</div>
+                  <div style={{ font: `700 14px ${FONT}`, color: 'var(--danger)', marginBottom: 4 }}>{currentDay?.isWeekend ? 'No weekend slots' : 'No open slots'}</div>
                   <div style={{ font: `400 13px/1.5 ${FONT}`, color: 'var(--muted)' }}>
-                    {currentDay?.isWeekend ? 'Clinics are closed on weekends. Try a weekday — slots are open Mon–Fri.' : 'All times here are booked. Try another day from the strip above.'}
+                    {currentDay?.isWeekend ? 'This doctor has no open slots on this day. Try an open day from the strip above.' : 'No slots are available on this day. Try another day from the strip above.'}
                   </div>
                 </div>
               ) : (
