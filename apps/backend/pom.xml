@@ -214,6 +214,55 @@
                     </execution>
                 </executions>
             </plugin>
+            <plugin>
+                <groupId>org.pitest</groupId>
+                <artifactId>pitest-maven</artifactId>
+                <version>1.17.3</version>
+                <dependencies>
+                    <dependency>
+                        <groupId>org.pitest</groupId>
+                        <artifactId>pitest-junit5-plugin</artifactId>
+                        <version>1.2.1</version>
+                    </dependency>
+                </dependencies>
+                <configuration>
+                    <mutators>
+                        <mutator>STRONGER</mutator>
+                    </mutators>
+                    <targetClasses>
+                        <param>com.group6.healthcare.auth.service.*</param>
+                        <param>com.group6.healthcare.clinic.service.TriageService</param>
+                        <param>com.group6.healthcare.clinic.service.AppointmentService</param>
+                        <param>com.group6.healthcare.clinic.service.PrescriptionService</param>
+                        <param>com.group6.healthcare.clinic.service.ConsultationService</param>
+                        <param>com.group6.healthcare.payment.service.PaymentService</param>
+                        <param>com.group6.healthcare.payment.service.RefundService</param>
+                        <param>com.group6.healthcare.payment.service.PdfReceiptGeneratorService</param>
+                    </targetClasses>
+                    <targetTests>
+                        <param>com.group6.healthcare.*</param>
+                    </targetTests>
+                    <threads>4</threads>
+                    <timeoutFactor>2.0</timeoutFactor>
+                    <timeoutConstant>10000</timeoutConstant>
+                    <jvmArgs>
+                        <value>-XX:+EnableDynamicAgentLoading</value>
+                        <value>--add-opens=java.base/java.lang=ALL-UNNAMED</value>
+                        <value>--add-opens=java.base/java.util=ALL-UNNAMED</value>
+                        <value>--add-opens=java.base/java.util.concurrent=ALL-UNNAMED</value>
+                        <value>--add-opens=java.base/java.lang.reflect=ALL-UNNAMED</value>
+                        <value>--add-opens=java.base/java.io=ALL-UNNAMED</value>
+                        <value>--add-opens=java.base/java.nio=ALL-UNNAMED</value>
+                        <value>--add-opens=java.base/sun.nio.ch=ALL-UNNAMED</value>
+                        <value>--add-opens=java.base/java.net=ALL-UNNAMED</value>
+                    </jvmArgs>
+                    <outputFormats>
+                        <outputFormat>XML</outputFormat>
+                        <outputFormat>HTML</outputFormat>
+                    </outputFormats>
+                    <timestampedReports>false</timestampedReports>
+                </configuration>
+            </plugin>
             <!-- Mockito inline-mocking fix for Java 21+ (byte-buddy needs these opens) -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
