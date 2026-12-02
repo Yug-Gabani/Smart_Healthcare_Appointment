@@ -6,7 +6,7 @@ import com.group6.healthcare.auth.repository.RefreshTokenRepository;
 import com.group6.healthcare.common.exception.BusinessRuleException;
 import com.group6.healthcare.common.exception.ConflictException;
 import com.group6.healthcare.common.exception.ResourceNotFoundException;
-import com.group6.healthcare.common.exception.TooManyRequestsException;
+import com.group6.healthcare.common.exception.RateLimitExceededException;
 import com.group6.healthcare.common.exception.GlobalExceptionHandler;
 import com.group6.healthcare.user.controller.PatientProfileController;
 import com.group6.healthcare.user.dto.PatientProfileResponse;
@@ -102,7 +102,9 @@ class PasswordResetAndProfileControllerTest {
         HttpServletRequest req = new MockHttpServletRequest("GET", "/api/test");
 
         assertThat(handler.handleConflict(new ConflictException("dup"), req).getStatusCode().value()).isEqualTo(409);
-        assertThat(handler.handleTooManyRequests(new TooManyRequestsException("slow down"), req).getStatusCode().value()).isEqualTo(429);
+        var rlResp = handler.handleRateLimit(new RateLimitExceededException("slow down", 30), req);
+        assertThat(rlResp.getStatusCode().value()).isEqualTo(429);
+        assertThat(rlResp.getHeaders().getFirst("Retry-After")).isEqualTo("30");
         assertThat(handler.handleInvalidJwt(new JwtService.InvalidTokenException("bad jwt", null), req).getStatusCode().value()).isEqualTo(401);
         assertThat(handler.handleForbidden(new AccessDeniedException("no"), req).getStatusCode().value()).isEqualTo(403);
         assertThat(handler.handleUploadTooLarge(new MaxUploadSizeExceededException(10 * 1024 * 1024), req).getStatusCode().value()).isEqualTo(413);

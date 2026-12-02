@@ -533,7 +533,7 @@ class FinalBackendLineBranchSweep4Test {
         DoctorService ds = new DoctorService(docRepo, slotRepo, mock(AppointmentWindowRepository.class));
         DoctorSlot previewSlot = DoctorSlot.builder().id(openSlotId).doctorId(docId).slotAt(OffsetDateTime.now().plusDays(1)).build();
         when(docRepo.findApprovedOrderByRatingDescFullNameAsc()).thenReturn(List.of(doc));
-        when(slotRepo.findSlotsLimited(any(), any(), any())).thenReturn(List.of(previewSlot));
+        when(slotRepo.findActiveSlotsBetween(any(), any(), any())).thenReturn(List.of(previewSlot));
         when(slotRepo.findOpenSlots(any(), any())).thenReturn(List.of());
         when(slotRepo.findOpenSlotsLimited(any(), any(), any())).thenReturn(List.of(previewSlot));
         assertThat(ds.listDoctors(null, null)).hasSize(1);

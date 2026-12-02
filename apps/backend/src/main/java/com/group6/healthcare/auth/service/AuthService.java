@@ -11,7 +11,6 @@ import com.group6.healthcare.clinic.repository.DoctorRepository;
 import com.group6.healthcare.common.exception.BusinessRuleException;
 import com.group6.healthcare.common.exception.ConflictException;
 import com.group6.healthcare.common.exception.ResourceNotFoundException;
-import com.group6.healthcare.common.exception.TooManyRequestsException;
 import com.group6.healthcare.user.entity.Role;
 import com.group6.healthcare.user.entity.User;
 import com.group6.healthcare.user.repository.UserRepository;
@@ -37,7 +36,7 @@ public class AuthService {
     private final DoctorRepository doctorRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
-    private final LoginRateLimiter loginRateLimiter;
+    private final AuthRateLimitService authRateLimitService;
     private final SecureRandom random = new SecureRandom();
 
     public AuthService(UserRepository userRepository,
@@ -45,13 +44,13 @@ public class AuthService {
                        DoctorRepository doctorRepository,
                        PasswordEncoder passwordEncoder,
                        JwtService jwtService,
-                       LoginRateLimiter loginRateLimiter) {
+                       AuthRateLimitService authRateLimitService) {
         this.userRepository = userRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.doctorRepository = doctorRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
-        this.loginRateLimiter = loginRateLimiter;
+        this.authRateLimitService = authRateLimitService;
     }
 
     @Transactional
@@ -106,23 +105,28 @@ public class AuthService {
 
     @Transactional
     public TokenResponse login(LoginRequest req) {
-        if (loginRateLimiter.isBlocked(req.email())) {
-            throw new TooManyRequestsException("Too many failed login attempts. Please try again later.");
-        }
+        return login(req, null);
+    }
+
+    @Transactional
+    public TokenResponse login(LoginRequest req, String clientIp) {
+        authRateLimitService.checkLoginAllowed(req.email(), clientIp);
+
         User user = userRepository.findByEmailIgnoreCase(req.email()).orElse(null);
         if (user == null) {
-            loginRateLimiter.recordFailure(req.email());
+            authRateLimitService.recordLoginFailure(req.email());
             throw new BadCredentialsException("Invalid email or password");
         }
         if (!user.isEnabled() || user.isDeleted()) {
-            loginRateLimiter.recordFailure(req.email());
+            authRateLimitService.recordLoginFailure(req.email());
             throw new BadCredentialsException("Account is deactivated or deleted");
         }
         if (!passwordEncoder.matches(req.password(), user.getPasswordHash())) {
-            loginRateLimiter.recordFailure(req.email());
+            authRateLimitService.recordLoginFailure(req.email());
             throw new BadCredentialsException("Invalid email or password");
         }
-        loginRateLimiter.reset(req.email());
+
+        authRateLimitService.recordLoginSuccess(req.email());
         return issueTokens(user);
     }
 

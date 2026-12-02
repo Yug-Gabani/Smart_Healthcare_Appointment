@@ -13,6 +13,7 @@ import com.group6.healthcare.clinic.repository.DoctorSlotRepository;
 import com.group6.healthcare.clinic.repository.HospitalRepository;
 import com.group6.healthcare.clinic.repository.TriageAttachmentRepository;
 import com.group6.healthcare.clinic.service.FileStorageService;
+import com.group6.healthcare.clinic.service.SlotGeneratorService;
 import com.group6.healthcare.payment.event.PaymentSuccessEvent;
 import com.group6.healthcare.payment.service.MinioStorageService;
 import com.group6.healthcare.payment.service.WhatsAppNotificationService;
@@ -138,8 +139,9 @@ class ClinicSeedAndStorageExtendedTest {
                 .thenReturn(plenty);
         when(slotRepo.save(any())).thenThrow(new RuntimeException("dup")).thenAnswer(inv -> inv.getArgument(0));
 
+        SlotGeneratorService slotGen = mock(SlotGeneratorService.class);
         ClinicSeedRunner runner = new ClinicSeedRunner();
-        runner.clinicSeed(docRepo, slotRepo, tplRepo, userRepo, hospRepo, encoder)
+        runner.clinicSeed(docRepo, slotRepo, tplRepo, slotGen, userRepo, hospRepo, encoder)
                 .run(new DefaultApplicationArguments());
 
         assertThat(sarahDirty.getUserId()).isNotNull();

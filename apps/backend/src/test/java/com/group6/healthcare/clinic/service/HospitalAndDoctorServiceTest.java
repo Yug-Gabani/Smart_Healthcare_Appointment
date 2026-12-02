@@ -98,19 +98,21 @@ class HospitalAndDoctorServiceTest {
         UUID docId = UUID.randomUUID();
         Doctor doc = Doctor.builder()
                 .id(docId).fullName("Dr. Rao").specialty("Cardiology").rating(BigDecimal.valueOf(4.9)).reviewCount(null).build();
+        OffsetDateTime slotAt = OffsetDateTime.now().plusDays(1).withMinute(0).withSecond(0).withNano(0);
         DoctorSlot slot = DoctorSlot.builder()
-                .id(UUID.randomUUID()).doctorId(docId).slotAt(OffsetDateTime.now().plusDays(1)).booked(false).build();
-        AppointmentWindow win = AppointmentWindow.builder().capacity(6).bookedCount(6).build();
+                .id(UUID.randomUUID()).doctorId(docId).slotAt(slotAt).booked(false).active(true).build();
+        AppointmentWindow win = AppointmentWindow.builder().windowStart(slotAt).capacity(6).bookedCount(6).build();
 
         when(docRepo.findApprovedOrderByRatingDescFullNameAsc()).thenReturn(List.of(doc));
         when(docRepo.searchByFilters("Cardiology", null)).thenReturn(List.of(doc));
         when(docRepo.findById(docId)).thenReturn(Optional.of(doc));
         when(slotRepo.findOpenSlotsLimited(eq(docId), any(), any())).thenReturn(List.of(slot));
-        when(slotRepo.findSlotsLimited(eq(docId), any(), any())).thenReturn(List.of(slot));
+        when(slotRepo.findActiveSlotsBetween(eq(docId), any(), any())).thenReturn(List.of(slot));
         when(slotRepo.findOpenSlots(eq(docId), any())).thenReturn(List.of(slot));
         when(tmplRepo.findByDoctorIdOrderByDayOfWeekAscStartTimeAsc(docId))
                 .thenReturn(List.of(DoctorScheduleTemplate.builder().doctorId(docId).build()));
-        when(winRepo.findFirstByDoctorIdAndWindowStart(eq(docId), any())).thenReturn(Optional.of(win));
+        when(winRepo.findByDoctorIdAndWindowStartBetweenOrderByWindowStart(eq(docId), any(), any()))
+                .thenReturn(List.of(win));
 
         List<DoctorResponse> listAll = service.listDoctors(null);
         assertThat(listAll).hasSize(1);
