@@ -1,6 +1,9 @@
 package com.group6.healthcare.clinic;
 
 import com.group6.healthcare.clinic.dto.CreateDoctorLeaveRequest;
+import com.group6.healthcare.clinic.dto.ReplaceScheduleRequest;
+import com.group6.healthcare.clinic.dto.ScheduleTemplateDto;
+import com.group6.healthcare.clinic.service.DoctorService;
 import com.group6.healthcare.clinic.entity.Appointment;
 import com.group6.healthcare.clinic.entity.AppointmentStatus;
 import com.group6.healthcare.clinic.entity.ConsultationType;
@@ -29,7 +32,10 @@ import org.springframework.test.context.ActiveProfiles;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -49,6 +55,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class DoctorSlotManagementTest {
 
     @Autowired DoctorProfileService doctorProfileService;
+    @Autowired DoctorService doctorService;
     @Autowired DoctorRepository doctorRepository;
     @Autowired DoctorSlotRepository slotRepository;
     @Autowired DoctorLeaveRepository leaveRepository;
@@ -201,5 +208,39 @@ class DoctorSlotManagementTest {
     void deleteMissingSlotIs404() {
         assertThatThrownBy(() -> doctorProfileService.deleteSlot(doctorUser.getId(), UUID.randomUUID()))
                 .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void listOpenSlotsPreservesDoctorManualEditsAndClinicTimezone() {
+        // Schedule only 1 hour/week (2 slots/week = ~8 slots over 30 days, < 24 threshold)
+        LocalDate nextTuesday = LocalDate.now().plusDays(1);
+        while (nextTuesday.getDayOfWeek().getValue() != 2) {
+            nextTuesday = nextTuesday.plusDays(1);
+        }
+        doctorProfileService.replaceSchedule(doctorUser.getId(), new ReplaceScheduleRequest(List.of(
+                new ScheduleTemplateDto(null, 2, LocalTime.of(10, 0), LocalTime.of(11, 0), 30)
+        )));
+
+        // Verify generated slots are in Asia/Kolkata (+05:30)
+        var initialSlots = doctorService.listOpenSlots(doctor.getId());
+        assertThat(initialSlots).isNotEmpty();
+        ZoneId ist = ZoneId.of("Asia/Kolkata");
+        assertThat(initialSlots.get(0).slotAt().atZoneSameInstant(ist).toLocalTime())
+                .isEqualTo(LocalTime.of(10, 0));
+
+        // Doctor deletes the first slot and adds one ad-hoc slot at 16:00 IST
+        UUID deletedId = initialSlots.get(0).id();
+        doctorProfileService.deleteSlot(doctorUser.getId(), deletedId);
+
+        OffsetDateTime adHocIst = nextTuesday.atTime(16, 0).atZone(ist).toOffsetDateTime();
+        DoctorSlot adHoc = doctorProfileService.addAdHocSlot(doctorUser.getId(), adHocIst);
+
+        // Patient-facing listOpenSlots and getDoctor must NOT wipe the ad-hoc slot or revive the deleted one
+        var afterEdits = doctorService.listOpenSlots(doctor.getId());
+        assertThat(afterEdits).noneMatch(s -> s.id().equals(deletedId));
+        assertThat(afterEdits).anyMatch(s -> s.id().equals(adHoc.getId()));
+
+        var docSummary = doctorService.getDoctor(doctor.getId());
+        assertThat(docSummary.openSlotCount()).isEqualTo(afterEdits.size());
     }
 }
