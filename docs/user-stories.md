@@ -1,531 +1,450 @@
 # User Stories — PulseCare
 
-**Project:** Smart Healthcare Appointment and Triage System
-**Course:** IT314 Software Engineering · Autumn 2026–27
-**Group:** 6
+**Project:** Smart Healthcare Appointment and Triage System (PulseCare)  
+**Course:** IT314 Software Engineering · Autumn 2026–27  
+**Group:** 6  
+**Live Deployment:** [https://smart-healthcare-appointment-wheat.vercel.app](https://smart-healthcare-appointment-wheat.vercel.app)
 
-User stories are grouped by the sprint that delivered them. Format: *As a [role], I want [feature], so that [benefit]* — followed by acceptance criteria and the linked Functional Requirement.
+User stories are grouped by sprint. Format: *As a [role], I want [feature], so that [benefit]* — followed by acceptance criteria and linked requirements. *(See [sprint-details.md](sprint-details.md) for per-sprint sequence and class diagrams.)*
 
 ---
 
 ## Sprint 1 — Foundation and Authentication
-*Oct 6 – Oct 19, 2026*
+*Oct 26 – Oct 29, 2026*
 
 **Sprint goal:** Project skeleton + role-based authentication so other sprints have a solid foundation to plug into.
 
 ---
 
 ### US-1.1 Patient registration
-> **As a** patient
-> **I want** to create an account with my email and a password
+> **As a** patient  
+> **I want** to create an account with my email, optional phone, and a strong password  
 > **so that** I can start booking appointments and viewing my medical history.
 
-**Linked FR:** FR-01
-**Priority:** M
+**Linked FR:** FR-01 · **Priority:** M  
 **Acceptance:**
-- Email must be unique; duplicate registration returns 409 Conflict with a clear message.
-- Password must be ≥ 8 characters; shorter passwords are rejected client-side and server-side.
-- On success, response includes `accessToken` + `refreshToken` and the user lands on their dashboard.
+- Email must be unique (case-insensitive); duplicate registration returns `409 Conflict`.
+- Password must be `>= 8` characters with uppercase, lowercase, digit, and special symbol (`PasswordStrengthMeter` + `RegisterRequest`).
+- On success, returns `accessToken` + `refreshToken` and navigates to `/patient`.
 
 ### US-1.2 Doctor sign-up for approval
-> **As a** doctor
-> **I want** to register with my specialty and medical registration number
+> **As a** doctor  
+> **I want** to register with my specialty, hospital, and medical registration number  
 > **so that** the admin can review and approve my profile before I see patients.
 
-**Linked FR:** FR-01, FR-15
-**Priority:** M
+**Linked FR:** FR-01, FR-15 · **Priority:** M  
 **Acceptance:**
 - Specialty and registration number are required for `role=DOCTOR`.
-- Account is created in `PENDING` status; doctor cannot see appointments until admin approves.
-- Admin sees the application on the admin dashboard with a one-click Approve / Reject.
+- Account starts in `PENDING` status; doctor sees read-only notice on `/doctor/profile` and cannot access `/doctor` queue until admin approves (`APPROVED`).
 
 ### US-1.3 Secure login session
-> **As a** registered user
-> **I want** my login session to be secure with a short-lived access token and a rotating refresh token
+> **As a** registered user  
+> **I want** my login session secured with a short-lived access token and a rotating refresh token  
 > **so that** a stolen access token has limited blast radius.
 
-**Linked FR:** FR-01 **Linked NFR:** NFR-01
-**Priority:** M
+**Linked FR:** FR-01 · **Linked NFR:** NFR-01 · **Priority:** M  
 **Acceptance:**
-- Access token TTL ≤ 15 minutes; refresh token TTL ≤ 7 days.
-- Refresh token is rotated on use — the same refresh token cannot be used twice.
-- Storing token hashes (not raw values) in the DB.
+- Access token TTL `<= 15 minutes`; refresh token TTL `<= 7 days`.
+- Refresh token rotates on use — replaying an already-used token returns `401`.
+- Raw tokens are never stored; only SHA-256 hashes are persisted in `refresh_tokens`.
 
 ### US-1.4 Logout from all devices
-> **As a** user
-> **I want** to log out everywhere at once
-> **so that** I can secure my account if I ever suspect it has been compromised.
+> **As a** user  
+> **I want** to log out everywhere at once  
+> **so that** I can secure my account if I suspect compromise.
 
-**Linked FR:** FR-01
-**Priority:** M
+**Linked FR:** FR-01 · **Priority:** M  
 **Acceptance:**
-- `POST /api/auth/logout` revokes every active refresh token for the user.
-- Existing access tokens expire naturally within 15 minutes; any API call with them after logout succeeds but refresh fails, forcing re-login.
+- `POST /api/auth/logout` revokes all active refresh tokens for the user (`204 No Content`).
 
 ---
 
 ## Sprint 2 — Doctors, Hospitals, Slot System
-*Oct 20 – Nov 2, 2026*
+*Oct 30 – Nov 4, 2026*
 
-**Sprint goal:** Patient can find a doctor and see when they're free. Foundation for booking.
+**Sprint goal:** Patient can discover hospitals and doctors and hold open slots safely.
 
 ---
 
 ### US-2.1 Browse doctors by specialty
-> **As a** patient
-> **I want** to filter doctors by specialty and hospital
+> **As a** patient  
+> **I want** to filter doctors by specialty and hospital  
 > **so that** I can quickly find relevant care.
 
-**Linked FR:** FR-03
-**Priority:** M
+**Linked FR:** FR-03 · **Priority:** M  
 **Acceptance:**
-- `/api/v1/doctors?specialty=Cardiology&hospitalId=…` returns only matching ACTIVE doctors.
-- Search respects partial matches (case-insensitive) on specialty.
-- Doctors in PENDING / REJECTED / SUSPENDED status are hidden from patient-facing search.
+- `/api/v1/doctors?specialty=...&hospitalId=...` returns only matching `APPROVED` doctors.
+- `PENDING` / `REJECTED` / `SUSPENDED` doctors are hidden from patient search.
 
 ### US-2.2 Doctor sets weekly schedule template
-> **As a** doctor
-> **I want** to configure my weekly schedule (days, hours, slot length)
-> **so that** slots are generated automatically without me entering each one.
+> **As a** doctor  
+> **I want** to configure my weekly schedule (days, hours, slot length: `15/20/30/45/60` min, `30` min default)  
+> **so that** forward slots are generated automatically without entering each one manually.
 
-**Linked FR:** FR-04
-**Priority:** M
+**Linked FR:** FR-04, FR-24 · **Priority:** M  
 **Acceptance:**
-- Schedule template saved to `doctor_schedule_template` table.
-- `SlotGeneratorService` produces next-14-days of slots on save.
-- Modifying the template regenerates upcoming unbooked slots without touching booked ones.
+- Schedule templates save to `doctor_schedule_templates`.
+- `SlotGeneratorService` generates next **30 days** of open slots on save (skipping leave dates).
+- Modifying template regenerates unbooked slots without disturbing booked appointments.
 
-### US-2.3 Patient sees only available slots
-> **As a** patient
-> **I want** the slot picker to show only unbooked, future slots
-> **so that** I don't try to book a time that's already taken.
+### US-2.3 Patient sees available slots & 600s soft hold
+> **As a** patient  
+> **I want** the slot picker to show unbooked future slots and hold my chosen slot during checkout  
+> **so that** another patient cannot steal my slot mid-payment.
 
-**Linked FR:** FR-04
-**Priority:** M
+**Linked FR:** FR-04 · **Linked NFR:** NFR-03 · **Priority:** M  
 **Acceptance:**
-- `/api/v1/doctors/{id}/slots` returns `booked=false` slots whose `slot_at > now()`.
-- Slots on hold by another patient (via Redis soft-hold) are marked `onHold=true, heldByYou=false` and shown but not selectable.
+- `/api/v1/doctors/{id}/slots` surfaces unbooked future slots with hold status.
+- `POST /api/v1/slots/{slotId}/hold` acquires a `600s` Redis `SET NX EX` lock (falling back to local map if Redis is offline); conflicting holds return `409 Conflict`.
 
 ### US-2.4 Hospital search by city and specialty
-> **As a** patient
-> **I want** to search hospitals by my city and the type of care I need
-> **so that** I can find hospitals within travel distance.
+> **As a** patient  
+> **I want** to search PMJAY hospitals by city, state, name, and specialty  
+> **so that** I can find care nearby.
 
-**Linked FR:** FR-03
-**Priority:** M
+**Linked FR:** FR-03 · **Priority:** M  
 **Acceptance:**
-- `/api/v1/hospitals?state=Gujarat&city=Ahmedabad&specialty=Cardiology` returns matching rows.
-- Hospitals without any ACTIVE doctor in the chosen specialty are visible but marked as "No doctors available through PulseCare."
+- `/api/v1/hospitals/public/search` and `/api/v1/hospitals` filter the 30,000+ seeded hospital directory with 300ms frontend debounce.
 
-### US-2.5 Doctor profile with bio and photo
-> **As a** doctor
-> **I want** to upload a profile photo, bio, and languages spoken
-> **so that** patients have context when picking me.
+### US-2.5 Doctor profile with bio, fee, photo & leave calendar
+> **As a** doctor  
+> **I want** to manage my profile photo, bio, languages, consultation fee, and leave dates  
+> **so that** patients have accurate context and cannot book when I am away.
 
-**Linked FR:** FR-02
-**Priority:** S
+**Linked FR:** FR-02, FR-24 · **Priority:** S  
 **Acceptance:**
-- Photo upload supports JPEG/PNG up to 5 MB; stored in Cloudinary with local disk fallback.
-- Bio is up to 500 words.
-- Changes reflect on the public doctor-detail page immediately.
+- Bio, fee, and languages save via `PUT /api/v1/doctors/me`; leaves (`POST /api/v1/doctors/me/leaves`, `V28`) suppress unbooked slots and block leave dates overlapping booked appointments (`409`).
 
 ---
 
 ## Sprint 3 — Triage, Appointments, Prescriptions
-*Nov 3 – Nov 16, 2026*
+*Nov 2 – Nov 19, 2026*
 
-**Sprint goal:** Patient can go from symptom to booked appointment via triage; doctor can issue a prescription. The core clinical loop.
+**Sprint goal:** Patient goes from symptoms to booked appointment via triage; doctor issues immutable prescriptions with PDFs.
 
 ---
 
-### US-3.1 Patient describes symptoms via questionnaire
-> **As a** patient
-> **I want** to describe my chief complaint and symptoms through a one-question-at-a-time questionnaire
-> **so that** I don't feel overwhelmed by a long form.
+### US-3.1 Patient describes symptoms via 6-step questionnaire or body map
+> **As a** patient  
+> **I want** to enter my symptoms one question at a time or click an interactive body-map hotspot  
+> **so that** intake feels guided and low-stress.
 
-**Linked FR:** FR-05, FR-06 **Linked NFR:** NFR-09
-**Priority:** M
+**Linked FR:** FR-05, FR-06 · **Linked NFR:** NFR-09 · **Priority:** M  
 **Acceptance:**
-- Questionnaire presents a single question per screen with progress indicator (1 of 6).
-- Patient can go back to any previous question without losing answers.
-- Submit fails gracefully if required fields are empty.
+- `PatientTriageBooking` presents 6 progressive steps (`chiefComplaint` → review + file upload `<= 10 MB`).
+- `BodyMapHero` provides 14 anatomical hotspots (9 front, 5 back) that pre-populate `/book`.
 
 ### US-3.2 Advisory urgency with suggested specialty
-> **As a** patient
-> **I want** to see an advisory urgency level (EMERGENCY / URGENT / ROUTINE) and the suggested specialty
-> **so that** I know how quickly to see a doctor and what kind.
+> **As a** patient  
+> **I want** to see an advisory urgency (`EMERGENCY` / `URGENT` / `ROUTINE`) and suggested specialty  
+> **so that** I know how quickly to seek care.
 
-**Linked FR:** FR-05, FR-07 **Linked DR:** DR-15
-**Priority:** M
+**Linked FR:** FR-05, FR-07 · **Linked DR:** DR-15, DR-16 · **Priority:** M  
 **Acceptance:**
-- Urgency and specialty appear within 3 seconds of submission.
-- EMERGENCY urgency includes a "Call 108 / 112" prompt.
-- Every assessment displays "This is advisory, not a diagnosis — a doctor always reviews before any treatment" (DR-15).
+- `EMERGENCY` surfaces `"Call 108 / 112"` escalation prompt.
+- Every assessment shows the `DR-15` advisory disclaimer.
 
-### US-3.3 Book after triage
-> **As a** patient
-> **I want** booking to require triage first
-> **so that** clinical priority is respected when I pick a slot.
+### US-3.3 Book after triage (or URL shortcut)
+> **As a** patient  
+> **I want** booking to carry triage urgency into the doctor's queue  
+> **so that** urgent cases are prioritized clinically.
 
-**Linked FR:** FR-04, FR-05
-**Priority:** M
+**Linked FR:** FR-04, FR-05 · **Priority:** M  
 **Acceptance:**
-- Direct access to `/book` without a completed triage requires the patient to fill a shortcut intake first.
-- The booking request stores `assessmentId`, carrying urgency forward to the doctor's queue.
+- `/book` connects `assessmentId` (or 1-line shortcut complaint) to `POST /api/v1/appointments`.
 
 ### US-3.4 Doctor sees queue sorted by urgency
-> **As a** doctor
-> **I want** my queue sorted by urgency (EMG → URG → RTN) and slot time
-> **so that** I see the sickest patients first.
+> **As a** doctor  
+> **I want** my queue prioritized by urgency (`EMERGENCY -> URGENT -> ROUTINE`) and slot time  
+> **so that** I review high-risk patients first.
 
-**Linked FR:** FR-09
-**Priority:** M
+**Linked FR:** FR-09 · **Priority:** M  
 **Acceptance:**
-- EMG rows have a red left border; URG amber; RTN green.
-- Sorting is client-side after fetch so switching scopes (active / past / all) is instant.
+- `DoctorDashboard` displays urgency borders, scope filters (`active`/`past`/`all`), and AI Queue Advisor suggestions.
 
 ### US-3.5 Doctor writes and signs prescription
-> **As a** doctor
-> **I want** to draft a prescription, edit it until I'm satisfied, then sign it to make it final
-> **so that** the patient receives a legally valid document only when I'm sure.
+> **As a** doctor  
+> **I want** to save a draft prescription, refine medications/meal timings, and sign it permanently  
+> **so that** patients receive an authoritative medical record.
 
-**Linked FR:** FR-16 **Linked DR:** DR-03
-**Priority:** M
+**Linked FR:** FR-16 · **Linked DR:** DR-03 · **Priority:** M  
 **Acceptance:**
-- DRAFT prescriptions are invisible to the patient.
-- Signing an empty prescription (no medications) is rejected.
-- After SIGNED, no field is editable; only void is available.
+- `DRAFT` prescriptions are hidden from patients; empty signing throws `BusinessRuleException`; `SIGNED` rows are immutable.
 
 ### US-3.6 Void and re-issue instead of edit
-> **As a** doctor
-> **I want** to void a signed prescription with a written reason and issue a corrected one
-> **so that** the audit trail reflects what actually happened.
+> **As a** doctor  
+> **I want** to void a signed prescription with a mandatory reason and draft a replacement  
+> **so that** corrections preserve a legal audit trail.
 
-**Linked FR:** FR-16 **Linked DR:** DR-03
-**Priority:** M
+**Linked FR:** FR-16 · **Linked DR:** DR-03 · **Priority:** M  
 **Acceptance:**
-- Void requires a non-blank reason (up to 500 chars).
-- Voiding creates a NEW row with status VOIDED and `void_of` pointing at the original.
-- Patient sees both records: the voided and the corrected.
+- `POST /api/v1/prescriptions/{id}/void` creates a new `VOIDED` row linked via `void_of` and leaves the original `SIGNED` record untouched.
 
 ### US-3.7 Patient views and downloads prescription PDF
-> **As a** patient
-> **I want** to view my signed prescriptions and download them as a PDF
-> **so that** I can show them at a pharmacy.
+> **As a** patient  
+> **I want** to view signed prescriptions and download OpenPDF printouts  
+> **so that** I can present them at any pharmacy.
 
-**Linked FR:** FR-16
-**Priority:** M
+**Linked FR:** FR-16 · **Priority:** M  
 **Acceptance:**
-- `/prescriptions` shows every SIGNED prescription of the patient.
-- Each has a "Download PDF" button; PDF includes doctor name, hospital, signature timestamp, medications with dose/frequency/duration/meal timing.
-- Draft prescriptions are hidden from the patient.
+- `/prescriptions` renders `SIGNED` / `VOIDED` prescriptions and downloads valid `%PDF-` documents via `/api/v1/prescriptions/{id}/pdf`.
 
 ---
 
-## Sprint 4 — Video Consultation + Pharmacy
-*Nov 17 – Nov 23, 2026*
+## Sprint 4 — WebRTC Video Consultation + Pharmacy
+*Nov 5 – Nov 18, 2026*
 
-**Sprint goal:** Telehealth video calls work end-to-end; prescriptions flow to pharmacies for fulfillment.
+**Sprint goal:** P2P telehealth consultations with AI summarization + prescription and e-commerce pharmacy modules.
 
 ---
 
-### US-4.1 Patient joins video consultation
-> **As a** patient
-> **I want** to join a secure video consultation at the booked time
-> **so that** I don't have to travel for routine care.
+### US-4.1 Patient & doctor join WebRTC video consultation
+> **As a** patient  
+> **I want** to join a live peer-to-peer video consultation within the `-15m..+45m` join window  
+> **so that** I can consult remotely even on devices without hardware cameras (canvas fallback).
 
-**Linked FR:** FR-10 **Linked DR:** DR-09
-**Priority:** S
+**Linked FR:** FR-10 · **Priority:** S  
 **Acceptance:**
-- Join button active 15 min before slot time until 45 min after.
-- Patient must acknowledge the recording consent + safety disclaimer before the camera turns on.
-- Session marked IN_PROGRESS when both parties connected.
+- `VideoConsultationRoom.tsx` connects via `RTCPeerConnection` (Google STUN / optional TURN) + `/signals` polling (`800ms`), supports screen share, and falls back to animated canvas + silent audio when media permissions are denied.
 
-### US-4.2 Live transcription during call
-> **As a** doctor
-> **I want** my patient's speech transcribed in real time
-> **so that** I don't have to type while listening.
+### US-4.2 Live speech transcription during call
+> **As a** doctor  
+> **I want** real-time speech captions and dialogue capture during the video call  
+> **so that** I don't have to manually transcribe the conversation.
 
-**Linked FR:** FR-11
-**Priority:** S
+**Linked FR:** FR-11 · **Priority:** S  
 **Acceptance:**
-- Deepgram transcription appears in the sidebar with a 1-2 second lag.
-- Transcript is editable by the doctor before being saved to the consultation summary.
+- Browser Web Speech API (`SpeechRecognition`) and manual utterance input broadcast `TRANSCRIPT_CHUNK` signals and persist durable transcript lines on `ConsultationSession`.
 
-### US-4.3 AI-generated consultation summary
-> **As a** doctor
-> **I want** a one-click structured summary at the end of the call
-> **so that** I don't have to write visit notes from scratch.
+### US-4.3 AI-generated consultation summary (with clinician precedence)
+> **As a** doctor  
+> **I want** a 5-section structured summary when ending the consultation  
+> **so that** visit notes are ready while my clinical overrides always remain intact.
 
-**Linked FR:** FR-11 **Linked DR:** DR-15
-**Priority:** S
+**Linked FR:** FR-11 · **Linked DR:** DR-15 · **Priority:** S  
 **Acceptance:**
-- Summary has five sections: communication_summary, observations, doctor_advice, prescribed_actions, follow_up.
-- If ai-service is unreachable, a template fallback summary is produced.
-- Summary is marked with `ai_powered=true` so the audit trail distinguishes LLM output from clinician-authored notes.
+- `ai-service` executes the 5-node LangGraph (`clean` → `condense`/`map-reduce` → `synthesize` → `guardrails`).
+- Clinician observations, advice, prescribed actions, and follow-up always override conflicting LLM output; deterministic fallback activates if `ai-service` is offline.
 
-### US-4.4 Consent and safety disclaimer before recording
-> **As a** patient
-> **I want** the recording consent and safety disclaimer shown before my video call
-> **so that** I know what will be captured and how it will be used.
+### US-4.4 Recording consent disclaimer before call (`DR-09` — Partially Open)
+> **As a** patient  
+> **I want** an explicit recording/transcription consent check before camera/mic activation  
+> **so that** I know how call transcripts are processed.
 
-**Linked FR:** FR-10 **Linked DR:** DR-09
-**Priority:** M
+**Linked FR:** FR-10 · **Linked DR:** DR-09 · **Priority:** M *(Gap)*  
+**Status:** **UI Gate Remaining** — `SafetyDisclaimer.tsx` exists unreferenced and `VideoConsultationRoom.tsx` enters media flow directly without a blocking `"I agree"` modal (tracked in [known-gaps.md](known-gaps.md)).
+
+### US-4.5 Patient orders medications (Store + Legacy Rx Orders)
+> **As a** patient  
+> **I want** to browse the Pharmacy Store (`/store`), manage my `/cart`, check out via Razorpay (`/checkout`), or order from a signed prescription  
+> **so that** I can fulfill medications online and download tax invoices.
+
+**Linked FR:** FR-12 · **Priority:** S  
 **Acceptance:**
-- Consent card lists: "This call will be transcribed. The transcript is used to generate a summary your doctor reviews before adding to your record."
-- Patient must click "I agree" to continue.
-- Consent timestamp is saved in `consultation_sessions`.
+- `/store` → `/cart` → `/checkout` deducts inventory stock atomically and provides PDF tax invoices on `/orders/pharmacy`.
+- Legacy `/orders` supports `patientOrdersApi.create` and cancellation in `NEW` state. *(Known redirect bug `/pharmacy/cart` from Rx/Appointment detail logged in [known-gaps.md](known-gaps.md).)*
 
-### US-4.5 Patient orders medications from prescription
-> **As a** patient
-> **I want** a "Order through PulseCare pharmacy" button on each signed prescription
-> **so that** I don't have to physically visit a pharmacy.
+### US-4.6 Pharmacist manages dispensary orders
+> **As a** pharmacist  
+> **I want** a dedicated dashboard (`/pharmacy`) grouped by order status  
+> **so that** I can dispense, mark picked up, or cancel orders cleanly.
 
-**Linked FR:** FR-12
-**Priority:** S
+**Linked FR:** FR-12 · **Priority:** S  
 **Acceptance:**
-- Button creates a `pharmacy_order` in status NEW linked to the prescription.
-- Button changes to "Order placed · Received" and is disabled after one click per prescription.
-- Patient sees the current order status on `/orders`.
-
-### US-4.6 Pharmacist manages orders on a dashboard
-> **As a** pharmacist
-> **I want** a dashboard of incoming orders with status transitions
-> **so that** I can dispatch medications efficiently.
-
-**Linked FR:** FR-12
-**Priority:** S
-**Acceptance:**
-- Dashboard groups orders by status: NEW, DISPENSED, PICKED_UP, CANCELLED.
-- One-click status transitions; cancellation requires a reason.
-- Patient is notified at each transition (email).
+- `PharmacyDashboard` groups `NEW`, `DISPENSED`, `PICKED_UP`, `CANCELLED` and enforces state transitions via `PharmacyController`.
 
 ---
 
 ## Sprint 5 — Payment Gateway, Admin, Cancel/Refund
-*Nov 24 – Nov 30, 2026*
+*Nov 6 – Nov 28, 2026*
 
-**Sprint goal:** Payments work end-to-end; admin manages the platform; cancellations have a tiered refund policy.
+**Sprint goal:** End-to-end payments, transactional outbox notifications, 4-tier refunds, and Admin oversight.
 
 ---
 
-### US-5.1 Pay via Razorpay before confirming booking
-> **As a** patient
-> **I want** to pay for my appointment via Razorpay before it's confirmed
-> **so that** my slot is held for me.
+### US-5.1 Pay via Razorpay with idempotent HMAC verification
+> **As a** patient  
+> **I want** booking confirmation gated on verified Razorpay payment  
+> **so that** confirmed slots are protected against duplicate or forged transactions.
 
-**Linked FR:** FR-13 **Linked NFR:** NFR-04
-**Priority:** M
+**Linked FR:** FR-13 · **Linked NFR:** NFR-04 · **Priority:** M  
 **Acceptance:**
-- Razorpay checkout widget opens with the correct order ID and amount.
-- Signature verification succeeds on return; failed verification marks the order FAILED and releases the slot.
-- Duplicate webhooks for the same `payment_id` do not double-confirm.
+- `PaymentService.verifyPayment` checks HMAC-SHA256 (`MessageDigest.isEqual`), rejects cross-order `paymentId` replay attacks, and returns idempotently on duplicate `PAID` calls.
 
-### US-5.2 Email and WhatsApp payment receipt
-> **As a** patient
-> **I want** a PDF receipt by email and WhatsApp after successful payment
-> **so that** I have a record for my records.
+### US-5.2 Transactional Outbox PDF receipts (Email & WhatsApp)
+> **As a** patient  
+> **I want** a PDF receipt queued reliably after payment  
+> **so that** I receive payment confirmation even if downstream brokers restart.
 
-**Linked FR:** FR-21, FR-22 **Linked DR:** DR-17
-**Priority:** M
+**Linked FR:** FR-21, FR-22 · **Linked DR:** DR-17 · **Priority:** M  
 **Acceptance:**
-- Receipt arrives within 2 minutes of payment.
-- Receipt includes payment ID, amount, appointment details, and PulseCare contact.
-- WhatsApp delivery can be disabled via `WHATSAPP_ENABLED=false`.
+- `PaymentOutbox` writes in the same transaction; `OutboxPublisherService` publishes to Kafka or direct email/WhatsApp fallback and logs `NotificationAuditLog`; `PipelineAuditModal` tracks channel states every `3s`.
 
-### US-5.3 Cancel with tiered refund
-> **As a** patient
-> **I want** cancellation to refund 100 % if I cancel ≥ 24 h before, 50 % if 12–24 h before, 0 % if < 12 h
-> **so that** the refund policy is fair to both sides.
+### US-5.3 Cancel with 4-tier refund
+> **As a** patient  
+> **I want** transparent tiered refunds (`>=24h: 100%`, `12–24h: 50%`, `6–12h: 25%`, `<6h: 0%`)  
+> **so that** cancellation outcomes are fair and predictable.
 
-**Linked FR:** FR-14
-**Priority:** M
+**Linked FR:** FR-14 · **Priority:** M  
 **Acceptance:**
-- Cancel modal shows the refund tier before the user confirms.
-- `RefundService` computes the tier server-side; client cannot game it.
-- Refund amount persisted on the cancelled appointment record.
+- `CancelRefundModal` previews server-computed percentage/amount, frees the slot for rebooking, and persists `PaymentRefund`.
 
-### US-5.4 Admin sees system KPIs
-> **As an** admin
-> **I want** a dashboard showing today's appointments, revenue, active doctors, and pending approvals
-> **so that** I can oversee platform health at a glance.
+### US-5.4 Admin sees KPIs, analytics charts & CSV exports
+> **As an** admin  
+> **I want** system KPIs, monthly revenue/refund charts, and streaming CSV exports  
+> **so that** I can monitor clinic operations and reconcile transactions.
 
-**Linked FR:** FR-15
-**Priority:** M
+**Linked FR:** FR-15 · **Priority:** M  
 **Acceptance:**
-- KPI tiles update on page load.
-- Drill-down links to the underlying tables (e.g. clicking "Pending doctors: 5" opens the approval queue).
+- `/admin` displays KPI cards, `3M/6M/12M` analytics (`AdminAnalyticsPanel`), and formula-escaped UTF-8 BOM CSV downloads (`AdminExportService`).
 
-### US-5.5 Admin approves or rejects doctor sign-ups
-> **As an** admin
-> **I want** to approve or reject doctor registrations
-> **so that** only verified doctors can see patients.
+### US-5.5 Admin approves, rejects, suspends, or reinstates doctors
+> **As an** admin  
+> **I want** full lifecycle governance over doctor accounts  
+> **so that** only verified active practitioners treat patients.
 
-**Linked FR:** FR-15
-**Priority:** M
+**Linked FR:** FR-15 · **Priority:** M  
 **Acceptance:**
-- Reject requires a reason sent to the doctor by email.
-- Approved doctor's status transitions PENDING → ACTIVE and they can log in to see queue.
+- `PENDING -> APPROVED` unlocks doctor portal; `REJECTED` and `SUSPENDED` require a reason; `reinstate` restores `APPROVED`.
 
 ### US-5.6 Promo codes at checkout
-> **As a** patient
-> **I want** to apply a promo code (e.g. PULSE50 for 50 %, HEALTH1 for ₹1)
-> **so that** I get a discount if I have a code.
+> **As a** patient  
+> **I want** to apply promo codes (e.g., `PULSE50`, `HEALTH1`, `FREECONSULT`)  
+> **so that** I receive discounts before paying.
 
-**Linked FR:** FR-13
-**Priority:** S
+**Linked FR:** FR-13 · **Priority:** S  
 **Acceptance:**
-- Coupon validation runs server-side; client sees only the discounted amount.
-- Invalid or expired coupons show an inline error.
+- Discounts apply to order total cleanly with feedback modal (`CouponFeedbackModal`).
 
 ---
 
-## Sprint 6 — AI Triage, Session Continuity, Patient Flows
-*Dec 1 – Dec 3, 2026*
+## Sprint 6 — AI Triage, Live Queue, Chatbot, and Continuity
+*Nov 15 – Dec 2, 2026*
 
-**Sprint goal:** Upgrade pre-visit triage from rule-based to LLM-powered. Fix the flows that break for patients mid-session.
+**Sprint goal:** LLM triage + safety floor, live waiting room & windows, pre-visit history briefs, RAG chatbot, notifications, and resilient session continuity.
 
 ---
 
-### US-6.1 Gemini-written triage rationale
-> **As a** patient
-> **I want** the triage to produce a plain-language rationale and specific next actions written by an AI
-> **so that** the advice feels tailored to my case rather than a generic template.
+### US-6.1 AI triage rationale & deterministic fallback
+> **As a** patient  
+> **I want** personalized AI triage advice that still works seamlessly if the LLM is unavailable  
+> **so that** I always get an actionable recommendation.
 
-**Linked FR:** FR-05, FR-07 **Linked DR:** DR-15
-**Priority:** M
+**Linked FR:** FR-05, FR-07 · **Linked DR:** DR-15 · **Priority:** M  
 **Acceptance:**
-- When ai-service is reachable with a valid Gemini key, response includes `aiPowered=true`, confidence ∈ [0, 1], red flags, and recommended actions specific to the patient's complaint.
-- When ai-service is unavailable, the response falls back to the rule engine with `aiPowered=false` and no user-visible error.
+- `ai-service /triage-assess` returns `aiPowered=true` when configured, or falls back cleanly to rule engine (`aiPowered=false`).
 
 ### US-6.2 Safety floor on AI output
-> **As a** patient
-> **I want** a safety guarantee that reported chest pain is never classified as ROUTINE, regardless of what the AI says
-> **so that** I can trust the system never underestimates a red-flag symptom.
+> **As a** patient  
+> **I want** chest pain, shortness of breath, or `pain >= 8` never downgraded below `EMERGENCY`  
+> **so that** critical red flags are never missed.
 
-**Linked FR:** FR-07 **Linked DR:** DR-15
-**Priority:** M
+**Linked FR:** FR-07 · **Linked DR:** DR-15 · **Priority:** M  
 **Acceptance:**
-- Any report of chest pain, shortness of breath, pain ≥ 8, or red-flag keywords in symptoms is classified at minimum as EMERGENCY.
-- Rationale is prefixed with `[Safety upgrade from X to EMERGENCY — red flag detected in intake]`.
-- Unit test asserts the behavior independently of the LLM.
+- `TriageService.computeSafetyFloor()` monotonically upgrades urgency and prefixes rationale when upgraded.
 
-### ~~US-6.3 Forgot-password email link~~ — DEFERRED
-> **As a** patient
-> **I want** to reset my password via an email link if I forget it
-> **so that** I don't lose access to my medical history.
+### US-6.3 Self-service password reset (`V22`, `/auth/forgot-password`, `/auth/reset-password`)
+> **As a** user  
+> **I want** to reset a forgotten password via a secure single-use reset token  
+> **so that** I can recover my account independently.
 
-**Status:** Removed before submission. The backend endpoints, services, and
-frontend pages were implemented and verified locally, but SMTP delivery via
-Gmail could not be stabilised across the free-tier Render deployment in time
-for the demo. Rather than ship a broken feature, we removed it cleanly and
-documented it as a known gap. Password recovery falls back to admin intervention
-for the demo release.
-
-See `docs/known-gaps.md` for the restoration plan and the small amount of
-work (re-add endpoints, wire SMTP credentials) needed to put it back.
+**Linked FR:** FR-20 · **Priority:** S *(Active locally/codebase; requires SMTP env creds for real mail delivery — see [known-gaps.md](known-gaps.md))*  
+**Acceptance:**
+- Request returns anti-enumeration `200`; confirm validates strong password and revokes active refresh tokens.
 
 ### US-6.4 Reschedule appointment to a new slot
-> **As a** patient
-> **I want** to move an appointment to a different time on the same doctor without cancelling
-> **so that** I don't go through the booking + payment flow again.
+> **As a** patient  
+> **I want** to move a `BOOKED`/`CONFIRMED` appointment to another slot of the same doctor  
+> **so that** I avoid cancelling and re-paying.
 
-**Linked FR:** FR-17
-**Priority:** S
+**Linked FR:** FR-17 · **Priority:** S  
 **Acceptance:**
-- Reschedule button appears on BOOKED / CONFIRMED appointments whose slot has not started.
-- Old slot is freed atomically, new slot locked atomically.
-- Status resets to BOOKED (doctor must re-confirm at the new time).
-- `reschedule_count` increments; up to 3 reschedules allowed before cancellation is required.
+- Swaps slots atomically, increments `reschedule_count`, and resets status to `BOOKED`.
 
-### US-6.5 Doctor recommends follow-up
-> **As a** doctor
-> **I want** to recommend a follow-up visit from inside the prescription editor
-> **so that** the patient knows to come back without me having to tell them separately.
+### US-6.5 & US-6.6 Doctor-recommended 1-click follow-up
+> **As a** doctor / patient  
+> **I want** to recommend a follow-up window on a prescription and book it in one click  
+> **so that** continuity of care skips redundant triage steps.
 
-**Linked FR:** FR-18
-**Priority:** S
+**Linked FR:** FR-18 · **Priority:** S  
 **Acceptance:**
-- Prescription editor has a "Recommend a follow-up" section with number-of-days input (1-365) and optional notes.
-- Saved on the prescription record and visible to the patient after signing.
-
-### US-6.6 Patient books follow-up in one click
-> **As a** patient
-> **I want** a "Book follow-up" button on my prescription when my doctor recommended one
-> **so that** I don't have to redo the triage questionnaire for the same complaint.
-
-**Linked FR:** FR-18
-**Priority:** S
-**Acceptance:**
-- Button opens a slot picker filtered to the same doctor.
-- New appointment is linked to the original via `parent_appointment_id`.
-- Urgency carries over; chief complaint is prefixed with "Follow-up — ".
+- Links `parent_appointment_id`, carries urgency forward, and picks open slots for the same doctor.
 
 ### US-6.7 Patient care history timeline
-> **As a** patient
-> **I want** a single timeline showing every past consultation, prescription, and triage
-> **so that** I can see my full history without clicking into each one individually.
+> **As a** patient  
+> **I want** a unified `/history` page showing visits, triages, and prescriptions  
+> **so that** I can track my entire medical journey.
 
-**Linked FR:** FR-19
-**Priority:** S
+**Linked FR:** FR-19 · **Priority:** S  
 **Acceptance:**
-- `/history` shows consolidated timeline with status chips, prescription counts, follow-up badges.
-- KPI tiles at the top: total visits, completed, upcoming, unique doctors.
+- Renders 4 KPI cards and chronological event cards with PDF download links.
 
-### US-6.8 Silent token refresh mid-flow
-> **As a** patient
-> **I want** access-token expiry to be handled silently in the background
-> **so that** I'm not bounced to login mid-booking.
+### US-6.8 & US-6.9 Silent token refresh & 24h booking draft recovery
+> **As a** patient  
+> **I want** expired access tokens refreshed silently and half-filled booking forms autosaved  
+> **so that** session expiry never loses my progress.
 
-**Linked NFR:** NFR-05
-**Priority:** M
+**Linked NFR:** NFR-05 · **Priority:** M / S  
 **Acceptance:**
-- Expired access token during an API call triggers `/auth/refresh` automatically; original request is replayed with the new token.
-- Concurrent requests share one in-flight refresh promise (deduplication).
-- Failed refresh wipes the session and sends the user to login.
+- Single-flight `refreshPromise` deduplication in `api.ts`; per-user 24h `localStorage` draft recovery in `bookingDraft.ts` (excluding payment secrets).
 
-### US-6.9 Pick up half-finished booking after relogin
-> **As a** patient
-> **I want** to return to my half-filled booking exactly where I left off
-> **so that** session timeout during form-filling doesn't lose my work.
+### US-6.10 & US-6.11 Appointment windows, live waiting queue & early invitations (`V31`–`V32`)
+> **As a** patient / doctor  
+> **I want** 1-hour capacity windows, day-of-visit check-in, doctor claim/release, and early consultation invitations  
+> **so that** clinic wait queues stay synchronized and idle slots can be filled early.
 
-**Linked NFR:** NFR-05
-**Priority:** S
+**Linked FR:** FR-04, FR-09 · **Priority:** S  
 **Acceptance:**
-- Form state autosaved to localStorage per-user on every change.
-- On return within 24 hours, state is restored silently (no "resume?" prompt).
-- On successful booking, the draft is cleared.
-- Payment details, OTP, and CVV are never persisted.
+- Check-in transitions `SCHEDULED -> WAITING` within window bounds; `claim` sets `DOCTOR_READY` (`10m` join deadline) and emits `CALL_INVITATION` notifications (`8s` poll + browser chime).
+
+### US-6.12 Pre-visit AI patient history brief
+> **As a** doctor  
+> **I want** a pre-visit summary of past consultations, prescriptions, allergies, and questionnaires  
+> **so that** I prepare for the patient in seconds.
+
+**Linked FR:** FR-07 · **Priority:** S  
+**Acceptance:**
+- `GET /api/v1/appointments/{id}/patient-history-summary` calls `/summarize-patient-history` with deterministic fallback (`PatientHistorySummaryTest` passes).
+
+### US-6.13 Patient medical records vault (`V29`) & GDPR compliance
+> **As a** patient  
+> **I want** to organize lab reports/MRIs/X-rays in `/patient/records`, export my data JSON, and delete my account  
+> **so that** I retain full control over my health documents.
+
+**Linked FR:** FR-02, FR-06 · **Priority:** S  
+**Acceptance:**
+- Verified in `FileManagementAndVaultTest` and `ConsultationControllerSecurityTest`.
+
+### US-6.14 Doctor reviews & ratings
+> **As a** patient  
+> **I want** to submit a 1–5 star review (optionally anonymous) after a completed consultation  
+> **so that** other patients see authentic clinician feedback.
+
+**Linked FR:** FR-25 · **Priority:** C  
+**Acceptance:**
+- `DoctorReviewModal` submits to `DoctorReviewController` and updates doctor rating averages.
+
+### US-6.15 PulseCare RAG AI Chatbot (`apps/chatbot`)
+> **As a** patient or visitor  
+> **I want** a floating AI assistant with verified citations, emergency short-circuiting, and triage handoff  
+> **so that** I can get instant answers about platform workflows, doctors, and medicines.
+
+**Linked FR:** FR-26 · **Priority:** C  
+**Acceptance:**
+- `ChatWidget` streams SSE responses from 10-node LangGraph with PII redaction, injection blocking, and per-user memory isolation.
 
 ---
 
-## Summary by sprint
+## Summary by Sprint
 
-| Sprint | Stories | Priority breakdown |
+| Sprint | Stories | Priority Breakdown |
 |---|---|---|
-| 1. Foundation & Auth | 4 | 4 M · 0 S |
-| 2. Doctors, Hospitals, Slots | 5 | 4 M · 1 S |
-| 3. Triage, Appointments, Rx | 7 | 7 M |
-| 4. Video + Pharmacy | 6 | 1 M · 5 S |
-| 5. Payment, Admin, Refund | 6 | 5 M · 1 S |
-| 6. AI Triage, Session UX | 9 | 4 M · 5 S |
-| **Total** | **37** | **25 M · 12 S** |
+| 1. Foundation & Auth | 4 (`US-1.1`–`1.4`) | 4 M |
+| 2. Doctors, Hospitals, Slots & Leaves | 5 (`US-2.1`–`2.5`) | 4 M · 1 S |
+| 3. Triage, Appointments, Rx | 7 (`US-3.1`–`3.7`) | 7 M |
+| 4. WebRTC Video + Pharmacy | 6 (`US-4.1`–`4.6`) | 1 M · 5 S |
+| 5. Payment, Outbox, Admin, Refund | 6 (`US-5.1`–`5.6`) | 5 M · 1 S |
+| 6. AI Triage, Queue, Chatbot, UX | 15 (`US-6.1`–`6.15`) | 3 M · 10 S · 2 C |
+| **Total** | **43** | **24 M · 17 S · 2 C** |
 
-All M (Must) stories delivered; S stories 10/12 delivered (2 deferred to post-course: FR-22 production-grade WhatsApp Meta API, FR-10 full E2E encryption).
-
----
-
-## Backlog (deferred to post-course)
-
-- **Self-service password reset by email (US-6.3)** — fully implemented locally
-  but removed before submission because Gmail SMTP delivery wasn't reliable
-  through the free-tier Render deployment. Can be re-added in a day once the
-  ops side is sorted (SMTP credentials + APP_BASE_URL env var on Render).
-- UI mobile-responsive pass across all 35 components
-- Real-time push notifications instead of polling
-- Multi-language UI (Hindi, Gujarati)
-- SMS OTP as a second-factor on login
-- Email-verification-on-signup (anti-spam measure)
-- Prescription digital signature with the doctor's actual digital signing certificate
-- Doctor availability block / leave calendar
-- Admin review moderation (flag/hide inappropriate reviews)
+*(Open gaps, unimplemented security checks, and deferred post-course backlog are consolidated in [known-gaps.md](known-gaps.md).)*
