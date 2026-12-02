@@ -117,8 +117,11 @@ class AppointmentServiceExtendedTest {
         assertThat(res.slotId()).isEqualTo(newSlotId);
         assertThat(res.status()).isEqualTo(AppointmentStatus.BOOKED);
         assertThat(res.rescheduleCount()).isEqualTo(1);
+        assertThat(appt.getLastRescheduledAt()).isNotNull();
+        assertThat(res.notes()).isEqualTo("[RESCHEDULED #1 by patient]");
         assertThat(oldSlot.isBooked()).isFalse();
         assertThat(newSlot.isBooked()).isTrue();
+        verify(redisHold).releaseHold(newSlotId, patientId);
 
         // Guard checks
         assertThatThrownBy(() -> service.reschedule(UUID.randomUUID(), apptId, oldSlotId)).isInstanceOf(BusinessRuleException.class);
@@ -166,6 +169,8 @@ class AppointmentServiceExtendedTest {
         AppointmentResponse followUp = service.bookFollowUp(patientId, apptId, newSlotId, ConsultationType.IN_PERSON);
         assertThat(followUp.parentAppointmentId()).isEqualTo(apptId);
         assertThat(followUp.chiefComplaint()).startsWith("Follow-up — ");
+        assertThat(slot.isBooked()).isTrue();
+        verify(redisHold).releaseHold(newSlotId, patientId);
 
         assertThatThrownBy(() -> service.bookFollowUp(UUID.randomUUID(), apptId, newSlotId, ConsultationType.VIDEO))
                 .isInstanceOf(BusinessRuleException.class);
@@ -178,10 +183,14 @@ class AppointmentServiceExtendedTest {
         UUID winId = UUID.randomUUID();
         AppointmentWindow win = AppointmentWindow.builder().id(winId).capacity(2).bookedCount(2).status(AppointmentWindowStatus.FULL).build();
         completed.setAppointmentWindowId(winId);
-        when(slotRepo.findById(oldSlotId)).thenReturn(Optional.of(DoctorSlot.builder().id(oldSlotId).booked(true).slotAt(OffsetDateTime.now().plusDays(1)).build()));
+        DoctorSlot cancelSlot = DoctorSlot.builder().id(oldSlotId).booked(true).slotAt(OffsetDateTime.now().plusDays(1)).build();
+        when(slotRepo.findById(oldSlotId)).thenReturn(Optional.of(cancelSlot));
         when(windowRepo.findForUpdate(winId)).thenReturn(Optional.of(win));
         AppointmentResponse cancelled = service.cancel(patientId, apptId);
         assertThat(cancelled.status()).isEqualTo(AppointmentStatus.CANCELLED);
+        assertThat(completed.getQueueStatus()).isEqualTo(QueueStatus.CANCELLED);
+        assertThat(completed.isEligibleForWaitingRoom()).isFalse();
+        assertThat(cancelSlot.isBooked()).isFalse();
         assertThat(win.getBookedCount()).isEqualTo(1);
         assertThat(win.getStatus()).isEqualTo(AppointmentWindowStatus.OPEN);
 
