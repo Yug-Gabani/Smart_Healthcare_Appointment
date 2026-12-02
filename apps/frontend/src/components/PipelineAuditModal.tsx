@@ -70,7 +70,7 @@ export const PipelineAuditModal: React.FC<PipelineAuditModalProps> = ({
       style={{
         position: 'fixed',
         inset: 0,
-        backgroundColor: 'rgba(11, 63, 58, 0.45)',
+        backgroundColor: 'rgba(15, 23, 42, 0.45)',
         backdropFilter: 'blur(6px)',
         WebkitBackdropFilter: 'blur(6px)',
         display: 'flex',
@@ -78,6 +78,7 @@ export const PipelineAuditModal: React.FC<PipelineAuditModalProps> = ({
         justifyContent: 'center',
         zIndex: 9999,
         padding: '16px',
+        overflowY: 'auto',
         animation: 'fadeIn 0.2s ease-out',
       }}
     >
@@ -88,7 +89,9 @@ export const PipelineAuditModal: React.FC<PipelineAuditModalProps> = ({
           borderRadius: '24px',
           width: '100%',
           maxWidth: '740px',
-          maxHeight: '90vh',
+          maxHeight: '90dvh',
+          margin: 'auto',
+          border: '1px solid rgba(15, 23, 42, 0.09)',
           boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
           display: 'flex',
           flexDirection: 'column',
@@ -105,6 +108,7 @@ export const PipelineAuditModal: React.FC<PipelineAuditModalProps> = ({
             alignItems: 'center',
             justifyContent: 'space-between',
             backgroundColor: '#f8fafc',
+            flexShrink: 0,
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -182,7 +186,7 @@ export const PipelineAuditModal: React.FC<PipelineAuditModalProps> = ({
         </div>
 
         {/* Modal Scrollable Body */}
-        <div style={{ padding: '24px', overflowY: 'auto' }}>
+        <div style={{ padding: '24px', flex: 1, minHeight: 0, overflowY: 'auto' }}>
           {/* Architecture Resilience Triad */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px', marginBottom: '24px' }}>
             <div
@@ -190,7 +194,7 @@ export const PipelineAuditModal: React.FC<PipelineAuditModalProps> = ({
                 padding: '14px',
                 borderRadius: '14px',
                 backgroundColor: '#f0fdf4',
-                border: '1px solid #bbf7d0',
+                border: '1px solid rgba(15, 23, 42, 0.09)',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>

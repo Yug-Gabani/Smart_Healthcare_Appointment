@@ -89,22 +89,26 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLoginSu
       position: 'fixed',
       inset: 0,
       zIndex: 100,
-      backgroundColor: 'rgba(11, 63, 58, 0.45)',
+      backgroundColor: 'rgba(15, 23, 42, 0.45)',
       backdropFilter: 'blur(6px)',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
       padding: '20px',
+      overflowY: 'auto',
     }}>
       <div style={{
         maxWidth: '460px',
         width: '100%',
+        maxHeight: '90dvh',
+        overflowY: 'auto',
+        margin: 'auto',
         padding: '36px',
         backgroundColor: '#ffffff',
-        border: '1px solid #d9ece7',
+        border: '1px solid rgba(15, 23, 42, 0.09)',
         position: 'relative',
         borderRadius: '20px',
-        boxShadow: '0 10px 24px rgba(20, 60, 55, 0.10)',
+        boxShadow: '0 10px 24px rgba(15, 23, 42, 0.10)',
         fontFamily: "'Space Grotesk', sans-serif",
       }}>
         {/* Close Button */}
@@ -240,7 +244,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLoginSu
         <div style={{
           marginTop: '24px',
           paddingTop: '20px',
-          borderTop: '1px solid #d9ece7',
+          borderTop: '1px solid rgba(15, 23, 42, 0.09)',
           textAlign: 'center',
         }}>
           <div style={{ fontSize: '11px', color: '#8aa39d', marginBottom: '10px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
@@ -256,7 +260,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLoginSu
                 fontSize: '13px',
                 borderRadius: '10px',
                 backgroundColor: '#eaf6f2',
-                border: '1px solid #d9ece7',
+                border: '1px solid rgba(15, 23, 42, 0.09)',
                 color: '#0b3f3a',
                 fontWeight: 600,
                 cursor: 'pointer',
@@ -274,7 +278,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLoginSu
                 fontSize: '13px',
                 borderRadius: '10px',
                 backgroundColor: '#eaf6f2',
-                border: '1px solid #d9ece7',
+                border: '1px solid rgba(15, 23, 42, 0.09)',
                 color: '#0b3f3a',
                 fontWeight: 600,
                 cursor: 'pointer',

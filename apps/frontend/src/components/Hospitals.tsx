@@ -97,7 +97,7 @@ export const Hospitals: React.FC = () => {
             placeholder="Hospital name (e.g. Apollo, Lilavati)"
             style={{
               width: '100%', padding: '10px 12px 10px 36px',
-              borderRadius: '10px', border: '1px solid #d9ece7',
+              borderRadius: '10px', border: '1px solid rgba(15, 23, 42, 0.09)',
               fontSize: '14px', outline: 'none', boxSizing: 'border-box',
               backgroundColor: '#ffffff',
             }}
@@ -129,7 +129,7 @@ export const Hospitals: React.FC = () => {
           placeholder="Specialty (e.g. Cardiology)"
           style={{
             padding: '10px 12px', borderRadius: '10px',
-            border: '1px solid #d9ece7', fontSize: '14px', outline: 'none',
+            border: '1px solid rgba(15, 23, 42, 0.09)', fontSize: '14px', outline: 'none',
             boxSizing: 'border-box', backgroundColor: '#ffffff',
           }}
         />
@@ -184,7 +184,7 @@ export const Hospitals: React.FC = () => {
                 className="card-hover"
                 style={{
                   backgroundColor: '#ffffff',
-                  border: '1px solid #d9ece7',
+                  border: '1px solid rgba(15, 23, 42, 0.09)',
                   borderRadius: '16px',
                   padding: '20px',
                   boxShadow: '0 2px 8px rgba(20, 60, 55, 0.05)',
@@ -230,7 +230,7 @@ export const Hospitals: React.FC = () => {
                             fontWeight: 500,
                             color: '#0b3f3a',
                             backgroundColor: '#eaf6f2',
-                            border: '1px solid #d9ece7',
+                            border: '1px solid rgba(15, 23, 42, 0.09)',
                           }}
                         >
                           {s}
@@ -248,7 +248,7 @@ export const Hospitals: React.FC = () => {
                 {/* Bottom Footer Section with Aligned Action */}
                 <div style={{
                   paddingTop: '14px',
-                  borderTop: '1px solid #d9ece7',
+                  borderTop: '1px solid rgba(15, 23, 42, 0.09)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
@@ -262,8 +262,8 @@ export const Hospitals: React.FC = () => {
                     className="hover-lift"
                     style={{
                       backgroundColor: 'transparent',
-                      color: '#0f766e',
-                      border: '1px solid #0f766e',
+                      color: '#0b3f3a',
+                      border: '1px solid rgba(15, 23, 42, 0.16)',
                       borderRadius: '9999px',
                       padding: '7px 16px',
                       fontSize: '13px',

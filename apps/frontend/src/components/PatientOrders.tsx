@@ -73,7 +73,7 @@ export const PatientOrders: React.FC = () => {
           <motion.div
             initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
             style={{
-              background: '#dcfce7', border: '1px solid #86efac', color: '#166534',
+              background: '#dcfce7', border: '1px solid rgba(15, 23, 42, 0.09)', color: '#166534',
               padding: '10px 14px', borderRadius: 10, fontSize: 13, marginBottom: 16,
               display: 'flex', alignItems: 'center', gap: 8,
             }}
@@ -98,7 +98,7 @@ export const PatientOrders: React.FC = () => {
       ) : orders.length === 0 ? (
         <div style={{
           padding: '48px 24px', textAlign: 'center', color: '#6b7280',
-          border: '1px dashed #d7e8e5', borderRadius: 16, background: '#f3faf8', fontSize: 14,
+          border: '1px dashed rgba(15, 23, 42, 0.16)', borderRadius: 16, background: '#f3faf8', fontSize: 14,
         }}>
           <Package size={32} color="#b8d4ce" style={{ marginBottom: 8 }} />
           <div style={{ fontSize: 15, fontWeight: 600, color: '#0b3f3a' }}>No pharmacy orders yet</div>
@@ -118,7 +118,7 @@ export const PatientOrders: React.FC = () => {
               key={o.id}
               {...fadeInUp}
               style={{
-                background: '#fff', border: '1px solid #d7e8e5', borderRadius: 16,
+                background: '#fff', border: '1px solid rgba(15, 23, 42, 0.09)', borderRadius: 16,
                 padding: '24px', display: 'flex', flexDirection: 'column',
                 justifyContent: 'space-between', height: '100%', boxSizing: 'border-box',
               }}
@@ -187,7 +187,7 @@ export const PatientOrders: React.FC = () => {
                     <button
                       onClick={() => setCancelling(null)}
                       style={{
-                        background: 'transparent', color: '#5e7b76', border: '1px solid #d7e8e5',
+                        background: 'transparent', color: '#5e7b76', border: '1px solid rgba(15, 23, 42, 0.09)',
                         padding: '8px 16px', borderRadius: 9999, fontSize: 12, fontWeight: 600, cursor: 'pointer',
                       }}
                     >Keep order</button>

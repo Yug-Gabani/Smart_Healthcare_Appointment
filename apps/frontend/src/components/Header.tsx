@@ -348,7 +348,7 @@ export const Header: React.FC<HeaderProps> = ({
           backgroundColor: isScrolled ? 'rgba(255, 255, 255, 0.94)' : '#eaf6f2',
           backdropFilter: isScrolled ? 'blur(12px) saturate(1.4)' : 'none',
           WebkitBackdropFilter: isScrolled ? 'blur(12px) saturate(1.4)' : 'none',
-          borderBottom: isScrolled ? '1px solid #d9ece7' : '1px solid transparent',
+          borderBottom: isScrolled ? '1px solid rgba(15, 23, 42, 0.09)' : '1px solid transparent',
           boxShadow: isScrolled ? '0 2px 10px rgba(20, 60, 55, 0.06)' : 'none',
           height: '64px',
           transition: 'background-color 200ms ease, border-color 200ms ease, box-shadow 200ms ease',
@@ -720,7 +720,7 @@ export const Header: React.FC<HeaderProps> = ({
                       gap: '8px',
                       padding: '5px 10px',
                       borderRadius: '12px',
-                      border: userDropdownOpen ? '1px solid #0f766e' : '1px solid transparent',
+                      border: userDropdownOpen ? '1px solid rgba(15, 23, 42, 0.24)' : '1px solid transparent',
                       backgroundColor: userDropdownOpen ? '#eaf6f2' : 'transparent',
                       cursor: 'pointer',
                       fontFamily: "'Space Grotesk', sans-serif",
@@ -787,7 +787,7 @@ export const Header: React.FC<HeaderProps> = ({
                           minWidth: '220px',
                           backgroundColor: '#ffffff',
                           borderRadius: '16px',
-                          border: '1px solid #d9ece7',
+                          border: '1px solid rgba(15, 23, 42, 0.09)',
                           boxShadow: '0 12px 32px rgba(11, 63, 58, 0.12), 0 2px 8px rgba(0, 0, 0, 0.04)',
                           padding: '8px',
                           zIndex: 1000,
@@ -797,7 +797,7 @@ export const Header: React.FC<HeaderProps> = ({
                         {/* User Header Details */}
                         <div style={{
                           padding: '8px 10px 10px',
-                          borderBottom: '1px solid #eef5f3',
+                          borderBottom: '1px solid rgba(15, 23, 42, 0.09)',
                           marginBottom: '6px',
                         }}>
                           <div style={{ fontWeight: 700, fontSize: '14px', color: '#0b3f3a' }}>
@@ -1028,9 +1028,10 @@ export const Header: React.FC<HeaderProps> = ({
               right: 0,
               zIndex: 49,
               backgroundColor: '#ffffff',
-              borderBottom: '1px solid #d9ece7',
-              boxShadow: '0 10px 24px rgba(20, 60, 55, 0.10)',
-              overflow: 'hidden',
+              borderBottom: '1px solid rgba(15, 23, 42, 0.09)',
+              boxShadow: '0 10px 24px rgba(15, 23, 42, 0.10)',
+              maxHeight: 'calc(100dvh - 64px)',
+              overflowY: 'auto',
               fontFamily: "'Space Grotesk', sans-serif",
             }}
           >
@@ -1065,7 +1066,7 @@ export const Header: React.FC<HeaderProps> = ({
 
               {currentUser && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', paddingBottom: '12px', borderBottom: '1px solid #d9ece7' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', paddingBottom: '12px', borderBottom: '1px solid rgba(15, 23, 42, 0.09)' }}>
                     <div style={{
                       width: '36px',
                       height: '36px',
@@ -1104,7 +1105,7 @@ export const Header: React.FC<HeaderProps> = ({
                         justifyContent: 'space-between',
                         padding: '10px 12px',
                         borderRadius: '10px',
-                        border: item.isActive ? '1px solid #0f766e' : '1px solid #d9ece7',
+                        border: item.isActive ? '1px solid rgba(15, 23, 42, 0.16)' : '1px solid rgba(15, 23, 42, 0.09)',
                         backgroundColor: item.isActive ? '#eaf6f2' : '#ffffff',
                         color: item.isActive ? '#0f766e' : '#0b3f3a',
                         fontWeight: item.isActive ? 700 : 500,
@@ -1132,7 +1133,7 @@ export const Header: React.FC<HeaderProps> = ({
                       gap: '10px',
                       padding: '10px 12px',
                       borderRadius: '10px',
-                      border: '1px solid #d9ece7',
+                      border: '1px solid rgba(15, 23, 42, 0.09)',
                       backgroundColor: '#ffffff',
                       color: '#0b3f3a',
                       fontWeight: 600,
@@ -1174,13 +1175,13 @@ export const Header: React.FC<HeaderProps> = ({
               )}
 
               {!currentUser && (
-                <div style={{ display: 'flex', gap: '12px', marginTop: '12px', paddingTop: '16px', borderTop: '1px solid #d9ece7' }}>
+                <div style={{ display: 'flex', gap: '12px', marginTop: '12px', paddingTop: '16px', borderTop: '1px solid rgba(15, 23, 42, 0.09)' }}>
                   <button
                     onClick={() => { onOpenAuth(); setMobileMenuOpen(false); }}
                     style={{
                       flex: 1,
                       padding: '10px 0',
-                      border: '1px solid #d9ece7',
+                      border: '1px solid rgba(15, 23, 42, 0.09)',
                       borderRadius: '10px',
                       backgroundColor: 'transparent',
                       color: '#0b3f3a',

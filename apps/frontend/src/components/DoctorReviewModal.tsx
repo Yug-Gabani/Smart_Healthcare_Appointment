@@ -119,13 +119,14 @@ export const DoctorReviewModal: React.FC<DoctorReviewModalProps> = ({
       style={{
         position: 'fixed',
         inset: 0,
-        backgroundColor: 'rgba(11, 63, 58, 0.55)',
+        backgroundColor: 'rgba(15, 23, 42, 0.55)',
         backdropFilter: 'blur(5px)',
         zIndex: 1000,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
         padding: '16px',
+        overflowY: 'auto',
       }}
     >
       <motion.div
@@ -138,11 +139,12 @@ export const DoctorReviewModal: React.FC<DoctorReviewModalProps> = ({
           maxWidth: '520px',
           width: '100%',
           padding: '20px 24px',
-          boxShadow: '0 20px 40px rgba(11, 63, 58, 0.2)',
-          border: '1px solid #d9ece7',
+          boxShadow: '0 20px 40px rgba(15, 23, 42, 0.18)',
+          border: '1px solid rgba(15, 23, 42, 0.09)',
           position: 'relative',
-          maxHeight: '92vh',
+          maxHeight: '90dvh',
           overflowY: 'auto',
+          margin: 'auto',
         }}
       >
         {/* Close Button */}
@@ -234,7 +236,7 @@ export const DoctorReviewModal: React.FC<DoctorReviewModalProps> = ({
               <div
                 style={{
                   backgroundColor: '#eaf6f2',
-                  border: '1px solid #d9ece7',
+                  border: '1px solid rgba(15, 23, 42, 0.09)',
                   borderRadius: '10px',
                   padding: '10px 14px',
                   fontSize: '12px',
@@ -320,7 +322,7 @@ export const DoctorReviewModal: React.FC<DoctorReviewModalProps> = ({
                           fontSize: '11px',
                           fontWeight: 600,
                           cursor: 'pointer',
-                          border: isSelected ? '1px solid #0f766e' : '1px solid #d9ece7',
+                          border: isSelected ? '1px solid transparent' : '1px solid rgba(15, 23, 42, 0.09)',
                           backgroundColor: isSelected ? '#0f766e' : '#f5faf8',
                           color: isSelected ? '#ffffff' : '#0b3f3a',
                           transition: 'all 0.15s ease',
@@ -348,7 +350,7 @@ export const DoctorReviewModal: React.FC<DoctorReviewModalProps> = ({
                     boxSizing: 'border-box',
                     padding: '8px 10px',
                     borderRadius: '8px',
-                    border: '1px solid #d9ece7',
+                    border: '1px solid rgba(15, 23, 42, 0.09)',
                     fontSize: '12px',
                     color: '#0b3f3a',
                     fontFamily: 'inherit',

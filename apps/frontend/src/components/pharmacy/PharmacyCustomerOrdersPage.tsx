@@ -136,7 +136,7 @@ export const PharmacyCustomerOrdersPage: React.FC = () => {
           <p style={{ margin: 0, fontSize: 14 }}>{error}</p>
         </div>
       ) : orders.length === 0 ? (
-        <div style={{ background: '#fff', border: '1px solid #d9ece7', borderRadius: 24, padding: '56px 24px', textAlign: 'center', color: '#5e7b76' }}>
+        <div style={{ background: '#fff', border: '1px solid rgba(15, 23, 42, 0.09)', borderRadius: 24, padding: '56px 24px', textAlign: 'center', color: '#5e7b76' }}>
           <ShoppingBag size={52} color="#0f766e" style={{ margin: '0 auto 16px', opacity: 0.5 }} />
           <h3 style={{ fontSize: 20, fontWeight: 700, color: '#0b3f3a', margin: '0 0 8px 0' }}>No pharmacy purchases yet</h3>
           <p style={{ margin: '0 0 24px 0', fontSize: 15, maxWidth: 420, marginLeft: 'auto', marginRight: 'auto' }}>
@@ -170,14 +170,14 @@ export const PharmacyCustomerOrdersPage: React.FC = () => {
                 {...fadeInUp}
                 style={{
                   background: '#fff',
-                  border: '1px solid #d9ece7',
+                  border: '1px solid rgba(15, 23, 42, 0.09)',
                   borderRadius: 20,
                   overflow: 'hidden',
                   boxShadow: '0 2px 10px rgba(11, 63, 58, 0.04)',
                 }}
               >
                 {/* Header Strip */}
-                <div style={{ background: '#f8fafc', padding: '16px 24px', borderBottom: '1px solid #eef5f3', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+                <div style={{ background: '#f8fafc', padding: '16px 24px', borderBottom: '1px solid rgba(15, 23, 42, 0.09)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
                     <div>
                       <span style={{ fontSize: 11, fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>Order Number</span>

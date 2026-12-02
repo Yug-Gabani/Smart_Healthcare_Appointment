@@ -232,12 +232,12 @@ export const PharmacyCheckoutPage: React.FC = () => {
             background: '#fff',
             borderRadius: 24,
             padding: '48px 36px',
-            border: '1px solid #d9ece7',
+            border: '1px solid rgba(15, 23, 42, 0.09)',
             textAlign: 'center',
             boxShadow: '0 12px 32px rgba(11, 63, 58, 0.08)',
           }}
         >
-          <div style={{ width: 64, height: 64, borderRadius: '50%', background: '#ccfbf1', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}>
+          <div style={{ width: 64, height: 64, borderRadius: '50%', background: '#eaf6f2', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}>
             <CheckCircle2 size={36} color="#0f766e" />
           </div>
 
@@ -248,7 +248,7 @@ export const PharmacyCheckoutPage: React.FC = () => {
             Thank you for ordering with PulseCare Pharmacy. Your medicines are being verified and prepared for dispatch.
           </p>
 
-          <div style={{ background: '#f4faf8', borderRadius: 16, padding: '20px 24px', border: '1px solid #d9ece7', marginBottom: 28, textAlign: 'left' }}>
+          <div style={{ background: '#f4faf8', borderRadius: 16, padding: '20px 24px', border: '1px solid rgba(15, 23, 42, 0.09)', marginBottom: 28, textAlign: 'left' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12, borderBottom: '1px solid #e0f0ec', paddingBottom: 10 }}>
               <span style={{ fontSize: 13, color: '#5e7b76' }}>Order Number:</span>
               <strong style={{ fontSize: 14, color: '#0b3f3a' }}>{confirmedOrder.orderNumber}</strong>
@@ -256,7 +256,7 @@ export const PharmacyCheckoutPage: React.FC = () => {
 
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12, borderBottom: '1px solid #e0f0ec', paddingBottom: 10 }}>
               <span style={{ fontSize: 13, color: '#5e7b76' }}>Payment Status:</span>
-              <span style={{ background: '#ccfbf1', color: '#0f766e', fontSize: 12, fontWeight: 700, padding: '2px 8px', borderRadius: 6 }}>
+              <span style={{ background: '#eaf6f2', color: '#0f766e', fontSize: 12, fontWeight: 700, padding: '2px 8px', borderRadius: 6 }}>
                 {confirmedOrder.paymentStatus}
               </span>
             </div>
@@ -299,7 +299,7 @@ export const PharmacyCheckoutPage: React.FC = () => {
               style={{
                 background: '#f4faf8',
                 color: '#0f766e',
-                border: '1px solid #d9ece7',
+                border: '1px solid rgba(15, 23, 42, 0.09)',
                 borderRadius: 12,
                 padding: '12px 24px',
                 fontSize: 14,
@@ -360,7 +360,7 @@ export const PharmacyCheckoutPage: React.FC = () => {
           {/* Left Form: Delivery Address & Prescription */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
             {/* Delivery Address Card */}
-            <div style={{ background: '#fff', border: '1px solid #d9ece7', borderRadius: 20, padding: 28, boxShadow: '0 2px 10px rgba(11, 63, 58, 0.04)' }}>
+            <div style={{ background: '#fff', border: '1px solid rgba(15, 23, 42, 0.09)', borderRadius: 20, padding: 28, boxShadow: '0 2px 10px rgba(11, 63, 58, 0.04)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 20 }}>
                 <div style={{ width: 32, height: 32, borderRadius: '50%', background: '#e0f0ec', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <MapPin size={16} color="#0f766e" />
@@ -380,7 +380,7 @@ export const PharmacyCheckoutPage: React.FC = () => {
                     required
                     value={deliveryName}
                     onChange={e => setDeliveryName(e.target.value)}
-                    style={{ width: '100%', padding: '10px 14px', borderRadius: 10, border: '1px solid #d9ece7', fontSize: 14, boxSizing: 'border-box' }}
+                    style={{ width: '100%', padding: '10px 14px', borderRadius: 10, border: '1px solid rgba(15, 23, 42, 0.09)', fontSize: 14, boxSizing: 'border-box' }}
                   />
                 </div>
 
@@ -394,7 +394,7 @@ export const PharmacyCheckoutPage: React.FC = () => {
                     value={deliveryPhone}
                     onChange={e => setDeliveryPhone(e.target.value)}
                     placeholder="+919876543210"
-                    style={{ width: '100%', padding: '10px 14px', borderRadius: 10, border: '1px solid #d9ece7', fontSize: 14, boxSizing: 'border-box' }}
+                    style={{ width: '100%', padding: '10px 14px', borderRadius: 10, border: '1px solid rgba(15, 23, 42, 0.09)', fontSize: 14, boxSizing: 'border-box' }}
                   />
                 </div>
 
@@ -408,7 +408,7 @@ export const PharmacyCheckoutPage: React.FC = () => {
                     value={deliveryStreet}
                     onChange={e => setDeliveryStreet(e.target.value)}
                     placeholder="Flat 301, Lakeview Apts, 12th Main Road"
-                    style={{ width: '100%', padding: '10px 14px', borderRadius: 10, border: '1px solid #d9ece7', fontSize: 14, boxSizing: 'border-box' }}
+                    style={{ width: '100%', padding: '10px 14px', borderRadius: 10, border: '1px solid rgba(15, 23, 42, 0.09)', fontSize: 14, boxSizing: 'border-box' }}
                   />
                 </div>
 
@@ -422,7 +422,7 @@ export const PharmacyCheckoutPage: React.FC = () => {
                     value={deliveryCity}
                     onChange={e => setDeliveryCity(e.target.value)}
                     placeholder="Bengaluru"
-                    style={{ width: '100%', padding: '10px 14px', borderRadius: 10, border: '1px solid #d9ece7', fontSize: 14, boxSizing: 'border-box' }}
+                    style={{ width: '100%', padding: '10px 14px', borderRadius: 10, border: '1px solid rgba(15, 23, 42, 0.09)', fontSize: 14, boxSizing: 'border-box' }}
                   />
                 </div>
 
@@ -436,7 +436,7 @@ export const PharmacyCheckoutPage: React.FC = () => {
                     value={deliveryState}
                     onChange={e => setDeliveryState(e.target.value)}
                     placeholder="Karnataka"
-                    style={{ width: '100%', padding: '10px 14px', borderRadius: 10, border: '1px solid #d9ece7', fontSize: 14, boxSizing: 'border-box' }}
+                    style={{ width: '100%', padding: '10px 14px', borderRadius: 10, border: '1px solid rgba(15, 23, 42, 0.09)', fontSize: 14, boxSizing: 'border-box' }}
                   />
                 </div>
 
@@ -450,7 +450,7 @@ export const PharmacyCheckoutPage: React.FC = () => {
                     value={deliveryPincode}
                     onChange={e => setDeliveryPincode(e.target.value)}
                     placeholder="560001"
-                    style={{ width: '100%', padding: '10px 14px', borderRadius: 10, border: '1px solid #d9ece7', fontSize: 14, boxSizing: 'border-box' }}
+                    style={{ width: '100%', padding: '10px 14px', borderRadius: 10, border: '1px solid rgba(15, 23, 42, 0.09)', fontSize: 14, boxSizing: 'border-box' }}
                   />
                 </div>
 
@@ -463,7 +463,7 @@ export const PharmacyCheckoutPage: React.FC = () => {
                     value={orderNotes}
                     onChange={e => setOrderNotes(e.target.value)}
                     placeholder="Leave at security gate"
-                    style={{ width: '100%', padding: '10px 14px', borderRadius: 10, border: '1px solid #d9ece7', fontSize: 14, boxSizing: 'border-box' }}
+                    style={{ width: '100%', padding: '10px 14px', borderRadius: 10, border: '1px solid rgba(15, 23, 42, 0.09)', fontSize: 14, boxSizing: 'border-box' }}
                   />
                 </div>
               </div>
@@ -487,7 +487,7 @@ export const PharmacyCheckoutPage: React.FC = () => {
                 </div>
 
                 {prescriptions.length === 0 ? (
-                  <div style={{ background: '#f0fdf4', padding: 18, borderRadius: 12, border: '1px dashed #86efac', fontSize: 13, color: '#166534' }}>
+                  <div style={{ background: '#f0fdf4', padding: 18, borderRadius: 12, border: '1px dashed rgba(15, 23, 42, 0.16)', fontSize: 13, color: '#166534' }}>
                     <p style={{ margin: '0 0 8px 0', fontWeight: 600 }}>
                       No doctor-signed clinical prescriptions found on your account.
                     </p>
@@ -517,13 +517,13 @@ export const PharmacyCheckoutPage: React.FC = () => {
                             padding: '14px 18px',
                             borderRadius: 12,
                             border: '1.5px solid',
-                            borderColor: isSelected ? '#0f766e' : '#e2e8f0',
-                            background: isSelected ? '#f0fdfa' : '#fff',
+                            borderColor: isSelected ? '#334155' : '#e2e8f0',
+                            background: isSelected ? '#f8fafc' : '#fff',
                             cursor: 'pointer',
                           }}
                         >
                           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                            <div style={{ width: 20, height: 20, borderRadius: '50%', border: '2px solid', borderColor: isSelected ? '#0f766e' : '#94a3b8', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                            <div style={{ width: 20, height: 20, borderRadius: '50%', border: '2px solid', borderColor: isSelected ? '#334155' : '#94a3b8', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                               {isSelected && <div style={{ width: 10, height: 10, borderRadius: '50%', background: '#0f766e' }} />}
                             </div>
                             <div>
@@ -536,7 +536,7 @@ export const PharmacyCheckoutPage: React.FC = () => {
                             </div>
                           </div>
 
-                          <span style={{ background: '#ccfbf1', color: '#0f766e', fontSize: 11, fontWeight: 700, padding: '3px 8px', borderRadius: 6 }}>
+                          <span style={{ background: '#eaf6f2', color: '#0f766e', fontSize: 11, fontWeight: 700, padding: '3px 8px', borderRadius: 6 }}>
                             VERIFIED
                           </span>
                         </div>
@@ -550,7 +550,7 @@ export const PharmacyCheckoutPage: React.FC = () => {
 
           {/* Right Column: Order Review & Razorpay Trigger */}
           <div style={{ position: 'sticky', top: 24 }}>
-            <div style={{ background: '#fff', border: '1px solid #d9ece7', borderRadius: 22, padding: '28px 24px', boxShadow: '0 8px 24px rgba(11, 63, 58, 0.05)' }}>
+            <div style={{ background: '#fff', border: '1px solid rgba(15, 23, 42, 0.09)', borderRadius: 22, padding: '28px 24px', boxShadow: '0 8px 24px rgba(11, 63, 58, 0.05)' }}>
               <h3 style={{ fontSize: 18, fontWeight: 700, color: '#0b3f3a', margin: '0 0 16px 0' }}>
                 Order Items ({cart?.totalItemsCount})
               </h3>
@@ -568,7 +568,7 @@ export const PharmacyCheckoutPage: React.FC = () => {
               </div>
 
               {/* Price Breakdown */}
-              <div style={{ borderTop: '1px solid #eef5f3', paddingTop: 14, display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 20 }}>
+              <div style={{ borderTop: '1px solid rgba(15, 23, 42, 0.09)', paddingTop: 14, display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 20 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14, color: '#5e7b76' }}>
                   <span>Subtotal</span>
                   <span style={{ fontWeight: 600, color: '#0b3f3a' }}>{formatPrice(cart?.subtotalPaise)}</span>
@@ -588,7 +588,7 @@ export const PharmacyCheckoutPage: React.FC = () => {
                   </span>
                 </div>
 
-                <div style={{ borderTop: '1px solid #eef5f3', paddingTop: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                <div style={{ borderTop: '1px solid rgba(15, 23, 42, 0.09)', paddingTop: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
                   <span style={{ fontSize: 16, fontWeight: 800, color: '#0b3f3a' }}>Total Payable</span>
                   <span style={{ fontSize: 24, fontWeight: 800, color: '#0f766e' }}>
                     {formatPrice(cart?.totalPaise)}
@@ -637,9 +637,9 @@ export const PharmacyCheckoutPage: React.FC = () => {
                   disabled={submitting}
                   style={{
                     width: '100%',
-                    background: '#f0fdf9',
-                    color: '#0f766e',
-                    border: '1.5px solid #0f766e',
+                    background: '#f8fafc',
+                    color: '#0b3f3a',
+                    border: '1px solid rgba(15, 23, 42, 0.18)',
                     borderRadius: 14,
                     padding: '12px 18px',
                     fontSize: 14,

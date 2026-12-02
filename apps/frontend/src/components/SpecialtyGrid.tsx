@@ -116,7 +116,7 @@ export const SpecialtyGrid: React.FC = () => {
             whileTap={{ scale: 0.98 }}
             style={{
               background: '#ffffff',
-              border: '1px solid #d9ece7',
+              border: '1px solid rgba(15, 23, 42, 0.09)',
               borderRadius: '16px',
               padding: '20px 18px',
               textAlign: 'left',
@@ -127,11 +127,11 @@ export const SpecialtyGrid: React.FC = () => {
               transition: 'border-color 180ms ease, box-shadow 220ms ease',
             }}
             onMouseEnter={(e) => {
-              e.currentTarget.style.borderColor = '#0f766e';
-              e.currentTarget.style.boxShadow = '0 8px 20px rgba(15, 118, 110, 0.10)';
+              e.currentTarget.style.borderColor = 'rgba(15, 23, 42, 0.24)';
+              e.currentTarget.style.boxShadow = '0 8px 20px rgba(15, 23, 42, 0.08)';
             }}
             onMouseLeave={(e) => {
-              e.currentTarget.style.borderColor = '#d9ece7';
+              e.currentTarget.style.borderColor = 'rgba(15, 23, 42, 0.09)';
               e.currentTarget.style.boxShadow = '0 2px 8px rgba(11, 63, 58, 0.04)';
             }}
             aria-label={`Find a ${s.name} specialist`}

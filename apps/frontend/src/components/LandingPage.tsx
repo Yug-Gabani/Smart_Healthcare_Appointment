@@ -156,7 +156,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               onClick={() => { document.getElementById('specialties')?.scrollIntoView({ behavior: 'smooth' }); }}
               style={{
                 background: 'transparent', color: '#0b3f3a',
-                border: '1px solid #d3e2dd', borderRadius: 10,
+                border: '1px solid rgba(15, 23, 42, 0.09)', borderRadius: 10,
                 padding: '14px 24px', font: `500 15px ${FONT}`, cursor: 'pointer',
               }}
             >
@@ -172,12 +172,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               Or look up a specific hospital
             </div>
             <div style={{
-              background: '#fff', border: '1px solid #d9ece7', borderRadius: 10,
+              background: '#fff', border: '1px solid rgba(15, 23, 42, 0.09)', borderRadius: 10,
               display: 'flex', alignItems: 'stretch',
             }}>
               <div style={{
                 display: 'flex', alignItems: 'center', gap: 8,
-                padding: '0 12px', borderRight: '1px solid #e5efeb',
+                padding: '0 12px', borderRight: '1px solid rgba(15, 23, 42, 0.09)',
               }}>
                 <MapPin size={14} color="#0f766e" strokeWidth={1.75} />
                 <CustomSelect
@@ -223,7 +223,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     position: 'absolute', top: 'calc(100% + 8px)',
                     left: 0, right: 0,
                     background: '#fff', borderRadius: 12,
-                    border: '1px solid #d9ece7',
+                    border: '1px solid rgba(15, 23, 42, 0.09)',
                     boxShadow: '0 8px 24px rgba(11, 63, 58, 0.08)',
                     maxHeight: 360, overflowY: 'auto', zIndex: 20,
                   }}
@@ -235,7 +235,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                       style={{
                         display: 'block', width: '100%',
                         padding: '12px 16px', border: 'none',
-                        borderBottom: '1px solid #eef5f3',
+                        borderBottom: '1px solid rgba(15, 23, 42, 0.09)',
                         background: 'transparent', textAlign: 'left',
                         cursor: 'pointer', fontFamily: 'inherit',
                         transition: 'background-color 120ms ease',
@@ -262,7 +262,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <div style={{
                 position: 'absolute', top: 'calc(100% + 8px)', left: 0, right: 0,
                 background: '#fff', borderRadius: 12,
-                border: '1px solid #d9ece7', padding: 16,
+                border: '1px solid rgba(15, 23, 42, 0.09)', padding: 16,
                 font: `400 13px ${FONT}`, color: '#52736d',
                 boxShadow: '0 8px 24px rgba(11, 63, 58, 0.08)', zIndex: 20,
               }}>
@@ -307,13 +307,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               key={tile.title}
               onClick={() => onGetCare?.(tile.href)}
               style={{
-                background: '#fff', border: '1px solid #d9ece7',
+                background: '#fff', border: '1px solid rgba(15, 23, 42, 0.09)',
                 borderRadius: 16, padding: 16, cursor: 'pointer',
                 textAlign: 'left', fontFamily: FONT,
                 transition: 'border-color 160ms ease',
               }}
-              onMouseEnter={e => (e.currentTarget.style.borderColor = '#b8d4cc')}
-              onMouseLeave={e => (e.currentTarget.style.borderColor = '#d9ece7')}
+              onMouseEnter={e => (e.currentTarget.style.borderColor = 'rgba(15, 23, 42, 0.24)')}
+              onMouseLeave={e => (e.currentTarget.style.borderColor = 'rgba(15, 23, 42, 0.09)')}
             >
               <div style={{
                 width: '100%', height: 148, borderRadius: 10,
@@ -387,7 +387,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         }}>
           {reviews.map(rev => (
             <div key={rev.id} style={{
-              background: '#fff', border: '1px solid #d9ece7',
+              background: '#fff', border: '1px solid rgba(15, 23, 42, 0.09)',
               borderRadius: 16, padding: 20,
               display: 'flex', flexDirection: 'column', gap: 12,
             }}>
@@ -423,7 +423,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <div style={{
                 display: 'flex', justifyContent: 'space-between', alignItems: 'center',
                 paddingTop: 12, marginTop: 'auto',
-                borderTop: '1px solid #eef5f3',
+                borderTop: '1px solid rgba(15, 23, 42, 0.09)',
                 font: `400 12px ${FONT}`, color: '#8aa39d',
               }}>
                 <span>
@@ -442,8 +442,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         display: 'flex', justifyContent: 'center', alignItems: 'center',
         flexWrap: 'wrap', gap: 40,
         padding: '24px 0', marginBottom: 72,
-        borderTop: '1px solid #d9ece7',
-        borderBottom: '1px solid #d9ece7',
+        borderTop: '1px solid rgba(15, 23, 42, 0.09)',
+        borderBottom: '1px solid rgba(15, 23, 42, 0.09)',
         font: `400 13px ${FONT}`, color: '#52736d',
       }}>
         {[
@@ -492,7 +492,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
 
         <div style={{
-          paddingTop: 20, borderTop: '1px solid #d9ece7',
+          paddingTop: 20, borderTop: '1px solid rgba(15, 23, 42, 0.09)',
           font: `400 12px ${FONT}`, color: '#8aa39d',
         }}>
           &copy; 2026 pulsecare &middot; Group 6 &middot; IT314 &middot; DA-IICT
@@ -515,7 +515,7 @@ const TriageResultPreview: React.FC = () => (
   <div style={{
     position: 'relative',
     background: '#fff',
-    border: '1px solid #d9ece7',
+    border: '1px solid rgba(15, 23, 42, 0.09)',
     borderRadius: 20,
     padding: 24,
     boxShadow: '0 1px 2px rgba(11,63,58,.04), 0 12px 32px rgba(11,63,58,.06)',
@@ -591,7 +591,7 @@ const TriageResultPreview: React.FC = () => (
       display: 'flex', alignItems: 'center', gap: 12,
       padding: 12,
       background: '#f4faf8',
-      border: '1px solid #e5efeb',
+      border: '1px solid rgba(15, 23, 42, 0.09)',
       borderRadius: 10,
     }}>
       {/* Monogram avatar — typographic placeholder, no wireframe box */}
@@ -643,9 +643,9 @@ const HospitalPreviewModal: React.FC<{
     transition={{ duration: 0.16, ease: EASE_ENTER }}
     style={{
       position: 'fixed', inset: 0, zIndex: 1200,
-      background: 'rgba(11, 63, 58, 0.4)',
+      background: 'rgba(15, 23, 42, 0.4)',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
-      padding: 20, fontFamily: FONT,
+      padding: 20, fontFamily: FONT, overflowY: 'auto',
     }}
   >
     <motion.div
@@ -655,8 +655,8 @@ const HospitalPreviewModal: React.FC<{
       transition={{ duration: 0.2, ease: EASE_ENTER }}
       style={{
         background: '#fff', borderRadius: 16,
-        maxWidth: 560, width: '100%', maxHeight: '88vh', overflow: 'auto',
-        border: '1px solid #d9ece7',
+        maxWidth: 560, width: '100%', maxHeight: '88dvh', overflow: 'auto', margin: 'auto',
+        border: '1px solid rgba(15, 23, 42, 0.09)',
         padding: 24,
       }}
     >
@@ -711,7 +711,7 @@ const HospitalPreviewModal: React.FC<{
       {hospital.specialties.length === 0 ? (
         <div style={{
           padding: 14, borderRadius: 10,
-          background: '#f4faf8', border: '1px solid #e5efeb',
+          background: '#f4faf8', border: '1px solid rgba(15, 23, 42, 0.09)',
           font: `400 13px ${FONT}`, color: '#52736d',
           marginBottom: 20,
         }}>
@@ -725,7 +725,7 @@ const HospitalPreviewModal: React.FC<{
             <span key={s} style={{
               padding: '4px 10px', borderRadius: 999,
               font: `400 12px ${FONT}`, color: '#0b3f3a',
-              background: '#eaf6f2', border: '1px solid #d9ece7',
+              background: '#eaf6f2', border: '1px solid rgba(15, 23, 42, 0.09)',
             }}>{s}</span>
           ))}
         </div>
@@ -733,7 +733,7 @@ const HospitalPreviewModal: React.FC<{
 
       <div style={{
         padding: 20, borderRadius: 12,
-        background: '#f4faf8', border: '1px solid #e5efeb',
+        background: '#f4faf8', border: '1px solid rgba(15, 23, 42, 0.09)',
       }}>
         <div style={{ font: `600 15px ${FONT}`, color: '#0b3f3a', marginBottom: 4 }}>
           Sign in to book an appointment
@@ -747,7 +747,7 @@ const HospitalPreviewModal: React.FC<{
             onClick={onLogin}
             style={{
               background: 'transparent', color: '#0b3f3a',
-              border: '1px solid #d3e2dd', borderRadius: 10,
+              border: '1px solid rgba(15, 23, 42, 0.09)', borderRadius: 10,
               padding: '10px 18px',
               font: `500 13px ${FONT}`, cursor: 'pointer',
               display: 'inline-flex', alignItems: 'center', gap: 6,

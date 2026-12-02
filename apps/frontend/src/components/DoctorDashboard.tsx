@@ -15,9 +15,9 @@ import {
   FileText,
   ExternalLink,
   Video,
-  Sparkles,
+  Activity,
+  ArrowUpDown,
   AlertTriangle,
-  Zap,
   Eye,
   Clock,
   Send,
@@ -599,7 +599,7 @@ export const DoctorDashboard: React.FC = () => {
         <td colSpan={7} style={{
           padding: 0,
           background: '#f6fbf9',
-          borderBottom: '1px solid #d9ece7',
+          borderBottom: '1px solid rgba(15, 23, 42, 0.09)',
         }}>
           <div style={{
             padding: '24px 28px',
@@ -645,7 +645,7 @@ export const DoctorDashboard: React.FC = () => {
                     transition={{ duration: 0.18, ease: EASE_ENTER }}
                     style={{
                       background: '#ecfdf5', color: '#065f46',
-                      border: '1px solid #a7f3d0',
+                      border: '1px solid rgba(15, 23, 42, 0.09)',
                       padding: '10px 14px', borderRadius: 10,
                       fontSize: 13, fontWeight: 500,
                     }}
@@ -658,7 +658,7 @@ export const DoctorDashboard: React.FC = () => {
               {/* Triage advisory */}
               <div style={{
                 background: '#ffffff',
-                border: '1px solid #d9ece7',
+                border: '1px solid rgba(15, 23, 42, 0.09)',
                 borderRadius: 14,
                 padding: 18,
               }}>
@@ -678,7 +678,7 @@ export const DoctorDashboard: React.FC = () => {
                 {/* Override controls */}
                 <div style={{
                   paddingTop: 14,
-                  borderTop: '1px solid #e5efeb',
+                  borderTop: '1px solid rgba(15, 23, 42, 0.09)',
                   display: 'flex', flexDirection: 'column', gap: 10,
                 }}>
                   <div style={{ fontSize: 12, fontWeight: 500, color: '#8aa39d' }}>
@@ -691,7 +691,7 @@ export const DoctorDashboard: React.FC = () => {
                       style={{
                         flex: 1,
                         background: '#ffffff',
-                        border: '1px solid #d9ece7',
+                        border: '1px solid rgba(15, 23, 42, 0.09)',
                         borderRadius: 8, padding: '8px 10px',
                         fontSize: 13, color: '#0b3f3a', outline: 'none',
                         fontFamily: 'inherit',
@@ -726,7 +726,7 @@ export const DoctorDashboard: React.FC = () => {
                     onChange={e => setOverrideReason(e.target.value)}
                     style={{
                       background: '#ffffff',
-                      border: '1px solid #d9ece7',
+                      border: '1px solid rgba(15, 23, 42, 0.09)',
                       borderRadius: 8, padding: '8px 10px',
                       fontSize: 13, color: '#0b3f3a', outline: 'none',
                       fontFamily: 'inherit',
@@ -788,14 +788,14 @@ export const DoctorDashboard: React.FC = () => {
                           style={{
                             display: 'flex', flexDirection: 'column',
                             borderRadius: 10,
-                            border: '1px solid #d9ece7',
+                            border: '1px solid rgba(15, 23, 42, 0.09)',
                             overflow: 'hidden',
                             textDecoration: 'none',
                             background: '#ffffff',
                             transition: 'border-color 160ms ease',
                           }}
-                          onMouseEnter={(e) => (e.currentTarget.style.borderColor = '#b8d4cc')}
-                          onMouseLeave={(e) => (e.currentTarget.style.borderColor = '#d9ece7')}
+                          onMouseEnter={(e) => (e.currentTarget.style.borderColor = 'rgba(15, 23, 42, 0.24)')}
+                          onMouseLeave={(e) => (e.currentTarget.style.borderColor = 'rgba(15, 23, 42, 0.09)')}
                         >
                           <div style={{
                             height: 80,
@@ -843,7 +843,7 @@ export const DoctorDashboard: React.FC = () => {
                     padding: 14,
                     background: '#ffffff',
                     borderRadius: 10,
-                    border: '1px dashed #d9ece7',
+                    border: '1px dashed rgba(15, 23, 42, 0.16)',
                     textAlign: 'center',
                   }}>
                     No files uploaded for this consultation
@@ -856,7 +856,7 @@ export const DoctorDashboard: React.FC = () => {
             <div style={{
               position: 'sticky', top: 24,
               background: '#ffffff',
-              border: '1px solid #d9ece7',
+              border: '1px solid rgba(15, 23, 42, 0.09)',
               borderRadius: 14,
               padding: 18,
               display: 'flex', flexDirection: 'column', gap: 10,
@@ -904,15 +904,15 @@ export const DoctorDashboard: React.FC = () => {
                     style={{
                       width: '100%',
                       background: '#ffffff', color: '#0b3f3a',
-                      border: '1px solid #d3e2dd', borderRadius: 10,
+                      border: '1px solid rgba(15, 23, 42, 0.09)', borderRadius: 10,
                       padding: '12px 16px',
                       fontSize: 14, fontWeight: 500,
                       cursor: actionBusy ? 'wait' : 'pointer',
                       opacity: actionBusy ? 0.6 : 1,
                       transition: 'border-color 160ms ease',
                     }}
-                    onMouseEnter={e => { if (!actionBusy) e.currentTarget.style.borderColor = '#b8d4cc'; }}
-                    onMouseLeave={e => { if (!actionBusy) e.currentTarget.style.borderColor = '#d3e2dd'; }}
+                    onMouseEnter={e => { if (!actionBusy) e.currentTarget.style.borderColor = 'rgba(15, 23, 42, 0.24)'; }}
+                    onMouseLeave={e => { if (!actionBusy) e.currentTarget.style.borderColor = 'rgba(15, 23, 42, 0.09)'; }}
                   >
                     {actionBusy === 'ACCEPT' ? 'Accepting' : 'Accept & confirm'}
                   </button>
@@ -922,7 +922,7 @@ export const DoctorDashboard: React.FC = () => {
                     style={{
                       width: '100%',
                       background: '#ffffff', color: '#065f46',
-                      border: '1px solid #a7f3d0', borderRadius: 10,
+                      border: '1px solid rgba(15, 23, 42, 0.09)', borderRadius: 10,
                       padding: '12px 16px',
                       fontSize: 14, fontWeight: 500,
                       cursor: actionBusy ? 'wait' : 'pointer',
@@ -994,14 +994,14 @@ export const DoctorDashboard: React.FC = () => {
                     style={{
                       width: '100%',
                       background: 'transparent', color: '#0b3f3a',
-                      border: '1px solid #d3e2dd', borderRadius: 10,
+                      border: '1px solid rgba(15, 23, 42, 0.09)', borderRadius: 10,
                       padding: '12px 16px',
                       fontSize: 14, fontWeight: 500,
                       cursor: 'pointer',
                       transition: 'border-color 160ms ease',
                     }}
-                    onMouseEnter={e => (e.currentTarget.style.borderColor = '#b8d4cc')}
-                    onMouseLeave={e => (e.currentTarget.style.borderColor = '#d3e2dd')}
+                    onMouseEnter={e => (e.currentTarget.style.borderColor = 'rgba(15, 23, 42, 0.24)')}
+                    onMouseLeave={e => (e.currentTarget.style.borderColor = 'rgba(15, 23, 42, 0.09)')}
                   >
                     Close
                   </button>
@@ -1135,7 +1135,7 @@ export const DoctorDashboard: React.FC = () => {
         ].map(k => (
           <div key={k.label} style={{
             backgroundColor: '#ffffff',
-            border: '1px solid #d9ece7',
+            border: '1px solid rgba(15, 23, 42, 0.09)',
             borderRadius: '16px',
             padding: '20px 24px',
           }}>
@@ -1160,7 +1160,7 @@ export const DoctorDashboard: React.FC = () => {
       {queueToast && (
         <div style={{
           marginBottom: '16px', padding: '12px 16px', borderRadius: '12px',
-          backgroundColor: '#ecfdf5', border: '1px solid #a7f3d0', color: '#065f46',
+          backgroundColor: '#ecfdf5', border: '1px solid rgba(15, 23, 42, 0.09)', color: '#065f46',
           fontSize: '13px', fontWeight: 600, display: 'flex', justifyContent: 'space-between', alignItems: 'center',
         }}>
           <span>{queueToast}</span>
@@ -1177,7 +1177,7 @@ export const DoctorDashboard: React.FC = () => {
         {/* Active Waiting Room */}
         <div style={{
           backgroundColor: '#ffffff',
-          border: '1px solid #d9ece7',
+          border: '1px solid rgba(15, 23, 42, 0.09)',
           borderRadius: '16px',
           padding: '20px',
         }}>
@@ -1204,8 +1204,8 @@ export const DoctorDashboard: React.FC = () => {
                   <div key={w.id} style={{
                     padding: '12px 14px',
                     borderRadius: '12px',
-                    border: `1px solid ${isReady ? '#86efac' : '#99f6e4'}`,
-                    backgroundColor: isReady ? '#f0fdf4' : '#f0fdfa',
+                    border: '1px solid rgba(15, 23, 42, 0.09)',
+                    backgroundColor: isReady ? '#f0fdf4' : '#f8fafc',
                     display: 'flex',
                     justifyContent: 'space-between',
                     alignItems: 'center',
@@ -1303,7 +1303,7 @@ export const DoctorDashboard: React.FC = () => {
         {/* Appointment Windows & Early Invitations */}
         <div style={{
           backgroundColor: '#ffffff',
-          border: '1px solid #d9ece7',
+          border: '1px solid rgba(15, 23, 42, 0.09)',
           borderRadius: '16px',
           padding: '20px',
         }}>
@@ -1354,7 +1354,7 @@ export const DoctorDashboard: React.FC = () => {
                               onClick={() => handleInviteEarlier(a.id)}
                               disabled={busy}
                               style={{
-                                padding: '6px 10px', borderRadius: '8px', border: '1px solid #0f766e',
+                                padding: '6px 10px', borderRadius: '8px', border: '1px solid rgba(15, 23, 42, 0.16)',
                                 backgroundColor: '#fff', color: '#0f766e', fontSize: '11.5px', fontWeight: 600,
                                 cursor: busy ? 'wait' : 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px',
                               }}
@@ -1380,7 +1380,7 @@ export const DoctorDashboard: React.FC = () => {
       {/* TAB STRIP: Active queue vs past appointments */}
       <section style={{
         display: 'flex', gap: '4px',
-        borderBottom: '1px solid #d9ece7',
+        borderBottom: '1px solid rgba(15, 23, 42, 0.09)',
         marginBottom: '22px',
       }}>
         {([
@@ -1412,36 +1412,36 @@ export const DoctorDashboard: React.FC = () => {
       {tab === 'active' && activeQueue.length > 0 && (
         <section
           style={{
-            backgroundColor: '#f0fdf9',
-            border: '1.5px solid #0f766e',
-            borderRadius: '16px',
+            backgroundColor: '#ffffff',
+            border: '1px solid rgba(15, 23, 42, 0.09)',
+            borderRadius: '14px',
             padding: '20px 24px',
-            marginBottom: '26px',
-            boxShadow: '0 4px 18px rgba(15, 118, 110, 0.09)',
+            marginBottom: '24px',
+            boxShadow: '0 1px 2px rgba(0, 0, 0, 0.04)',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '14px', marginBottom: '14px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
               <div style={{
                 width: '36px', height: '36px', borderRadius: '10px',
-                backgroundColor: '#0f766e', color: '#fff',
+                backgroundColor: '#f8fafc', color: '#0b3f3a',
+                border: '1px solid rgba(15, 23, 42, 0.09)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                boxShadow: '0 2px 8px rgba(15, 118, 110, 0.3)'
               }}>
-                <Sparkles size={20} />
+                <Activity size={18} strokeWidth={1.6} />
               </div>
               <div>
-                <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0b3f3a', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  AI Emergency Queue Advisor
+                <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 600, color: '#0b3f3a', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <span>Queue triage advisor</span>
                   <span style={{
-                    fontSize: '11px', fontWeight: 600, padding: '2px 8px', borderRadius: '9999px',
-                    backgroundColor: '#ccfbf1', color: '#0f766e', border: '1px solid #99f6e4'
+                    fontSize: '11px', fontWeight: 500, padding: '2px 8px', borderRadius: '6px',
+                    backgroundColor: '#f1f5f9', color: '#475569',
                   }}>
-                    LangChain Clinical Triage
+                    Clinical triage
                   </span>
                 </h3>
-                <p style={{ margin: 0, fontSize: '12px', color: '#52736d' }}>
-                  Real-time urgency prioritization &amp; emergency escalation recommendations
+                <p style={{ margin: '2px 0 0', fontSize: '13px', color: '#52736d' }}>
+                  Real-time urgency prioritization and escalation review
                 </p>
               </div>
             </div>
@@ -1453,14 +1453,14 @@ export const DoctorDashboard: React.FC = () => {
                 disabled={loadingAiAdvice}
                 style={{
                   display: 'inline-flex', alignItems: 'center', gap: '6px',
-                  padding: '7px 14px', borderRadius: '8px',
-                  border: '1px solid #cbd5e1', backgroundColor: '#fff',
-                  fontSize: '12px', fontWeight: 600, color: '#475569',
+                  padding: '8px 14px', borderRadius: '8px',
+                  border: '1px solid rgba(15, 23, 42, 0.14)', backgroundColor: '#ffffff',
+                  fontSize: '13px', fontWeight: 500, color: '#334155',
                   cursor: loadingAiAdvice ? 'wait' : 'pointer'
                 }}
               >
-                <RefreshCw size={13} className={loadingAiAdvice ? 'animate-spin' : ''} />
-                <span>{loadingAiAdvice ? 'Evaluating...' : 'Refresh AI'}</span>
+                <RefreshCw size={14} strokeWidth={1.6} className={loadingAiAdvice ? 'animate-spin' : ''} />
+                <span>{loadingAiAdvice ? 'Evaluating...' : 'Refresh'}</span>
               </button>
 
               <button
@@ -1468,64 +1468,74 @@ export const DoctorDashboard: React.FC = () => {
                 onClick={applyAiEmergencySort}
                 style={{
                   display: 'inline-flex', alignItems: 'center', gap: '6px',
-                  padding: '7px 16px', borderRadius: '8px',
+                  padding: '8px 16px', borderRadius: '8px',
                   border: 'none', backgroundColor: '#0f766e',
-                  fontSize: '12px', fontWeight: 700, color: '#fff',
-                  cursor: 'pointer', boxShadow: '0 2px 10px rgba(15, 118, 110, 0.28)'
+                  fontSize: '13px', fontWeight: 600, color: '#ffffff',
+                  cursor: 'pointer',
                 }}
                 title="Re-order queue strictly based on clinical emergency severity"
               >
-                <Zap size={13} />
-                <span>Apply AI Emergency Sort</span>
+                <ArrowUpDown size={14} strokeWidth={1.6} />
+                <span>Apply priority sort</span>
               </button>
             </div>
           </div>
 
           {/* Emergency Workload Stats Row */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '14px' }}>
-            <span style={{
-              display: 'inline-flex', alignItems: 'center', gap: '6px',
-              padding: '4px 12px', borderRadius: '9999px', fontSize: '12px', fontWeight: 700,
-              backgroundColor: (aiAdvice?.emergency_count || kpiEmergency) > 0 ? '#fee2e2' : '#f1f5f9',
-              color: (aiAdvice?.emergency_count || kpiEmergency) > 0 ? '#dc2626' : '#64748b'
-            }}>
-              <AlertTriangle size={13} />
-              {(aiAdvice?.emergency_count || kpiEmergency)} Critical Emergency
-            </span>
+          {(() => {
+            const emgCount = aiAdvice?.emergency_count ?? kpiEmergency;
+            const urgCount = aiAdvice?.urgent_count ?? kpiUrgent;
+            const rtnCount = aiAdvice?.routine_count ?? Math.max(0, activeQueue.length - kpiEmergency - kpiUrgent);
+            return (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '16px' }}>
+                <span style={{
+                  display: 'inline-flex', alignItems: 'center', gap: '6px',
+                  padding: '4px 10px', borderRadius: '9999px', fontSize: '12px', fontWeight: 500,
+                  backgroundColor: emgCount > 0 ? '#fef2f2' : '#f8fafc',
+                  color: emgCount > 0 ? '#b91c1c' : '#64748b',
+                }}>
+                  <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: emgCount > 0 ? '#dc2626' : '#94a3b8' }} />
+                  <span style={{ fontVariantNumeric: 'tabular-nums' }}>{emgCount}</span> Critical emergency
+                </span>
 
-            <span style={{
-              display: 'inline-flex', alignItems: 'center', gap: '6px',
-              padding: '4px 12px', borderRadius: '9999px', fontSize: '12px', fontWeight: 700,
-              backgroundColor: (aiAdvice?.urgent_count || kpiUrgent) > 0 ? '#fef3c7' : '#f1f5f9',
-              color: (aiAdvice?.urgent_count || kpiUrgent) > 0 ? '#d97706' : '#64748b'
-            }}>
-              ⚡ {(aiAdvice?.urgent_count || kpiUrgent)} Urgent Attention
-            </span>
+                <span style={{
+                  display: 'inline-flex', alignItems: 'center', gap: '6px',
+                  padding: '4px 10px', borderRadius: '9999px', fontSize: '12px', fontWeight: 500,
+                  backgroundColor: urgCount > 0 ? '#fffbeb' : '#f8fafc',
+                  color: urgCount > 0 ? '#b45309' : '#64748b',
+                }}>
+                  <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: urgCount > 0 ? '#d97706' : '#94a3b8' }} />
+                  <span style={{ fontVariantNumeric: 'tabular-nums' }}>{urgCount}</span> Urgent attention
+                </span>
 
-            <span style={{
-              display: 'inline-flex', alignItems: 'center', gap: '6px',
-              padding: '4px 12px', borderRadius: '9999px', fontSize: '12px', fontWeight: 700,
-              backgroundColor: '#ecfdf5', color: '#059669'
-            }}>
-              ✓ {(aiAdvice?.routine_count || (activeQueue.length - kpiEmergency - kpiUrgent))} Routine Reviews
-            </span>
-          </div>
+                <span style={{
+                  display: 'inline-flex', alignItems: 'center', gap: '6px',
+                  padding: '4px 10px', borderRadius: '9999px', fontSize: '12px', fontWeight: 500,
+                  backgroundColor: '#f8fafc',
+                  color: '#475569',
+                }}>
+                  <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#16a34a' }} />
+                  <span style={{ fontVariantNumeric: 'tabular-nums' }}>{rtnCount}</span> Routine reviews
+                </span>
+              </div>
+            );
+          })()}
 
           {/* AI Recommendation Box */}
           <div style={{
-            backgroundColor: '#ffffff',
-            border: '1px solid #ccfbf1',
-            borderRadius: '12px',
-            padding: '14px 18px',
+            backgroundColor: '#f8fafc',
+            border: '1px solid rgba(15, 23, 42, 0.08)',
+            borderRadius: '10px',
+            padding: '14px 16px',
             fontSize: '13px',
             lineHeight: 1.5,
             color: '#1e293b'
           }}>
-            <div style={{ fontWeight: 700, color: '#0f766e', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <Sparkles size={14} color="#0f766e" />
-              <span>AI Triage Suggestion for Total Queue:</span>
+            <div style={{ fontWeight: 600, color: '#0b3f3a', marginBottom: '4px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <Activity size={14} strokeWidth={1.6} color="#0f766e" />
+              <span>Triage recommendation</span>
             </div>
-            <div style={{ color: '#0f172a', fontWeight: 500 }}>
+            <div style={{ color: '#0f172a', fontWeight: 400 }}>
               {aiAdvice?.priority_recommendation || (
                 emergencyItem
                   ? `Prioritize Patient ${emergencyItem.patientId} (${emergencyItem.patientName}) immediately. Chief complaint: '${emergencyItem.rationale}' requires rapid diagnostic assessment ahead of routine visits.`
@@ -1535,14 +1545,17 @@ export const DoctorDashboard: React.FC = () => {
 
             {aiAdvice?.overall_assessment && (
               <div style={{ marginTop: '6px', fontSize: '12px', color: '#64748b' }}>
-                <strong>Workload Summary:</strong> {aiAdvice.overall_assessment}
+                <strong style={{ fontWeight: 500, color: '#475569' }}>Workload summary:</strong> {aiAdvice.overall_assessment}
               </div>
             )}
 
             {aiAdvice?.clinical_alerts && aiAdvice.clinical_alerts.length > 0 && (
-              <div style={{ marginTop: '10px', paddingTop: '10px', borderTop: '1px dashed #cbd5e1', fontSize: '12px', color: '#b91c1c' }}>
+              <div style={{ marginTop: '10px', paddingTop: '10px', borderTop: '1px dashed rgba(15, 23, 42, 0.12)', fontSize: '12px', color: '#b91c1c', display: 'flex', flexDirection: 'column', gap: '4px' }}>
                 {aiAdvice.clinical_alerts.map((alert, idx) => (
-                  <div key={idx} style={{ marginTop: '3px', fontWeight: 600 }}>{alert}</div>
+                  <div key={idx} style={{ fontWeight: 500, display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <AlertTriangle size={13} strokeWidth={1.6} style={{ flexShrink: 0 }} />
+                    <span>{alert.replace(/^[\u26A0\uFE0F\u26A1\u2713\s]+/, '')}</span>
+                  </div>
                 ))}
               </div>
             )}
@@ -1655,17 +1668,17 @@ export const DoctorDashboard: React.FC = () => {
             onChange={e => setSearchQuery(e.target.value)}
             style={{
               backgroundColor: '#ffffff',
-              border: '1px solid #d9ece7',
+              border: '1px solid rgba(15, 23, 42, 0.14)',
               borderRadius: '9999px',
               padding: '7px 14px 7px 32px',
               fontSize: '13px',
               color: '#0b3f3a',
               outline: 'none',
               width: '210px',
-              boxShadow: '0 2px 6px rgba(20, 60, 55, 0.03)',
+              boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
             }}
           />
-          <Search size={14} color="#0f766e" style={{ position: 'absolute', left: '12px' }} />
+          <Search size={14} color="#64748b" style={{ position: 'absolute', left: '12px' }} />
         </div>
       </section>
 
@@ -1673,9 +1686,9 @@ export const DoctorDashboard: React.FC = () => {
       <section style={{
         backgroundColor: '#ffffff',
         borderRadius: '20px',
-        border: '1px solid #d9ece7',
+        border: '1px solid rgba(15, 23, 42, 0.09)',
         overflow: 'hidden',
-        boxShadow: '0 4px 16px rgba(20, 60, 55, 0.05)',
+        boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05)',
       }}>
         <div style={{ overflowX: 'auto' }}>
           <table style={{
@@ -1686,7 +1699,7 @@ export const DoctorDashboard: React.FC = () => {
           }}>
             <thead>
               <tr style={{
-                borderBottom: '1px solid #d9ece7',
+                borderBottom: '1px solid rgba(15, 23, 42, 0.09)',
                 backgroundColor: '#ffffff',
                 color: '#8aa39d',
                 fontSize: '12px',
@@ -1754,7 +1767,7 @@ export const DoctorDashboard: React.FC = () => {
                       exit={{ opacity: 0, y: -6, transition: { duration: 0.18, ease: EASE_EXIT } }}
                       transition={isNew ? { duration: 1.0, ease: EASE_ENTER } : undefined}
                       style={{
-                        borderBottom: '1px solid #d9ece7',
+                        borderBottom: '1px solid rgba(15, 23, 42, 0.09)',
                         backgroundColor: isEmergency ? '#fffbfb' : '#ffffff',
                         borderLeft: isEmergency ? '3px solid #dc2626' : '3px solid transparent',
                         height: '50px',
@@ -1840,7 +1853,7 @@ export const DoctorDashboard: React.FC = () => {
                           className="hover-lift"
                           style={{
                             backgroundColor: 'transparent',
-                            border: '1px solid #d9ece7',
+                            border: '1px solid rgba(15, 23, 42, 0.09)',
                             borderRadius: '9999px',
                             padding: '5px 16px',
                             fontSize: '12px',
@@ -1852,12 +1865,12 @@ export const DoctorDashboard: React.FC = () => {
                           onMouseEnter={e => {
                             e.currentTarget.style.backgroundColor = '#0f766e';
                             e.currentTarget.style.color = '#ffffff';
-                            e.currentTarget.style.borderColor = '#0f766e';
+                            e.currentTarget.style.borderColor = 'transparent';
                           }}
                           onMouseLeave={e => {
                             e.currentTarget.style.backgroundColor = 'transparent';
                             e.currentTarget.style.color = '#0b3f3a';
-                            e.currentTarget.style.borderColor = '#d9ece7';
+                            e.currentTarget.style.borderColor = 'rgba(15, 23, 42, 0.09)';
                           }}
                         >
                           {isExpanded ? 'Close' : 'Open'}
@@ -1879,7 +1892,7 @@ export const DoctorDashboard: React.FC = () => {
           justifyContent: 'space-between',
           alignItems: 'center',
           padding: '16px 20px',
-          borderTop: '1px solid #d9ece7',
+          borderTop: '1px solid rgba(15, 23, 42, 0.09)',
           fontSize: '12px',
           color: '#52736d',
           flexWrap: 'wrap',
@@ -1892,7 +1905,7 @@ export const DoctorDashboard: React.FC = () => {
           <button
             style={{
               backgroundColor: 'transparent',
-              border: '1px solid #d9ece7',
+              border: '1px solid rgba(15, 23, 42, 0.09)',
               borderRadius: '9999px',
               padding: '6px 18px',
               fontSize: '12px',
@@ -1904,8 +1917,8 @@ export const DoctorDashboard: React.FC = () => {
               gap: '6px',
               transition: 'border-color 0.15s ease',
             }}
-            onMouseEnter={e => (e.currentTarget.style.borderColor = '#0f766e')}
-            onMouseLeave={e => (e.currentTarget.style.borderColor = '#d9ece7')}
+            onMouseEnter={e => (e.currentTarget.style.borderColor = 'rgba(15, 23, 42, 0.24)')}
+            onMouseLeave={e => (e.currentTarget.style.borderColor = 'rgba(15, 23, 42, 0.09)')}
           >
             <Download size={13} />
             <span>Export CSV</span>
@@ -1931,7 +1944,7 @@ export const DoctorDashboard: React.FC = () => {
             <div style={{
               backgroundColor: '#ffffff',
               borderRadius: '18px',
-              border: '1.5px dashed #c2e2db',
+              border: '1.5px dashed rgba(15, 23, 42, 0.16)',
               padding: '48px 32px',
               textAlign: 'center',
               boxShadow: '0 4px 16px rgba(20, 60, 55, 0.05)',
@@ -2128,7 +2141,7 @@ export const DoctorDashboard: React.FC = () => {
                   display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'center',
                   justifyContent: 'space-between', marginBottom: 20,
                   padding: '14px 18px', background: '#ffffff',
-                  border: '1px solid #d9ece7', borderRadius: 14,
+                  border: '1px solid rgba(15, 23, 42, 0.09)', borderRadius: 14,
                   boxShadow: '0 4px 16px rgba(20, 60, 55, 0.05)',
                 }}>
                   <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap' }}>
@@ -2152,7 +2165,7 @@ export const DoctorDashboard: React.FC = () => {
                     )}
                   </div>
                   <button type="button" onClick={() => navigate('/doctor/profile')} style={{
-                    background: '#ffffff', border: '1px solid #d9ece7', borderRadius: '9999px',
+                    background: '#ffffff', border: '1px solid rgba(15, 23, 42, 0.09)', borderRadius: '9999px',
                     padding: '6px 14px', fontSize: 12, fontWeight: 700, color: '#0f766e',
                     cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6,
                   }}>
@@ -2184,8 +2197,8 @@ export const DoctorDashboard: React.FC = () => {
                     const onLeave = !!day.leave;
                     return (
                       <div key={day.dateISO} style={{
-                        backgroundColor: onLeave ? '#fff1f2' : day.isToday ? '#eaf6f2' : '#ffffff',
-                        border: onLeave ? '1px solid #fecdd3' : day.isToday ? '1px solid #0f766e' : '1px solid #d9ece7',
+                        backgroundColor: onLeave ? '#fff1f2' : day.isToday ? '#f8fafc' : '#ffffff',
+                        border: onLeave ? '1px solid #fecdd3' : day.isToday ? '1.5px solid #334155' : '1px solid rgba(15, 23, 42, 0.09)',
                         borderRadius: 12, padding: '10px 10px 12px',
                       }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 2 }}>
@@ -2216,7 +2229,7 @@ export const DoctorDashboard: React.FC = () => {
                                     fontSize: 11,
                                     fontWeight: 700,
                                     cursor: isPending ? 'wait' : 'pointer',
-                                    border: isOpen ? '1px solid #99f6e4' : '1px dashed #d1d5db',
+                                    border: isOpen ? '1px solid rgba(15, 23, 42, 0.16)' : '1px dashed #d1d5db',
                                     backgroundColor: isOpen ? '#ecfdf5' : '#f8faf9',
                                     color: isOpen ? '#065f46' : '#9ca3af',
                                     opacity: isPending ? 0.6 : 1,
@@ -2237,7 +2250,7 @@ export const DoctorDashboard: React.FC = () => {
                 {days.length === 0 && !ownSlotsLoading && (
                   <div style={{
                     marginTop: 12, padding: '18px', borderRadius: 12,
-                    border: '1px dashed #d7e8e5', textAlign: 'center',
+                    border: '1px dashed rgba(15, 23, 42, 0.16)', textAlign: 'center',
                     color: '#52736d', fontSize: 13, background: '#f3faf8',
                   }}>
                     No availability in the next {AVAILABILITY_HORIZON_DAYS} days.
@@ -2246,7 +2259,7 @@ export const DoctorDashboard: React.FC = () => {
                 )}
 
                 <div style={{ marginTop: 14, fontSize: 11, color: '#8aa39d', textAlign: 'center' }}>
-                  <span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 999, background: '#ecfdf5', border: '1px solid #99f6e4', verticalAlign: 'middle', marginRight: 4 }} /> open
+                  <span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 999, background: '#ecfdf5', border: '1px solid rgba(15, 23, 42, 0.09)', verticalAlign: 'middle', marginRight: 4 }} /> open
                   <span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 999, background: '#f8faf9', border: '1px dashed #d1d5db', verticalAlign: 'middle', margin: '0 4px 0 12px' }} /> closed · click any slot to toggle
                 </div>
               </>
@@ -2267,8 +2280,8 @@ export const DoctorDashboard: React.FC = () => {
             </div>
           </section>
 
-          <div style={{ backgroundColor: '#ffffff', borderRadius: '18px', border: '1px solid #d9ece7', overflow: 'hidden', boxShadow: '0 4px 16px rgba(20, 60, 55, 0.05)' }}>
-            <div style={{ padding: '18px 24px', borderBottom: '1px solid #d9ece7', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+          <div style={{ backgroundColor: '#ffffff', borderRadius: '18px', border: '1px solid rgba(15, 23, 42, 0.09)', overflow: 'hidden', boxShadow: '0 4px 16px rgba(20, 60, 55, 0.05)' }}>
+            <div style={{ padding: '18px 24px', borderBottom: '1px solid rgba(15, 23, 42, 0.09)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
               <div style={{ fontWeight: 700, fontSize: '16px', color: '#0b3f3a' }}>
                 All Patients ({[...activeQueue, ...pastQueue].length})
               </div>
@@ -2291,7 +2304,7 @@ export const DoctorDashboard: React.FC = () => {
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
                 <thead>
-                  <tr style={{ backgroundColor: '#eaf6f2', borderBottom: '1px solid #d9ece7', color: '#52736d', fontWeight: 600 }}>
+                  <tr style={{ backgroundColor: '#eaf6f2', borderBottom: '1px solid rgba(15, 23, 42, 0.09)', color: '#52736d', fontWeight: 600 }}>
                     <th style={{ padding: '12px 20px' }}>Patient</th>
                     <th style={{ padding: '12px 20px' }}>Patient ID</th>
                     <th style={{ padding: '12px 20px' }}>Latest Complaint</th>
@@ -2302,7 +2315,7 @@ export const DoctorDashboard: React.FC = () => {
                 </thead>
                 <tbody>
                   {[...activeQueue, ...pastQueue].map((p, idx) => (
-                    <tr key={idx} style={{ borderBottom: '1px solid #d9ece7' }}>
+                    <tr key={idx} style={{ borderBottom: '1px solid rgba(15, 23, 42, 0.09)' }}>
                       <td style={{ padding: '14px 20px', fontWeight: 600, color: '#0b3f3a' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                           <div style={{ width: '32px', height: '32px', borderRadius: '50%', backgroundColor: '#eaf6f2', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#0f766e', fontWeight: 700 }}>
@@ -2329,7 +2342,7 @@ export const DoctorDashboard: React.FC = () => {
                             if ('rationale' in p) handleOpenItem(p as QueueItem);
                             window.location.hash = '#my-queue';
                           }}
-                          style={{ backgroundColor: '#eaf6f2', border: '1px solid #d9ece7', borderRadius: '9999px', padding: '6px 14px', fontSize: '12px', fontWeight: 600, color: '#0f766e', cursor: 'pointer' }}
+                          style={{ backgroundColor: '#eaf6f2', border: '1px solid rgba(15, 23, 42, 0.09)', borderRadius: '9999px', padding: '6px 14px', fontSize: '12px', fontWeight: 600, color: '#0f766e', cursor: 'pointer' }}
                         >
                           View Case
                         </button>
@@ -2368,7 +2381,7 @@ export const DoctorDashboard: React.FC = () => {
                   gridColumn: '1 / -1',
                   backgroundColor: '#ffffff',
                   borderRadius: '16px',
-                  border: '1.5px dashed #c2e2db',
+                  border: '1.5px dashed rgba(15, 23, 42, 0.16)',
                   padding: '36px',
                   textAlign: 'center',
                 }}
@@ -2409,7 +2422,7 @@ export const DoctorDashboard: React.FC = () => {
                   <div key={item.id} style={{
                     backgroundColor: '#ffffff',
                     borderRadius: '16px',
-                    border: '1px solid #d9ece7',
+                    border: '1px solid rgba(15, 23, 42, 0.09)',
                     padding: '22px 24px',
                     boxShadow: '0 4px 16px rgba(20, 60, 55, 0.05)',
                     display: 'flex',
@@ -2421,30 +2434,30 @@ export const DoctorDashboard: React.FC = () => {
                     <div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
                         <div>
-                          <span style={{ fontSize: '16px', fontWeight: 700, color: '#0b3f3a' }}>{item.patientName || 'Patient'}</span>
+                          <span style={{ fontSize: '16px', fontWeight: 600, color: '#0b3f3a' }}>{item.patientName || 'Patient'}</span>
                           <span style={{ fontSize: '13px', color: '#52736d', marginLeft: '10px' }}>
-                            {formattedDate} · {item.consultationType === 'VIDEO' ? '🎥 Video Telehealth' : '🏥 Clinic Visit'}
+                            {formattedDate} · {item.consultationType === 'VIDEO' ? 'Video telehealth' : 'Clinic visit'}
                           </span>
                         </div>
-                        <span style={{ fontSize: '11px', fontWeight: 700, padding: '4px 10px', borderRadius: '9999px', backgroundColor: '#ecfdf5', color: '#059669', border: '1px solid #a7f3d0' }}>
-                          ✓ AI Summarized &amp; Verified
+                        <span style={{ fontSize: '11px', fontWeight: 600, padding: '4px 10px', borderRadius: '9999px', backgroundColor: '#f1f5f9', color: '#0f766e' }}>
+                          Verified summary
                         </span>
                       </div>
 
                       {/* Optimal Video Call Summary */}
                       <div style={{
-                        backgroundColor: '#f0fdf9',
+                        backgroundColor: '#f8fafc',
                         borderRadius: '12px',
                         padding: '14px 16px',
                         fontSize: '13px',
                         lineHeight: '1.6',
                         color: '#0b3f3a',
                         marginBottom: '14px',
-                        border: '1px solid #ccfbf1',
+                        border: '1px solid rgba(15, 23, 42, 0.08)',
                       }}>
-                        <div style={{ fontSize: '11px', fontWeight: 700, color: '#0f766e', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                          <Sparkles size={13} color="#0f766e" />
-                          <span>Optimal Consultation Summary</span>
+                        <div style={{ fontSize: '12px', fontWeight: 600, color: '#0b3f3a', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <Activity size={13} color="#0f766e" />
+                          <span>Consultation summary</span>
                         </div>
                         <div style={{ color: '#134e48', fontWeight: 500, whiteSpace: 'pre-line' }}>
                           {wholeSummary}
@@ -2452,7 +2465,7 @@ export const DoctorDashboard: React.FC = () => {
                       </div>
 
                       {/* Clinical Key Points */}
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', fontSize: '12px', marginBottom: '12px', backgroundColor: '#f8faf9', padding: '10px 12px', borderRadius: '8px', border: '1px solid #edf4f2' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', fontSize: '12px', marginBottom: '12px', backgroundColor: '#f8faf9', padding: '10px 12px', borderRadius: '8px', border: '1px solid rgba(15, 23, 42, 0.09)' }}>
                         <div>
                           <strong style={{ color: '#0f766e', display: 'block' }}>Chief Complaint:</strong>
                           <span style={{ color: '#334155' }}>{sess?.summaryChiefComplaint || item.chiefComplaint || 'Consultation follow-up'}</span>
@@ -2537,17 +2550,18 @@ export const DoctorDashboard: React.FC = () => {
                 zIndex: 100,
                 display: 'flex',
                 flexDirection: 'column',
-                borderLeft: '1px solid #d9ece7',
+                borderLeft: '1px solid rgba(15, 23, 42, 0.09)',
                 fontFamily: "'Space Grotesk', sans-serif",
               }}
             >
               {/* Drawer Header */}
               <div style={{
                 padding: '20px 24px',
-                borderBottom: '1px solid #d9ece7',
+                borderBottom: '1px solid rgba(15, 23, 42, 0.09)',
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'flex-start',
+                flexShrink: 0,
               }}>
                 <div>
                   <div style={{ fontSize: '18px', fontWeight: 700, color: '#0b3f3a' }}>
@@ -2575,6 +2589,7 @@ export const DoctorDashboard: React.FC = () => {
               {/* Drawer Content */}
               <div style={{
                 flex: 1,
+                minHeight: 0,
                 overflowY: 'auto',
                 padding: '24px',
                 display: 'flex',
@@ -2591,7 +2606,7 @@ export const DoctorDashboard: React.FC = () => {
                       style={{
                         backgroundColor: '#ecfdf5',
                         color: '#065f46',
-                        border: '1px solid #a7f3d0',
+                        border: '1px solid rgba(15, 23, 42, 0.09)',
                         padding: '10px 14px',
                         borderRadius: '8px',
                         fontSize: '13px',
@@ -2605,20 +2620,18 @@ export const DoctorDashboard: React.FC = () => {
 
                 {/* AI Advisory Box */}
                 <div style={{
-                  backgroundColor: '#eaf6f2',
-                  border: '1px solid #d9ece7',
-                  borderRadius: '16px',
+                  backgroundColor: '#f8fafc',
+                  border: '1px solid rgba(15, 23, 42, 0.09)',
+                  borderRadius: '14px',
                   padding: '18px',
                 }}>
                   <div style={{
-                    fontSize: '11px',
-                    fontWeight: 700,
-                    letterSpacing: '0.08em',
-                    color: '#0f766e',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    color: '#475569',
                     marginBottom: '10px',
-                    textTransform: 'uppercase',
                   }}>
-                    AI ADVISORY
+                    Triage advisory
                   </div>
                   <div style={{
                     display: 'flex',
@@ -2636,7 +2649,7 @@ export const DoctorDashboard: React.FC = () => {
                   {/* Override Controls */}
                   <div style={{
                     paddingTop: '12px',
-                    borderTop: '1px solid #d9ece7',
+                    borderTop: '1px solid rgba(15, 23, 42, 0.09)',
                     display: 'flex',
                     flexDirection: 'column',
                     gap: '10px',
@@ -2651,7 +2664,7 @@ export const DoctorDashboard: React.FC = () => {
                         style={{
                           flex: 1,
                           backgroundColor: '#ffffff',
-                          border: '1px solid #d9ece7',
+                          border: '1px solid rgba(15, 23, 42, 0.09)',
                           borderRadius: '8px',
                           padding: '7px 10px',
                           fontSize: '13px',
@@ -2689,7 +2702,7 @@ export const DoctorDashboard: React.FC = () => {
                       onChange={e => setOverrideReason(e.target.value)}
                       style={{
                         backgroundColor: '#ffffff',
-                        border: '1px solid #d9ece7',
+                        border: '1px solid rgba(15, 23, 42, 0.09)',
                         borderRadius: '8px',
                         padding: '7px 10px',
                         fontSize: '12px',
@@ -2759,7 +2772,7 @@ export const DoctorDashboard: React.FC = () => {
                               display: 'flex',
                               flexDirection: 'column',
                               borderRadius: '10px',
-                              border: isCurrent ? '1.5px solid #0f766e' : '1px solid #d9ece7',
+                              border: isCurrent ? '1.5px solid #334155' : '1px solid rgba(15, 23, 42, 0.09)',
                               overflow: 'hidden',
                               backgroundColor: '#ffffff',
                               boxShadow: '0 1px 3px rgba(11,63,58,0.06)',
@@ -2877,7 +2890,7 @@ export const DoctorDashboard: React.FC = () => {
                       padding: '12px',
                       backgroundColor: '#f5faf8',
                       borderRadius: '8px',
-                      border: '1px dashed #d9ece7',
+                      border: '1px dashed rgba(15, 23, 42, 0.16)',
                       textAlign: 'center',
                     }}>
                       No historical medical records or attached documents found for this patient.
@@ -2888,23 +2901,21 @@ export const DoctorDashboard: React.FC = () => {
                 {/* Optimal Consultation Summary in Drawer */}
                 {tab === 'past' && (
                   <div style={{
-                    backgroundColor: '#f0fdf9',
-                    border: '1px solid #ccfbf1',
-                    borderRadius: '16px',
+                    backgroundColor: '#f8fafc',
+                    border: '1px solid rgba(15, 23, 42, 0.09)',
+                    borderRadius: '14px',
                     padding: '18px',
                   }}>
                     <div style={{
-                      fontSize: '11px',
-                      fontWeight: 700,
-                      letterSpacing: '0.08em',
-                      color: '#0f766e',
+                      fontSize: '12px',
+                      fontWeight: 600,
+                      color: '#0b3f3a',
                       marginBottom: '8px',
-                      textTransform: 'uppercase',
                       display: 'flex',
                       alignItems: 'center',
                       gap: '6px',
                     }}>
-                      <Sparkles size={14} color="#0f766e" /> Optimal Consultation Summary
+                      <Activity size={14} color="#0f766e" /> Consultation summary
                     </div>
                     <p style={{ margin: 0, fontSize: '13px', lineHeight: 1.6, color: '#134e48', fontWeight: 500, whiteSpace: 'pre-line' }}>
                       {doctorPastSessions[selectedItem.id]?.summaryCommunication ||
@@ -2918,7 +2929,7 @@ export const DoctorDashboard: React.FC = () => {
               {/* Drawer Footer: read-only banner on past tab, actions on active */}
               {tab === 'past' ? (
                 <div style={{
-                  padding: '18px 24px', borderTop: '1px solid #d9ece7',
+                  padding: '18px 24px', borderTop: '1px solid rgba(15, 23, 42, 0.09)',
                   display: 'flex', justifyContent: 'space-between', alignItems: 'center',
                   gap: '10px', flexWrap: 'wrap',
                   backgroundColor: '#eaf6f2',
@@ -2965,7 +2976,7 @@ export const DoctorDashboard: React.FC = () => {
                       onClick={() => setSelectedItem(null)}
                       style={{
                         backgroundColor: 'transparent', color: '#0b3f3a',
-                        border: '1px solid #d9ece7', borderRadius: '9999px',
+                        border: '1px solid rgba(15, 23, 42, 0.09)', borderRadius: '9999px',
                         padding: '8px 18px', fontSize: '13px', fontWeight: 500,
                         cursor: 'pointer',
                       }}
@@ -2977,7 +2988,7 @@ export const DoctorDashboard: React.FC = () => {
               ) : (
               <div style={{
                 padding: '18px 24px',
-                borderTop: '1px solid #d9ece7',
+                borderTop: '1px solid rgba(15, 23, 42, 0.09)',
                 display: 'flex',
                 gap: '10px',
                 flexWrap: 'wrap',
@@ -3106,7 +3117,7 @@ const PreVisitHistorySection: React.FC<{
     return (
       <div style={{
         background: '#ffffff',
-        border: '1px solid #d9ece7',
+        border: '1px solid rgba(15, 23, 42, 0.09)',
         borderRadius: 14,
         padding: 16,
         display: 'flex',
@@ -3142,8 +3153,8 @@ const PreVisitHistorySection: React.FC<{
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       {/* AI Plain-Language Summary Card */}
       <div style={{
-        background: 'linear-gradient(135deg, #f0faf7 0%, #ffffff 100%)',
-        border: '1px solid #bfe3da',
+        background: '#f8fafc',
+        border: '1px solid rgba(15, 23, 42, 0.09)',
         borderRadius: 14,
         padding: 16,
       }}>
@@ -3156,9 +3167,9 @@ const PreVisitHistorySection: React.FC<{
           flexWrap: 'wrap',
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <Sparkles size={15} color="#0f766e" />
-            <span style={{ fontSize: 12.5, fontWeight: 700, color: '#0b3f3a', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-              Pre-Visit AI History Brief
+            <Activity size={15} color="#0f766e" />
+            <span style={{ fontSize: 13, fontWeight: 600, color: '#0b3f3a' }}>
+              Pre-visit history brief
             </span>
           </div>
           <span style={{
@@ -3176,17 +3187,17 @@ const PreVisitHistorySection: React.FC<{
         {(summary.age !== undefined || summary.gender || summary.bloodGroup || summary.allergies || summary.conditions) && (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
             {summary.age !== undefined && summary.age !== null && (
-              <span style={{ fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 999, background: '#ffffff', border: '1px solid #d9ece7', color: '#0b3f3a' }}>
+              <span style={{ fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 999, background: '#ffffff', border: '1px solid rgba(15, 23, 42, 0.09)', color: '#0b3f3a' }}>
                 Age {summary.age}
               </span>
             )}
             {summary.gender && summary.gender !== 'PREFER_NOT_TO_SAY' && (
-              <span style={{ fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 999, background: '#ffffff', border: '1px solid #d9ece7', color: '#0b3f3a' }}>
+              <span style={{ fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 999, background: '#ffffff', border: '1px solid rgba(15, 23, 42, 0.09)', color: '#0b3f3a' }}>
                 {summary.gender}
               </span>
             )}
             {summary.bloodGroup && (
-              <span style={{ fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 999, background: '#ffffff', border: '1px solid #d9ece7', color: '#0b3f3a' }}>
+              <span style={{ fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 999, background: '#ffffff', border: '1px solid rgba(15, 23, 42, 0.09)', color: '#0b3f3a' }}>
                 Blood: {summary.bloodGroup}
               </span>
             )}
@@ -3215,7 +3226,7 @@ const PreVisitHistorySection: React.FC<{
           </ul>
         )}
 
-        <div style={{ fontSize: 11, color: '#6b8c85', borderTop: '1px solid #d9ece7', paddingTop: 6 }}>
+        <div style={{ fontSize: 11, color: '#6b8c85', borderTop: '1px solid rgba(15, 23, 42, 0.09)', paddingTop: 6 }}>
           {summary.disclaimer}
         </div>
       </div>
@@ -3223,7 +3234,7 @@ const PreVisitHistorySection: React.FC<{
       {/* Questionnaires */}
       <div style={{
         background: '#ffffff',
-        border: '1px solid #d9ece7',
+        border: '1px solid rgba(15, 23, 42, 0.09)',
         borderRadius: 14,
         padding: 16,
       }}>
@@ -3239,7 +3250,7 @@ const PreVisitHistorySection: React.FC<{
                 key={q.assessmentId}
                 style={{
                   paddingBottom: 10,
-                  borderBottom: idx < Math.min(4, summary.questionnaires.length) - 1 ? '1px solid #eef5f3' : 'none',
+                  borderBottom: idx < Math.min(4, summary.questionnaires.length) - 1 ? '1px solid rgba(15, 23, 42, 0.09)' : 'none',
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12 }}>
@@ -3268,7 +3279,7 @@ const PreVisitHistorySection: React.FC<{
       {/* Past Visits */}
       <div style={{
         background: '#ffffff',
-        border: '1px solid #d9ece7',
+        border: '1px solid rgba(15, 23, 42, 0.09)',
         borderRadius: 14,
         padding: 16,
       }}>
@@ -3284,7 +3295,7 @@ const PreVisitHistorySection: React.FC<{
                 key={pv.appointmentId}
                 style={{
                   paddingBottom: 10,
-                  borderBottom: idx < Math.min(5, summary.pastVisits.length) - 1 ? '1px solid #eef5f3' : 'none',
+                  borderBottom: idx < Math.min(5, summary.pastVisits.length) - 1 ? '1px solid rgba(15, 23, 42, 0.09)' : 'none',
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, color: '#0b3f3a', fontWeight: 600 }}>

@@ -192,7 +192,6 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onLoginSuccess, currentUser 
       <div
         style={{
           minHeight: '100vh',
-          maxHeight: isLogin ? '100vh' : undefined,
           overflowY: 'auto',
           backgroundColor: '#eaf6f2',
           display: 'flex',
@@ -228,7 +227,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onLoginSuccess, currentUser 
               padding: '6px 14px',
               borderRadius: '9999px',
               backgroundColor: '#ffffff',
-              border: '1px solid #d9ece7',
+              border: '1px solid rgba(15, 23, 42, 0.09)',
               boxShadow: '0 2px 10px rgba(20, 60, 55, 0.08)',
               transition: 'all 0.15s ease',
             }}
@@ -262,7 +261,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onLoginSuccess, currentUser 
               backgroundColor: '#ffffff',
               borderRadius: '20px',
               boxShadow: '0 10px 24px rgba(20, 60, 55, 0.10)',
-              border: '1px solid #d9ece7',
+              border: '1px solid rgba(15, 23, 42, 0.09)',
               padding: isLogin ? '26px 32px 20px 32px' : '36px 32px',
               boxSizing: 'border-box',
             }}
@@ -395,7 +394,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onLoginSuccess, currentUser 
               <div
                 style={{
                   backgroundColor: '#eaf6f2',
-                  border: '1px solid #d9ece7',
+                  border: '1px solid rgba(15, 23, 42, 0.09)',
                   borderRadius: '12px',
                   padding: '12px 14px',
                   marginBottom: '18px',
@@ -432,8 +431,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onLoginSuccess, currentUser 
                       style={{
                         padding: '10px 12px',
                         borderRadius: '14px',
-                        border: `2px solid ${role === 'PATIENT' ? '#0f766e' : '#d9ece7'}`,
-                        backgroundColor: role === 'PATIENT' ? '#eaf6f2' : '#ffffff',
+                        border: `1.5px solid ${role === 'PATIENT' ? '#334155' : 'rgba(15, 23, 42, 0.09)'}`,
+                        backgroundColor: role === 'PATIENT' ? '#f8fafc' : '#ffffff',
                         cursor: 'pointer',
                         display: 'flex',
                         alignItems: 'center',
@@ -453,8 +452,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onLoginSuccess, currentUser 
                       style={{
                         padding: '10px 12px',
                         borderRadius: '14px',
-                        border: `2px solid ${role === 'DOCTOR' ? '#0f766e' : '#d9ece7'}`,
-                        backgroundColor: role === 'DOCTOR' ? '#eaf6f2' : '#ffffff',
+                        border: `1.5px solid ${role === 'DOCTOR' ? '#334155' : 'rgba(15, 23, 42, 0.09)'}`,
+                        backgroundColor: role === 'DOCTOR' ? '#f8fafc' : '#ffffff',
                         cursor: 'pointer',
                         display: 'flex',
                         alignItems: 'center',
@@ -512,7 +511,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onLoginSuccess, currentUser 
               {!isLogin && role === 'DOCTOR' && (
                 <div style={{
                   padding: '14px 14px 2px', borderRadius: 14,
-                  border: '1px solid #d9ece7', background: '#f3faf8',
+                  border: '1px solid rgba(15, 23, 42, 0.09)', background: '#f3faf8',
                   marginBottom: 16,
                 }}>
                   <div style={{
@@ -557,7 +556,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onLoginSuccess, currentUser 
 
                   <div style={{
                     marginTop: 2, padding: '8px 10px',
-                    background: '#fff', border: '1px solid #d9ece7',
+                    background: '#fff', border: '1px solid rgba(15, 23, 42, 0.09)',
                     borderRadius: 10, fontSize: 11, color: '#5e7b76', lineHeight: 1.4,
                   }}>
                     Doctor accounts are reviewed by an admin before they appear in patient search.
@@ -672,7 +671,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onLoginSuccess, currentUser 
                 style={{
                   marginTop: '24px',
                   paddingTop: '18px',
-                  borderTop: '1px solid #d9ece7',
+                  borderTop: '1px solid rgba(15, 23, 42, 0.09)',
                   textAlign: 'center',
                 }}
               >
@@ -689,7 +688,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onLoginSuccess, currentUser 
                       padding: '8px 12px',
                       borderRadius: '10px',
                       backgroundColor: '#eaf6f2',
-                      border: '1px solid #d9ece7',
+                      border: '1px solid rgba(15, 23, 42, 0.09)',
                       fontSize: '12px',
                       fontWeight: 600,
                       color: '#0b3f3a',
@@ -714,7 +713,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onLoginSuccess, currentUser 
                       padding: '8px 12px',
                       borderRadius: '10px',
                       backgroundColor: '#eaf6f2',
-                      border: '1px solid #d9ece7',
+                      border: '1px solid rgba(15, 23, 42, 0.09)',
                       fontSize: '12px',
                       fontWeight: 600,
                       color: '#0b3f3a',
