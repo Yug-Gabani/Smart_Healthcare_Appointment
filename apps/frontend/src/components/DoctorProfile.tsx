@@ -38,6 +38,33 @@ function toDraft(m: DoctorMe): Draft {
   };
 }
 
+function parseTimeToMinutes(timeStr?: string): number | null {
+  if (!timeStr) return null;
+  const parts = timeStr.split(':');
+  if (parts.length < 2) return null;
+  const hh = Number(parts[0]);
+  const mm = Number(parts[1]);
+  if (!Number.isFinite(hh) || !Number.isFinite(mm) || hh < 0 || hh > 23 || mm < 0 || mm > 59) {
+    return null;
+  }
+  return hh * 60 + mm;
+}
+
+function validateScheduleRow(row: ScheduleTemplate): string | null {
+  const startMin = parseTimeToMinutes(row.startTime);
+  const endMin = parseTimeToMinutes(row.endTime);
+  if (startMin === null || endMin === null) {
+    return 'Select both start and end time';
+  }
+  if (endMin <= startMin) {
+    return 'End time must be after start time';
+  }
+  if (endMin - startMin < row.slotDurationMinutes) {
+    return `Block must be at least ${row.slotDurationMinutes} min to fit a slot`;
+  }
+  return null;
+}
+
 export const DoctorProfile: React.FC = () => {
   const navigate = useNavigate();
   const [me, setMe] = useState<DoctorMe | null>(null);
@@ -54,6 +81,8 @@ export const DoctorProfile: React.FC = () => {
   const [savingSchedule, setSavingSchedule] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [banner, setBanner] = useState<string | null>(null);
+  const [scheduleError, setScheduleError] = useState<string | null>(null);
+  const [scheduleBanner, setScheduleBanner] = useState<string | null>(null);
 
   const readOnly = me?.status === 'PENDING';
 
@@ -113,8 +142,37 @@ export const DoctorProfile: React.FC = () => {
     }
   };
 
+  const rowValidationErrors = useMemo(
+    () => schedule.map(validateScheduleRow),
+    [schedule]
+  );
+
+  const activeDayLabels = useMemo(() => {
+    const seen = new Set<number>();
+    schedule.forEach((r, idx) => {
+      if (!rowValidationErrors[idx]) seen.add(r.dayOfWeek);
+    });
+    return Array.from(seen)
+      .sort((a, b) => a - b)
+      .map(d => DAY_LABELS[d - 1])
+      .filter(Boolean);
+  }, [schedule, rowValidationErrors]);
+
   const handleSaveSchedule = async () => {
-    setSavingSchedule(true); setError(null);
+    setError(null);
+    setScheduleError(null);
+    setScheduleBanner(null);
+
+    const firstInvalidIdx = rowValidationErrors.findIndex(Boolean);
+    if (firstInvalidIdx !== -1) {
+      const dayLabel = DAY_LABELS[schedule[firstInvalidIdx].dayOfWeek - 1] ?? `Row ${firstInvalidIdx + 1}`;
+      const msg = `${dayLabel}: ${rowValidationErrors[firstInvalidIdx]}`;
+      setScheduleError(msg);
+      setError(msg);
+      return;
+    }
+
+    setSavingSchedule(true);
     try {
       const payload = schedule.map(r => ({
         dayOfWeek: r.dayOfWeek,
@@ -125,9 +183,15 @@ export const DoctorProfile: React.FC = () => {
       const saved = await doctorProfileApi.replaceSchedule(payload);
       setMe(saved);
       setSchedule(saved.scheduleTemplate ?? []);
-      flashBanner('Schedule saved — slots regenerated for the next 30 days');
+      const okMsg = (saved.scheduleTemplate?.length ?? 0) > 0
+        ? 'Schedule saved — slots regenerated for the next 30 days'
+        : 'Schedule cleared — future unbooked slots removed';
+      setScheduleBanner(okMsg);
+      flashBanner(okMsg);
     } catch (e: any) {
-      setError(e?.message || 'Could not save schedule');
+      const msg = e?.message || 'Could not save schedule';
+      setScheduleError(msg);
+      setError(msg);
     } finally {
       setSavingSchedule(false);
     }
@@ -183,11 +247,21 @@ export const DoctorProfile: React.FC = () => {
     setTimeout(() => setBanner(null), 3000);
   };
 
-  const addRow = () =>
+  const addRow = () => {
+    setScheduleError(null);
+    setScheduleBanner(null);
     setSchedule(rows => [...rows, { dayOfWeek: 1, startTime: '09:00:00', endTime: '12:00:00', slotDurationMinutes: 30 }]);
-  const removeRow = (i: number) => setSchedule(rows => rows.filter((_, idx) => idx !== i));
-  const updateRow = (i: number, patch: Partial<ScheduleTemplate>) =>
+  };
+  const removeRow = (i: number) => {
+    setScheduleError(null);
+    setScheduleBanner(null);
+    setSchedule(rows => rows.filter((_, idx) => idx !== i));
+  };
+  const updateRow = (i: number, patch: Partial<ScheduleTemplate>) => {
+    setScheduleError(null);
+    setScheduleBanner(null);
     setSchedule(rows => rows.map((r, idx) => idx === i ? { ...r, ...patch } : r));
+  };
 
   if (loading) {
     return (
@@ -312,7 +386,7 @@ export const DoctorProfile: React.FC = () => {
 
       <SectionCard title="Weekly availability" icon={<Calendar size={16} />}>
         <p style={{ fontSize: 13, color: '#6b7280', margin: '0 0 14px 0' }}>
-          Add one row per block of time you see patients. The system generates concrete slots for the next 30 days when you save.
+          Add one row per block of time you see patients. Saving replaces all future open slots with slots matching only these days and hours for the next 30 days.
         </p>
         {schedule.length === 0 && (
           <div style={{
@@ -324,49 +398,90 @@ export const DoctorProfile: React.FC = () => {
           </div>
         )}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {schedule.map((row, i) => (
-            <div
-              key={i}
-              style={{
-                display: 'grid',
-                gridTemplateColumns: '140px 110px 110px 130px 40px',
-                gap: 10, alignItems: 'center',
-                padding: '10px 12px', border: '1px solid #d7e8e5', borderRadius: 12,
-                background: '#fff',
-              }}
-            >
-              <CustomSelect
-                value={String(row.dayOfWeek)}
-                onChange={(v) => updateRow(i, { dayOfWeek: Number(v) })}
-                options={DAY_LABELS.map((d, idx) => ({ value: String(idx + 1), label: d }))}
-                disabled={readOnly}
-              />
-              <input type="time" value={row.startTime.slice(0, 5)} disabled={readOnly}
-                onChange={e => updateRow(i, { startTime: e.target.value + ':00' })} style={inputStyle(readOnly)} />
-              <input type="time" value={row.endTime.slice(0, 5)} disabled={readOnly}
-                onChange={e => updateRow(i, { endTime: e.target.value + ':00' })} style={inputStyle(readOnly)} />
-              <CustomSelect
-                value={String(row.slotDurationMinutes)}
-                onChange={(v) => updateRow(i, { slotDurationMinutes: Number(v) })}
-                options={[15, 20, 30, 45, 60].map(n => ({ value: String(n), label: `${n} min` }))}
-                disabled={readOnly}
-              />
-              <button
-                onClick={() => removeRow(i)}
-                disabled={readOnly}
-                aria-label="Remove"
+          {schedule.map((row, i) => {
+            const rowErr = rowValidationErrors[i];
+            return (
+              <div
+                key={i}
                 style={{
-                  background: 'transparent', border: '1px solid #fecaca',
-                  color: '#dc2626', borderRadius: 8, width: 36, height: 36,
-                  display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                  cursor: readOnly ? 'not-allowed' : 'pointer', opacity: readOnly ? 0.4 : 1,
+                  padding: '10px 12px',
+                  border: `1px solid ${rowErr ? '#fca5a5' : '#d7e8e5'}`,
+                  borderRadius: 12,
+                  background: rowErr ? '#fef2f2' : '#fff',
                 }}
               >
-                <Trash2 size={14} />
-              </button>
-            </div>
-          ))}
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: '140px 110px 110px 130px 40px',
+                    gap: 10, alignItems: 'center',
+                  }}
+                >
+                  <CustomSelect
+                    value={String(row.dayOfWeek)}
+                    onChange={(v) => updateRow(i, { dayOfWeek: Number(v) })}
+                    options={DAY_LABELS.map((d, idx) => ({ value: String(idx + 1), label: d }))}
+                    disabled={readOnly}
+                  />
+                  <input type="time" value={row.startTime.slice(0, 5)} disabled={readOnly}
+                    onChange={e => { if (e.target.value) updateRow(i, { startTime: e.target.value + ':00' }); }}
+                    style={inputStyle(readOnly)} />
+                  <input type="time" value={row.endTime.slice(0, 5)} disabled={readOnly}
+                    onChange={e => { if (e.target.value) updateRow(i, { endTime: e.target.value + ':00' }); }}
+                    style={inputStyle(readOnly)} />
+                  <CustomSelect
+                    value={String(row.slotDurationMinutes)}
+                    onChange={(v) => updateRow(i, { slotDurationMinutes: Number(v) })}
+                    options={[15, 20, 30, 45, 60].map(n => ({ value: String(n), label: `${n} min` }))}
+                    disabled={readOnly}
+                  />
+                  <button
+                    onClick={() => removeRow(i)}
+                    disabled={readOnly}
+                    aria-label="Remove"
+                    style={{
+                      background: 'transparent', border: '1px solid #fecaca',
+                      color: '#dc2626', borderRadius: 8, width: 36, height: 36,
+                      display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                      cursor: readOnly ? 'not-allowed' : 'pointer', opacity: readOnly ? 0.4 : 1,
+                    }}
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+                {rowErr && (
+                  <div style={{ marginTop: 8, fontSize: 12, fontWeight: 600, color: '#b91c1c' }}>
+                    {rowErr}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
+        {schedule.length > 0 && (
+          <div style={{ marginTop: 12, fontSize: 12, color: '#5e7b76' }}>
+            {activeDayLabels.length > 0
+              ? <>Patients will only see slots on: <strong style={{ color: '#0b3f3a' }}>{activeDayLabels.join(', ')}</strong></>
+              : 'Fix the invalid time range(s) above before saving.'}
+          </div>
+        )}
+        {scheduleBanner && (
+          <div style={{
+            marginTop: 12, background: '#dcfce7', border: '1px solid #86efac', color: '#166534',
+            padding: '10px 14px', borderRadius: 10, fontSize: 13,
+            display: 'flex', alignItems: 'center', gap: 8,
+          }}>
+            <CheckCircle2 size={14} /> {scheduleBanner}
+          </div>
+        )}
+        {scheduleError && (
+          <div role="alert" style={{
+            marginTop: 12, background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c',
+            padding: '10px 14px', borderRadius: 10, fontSize: 13, fontWeight: 500,
+          }}>
+            {scheduleError}
+          </div>
+        )}
         <div style={{ marginTop: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <button
             onClick={addRow}
