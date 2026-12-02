@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -10,13 +10,13 @@ import {
   Building2,
   Calendar,
   CheckCircle2,
+  ChevronDown,
   Clock,
   Ear,
   Eye,
   HeartPulse,
   Hospital as HospitalIcon,
   Loader2,
-  RotateCcw,
   Search,
   Smile,
   Star,
@@ -67,6 +67,10 @@ export const DoctorListingPage: React.FC = () => {
   // Database-connected hospitals offering current specialty
   const [hospitals, setHospitals] = useState<Hospital[]>([]);
   const [loadingHospitals, setLoadingHospitals] = useState(false);
+  const [hospitalSearchQuery, setHospitalSearchQuery] = useState('');
+  const [hospitalDropdownOpen, setHospitalDropdownOpen] = useState(false);
+  const [hospitalInputFocused, setHospitalInputFocused] = useState(false);
+  const hospitalBoxRef = useRef<HTMLDivElement | null>(null);
 
   // Doctor count per specialty for the selection screen
   const [allDoctors, setAllDoctors] = useState<Doctor[]>([]);
@@ -99,6 +103,8 @@ export const DoctorListingPage: React.FC = () => {
 
   // 2. When a specialty is selected, load matching doctors & hospitals directly from DB API
   useEffect(() => {
+    setHospitalSearchQuery('');
+    setHospitalDropdownOpen(false);
     if (!currentSpecialty) {
       setDoctors([]);
       setHospitals([]);
@@ -185,7 +191,21 @@ export const DoctorListingPage: React.FC = () => {
       params.delete('hospitalId');
     }
     setSearchParams(params);
+    setHospitalDropdownOpen(false);
+    setHospitalInputFocused(false);
+    setHospitalSearchQuery('');
   };
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (hospitalBoxRef.current && !hospitalBoxRef.current.contains(e.target as Node)) {
+        setHospitalDropdownOpen(false);
+        setHospitalInputFocused(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   // Action: Click doctor -> Open doctor profile
   const handleOpenDoctorProfile = (doc: Doctor) => {
@@ -249,6 +269,16 @@ export const DoctorListingPage: React.FC = () => {
     const found = availableHospitals.find((h) => h.id === currentHospitalId);
     return found ? found.name : 'Selected Hospital';
   }, [availableHospitals, currentHospitalId]);
+
+  const filteredHospitals = useMemo(() => {
+    const q = hospitalSearchQuery.trim().toLowerCase();
+    if (!q) return availableHospitals;
+    return availableHospitals.filter(
+      (h) =>
+        h.name.toLowerCase().includes(q) ||
+        (h.city && h.city.toLowerCase().includes(q))
+    );
+  }, [availableHospitals, hospitalSearchQuery]);
 
   return (
     <PageTransition
@@ -510,132 +540,225 @@ export const DoctorListingPage: React.FC = () => {
           </div>
 
           {/* =========================================================================
-              HOSPITAL FILTER BAR (Dynamic from database)
+              HOSPITAL FILTER MINI SEARCH DROPDOWN (Dynamic from database)
               ========================================================================= */}
           <div
             style={{
-              backgroundColor: '#ffffff',
-              border: '1px solid #d9ece7',
-              borderRadius: 16,
-              padding: '16px 20px',
-              marginBottom: 28,
-              boxShadow: '0 2px 6px rgba(15, 118, 110, 0.03)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: 12,
+              marginBottom: 24,
             }}
           >
             <div
+              ref={hospitalBoxRef}
+              onMouseEnter={() => {
+                if (!loadingHospitals && availableHospitals.length > 0) {
+                  setHospitalDropdownOpen(true);
+                }
+              }}
+              onMouseLeave={() => {
+                if (!hospitalInputFocused) {
+                  setHospitalDropdownOpen(false);
+                }
+              }}
               style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                marginBottom: 12,
-                flexWrap: 'wrap',
-                gap: 8,
+                position: 'relative',
+                width: '100%',
+                maxWidth: 420,
               }}
             >
               <div
                 style={{
-                  fontSize: 12,
-                  fontWeight: 700,
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.04em',
-                  color: '#0f766e',
-                  display: 'inline-flex',
+                  display: 'flex',
                   alignItems: 'center',
-                  gap: 6,
+                  gap: 8,
+                  backgroundColor: '#ffffff',
+                  border: hospitalDropdownOpen ? '1px solid #0f766e' : '1px solid #d9ece7',
+                  borderRadius: 9999,
+                  padding: '8px 14px',
+                  boxShadow: hospitalDropdownOpen
+                    ? '0 4px 14px rgba(15, 118, 110, 0.10)'
+                    : '0 2px 6px rgba(15, 118, 110, 0.03)',
+                  transition: 'border-color 150ms ease, box-shadow 150ms ease',
                 }}
               >
-                <HospitalIcon size={14} />
-                <span>Hospitals Offering {currentSpecialty}</span>
-              </div>
-
-              {currentHospitalId && (
-                <button
-                  onClick={() => handleSelectHospital('')}
+                <HospitalIcon size={15} color="#0f766e" style={{ flexShrink: 0 }} />
+                <input
+                  type="text"
+                  value={hospitalSearchQuery}
+                  onFocus={() => {
+                    setHospitalInputFocused(true);
+                    if (!loadingHospitals && availableHospitals.length > 0) {
+                      setHospitalDropdownOpen(true);
+                    }
+                  }}
+                  onBlur={() => setHospitalInputFocused(false)}
+                  onChange={(e) => {
+                    setHospitalSearchQuery(e.target.value);
+                    setHospitalDropdownOpen(true);
+                  }}
+                  placeholder={
+                    loadingHospitals
+                      ? `Loading hospitals for ${currentSpecialty}…`
+                      : availableHospitals.length === 0
+                      ? `All hospitals support ${currentSpecialty}`
+                      : selectedHospitalName
+                      ? `${selectedHospitalName} (type to change)`
+                      : `Filter by hospital (${availableHospitals.length} offering ${currentSpecialty})…`
+                  }
+                  disabled={loadingHospitals || availableHospitals.length === 0}
+                  aria-label={`Filter hospitals offering ${currentSpecialty}`}
                   style={{
-                    background: 'transparent',
+                    flex: 1,
                     border: 'none',
-                    color: '#e11d48',
-                    fontSize: 12,
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 4,
+                    background: 'transparent',
+                    fontSize: 13,
+                    color: '#0b3f3a',
+                    outline: 'none',
+                    minWidth: 0,
                   }}
-                >
-                  <RotateCcw size={12} /> Clear hospital filter
-                </button>
-              )}
-            </div>
+                />
+                {loadingHospitals ? (
+                  <Loader2 size={14} color="#0f766e" className="animate-spin" style={{ flexShrink: 0 }} />
+                ) : (hospitalSearchQuery || currentHospitalId) ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setHospitalSearchQuery('');
+                      if (currentHospitalId) handleSelectHospital('');
+                    }}
+                    title="Clear hospital filter"
+                    style={{
+                      background: 'transparent',
+                      border: 'none',
+                      padding: 2,
+                      cursor: 'pointer',
+                      color: '#64748b',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                    }}
+                  >
+                    <X size={14} />
+                  </button>
+                ) : (
+                  <ChevronDown
+                    size={15}
+                    color="#64748b"
+                    style={{
+                      flexShrink: 0,
+                      transform: hospitalDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                      transition: 'transform 150ms ease',
+                    }}
+                  />
+                )}
+              </div>
 
-            {loadingHospitals ? (
-              <div style={{ fontSize: 13, color: '#64748b', display: 'flex', alignItems: 'center', gap: 6 }}>
-                <Loader2 size={13} className="animate-spin" /> Querying hospital directory for {currentSpecialty}…
-              </div>
-            ) : availableHospitals.length === 0 ? (
-              <div style={{ fontSize: 13, color: '#64748b' }}>
-                All hospitals in our network support this specialty.
-              </div>
-            ) : (
-              <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 4, flexWrap: 'wrap' }}>
-                <button
-                  onClick={() => handleSelectHospital('')}
-                  className="hover-lift"
+              {hospitalDropdownOpen && availableHospitals.length > 0 && (
+                <div
                   style={{
-                    padding: '6px 14px',
-                    borderRadius: 9999,
-                    border: !currentHospitalId ? '1px solid #0f766e' : '1px solid #d7e8e5',
-                    background: !currentHospitalId ? '#0f766e' : '#f8fafc',
-                    color: !currentHospitalId ? '#ffffff' : '#475569',
-                    fontSize: 12,
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    whiteSpace: 'nowrap',
+                    position: 'absolute',
+                    top: 'calc(100% + 6px)',
+                    left: 0,
+                    right: 0,
+                    backgroundColor: '#ffffff',
+                    border: '1px solid #d9ece7',
+                    borderRadius: 14,
+                    boxShadow: '0 12px 28px rgba(11, 63, 58, 0.12)',
+                    zIndex: 40,
+                    maxHeight: 280,
+                    overflowY: 'auto',
+                    padding: 6,
                   }}
                 >
-                  All Hospitals ({availableHospitals.length})
-                </button>
-
-                {availableHospitals.map((h) => {
-                  const isSelected = currentHospitalId === h.id;
-                  return (
+                  {!hospitalSearchQuery.trim() && (
                     <button
-                      key={h.id}
-                      onClick={() => handleSelectHospital(h.id)}
-                      className="hover-lift"
+                      type="button"
+                      onClick={() => handleSelectHospital('')}
                       style={{
-                        padding: '6px 14px',
-                        borderRadius: 9999,
-                        border: isSelected ? '1px solid #0f766e' : '1px solid #d7e8e5',
-                        background: isSelected ? '#0f766e' : '#ffffff',
-                        color: isSelected ? '#ffffff' : '#334155',
-                        fontSize: 12,
+                        width: '100%',
+                        textAlign: 'left',
+                        padding: '8px 12px',
+                        borderRadius: 9,
+                        border: 'none',
+                        backgroundColor: !currentHospitalId ? '#eaf6f2' : 'transparent',
+                        color: !currentHospitalId ? '#0f766e' : '#0b3f3a',
+                        fontSize: 12.5,
                         fontWeight: 600,
                         cursor: 'pointer',
-                        whiteSpace: 'nowrap',
-                        display: 'inline-flex',
+                        display: 'flex',
                         alignItems: 'center',
-                        gap: 6,
+                        justifyContent: 'space-between',
                       }}
                     >
-                      <Building2 size={12} color={isSelected ? '#ffffff' : '#64748b'} />
-                      <span>{h.name}</span>
-                      {h.city && <span style={{ opacity: 0.7, fontSize: 11 }}>({h.city})</span>}
+                      <span>All Hospitals ({availableHospitals.length})</span>
+                      {!currentHospitalId && <CheckCircle2 size={14} color="#0f766e" />}
                     </button>
-                  );
-                })}
-              </div>
-            )}
+                  )}
+
+                  {filteredHospitals.length === 0 ? (
+                    <div style={{ padding: '12px', fontSize: 12.5, color: '#64748b', textAlign: 'center' }}>
+                      No hospitals matching &ldquo;{hospitalSearchQuery.trim()}&rdquo;
+                    </div>
+                  ) : (
+                    filteredHospitals.map((h) => {
+                      const isSelected = currentHospitalId === h.id;
+                      return (
+                        <button
+                          key={h.id}
+                          type="button"
+                          onClick={() => handleSelectHospital(h.id)}
+                          style={{
+                            width: '100%',
+                            textAlign: 'left',
+                            padding: '8px 12px',
+                            borderRadius: 9,
+                            border: 'none',
+                            backgroundColor: isSelected ? '#eaf6f2' : 'transparent',
+                            color: isSelected ? '#0f766e' : '#334155',
+                            fontSize: 12.5,
+                            fontWeight: isSelected ? 600 : 500,
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: 8,
+                          }}
+                          onMouseEnter={(e) => {
+                            if (!isSelected) e.currentTarget.style.backgroundColor = '#f8fafc';
+                          }}
+                          onMouseLeave={(e) => {
+                            if (!isSelected) e.currentTarget.style.backgroundColor = 'transparent';
+                          }}
+                        >
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, minWidth: 0 }}>
+                            <Building2 size={13} color={isSelected ? '#0f766e' : '#64748b'} style={{ flexShrink: 0 }} />
+                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                              {h.name}
+                              {h.city && (
+                                <span style={{ opacity: 0.65, fontSize: 11.5, marginLeft: 5 }}>({h.city})</span>
+                              )}
+                            </span>
+                          </span>
+                          {isSelected && <CheckCircle2 size={14} color="#0f766e" style={{ flexShrink: 0 }} />}
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+              )}
+            </div>
 
             {currentHospitalId && selectedHospitalName && (
               <div
                 style={{
-                  marginTop: 12,
                   fontSize: 12,
                   color: '#0f766e',
                   backgroundColor: '#eaf6f2',
-                  padding: '6px 12px',
-                  borderRadius: 8,
+                  padding: '7px 12px',
+                  borderRadius: 9999,
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 6,
@@ -645,6 +768,23 @@ export const DoctorListingPage: React.FC = () => {
                 <span>
                   Filtering doctors at <strong>{selectedHospitalName}</strong>
                 </span>
+                <button
+                  type="button"
+                  onClick={() => handleSelectHospital('')}
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    color: '#0f766e',
+                    cursor: 'pointer',
+                    padding: 0,
+                    marginLeft: 2,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                  }}
+                  title="Clear hospital filter"
+                >
+                  <X size={13} />
+                </button>
               </div>
             )}
           </div>
