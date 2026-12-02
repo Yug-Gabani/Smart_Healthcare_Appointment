@@ -98,6 +98,20 @@ public class Appointment {
     @Column(name = "payment_order_id")
     private UUID paymentOrderId;
 
+    @Column(name = "appointment_window_id") private UUID appointmentWindowId;
+    @Column(name = "original_window_start") private OffsetDateTime originalWindowStart;
+    @Column(name = "original_window_end") private OffsetDateTime originalWindowEnd;
+    @Column(name = "checked_in_at") private OffsetDateTime checkedInAt;
+    @Column(name = "check_in_open_at") private OffsetDateTime checkInOpenAt;
+    @Enumerated(EnumType.STRING) @Column(name = "queue_status", nullable = false, length = 32) @Builder.Default private QueueStatus queueStatus = QueueStatus.SCHEDULED;
+    @Enumerated(EnumType.STRING) @Column(name = "clinical_priority", nullable = false, length = 32) @Builder.Default private ClinicalPriority clinicalPriority = ClinicalPriority.ROUTINE;
+    @Column(name = "patient_reported_severity") private Integer patientReportedSeverity;
+    @Enumerated(EnumType.STRING) @Column(name = "early_invitation_status", nullable = false, length = 32) @Builder.Default private EarlyInvitationStatus earlyInvitationStatus = EarlyInvitationStatus.NONE;
+    @Column(name = "eligible_for_waiting_room", nullable = false) @Builder.Default private boolean eligibleForWaitingRoom = false;
+    @Column(name = "claimed_at") private OffsetDateTime claimedAt;
+    @Column(name = "claimed_by_user_id") private UUID claimedByUserId;
+    @Column(name = "join_deadline") private OffsetDateTime joinDeadline;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt;
 

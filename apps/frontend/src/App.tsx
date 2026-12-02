@@ -24,6 +24,9 @@ import { PatientHistoryPage } from './components/PatientHistoryPage';
 import { PatientRecordsVault } from './components/PatientRecordsVault';
 import { VideoConsultationRoom } from './components/VideoConsultationRoom';
 import { AppointmentReminderBanner } from './components/AppointmentReminderBanner';
+import { NotificationProvider } from './context/NotificationContext';
+import { NotificationDrawer } from './components/NotificationDrawer';
+import { NotificationOptInPrompt } from './components/NotificationOptInPrompt';
 import { AuthPage } from './components/AuthPage';
 import { ForgotPasswordPage } from './components/ForgotPasswordPage';
 import { ResetPasswordPage } from './components/ResetPasswordPage';
@@ -388,7 +391,8 @@ export const App: React.FC = () => {
           userName={currentUser?.fullName ?? null}
         />
       )}
-    </div>
+      </div>
+    </NotificationProvider>
   );
 };
 

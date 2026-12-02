@@ -12,12 +12,15 @@ import com.group6.healthcare.clinic.entity.ConsultationSessionStatus;
 import com.group6.healthcare.clinic.entity.ConsultationType;
 import com.group6.healthcare.clinic.entity.Doctor;
 import com.group6.healthcare.clinic.entity.DoctorSlot;
+import com.group6.healthcare.clinic.entity.QueueStatus;
 import com.group6.healthcare.clinic.repository.AppointmentRepository;
 import com.group6.healthcare.clinic.repository.ConsultationSessionRepository;
 import com.group6.healthcare.clinic.repository.DoctorRepository;
 import com.group6.healthcare.clinic.repository.DoctorSlotRepository;
 import com.group6.healthcare.common.exception.BusinessRuleException;
 import com.group6.healthcare.common.exception.ResourceNotFoundException;
+import com.group6.healthcare.notification.entity.NotificationType;
+import com.group6.healthcare.notification.service.UserNotificationService;
 import com.group6.healthcare.user.entity.User;
 import com.group6.healthcare.user.repository.UserRepository;
 import org.slf4j.Logger;
@@ -43,12 +46,16 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Service
 public class ConsultationService {
@@ -96,6 +103,9 @@ public class ConsultationService {
 
     @Autowired(required = false)
     private PlatformTransactionManager transactionManager;
+
+    @Autowired(required = false)
+    private UserNotificationService notificationService;
 
     @Value("${app.ai.service-url:http://localhost:8001}")
     private String aiServiceUrl;
@@ -370,7 +380,23 @@ public class ConsultationService {
             session.setStartedAt(OffsetDateTime.now());
         }
 
-        sessionRepository.save(session);
+        session = sessionRepository.save(session);
+
+        // Notify patient when the doctor starts the video consultation
+        if (notificationService != null && appt != null) {
+            Doctor doc = doctorRepository.findById(appt.getDoctorId()).orElse(null);
+            if (doc != null && doc.getUserId().equals(requesterId)) {
+                String docName = current.doctorName() != null ? current.doctorName() : "Your doctor";
+                notificationService.notifyOnce(
+                        appt.getPatientId(),
+                        NotificationType.CALL_INVITATION,
+                        docName + " started your video call",
+                        "Your consultation room is active now. Click to join.",
+                        "/consultation/" + appointmentId,
+                        appointmentId.toString()
+                );
+            }
+        }
         return getOrCreateSession(appointmentId, requesterId);
     }
 
@@ -463,8 +489,16 @@ public class ConsultationService {
                 transcript
         );
 
+        String aiCommunication = null;
+        if (aiSummary != null) {
+            aiCommunication = firstNonBlank(
+                    aiSummary.communication_summary(),
+                    aiSummary.condensed_transcript()
+            );
+        }
+
         String communicationSummary = firstNonBlank(
-                aiSummary != null ? aiSummary.communication_summary() : null,
+                aiCommunication,
                 fallbackComm
         );
 
@@ -482,6 +516,8 @@ public class ConsultationService {
 
         // Advance appointment status while preserving any existing [OVERRIDE ...] / [ACCEPT] audit notes
         appt.setStatus(AppointmentStatus.COMPLETED);
+        appt.setQueueStatus(QueueStatus.COMPLETED);
+        appt.setEligibleForWaitingRoom(false);
         appointmentRepository.save(appt);
 
         // Broadcast END_CALL so connected peers immediately transition to summary screen
@@ -735,6 +771,44 @@ public class ConsultationService {
         return null;
     }
 
+    private static final Pattern DIALOGUE_LINE_PATTERN =
+            Pattern.compile("^\\s*(?:\\[\\d{1,2}:\\d{2}(?::\\d{2})?]\\s*)?(?:([^:()\\n]+?)\\s*\\((DOCTOR|PATIENT)\\)\\s*:\\s*)?(.+)$", Pattern.CASE_INSENSITIVE);
+    private static final Set<String> DIALOGUE_FILLER_PHRASES = Set.of(
+            "um", "uh", "hmm", "hm", "ok", "okay", "hello", "hi", "hey",
+            "hello doctor", "hi doctor", "can you hear me", "am i audible",
+            "you are muted", "youre muted", "one second", "one moment", "testing", "test"
+    );
+
+    private static List<String> condenseDialoguePoints(String transcript) {
+        if (transcript == null || transcript.isBlank()) {
+            return List.of();
+        }
+        Set<String> seenNormalized = new LinkedHashSet<>();
+        List<String> points = new ArrayList<>();
+        for (String rawLine : transcript.replace("\r\n", "\n").split("\n")) {
+            String trimmed = rawLine.trim();
+            if (trimmed.isBlank()) continue;
+            Matcher m = DIALOGUE_LINE_PATTERN.matcher(trimmed);
+            if (!m.matches()) continue;
+            String speaker = m.group(1) != null ? m.group(1).trim() : "";
+            String role = m.group(2) != null ? m.group(2).trim().toUpperCase(Locale.ENGLISH) : "";
+            String utterance = m.group(3) != null ? m.group(3).trim() : "";
+            if (utterance.isBlank()) continue;
+
+            String normalized = utterance.toLowerCase(Locale.ENGLISH).replaceAll("[^\\w\\s]", "").trim();
+            if (normalized.isBlank() || DIALOGUE_FILLER_PHRASES.contains(normalized)) continue;
+            if (!seenNormalized.add(normalized)) continue;
+
+            String compact = utterance.length() > 140 ? utterance.substring(0, 137) + "..." : utterance;
+            String formatted = (!speaker.isBlank() && !role.isBlank())
+                    ? speaker + " (" + role + "): " + compact
+                    : compact;
+            points.add(formatted);
+            if (points.size() >= 4) break;
+        }
+        return points;
+    }
+
     private static String buildDeterministicCommunicationSummary(
             String patientName,
             String doctorName,
@@ -764,12 +838,12 @@ public class ConsultationService {
         if (followUp != null && !followUp.isBlank()) {
             sb.append(" Follow-up plan: ").append(followUp);
         }
-        if (transcript != null && !transcript.isBlank()
-                && (observations == null || observations.isBlank())
-                && (doctorNotes == null || doctorNotes.isBlank())
-                && (prescribedActions == null || prescribedActions.isBlank())
-                && (followUp == null || followUp.isBlank())) {
-            sb.append(" In-call conversation dialogue was captured and archived for review.");
+        List<String> dialoguePoints = condenseDialoguePoints(transcript);
+        if (!dialoguePoints.isEmpty()) {
+            sb.append("\n\nKey Takeaways:");
+            for (String point : dialoguePoints) {
+                sb.append("\n• ").append(point);
+            }
         }
         return sb.toString();
     }
@@ -873,7 +947,9 @@ public class ConsultationService {
             String doctor_advice,
             String prescribed_actions,
             String follow_up,
-            String safety_disclaimer
+            String safety_disclaimer,
+            String condensed_transcript,
+            List<String> key_points
     ) {}
 
     private AiSummaryResponse tryGenerateAiSummary(

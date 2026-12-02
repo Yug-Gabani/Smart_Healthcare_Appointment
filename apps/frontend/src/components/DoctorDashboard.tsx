@@ -18,13 +18,13 @@ import {
   Sparkles,
   AlertTriangle,
   Zap,
-  ChevronDown,
-  ChevronUp,
-  MessageSquare,
   Eye,
+  Clock,
+  Send,
+  UserCheck,
 } from 'lucide-react';
 import type { Appointment, DoctorStatus, Attachment, QueueAdvisorResponse, ConsultationSession, DoctorLeave, Slot, ScheduleTemplate, PatientHistorySummary } from '../types';
-import { appointmentsApi, doctorProfileApi, aiAdvisorApi, consultationsApi, filesApi, doctorsApi } from '../services/api';
+import { appointmentsApi, doctorProfileApi, aiAdvisorApi, consultationsApi, filesApi, doctorsApi, earlyInvitationsApi } from '../services/api';
 import { PrescriptionEditor } from './PrescriptionEditor';
 import { MeetingSummaryModal } from './MeetingSummaryModal';
 import {
@@ -144,11 +144,14 @@ export const DoctorDashboard: React.FC = () => {
   // Both lists are always loaded. `queue` below is derived from whichever tab is active;
   // KPIs always read from `activeQueue` so switching tabs doesn't skew the headline numbers.
   const [activeQueue, setActiveQueue] = useState<QueueItem[]>([]);
+  const [rawActiveAppts, setRawActiveAppts] = useState<Appointment[]>([]);
+  const [waitingRoomAppts, setWaitingRoomAppts] = useState<Appointment[]>([]);
+  const [queueToast, setQueueToast] = useState<string | null>(null);
+  const [queueActionBusyId, setQueueActionBusyId] = useState<string | null>(null);
   const [pastQueue, setPastQueue] = useState<QueueItem[]>([]);
   const [rawPastAppts, setRawPastAppts] = useState<Appointment[]>([]);
   const [doctorPastSessions, setDoctorPastSessions] = useState<Record<string, ConsultationSession>>({});
   const [selectedSummaryAppt, setSelectedSummaryAppt] = useState<Appointment | null>(null);
-  const [expandedDoctorTranscriptId, setExpandedDoctorTranscriptId] = useState<string | null>(null);
   // Raw backend status per appointment id — used by the Past tab's status pill + drawer.
   const [queueStatus, setQueueStatus] = useState<Record<string, Appointment['status']>>({});
   const [loading, setLoading] = useState<boolean>(true);
@@ -269,8 +272,11 @@ export const DoctorDashboard: React.FC = () => {
     Promise.all([
       appointmentsApi.doctorQueue('active'),
       appointmentsApi.doctorQueue('past'),
+      appointmentsApi.activeWaitingRoom().catch(() => [] as Appointment[]),
     ])
-      .then(([active, past]) => {
+      .then(([active, past, waiting]) => {
+        setRawActiveAppts(active);
+        setWaitingRoomAppts((waiting || []).filter(w => w.status === 'BOOKED' || w.status === 'CONFIRMED'));
         const activeItems = active.map(appointmentToQueueItem);
         activeItems.sort((a, b) => rank[a.urgency] - rank[b.urgency]);
         setActiveQueue(activeItems);
@@ -321,7 +327,73 @@ export const DoctorDashboard: React.FC = () => {
 
   useEffect(() => {
     reload();
+    const interval = window.setInterval(reload, 15000);
+    return () => window.clearInterval(interval);
   }, [reload]);
+
+  const showQueueToast = (msg: string) => {
+    setQueueToast(msg);
+    window.setTimeout(() => setQueueToast(prev => (prev === msg ? null : prev)), 4000);
+  };
+
+  const handleClaimPatient = async (appointmentId: string) => {
+    setQueueActionBusyId(appointmentId);
+    try {
+      await appointmentsApi.claim(appointmentId);
+      showQueueToast('Patient called from waiting queue — in-app & email alert sent.');
+      reload();
+    } catch (err: any) {
+      showQueueToast(err?.message || 'Could not claim patient.');
+    } finally {
+      setQueueActionBusyId(null);
+    }
+  };
+
+  const handleReleasePatient = async (appointmentId: string) => {
+    setQueueActionBusyId(appointmentId);
+    try {
+      await appointmentsApi.release(appointmentId);
+      showQueueToast('Patient returned to the waiting queue.');
+      reload();
+    } catch (err: any) {
+      showQueueToast(err?.message || 'Could not release patient.');
+    } finally {
+      setQueueActionBusyId(null);
+    }
+  };
+
+  const handleInviteEarlier = async (appointmentId: string) => {
+    setQueueActionBusyId(appointmentId);
+    try {
+      await earlyInvitationsApi.send(appointmentId);
+      showQueueToast('Earlier consultation invitation sent (in-app + email).');
+      reload();
+    } catch (err: any) {
+      showQueueToast(err?.message || 'Could not send earlier invitation.');
+    } finally {
+      setQueueActionBusyId(null);
+    }
+  };
+
+  const groupedWindows = useMemo(() => {
+    const waitingIds = new Set(waitingRoomAppts.map(w => w.id));
+    const scheduled = rawActiveAppts.filter(a => !waitingIds.has(a.id));
+    const groups = new Map<string, { label: string; startMs: number; appts: Appointment[] }>();
+    for (const a of scheduled) {
+      const startIso = a.windowStart || a.slotAt;
+      const endIso = a.windowEnd;
+      const startD = startIso ? new Date(startIso) : null;
+      const endD = endIso ? new Date(endIso) : (startD ? new Date(startD.getTime() + 3600000) : null);
+      const key = startD ? startD.toISOString() : 'unscheduled';
+      const label = startD && endD
+        ? `${startD.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })} · ${startD.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} – ${endD.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`
+        : 'Scheduled window';
+      const existing = groups.get(key) || { label, startMs: startD ? startD.getTime() : 0, appts: [] };
+      existing.appts.push(a);
+      groups.set(key, existing);
+    }
+    return Array.from(groups.values()).sort((a, b) => a.startMs - b.startMs);
+  }, [rawActiveAppts, waitingRoomAppts]);
 
   // Drawer Override form state
   const [overrideScore, setOverrideScore] = useState<string>('Routine');
@@ -369,16 +441,25 @@ export const DoctorDashboard: React.FC = () => {
 
   const applyUpdatedAppointment = (updated: Appointment) => {
     const next = appointmentToQueueItem(updated);
+    const stillActive =
+      updated.status === 'BOOKED' || updated.status === 'CONFIRMED';
     setQueue(prev => {
       const kept = prev.filter(q => q.id !== next.id);
-      // Drop from queue if it's no longer active (completed/no_show); otherwise re-insert.
-      const stillActive =
-        updated.status === 'BOOKED' || updated.status === 'CONFIRMED';
       const merged = stillActive ? [...kept, next] : kept;
       const rank: Record<string, number> = { EMG: 0, URG: 1, RTN: 2 };
       merged.sort((a, b) => rank[a.urgency] - rank[b.urgency]);
       return merged;
     });
+    setWaitingRoomAppts(prev =>
+      stillActive
+        ? prev.map(w => (w.id === updated.id ? updated : w))
+        : prev.filter(w => w.id !== updated.id)
+    );
+    setRawActiveAppts(prev =>
+      stillActive
+        ? prev.map(a => (a.id === updated.id ? updated : a))
+        : prev.filter(a => a.id !== updated.id)
+    );
     setSelectedItem(stillActiveSelector(updated) ? next : null);
   };
 
@@ -398,6 +479,7 @@ export const DoctorDashboard: React.FC = () => {
         notes: extra?.notes,
       });
       applyUpdatedAppointment(updated);
+      reload();
       setSaveBanner(true);
       setTimeout(() => setSaveBanner(false), 2500);
     } catch (err: any) {
@@ -434,6 +516,7 @@ export const DoctorDashboard: React.FC = () => {
         reason: overrideReason.trim(),
       });
       applyUpdatedAppointment(updated);
+      reload();
       setSaveBanner(true);
       setTimeout(() => setSaveBanner(false), 2500);
     } catch (err: any) {
@@ -1071,6 +1154,227 @@ export const DoctorDashboard: React.FC = () => {
             </div>
           </div>
         ))}
+      </section>
+
+      {/* LIVE WAITING ROOM & BOOKING WINDOWS */}
+      {queueToast && (
+        <div style={{
+          marginBottom: '16px', padding: '12px 16px', borderRadius: '12px',
+          backgroundColor: '#ecfdf5', border: '1px solid #a7f3d0', color: '#065f46',
+          fontSize: '13px', fontWeight: 600, display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+        }}>
+          <span>{queueToast}</span>
+          <button onClick={() => setQueueToast(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#065f46', fontWeight: 700 }}>✕</button>
+        </div>
+      )}
+
+      <section style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))',
+        gap: '16px',
+        marginBottom: '28px',
+      }}>
+        {/* Active Waiting Room */}
+        <div style={{
+          backgroundColor: '#ffffff',
+          border: '1px solid #d9ece7',
+          borderRadius: '16px',
+          padding: '20px',
+        }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <UserCheck size={17} color="#0f766e" />
+              <h2 style={{ fontSize: '16px', fontWeight: 700, color: '#0b3f3a', margin: 0 }}>
+                Live Waiting Queue ({waitingRoomAppts.length})
+              </h2>
+            </div>
+            <span style={{ fontSize: '11px', color: '#059669', fontWeight: 600 }}>Auto-syncs every 15s</span>
+          </div>
+
+          {waitingRoomAppts.length === 0 ? (
+            <div style={{ padding: '18px', borderRadius: '12px', backgroundColor: '#f8fafc', border: '1px dashed #cbd5e1', color: '#64748b', fontSize: '13px' }}>
+              No patients checked in yet. Patients appear here after checking in (15 mins before their window or after accepting an earlier invitation).
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {waitingRoomAppts.map((w, idx) => {
+                const isReady = w.queueStatus === 'DOCTOR_READY' || w.queueStatus === 'CLAIMED';
+                const busy = queueActionBusyId === w.id;
+                return (
+                  <div key={w.id} style={{
+                    padding: '12px 14px',
+                    borderRadius: '12px',
+                    border: `1px solid ${isReady ? '#86efac' : '#99f6e4'}`,
+                    backgroundColor: isReady ? '#f0fdf4' : '#f0fdfa',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: '12px',
+                    flexWrap: 'wrap',
+                  }}>
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <span style={{ fontSize: '12px', fontWeight: 700, color: '#0f766e' }}>#{idx + 1}</span>
+                        <strong style={{ fontSize: '14px', color: '#0b3f3a' }}>{w.patientName || 'Patient'}</strong>
+                        <span style={{
+                          fontSize: '11px', fontWeight: 700, padding: '2px 8px', borderRadius: '9999px',
+                          backgroundColor: isReady ? '#dcfce7' : '#ccfbf1',
+                          color: isReady ? '#166534' : '#0f766e',
+                        }}>
+                          {w.queueStatus}
+                        </span>
+                      </div>
+                      <div style={{ fontSize: '12px', color: '#52736d', marginTop: '3px' }}>
+                        Checked in: {w.checkedInAt ? new Date(w.checkedInAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '—'} · {w.urgency} · {w.consultationType}
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                      {w.queueStatus === 'WAITING' && (
+                        <button
+                          onClick={() => handleClaimPatient(w.id)}
+                          disabled={busy}
+                          style={{
+                            padding: '7px 12px', borderRadius: '8px', border: 'none',
+                            backgroundColor: '#0f766e', color: '#fff', fontSize: '12px', fontWeight: 600,
+                            cursor: busy ? 'wait' : 'pointer',
+                          }}
+                        >
+                          {busy ? 'Calling…' : 'Call / Claim'}
+                        </button>
+                      )}
+                      {isReady && (
+                        <>
+                          {w.consultationType === 'VIDEO' && (
+                            <button
+                              onClick={() => navigate(`/consultation/${w.id}`)}
+                              style={{
+                                padding: '7px 12px', borderRadius: '8px', border: 'none',
+                                backgroundColor: '#10b981', color: '#fff', fontSize: '12px', fontWeight: 600,
+                                cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '5px',
+                              }}
+                            >
+                              <Video size={13} /> Join Video
+                            </button>
+                          )}
+                          <button
+                            onClick={() => handleReleasePatient(w.id)}
+                            disabled={busy}
+                            style={{
+                              padding: '7px 12px', borderRadius: '8px', border: '1px solid #cbd5e1',
+                              backgroundColor: '#fff', color: '#334155', fontSize: '12px', fontWeight: 600,
+                              cursor: busy ? 'wait' : 'pointer',
+                            }}
+                          >
+                            Return to Queue
+                          </button>
+                          <button
+                            onClick={async () => {
+                              setQueueActionBusyId(w.id);
+                              try {
+                                const updated = await appointmentsApi.doctorAction(w.id, { action: 'COMPLETE' });
+                                applyUpdatedAppointment(updated);
+                                showQueueToast('Consultation completed and removed from live queue.');
+                                reload();
+                              } catch (err: any) {
+                                showQueueToast(err?.message || 'Could not complete consultation.');
+                              } finally {
+                                setQueueActionBusyId(null);
+                              }
+                            }}
+                            disabled={busy}
+                            style={{
+                              padding: '7px 12px', borderRadius: '8px', border: 'none',
+                              backgroundColor: '#0b3f3a', color: '#fff', fontSize: '12px', fontWeight: 600,
+                              cursor: busy ? 'wait' : 'pointer',
+                            }}
+                          >
+                            Mark Done
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Appointment Windows & Early Invitations */}
+        <div style={{
+          backgroundColor: '#ffffff',
+          border: '1px solid #d9ece7',
+          borderRadius: '16px',
+          padding: '20px',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
+            <Clock size={17} color="#0f766e" />
+            <h2 style={{ fontSize: '16px', fontWeight: 700, color: '#0b3f3a', margin: 0 }}>
+              Booked Windows &amp; Early Invitations
+            </h2>
+          </div>
+
+          {groupedWindows.length === 0 ? (
+            <div style={{ padding: '18px', borderRadius: '12px', backgroundColor: '#f8fafc', border: '1px dashed #cbd5e1', color: '#64748b', fontSize: '13px' }}>
+              No upcoming scheduled bookings outside the waiting queue.
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', maxHeight: '320px', overflowY: 'auto' }}>
+              {groupedWindows.map(win => (
+                <div key={win.label} style={{
+                  border: '1px solid #e2e8f0', borderRadius: '12px', padding: '12px', backgroundColor: '#f8fafc',
+                }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                    <span style={{ fontSize: '12.5px', fontWeight: 700, color: '#0b3f3a' }}>{win.label}</span>
+                    <span style={{ fontSize: '11px', fontWeight: 700, color: '#0f766e', backgroundColor: '#e6f7f2', padding: '2px 8px', borderRadius: '9999px' }}>
+                      {win.appts.length} booked
+                    </span>
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                    {win.appts.map(a => {
+                      const busy = queueActionBusyId === a.id;
+                      const inviteStatus = a.earlyInvitationStatus;
+                      const canInvite = a.queueStatus !== 'CHECK_IN_OPEN' && inviteStatus !== 'PENDING' && inviteStatus !== 'ACCEPTED';
+                      return (
+                        <div key={a.id} style={{
+                          display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px',
+                          backgroundColor: '#ffffff', padding: '8px 10px', borderRadius: '8px', border: '1px solid #e2e8f0',
+                        }}>
+                          <div>
+                            <div style={{ fontSize: '13px', fontWeight: 600, color: '#0b3f3a' }}>
+                              {a.patientName || 'Patient'} <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 500 }}>· {a.urgency}</span>
+                            </div>
+                            <div style={{ fontSize: '11px', color: '#64748b' }}>
+                              {a.queueStatus === 'CHECK_IN_OPEN' ? 'Check-in Open' : 'Scheduled'}
+                              {inviteStatus && inviteStatus !== 'NONE' ? ` · Early Invite: ${inviteStatus}` : ''}
+                            </div>
+                          </div>
+                          {canInvite ? (
+                            <button
+                              onClick={() => handleInviteEarlier(a.id)}
+                              disabled={busy}
+                              style={{
+                                padding: '6px 10px', borderRadius: '8px', border: '1px solid #0f766e',
+                                backgroundColor: '#fff', color: '#0f766e', fontSize: '11.5px', fontWeight: 600,
+                                cursor: busy ? 'wait' : 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px',
+                              }}
+                            >
+                              <Send size={12} /> {busy ? 'Sending…' : 'Invite Earlier'}
+                            </button>
+                          ) : (
+                            <span style={{ fontSize: '11px', fontWeight: 600, color: '#0f766e' }}>
+                              {inviteStatus === 'PENDING' ? 'Invite Sent' : inviteStatus === 'ACCEPTED' ? 'Accepted' : 'Check-in Open'}
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </section>
 
       {/* TAB STRIP: Active queue vs past appointments */}
@@ -1994,15 +2298,15 @@ export const DoctorDashboard: React.FC = () => {
         </div>
       )}
 
-      {/* TRANSCRIPTS SECTION */}
+      {/* AI SUMMARIES SECTION */}
       {currentSection === 'transcripts' && (
         <div>
           <section style={{ marginBottom: '28px' }}>
             <h1 style={{ fontSize: '28px', fontWeight: 600, color: '#0b3f3a', margin: 0, letterSpacing: '-0.02em' }}>
-              Consultation Transcripts & Clinical Notes
+              Consultation AI Summaries & Clinical Notes
             </h1>
             <div style={{ fontSize: '14px', color: '#52736d', marginTop: '4px' }}>
-              Live browser speech-to-text transcripts (Web Speech API), AI-generated advisory summaries, and verified clinician notes (DR-11, DR-15).
+              Optimal LangChain + LangGraph transcript summaries, key discussion takeaways, and verified clinician notes (DR-11, DR-15).
             </div>
           </section>
 
@@ -2025,17 +2329,16 @@ export const DoctorDashboard: React.FC = () => {
               >
                 <FileText size={36} color="#0f766e" style={{ margin: '0 auto 12px', opacity: 0.6 }} />
                 <h3 style={{ fontSize: '16px', fontWeight: 700, color: '#0b3f3a', marginBottom: '6px' }}>
-                  No Consultation Transcripts Available Yet
+                  No Consultation Summaries Available Yet
                 </h3>
                 <p style={{ fontSize: '13px', color: '#52736d', margin: 0 }}>
-                  Once you conduct and conclude a video consultation with a patient, the complete conversation transcript
-                  and LangChain AI communication summary will appear here automatically.
+                  Once you conduct and conclude a video consultation with a patient, the optimal LangGraph
+                  transcript summary and clinical takeaways will appear here automatically.
                 </p>
               </div>
             ) : (
               completedVideoPastAppts.map(item => {
                 const sess = doctorPastSessions[item.id];
-                const isTranscriptOpen = expandedDoctorTranscriptId === item.id;
                 const formattedDate = item.slotAt ? new Date(item.slotAt).toLocaleDateString(undefined, {
                   month: 'short',
                   day: 'numeric',
@@ -2082,7 +2385,7 @@ export const DoctorDashboard: React.FC = () => {
                         </span>
                       </div>
 
-                      {/* Whole Video Call Communication Summary */}
+                      {/* Optimal Video Call Summary */}
                       <div style={{
                         backgroundColor: '#f0fdf9',
                         borderRadius: '12px',
@@ -2095,9 +2398,9 @@ export const DoctorDashboard: React.FC = () => {
                       }}>
                         <div style={{ fontSize: '11px', fontWeight: 700, color: '#0f766e', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '6px' }}>
                           <Sparkles size={13} color="#0f766e" />
-                          <span>Whole Video Call Communication Summary</span>
+                          <span>Optimal Consultation Summary</span>
                         </div>
-                        <div style={{ color: '#134e48', fontWeight: 500 }}>
+                        <div style={{ color: '#134e48', fontWeight: 500, whiteSpace: 'pre-line' }}>
                           {wholeSummary}
                         </div>
                       </div>
@@ -2116,59 +2419,12 @@ export const DoctorDashboard: React.FC = () => {
                     </div>
 
                     <div>
-                      {/* Expandable Transcript Accordion */}
-                      {isTranscriptOpen && (
-                        <div style={{
-                          marginBottom: '14px',
-                          padding: '12px',
-                          backgroundColor: '#f8faf9',
-                          borderRadius: '10px',
-                          border: '1px solid #d9ece7',
-                          maxHeight: '220px',
-                          overflowY: 'auto',
-                        }}>
-                          <div style={{ fontSize: '11px', fontWeight: 700, color: '#52736d', textTransform: 'uppercase', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                            <MessageSquare size={12} color="#0f766e" /> Full Dialogue Transcript:
-                          </div>
-                          {sess?.transcript ? (
-                            <pre style={{ margin: 0, fontSize: '11px', lineHeight: 1.5, whiteSpace: 'pre-wrap', fontFamily: 'inherit', color: '#1e293b' }}>
-                              {sess.transcript}
-                            </pre>
-                          ) : (
-                            <div style={{ fontSize: '12px', color: '#64748b', fontStyle: 'italic' }}>
-                              Transcript synthesized into the communication summary above.
-                            </div>
-                          )}
-                        </div>
-                      )}
-
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12px', color: '#52736d', flexWrap: 'wrap', gap: '8px', borderTop: '1px solid #f1f5f9', paddingTop: '10px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#059669' }}>
                           <ShieldCheck size={14} />
-                          <span>Encrypted Clinical Audio Record (HIPAA)</span>
+                          <span>Encrypted Clinical Summary (HIPAA)</span>
                         </div>
                         <div style={{ display: 'flex', gap: '8px' }}>
-                          <button
-                            type="button"
-                            onClick={() => setExpandedDoctorTranscriptId(prev => prev === item.id ? null : item.id)}
-                            style={{
-                              background: isTranscriptOpen ? '#eaf6f2' : '#ffffff',
-                              border: '1px solid #d9ece7',
-                              borderRadius: '9999px',
-                              padding: '5px 12px',
-                              color: '#0f766e',
-                              fontWeight: 600,
-                              cursor: 'pointer',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '4px',
-                            }}
-                          >
-                            <MessageSquare size={12} />
-                            <span>{isTranscriptOpen ? 'Hide Transcript' : 'Transcript'}</span>
-                            {isTranscriptOpen ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
-                          </button>
-
                           <button
                             type="button"
                             onClick={() => setSelectedSummaryAppt(item)}
@@ -2583,7 +2839,7 @@ export const DoctorDashboard: React.FC = () => {
                   )}
                 </div>
 
-                {/* Whole Communication Summary & Dialogue Transcript in Drawer */}
+                {/* Optimal Consultation Summary in Drawer */}
                 {tab === 'past' && (
                   <div style={{
                     backgroundColor: '#f0fdf9',
@@ -2602,36 +2858,13 @@ export const DoctorDashboard: React.FC = () => {
                       alignItems: 'center',
                       gap: '6px',
                     }}>
-                      <Sparkles size={14} color="#0f766e" /> Whole Video Call Communication Summary
+                      <Sparkles size={14} color="#0f766e" /> Optimal Consultation Summary
                     </div>
-                    <p style={{ margin: 0, fontSize: '13px', lineHeight: 1.6, color: '#134e48', fontWeight: 500 }}>
+                    <p style={{ margin: 0, fontSize: '13px', lineHeight: 1.6, color: '#134e48', fontWeight: 500, whiteSpace: 'pre-line' }}>
                       {doctorPastSessions[selectedItem.id]?.summaryCommunication ||
                         doctorPastSessions[selectedItem.id]?.summaryObservations ||
                         'Consultation concluded. Clinical evaluation and treatment plan recorded in visit summary.'}
                     </p>
-                    {doctorPastSessions[selectedItem.id]?.transcript && (
-                      <div style={{ marginTop: '12px', borderTop: '1px dashed #99f6e4', paddingTop: '10px' }}>
-                        <div style={{ fontSize: '11px', fontWeight: 700, color: '#0f766e', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                          <MessageSquare size={12} /> Word-for-Word Transcript:
-                        </div>
-                        <pre style={{
-                          margin: 0,
-                          fontSize: '11px',
-                          lineHeight: 1.5,
-                          whiteSpace: 'pre-wrap',
-                          fontFamily: 'inherit',
-                          color: '#1e293b',
-                          backgroundColor: '#ffffff',
-                          padding: '8px 10px',
-                          borderRadius: '8px',
-                          border: '1px solid #d9ece7',
-                          maxHeight: '160px',
-                          overflowY: 'auto',
-                        }}>
-                          {doctorPastSessions[selectedItem.id]?.transcript}
-                        </pre>
-                      </div>
-                    )}
                   </div>
                 )}
               </div>

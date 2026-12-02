@@ -11,6 +11,8 @@ export type AppointmentStatus =
   | 'CANCELLED'
   | 'NO_SHOW'
   | 'EXPIRED';
+export type QueueStatus = 'SCHEDULED' | 'CHECK_IN_OPEN' | 'WAITING' | 'CLAIMED' | 'DOCTOR_READY' | 'IN_PROGRESS' | 'COMPLETED' | 'NO_SHOW';
+export type ClinicalPriority = 'ROUTINE' | 'HIGH' | 'EMERGENCY';
 
 export interface User {
   id: string;
@@ -92,6 +94,9 @@ export interface Slot {
   onHold?: boolean;
   heldByYou?: boolean;
   remainingHoldSeconds?: number;
+  capacity?: number;
+  bookedCount?: number;
+  remainingCapacity?: number;
 }
 
 export interface TriageAssessment {
@@ -137,6 +142,16 @@ export interface Appointment {
   rescheduleCount?: number;
   lastRescheduledAt?: string;
   parentAppointmentId?: string;
+  windowStart?: string;
+  windowEnd?: string;
+  checkInOpenAt?: string;
+  checkedInAt?: string;
+  queueStatus?: QueueStatus;
+  clinicalPriority?: ClinicalPriority;
+  eligibleForWaitingRoom?: boolean;
+  joinDeadline?: string;
+  earlyInvitationStatus?: 'NONE' | 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'EXPIRED' | 'CANCELLED';
+  pendingInvitationId?: string;
 }
 
 export type PrescriptionStatus = 'DRAFT' | 'SIGNED' | 'VOIDED';
@@ -721,6 +736,31 @@ export interface CommerceOrder {
   updatedAt: string;
 }
 
+export type NotificationType =
+  | 'CALL_INVITATION'
+  | 'APPOINTMENT_REMINDER'
+  | 'APPOINTMENT_UPDATE'
+  | 'PHARMACY_DISPATCH'
+  | 'QUEUE_UPDATED'
+  | 'EARLY_CONSULTATION_INVITATION'
+  | 'SYSTEM';
+
+export interface UserNotification {
+  id: string;
+  type: NotificationType;
+  title: string;
+  message: string;
+  actionUrl?: string;
+  referenceId?: string;
+  read: boolean;
+  createdAt: string;
+}
+
+export interface NotificationFeed {
+  notifications: UserNotification[];
+  unreadCount: number;
+}
+
 export interface PastVisitSummaryItem {
   appointmentId: string;
   visitedAt: string;
@@ -764,5 +804,4 @@ export interface PatientHistorySummary {
   pastVisits: PastVisitSummaryItem[];
   questionnaires: PatientQuestionnaireItem[];
 }
-
 

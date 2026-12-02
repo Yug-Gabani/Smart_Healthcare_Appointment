@@ -10,6 +10,7 @@ import {
   ShoppingBag,
 } from 'lucide-react';
 import type { User } from '../types';
+import { useNotifications } from '../context/NotificationContext';
 
 interface HeaderProps {
   currentUser: User | null;
@@ -40,6 +41,7 @@ export const Header: React.FC<HeaderProps> = ({
   const navigate = useNavigate();
   const location = useLocation();
   const reduced = useReducedMotion();
+  const { unreadCount, setDrawerOpen } = useNotifications();
 
   const isDoctor = currentUser?.role === 'DOCTOR';
   const isPatient = currentUser?.role === 'PATIENT';
@@ -274,7 +276,7 @@ export const Header: React.FC<HeaderProps> = ({
         { id: 'avail', label: 'Availability', href: '/doctor#availability', isActive: isDoctorAvailability, onClick: (e: React.MouseEvent) => { e.preventDefault(); navigate('/doctor#availability'); } },
         { id: 'patients', label: 'Patients', href: '/doctor#patients', isActive: isDoctorPatients, onClick: (e: React.MouseEvent) => { e.preventDefault(); navigate('/doctor#patients'); } },
         { id: 'prescriptions', label: 'Prescriptions', href: '/doctor#prescriptions', isActive: isDoctorPrescriptions, onClick: (e: React.MouseEvent) => { e.preventDefault(); navigate('/doctor#prescriptions'); } },
-        { id: 'transcripts', label: 'Transcripts', href: '/doctor#transcripts', isActive: isDoctorTranscripts, onClick: (e: React.MouseEvent) => { e.preventDefault(); navigate('/doctor#transcripts'); } },
+        { id: 'transcripts', label: 'AI Summaries', href: '/doctor#transcripts', isActive: isDoctorTranscripts, onClick: (e: React.MouseEvent) => { e.preventDefault(); navigate('/doctor#transcripts'); } },
       ]
     : isAdmin
     ? [
@@ -668,34 +670,44 @@ export const Header: React.FC<HeaderProps> = ({
             {currentUser && (
               <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
                 {/* Notification Bell */}
-                <div
+                <button
+                  type="button"
                   className="icon-pop"
-                  onClick={() => {
-                    if (isDoctor) navigate('/doctor#my-queue');
-                    else if (isPatient) navigate('/appointments');
+                  onClick={() => setDrawerOpen(true)}
+                  aria-label="Open notifications"
+                  style={{
+                    position: 'relative',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    background: 'none',
+                    border: 'none',
+                    padding: '4px',
                   }}
-                  style={{ position: 'relative', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
                   title="Notifications"
                 >
                   <Bell size={18} color="#0b3f3a" />
-                  <span style={{
-                    position: 'absolute',
-                    top: '-4px',
-                    right: '-6px',
-                    backgroundColor: '#ff6b5b',
-                    color: '#ffffff',
-                    fontSize: '10px',
-                    fontWeight: 700,
-                    width: '15px',
-                    height: '15px',
-                    borderRadius: '50%',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}>
-                    {isDoctor ? 1 : 2}
-                  </span>
-                </div>
+                  {unreadCount > 0 && (
+                    <span style={{
+                      position: 'absolute',
+                      top: '-2px',
+                      right: '-4px',
+                      backgroundColor: '#ff6b5b',
+                      color: '#ffffff',
+                      fontSize: '10px',
+                      fontWeight: 700,
+                      minWidth: '16px',
+                      height: '16px',
+                      padding: '0 4px',
+                      borderRadius: '9999px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}>
+                      {unreadCount > 99 ? '99+' : unreadCount}
+                    </span>
+                  )}
+                </button>
 
                 {/* User Dropdown Trigger */}
                 <div ref={userDropdownRef} style={{ position: 'relative' }}>

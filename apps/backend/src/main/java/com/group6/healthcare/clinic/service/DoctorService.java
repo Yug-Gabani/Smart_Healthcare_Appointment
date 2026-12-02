@@ -6,6 +6,8 @@ import com.group6.healthcare.clinic.entity.Doctor;
 import com.group6.healthcare.clinic.entity.DoctorSlot;
 import com.group6.healthcare.clinic.repository.DoctorRepository;
 import com.group6.healthcare.clinic.repository.DoctorSlotRepository;
+import com.group6.healthcare.clinic.repository.AppointmentWindowRepository;
+import com.group6.healthcare.clinic.entity.AppointmentWindow;
 import com.group6.healthcare.common.exception.ResourceNotFoundException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -30,10 +32,12 @@ public class DoctorService {
 
     private final DoctorRepository doctorRepository;
     private final DoctorSlotRepository slotRepository;
+    private final AppointmentWindowRepository windowRepository;
 
-    public DoctorService(DoctorRepository doctorRepository, DoctorSlotRepository slotRepository) {
+    public DoctorService(DoctorRepository doctorRepository, DoctorSlotRepository slotRepository, AppointmentWindowRepository windowRepository) {
         this.doctorRepository = doctorRepository;
         this.slotRepository = slotRepository;
+        this.windowRepository = windowRepository;
     }
 
     @Transactional(readOnly = true)
@@ -59,35 +63,44 @@ public class DoctorService {
         return toResponse(d, OffsetDateTime.now(), 8);
     }
 
-    /** Max slots returned per /slots call — the frontend grid only shows ~14 business days
-     *  (≈84 slots), so anything more is wasted bandwidth + wasted per-slot Redis lookups. Cap
-     *  shaves /slots latency from ~5s to ~150ms for a doctor with hundreds of open slots. */
+    /**
+     * Max slots returned per /slots call — the frontend grid only shows ~14
+     * business days
+     * (≈84 slots), so anything more is wasted bandwidth + wasted per-slot Redis
+     * lookups. Cap
+     * shaves /slots latency from ~5s to ~150ms for a doctor with hundreds of open
+     * slots.
+     */
     private static final int SLOT_LIST_LIMIT = 120;
 
-    @Transactional
+    @Transactional(readOnly = true)
     public List<SlotResponse> listOpenSlots(UUID doctorId) {
-        Doctor d = doctorRepository.findById(doctorId)
+        doctorRepository.findById(doctorId)
                 .orElseThrow(() -> new ResourceNotFoundException("Doctor", doctorId));
-        List<DoctorSlot> slots = slotRepository.findOpenSlotsLimited(
+        List<DoctorSlot> slots = slotRepository.findSlotsLimited(
                 doctorId, OffsetDateTime.now(), PageRequest.of(0, SLOT_LIST_LIMIT));
-        if (slots.size() < 24) {
-            replenishForwardSlots(d, 30);
-            slots = slotRepository.findOpenSlotsLimited(
-                    doctorId, OffsetDateTime.now(), PageRequest.of(0, SLOT_LIST_LIMIT));
-        }
-        /* Deliberately skip per-slot Redis getHoldMetadata here — doing one Redis round-trip
-         * per slot takes the endpoint from ~50ms to ~1.5s on a cold request. The hold state
-         * is re-checked (and atomically acquired) by slotsApi.hold the moment the patient
-         * clicks a slot to book, so showing a held slot as available in the list is at worst
-         * a brief visual lag: clicking it just fails the hold cleanly and the UI shows the
-         * error. Worth the trade for a snappy list. */
+        /*
+         * Deliberately skip per-slot Redis getHoldMetadata here — doing one Redis
+         * round-trip
+         * per slot takes the endpoint from ~50ms to ~1.5s on a cold request. The hold
+         * state
+         * is re-checked (and atomically acquired) by slotsApi.hold the moment the
+         * patient
+         * clicks a slot to book, so showing a held slot as available in the list is at
+         * worst
+         * a brief visual lag: clicking it just fails the hold cleanly and the UI shows
+         * the
+         * error. Worth the trade for a snappy list.
+         */
         return slots.stream()
-                .map(s -> new SlotResponse(
-                        s.getId(),
-                        s.getDoctorId(),
-                        s.getSlotAt(),
-                        s.isBooked(),
-                        false, false, 0L))
+                .map(s -> {
+                    OffsetDateTime start = s.getSlotAt().withMinute(0).withSecond(0).withNano(0);
+                    AppointmentWindow w = windowRepository.findFirstByDoctorIdAndWindowStart(s.getDoctorId(), start).orElse(null);
+                    int capacity = w != null ? w.getCapacity() : 6;
+                    int count = w != null ? w.getBookedCount() : 0;
+                    return new SlotResponse(s.getId(), s.getDoctorId(), s.getSlotAt(), count >= capacity,
+                            false, false, 0L, capacity, count, Math.max(0, capacity - count));
+                })
                 .toList();
     }
 
@@ -125,10 +138,12 @@ public class DoctorService {
     public void replenishForwardSlots(Doctor doctor, int daysAhead) {
         int horizon = Math.max(7, daysAhead);
 
-        if (templateRepository == null || slotGenerator == null) return;
+        if (templateRepository == null || slotGenerator == null)
+            return;
 
         var templates = templateRepository.findByDoctorIdOrderByDayOfWeekAscStartTimeAsc(doctor.getId());
-        if (templates.isEmpty()) return;
+        if (templates.isEmpty())
+            return;
 
         slotGenerator.regenerate(doctor.getId(), horizon);
     }
@@ -136,11 +151,6 @@ public class DoctorService {
     private DoctorResponse toResponse(Doctor d, OffsetDateTime from, int limit) {
         List<DoctorSlot> openSlots = slotRepository.findOpenSlotsLimited(
                 d.getId(), from, PageRequest.of(0, Math.max(1, limit)));
-        if (openSlots.size() < limit) {
-            replenishForwardSlots(d, 30);
-            openSlots = slotRepository.findOpenSlotsLimited(
-                    d.getId(), from, PageRequest.of(0, Math.max(1, limit)));
-        }
         List<DoctorResponse.SlotSummary> previews = openSlots.stream()
                 .map(s -> new DoctorResponse.SlotSummary(s.getId(), s.getSlotAt()))
                 .toList();
@@ -158,7 +168,6 @@ public class DoctorService {
                 d.getConsultationFee(),
                 d.getLanguages(),
                 previews,
-                previews.size()
-        );
+                previews.size());
     }
 }

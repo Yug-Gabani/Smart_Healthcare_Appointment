@@ -2314,6 +2314,13 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
 
   // Already completed room (Display post-visit clinical summary)
   if (session.status === 'COMPLETED') {
+    const legacySep = '\n\nClinical Observations & Telemetry: ';
+    const rawObs = session.summaryObservations || '';
+    const hasLegacy = rawObs.includes(legacySep);
+    const commSummary =
+      session.summaryCommunication || (hasLegacy ? rawObs.split(legacySep)[0] : '');
+    const obsText = hasLegacy ? rawObs.split(legacySep)[1] : rawObs;
+
     return (
       <div style={{ maxWidth: '820px', width: '100%', margin: '36px auto', padding: '0 24px 48px', boxSizing: 'border-box' }}>
         <button
@@ -2403,78 +2410,65 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
 
           {/* Structured Clinical Sections */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-            {(() => {
-              const legacySep = '\n\nClinical Observations & Telemetry: ';
-              const rawObs = session.summaryObservations || '';
-              const hasLegacy = rawObs.includes(legacySep);
-              const commSummary =
-                session.summaryCommunication || (hasLegacy ? rawObs.split(legacySep)[0] : '');
-              const obsText = hasLegacy ? rawObs.split(legacySep)[1] : rawObs;
+            {commSummary && (
+              <div
+                style={{
+                  backgroundColor: '#f0fdf9',
+                  border: '1px solid #ccfbf1',
+                  borderRadius: '14px',
+                  padding: '14px 16px',
+                }}
+              >
+                <div
+                  style={{
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    textTransform: 'uppercase',
+                    color: '#0f766e',
+                    marginBottom: '6px',
+                  }}
+                >
+                  Optimal Consultation Summary
+                </div>
+                <div style={{ fontSize: '14px', color: '#134e48', lineHeight: 1.6, whiteSpace: 'pre-line' }}>
+                  {commSummary}
+                </div>
+              </div>
+            )}
 
-              return (
-                <>
-                  {commSummary && (
-                    <div
-                      style={{
-                        backgroundColor: '#f0fdf9',
-                        border: '1px solid #ccfbf1',
-                        borderRadius: '14px',
-                        padding: '14px 16px',
-                      }}
-                    >
-                      <div
-                        style={{
-                          fontSize: '11px',
-                          fontWeight: 700,
-                          textTransform: 'uppercase',
-                          color: '#0f766e',
-                          marginBottom: '6px',
-                        }}
-                      >
-                        Communication Summary
-                      </div>
-                      <div style={{ fontSize: '14px', color: '#134e48', lineHeight: 1.6 }}>
-                        {commSummary}
-                      </div>
-                    </div>
-                  )}
+            <div style={{ borderLeft: '3px solid #0f766e', paddingLeft: '14px' }}>
+              <div
+                style={{
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  textTransform: 'uppercase',
+                  color: '#52736d',
+                  marginBottom: '4px',
+                }}
+              >
+                1. Chief Complaint & Reported Concerns
+              </div>
+              <div style={{ fontSize: '14px', color: '#0b3f3a', lineHeight: 1.6 }}>
+                {session.summaryChiefComplaint || appointment?.chiefComplaint || 'Reported medical concern.'}
+              </div>
+            </div>
 
-                  <div style={{ borderLeft: '3px solid #0f766e', paddingLeft: '14px' }}>
-                    <div
-                      style={{
-                        fontSize: '12px',
-                        fontWeight: 700,
-                        textTransform: 'uppercase',
-                        color: '#52736d',
-                        marginBottom: '4px',
-                      }}
-                    >
-                      1. Chief Complaint & Reported Concerns
-                    </div>
-                    <div style={{ fontSize: '14px', color: '#0b3f3a', lineHeight: 1.6 }}>
-                      {session.summaryChiefComplaint || appointment?.chiefComplaint || 'Reported medical concern.'}
-                    </div>
-                  </div>
-
-                  <div style={{ borderLeft: '3px solid #0f766e', paddingLeft: '14px' }}>
-                    <div
-                      style={{
-                        fontSize: '12px',
-                        fontWeight: 700,
-                        textTransform: 'uppercase',
-                        color: '#52736d',
-                        marginBottom: '4px',
-                      }}
-                    >
-                      2. Clinical Observations & Recorded Vitals
-                    </div>
-                    <div style={{ fontSize: '14px', color: '#0b3f3a', lineHeight: 1.6 }}>
-                      {obsText || 'No additional clinical observations recorded.'}
-                    </div>
-                  </div>
-                </>
-              );
-            })()}
+            <div style={{ borderLeft: '3px solid #0f766e', paddingLeft: '14px' }}>
+              <div
+                style={{
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  textTransform: 'uppercase',
+                  color: '#52736d',
+                  marginBottom: '4px',
+                }}
+              >
+                2. Clinical Observations & Recorded Vitals
+              </div>
+              <div style={{ fontSize: '14px', color: '#0b3f3a', lineHeight: 1.6 }}>
+                {obsText || 'No additional clinical observations recorded.'}
+              </div>
+            </div>
 
             <div style={{ borderLeft: '3px solid #0f766e', paddingLeft: '14px' }}>
               <div
@@ -3712,9 +3706,8 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
                       Live Consultation Transcript Active
                     </div>
                     <p style={{ fontSize: '12px', color: '#52736d', lineHeight: 1.5, margin: 0 }}>
-                      Words spoken during this video consultation are captured in real time. At the end of
-                      the meeting, this full transcript is analyzed by the LangChain pipeline to generate the
-                      structured clinical summary.
+                      Spoken dialogue during this video consultation is captured internally and condensed by the
+                      LangChain + LangGraph pipeline into an optimal clinical summary when the call ends.
                     </p>
                   </div>
                 ) : (
@@ -4044,8 +4037,8 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
               </div>
 
               <p style={{ fontSize: '13px', color: '#52736d', lineHeight: 1.5, marginBottom: '20px' }}>
-                Ending this consultation will finalize the appointment, compile the live transcript, and
-                generate the structured clinical summary for the patient.
+                Ending this consultation will finalize the appointment and run the LangChain + LangGraph
+                pipeline to generate the optimal clinical summary for the patient.
               </p>
 
               {/* Summary Preview Box */}

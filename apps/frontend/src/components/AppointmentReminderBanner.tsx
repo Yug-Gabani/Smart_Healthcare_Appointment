@@ -138,32 +138,82 @@ export const AppointmentReminderBanner: React.FC<AppointmentReminderBannerProps>
 
       const now = new Date().getTime();
 
-      // Find active/imminent video appointments using the shared status window (-15 min to +45 min),
-      // excluding CANCELLED, COMPLETED, EXPIRED, and NO_SHOW.
-      const candidate = appointments.find(appt => {
-        if (appt.consultationType !== 'VIDEO') return false;
-        if (!appt.slotAt) return false;
-        return isAppointmentLive(appt.slotAt, appt.status);
+      // Find all active/imminent appointments across multiple slots, prioritizing:
+      // 1) DOCTOR_READY / CLAIMED, 2) PENDING early invitation, 3) CHECK_IN_OPEN,
+      // 4) WAITING, 5) live or starting within 60m (earliest first).
+      const eligible = appointments.filter(appt => {
+        if (appt.status === 'CANCELLED' || appt.status === 'COMPLETED' || appt.status === 'EXPIRED' || appt.status === 'NO_SHOW') {
+          return false;
+        }
+        const anchor = appt.windowStart || appt.slotAt;
+        if (!anchor) return false;
+        if (
+          appt.queueStatus === 'DOCTOR_READY' ||
+          appt.queueStatus === 'CLAIMED' ||
+          appt.earlyInvitationStatus === 'PENDING' ||
+          appt.queueStatus === 'WAITING' ||
+          appt.queueStatus === 'CHECK_IN_OPEN'
+        ) {
+          return true;
+        }
+        if (isAppointmentLive(anchor, appt.status)) return true;
+        const diffMins = (new Date(anchor).getTime() - now) / (1000 * 60);
+        return diffMins > 0 && diffMins <= 60;
       });
+
+      const priorityRank = (a: Appointment): number => {
+        if (a.queueStatus === 'DOCTOR_READY' || a.queueStatus === 'CLAIMED') return 0;
+        if (a.earlyInvitationStatus === 'PENDING') return 1;
+        if ((a.queueStatus === 'CHECK_IN_OPEN' || a.eligibleForWaitingRoom) && !a.checkedInAt) return 2;
+        if (a.queueStatus === 'WAITING') return 3;
+        return 4;
+      };
+
+      eligible.sort((a, b) => {
+        const rankDiff = priorityRank(a) - priorityRank(b);
+        if (rankDiff !== 0) return rankDiff;
+        const tA = new Date((a.windowStart || a.slotAt)!).getTime();
+        const tB = new Date((b.windowStart || b.slotAt)!).getTime();
+        return tA - tB;
+      });
+
+      const candidate = eligible[0];
 
       if (!candidate) {
         setActiveAppointment(null);
         return;
       }
 
-      const slotTime = new Date(candidate.slotAt!).getTime();
-      const diffMinutes = Math.round((slotTime - now) / (1000 * 60));
+      const anchorTime = new Date((candidate.windowStart || candidate.slotAt)!).getTime();
+      const diffMinutes = Math.round((anchorTime - now) / (1000 * 60));
 
       let statusMsg = '';
       let imminent = false;
 
-      if (diffMinutes > 1) {
+      if (candidate.queueStatus === 'DOCTOR_READY' || candidate.queueStatus === 'CLAIMED') {
+        statusMsg = 'Doctor is ready — Join your consultation now!';
+        imminent = true;
+      } else if (candidate.earlyInvitationStatus === 'PENDING') {
+        statusMsg = 'Your doctor offered an earlier consultation! Open My Consultations to accept.';
+        imminent = true;
+      } else if (candidate.queueStatus === 'WAITING') {
+        statusMsg = 'You are checked in and waiting in the queue for your doctor.';
+        imminent = false;
+      } else if ((candidate.queueStatus === 'CHECK_IN_OPEN' || candidate.eligibleForWaitingRoom) && !candidate.checkedInAt) {
+        statusMsg = diffMinutes > 0
+          ? `Starts in ${diffMinutes} minute${diffMinutes === 1 ? '' : 's'} — Queue check-in is open!`
+          : 'Window is active — Check in to join the waiting queue!';
+        imminent = true;
+      } else if (diffMinutes > 15) {
+        statusMsg = `Starts in ${diffMinutes} minutes · Queue check-in opens 15 mins before`;
+        imminent = false;
+      } else if (diffMinutes > 1) {
         statusMsg = `Starts in ${diffMinutes} minutes`;
       } else if (diffMinutes > 0) {
         statusMsg = 'Starts in 1 minute';
         imminent = true;
       } else {
-        statusMsg = 'Consultation time has arrived — Room is active!';
+        statusMsg = 'Consultation window is active — Join now!';
         imminent = true;
       }
 
@@ -184,8 +234,13 @@ export const AppointmentReminderBanner: React.FC<AppointmentReminderBannerProps>
 
   useEffect(() => {
     checkUpcomingAppointments();
-    const interval = setInterval(checkUpcomingAppointments, 15000); // Check every 15s
-    return () => clearInterval(interval);
+    const interval = setInterval(checkUpcomingAppointments, 10000); // Check every 10s
+    const onFocus = () => checkUpcomingAppointments();
+    window.addEventListener('focus', onFocus);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('focus', onFocus);
+    };
   }, [checkUpcomingAppointments]);
 
   // Don't show banner if already inside the consultation room or if dismissed
@@ -248,7 +303,7 @@ export const AppointmentReminderBanner: React.FC<AppointmentReminderBannerProps>
                 borderRadius: '6px',
               }}
             >
-              Video Consultation
+              {activeAppointment.consultationType === 'VIDEO' ? 'Video Consultation' : 'In-Person Consultation'}
             </span>
             <span style={{ fontSize: '13px', fontWeight: 600 }}>
               {partnerLabel}: <strong>{partnerName}</strong>
@@ -261,10 +316,46 @@ export const AppointmentReminderBanner: React.FC<AppointmentReminderBannerProps>
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        {currentUser?.role === 'PATIENT' &&
+          (activeAppointment.queueStatus === 'CHECK_IN_OPEN' || activeAppointment.eligibleForWaitingRoom) &&
+          !activeAppointment.checkedInAt && (
+            <button
+              onClick={async () => {
+                requestNotificationPermission();
+                try {
+                  await appointmentsApi.checkIn(activeAppointment.id);
+                  await checkUpcomingAppointments();
+                } catch {
+                  navigate('/appointments');
+                }
+              }}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                backgroundColor: '#fef08a',
+                color: '#064e3b',
+                border: 'none',
+                borderRadius: '9999px',
+                padding: '8px 16px',
+                fontSize: '13px',
+                fontWeight: 700,
+                cursor: 'pointer',
+                boxShadow: '0 2px 10px rgba(0,0,0,0.15)',
+              }}
+            >
+              <Clock size={15} />
+              <span>Check In to Queue</span>
+            </button>
+          )}
         <button
           onClick={() => {
             requestNotificationPermission();
-            navigate(`/consultation/${activeAppointment.id}`);
+            if (activeAppointment.consultationType === 'VIDEO') {
+              navigate(`/consultation/${activeAppointment.id}`);
+            } else {
+              navigate('/appointments');
+            }
           }}
           style={{
             display: 'inline-flex',
@@ -288,8 +379,8 @@ export const AppointmentReminderBanner: React.FC<AppointmentReminderBannerProps>
             e.currentTarget.style.transform = 'scale(1)';
           }}
         >
-          <Video size={16} />
-          <span>Join Video Call</span>
+          {activeAppointment.consultationType === 'VIDEO' ? <Video size={16} /> : <Clock size={16} />}
+          <span>{activeAppointment.consultationType === 'VIDEO' ? 'Join Video Call' : 'View Appointment'}</span>
           <ArrowRight size={14} />
         </button>
 
