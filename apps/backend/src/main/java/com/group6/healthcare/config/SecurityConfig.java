@@ -46,6 +46,10 @@ public class SecurityConfig {
             "/api/auth/refresh",
             "/api/auth/password-reset/request",
             "/api/auth/password-reset/confirm",
+            "/api/auth/password-reset/otp-request",
+            "/api/auth/password-reset/verify-otp",
+            "/api/auth/password-reset/confirm-otp",
+            "/api/auth/password-reset/instant",
             "/api/ping",
             // Razorpay webhook: server-to-server, no user JWT
             "/api/v1/payments/**",
@@ -105,6 +109,7 @@ public class SecurityConfig {
                         .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .authorizeHttpRequests(reg -> reg
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/doctors").permitAll()
                         .requestMatchers(PUBLIC_PATHS).permitAll()
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)

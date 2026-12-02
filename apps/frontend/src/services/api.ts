@@ -193,6 +193,34 @@ export const authApi = {
     });
   },
 
+  async requestPasswordOtp(email: string): Promise<void> {
+    await request<null>('/auth/password-reset/otp-request', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    });
+  },
+
+  async verifyPasswordOtp(email: string, otp: string): Promise<void> {
+    await request<null>('/auth/password-reset/verify-otp', {
+      method: 'POST',
+      body: JSON.stringify({ email, otp }),
+    });
+  },
+
+  async confirmPasswordOtp(email: string, otp: string, newPassword: string): Promise<void> {
+    await request<null>('/auth/password-reset/confirm-otp', {
+      method: 'POST',
+      body: JSON.stringify({ email, otp, newPassword }),
+    });
+  },
+
+  async instantPasswordReset(email: string, newPassword: string): Promise<void> {
+    await request<null>('/auth/password-reset/instant', {
+      method: 'POST',
+      body: JSON.stringify({ email, newPassword }),
+    });
+  },
+
   async logout(_accessToken?: string): Promise<void> {
     const token = getToken();
     if (token) {

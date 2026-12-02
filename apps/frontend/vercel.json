@@ -7,7 +7,7 @@
     },
     {
       "source": "/ai/:path*",
-      "destination": "https://pulsecare-ai-5s2a.onrender.com/:path*"
+      "destination": "https://smart-healthcare-appointment-2-hul8.onrender.com/:path*"
     },
     {
       "source": "/((?!api|ai).*)",
