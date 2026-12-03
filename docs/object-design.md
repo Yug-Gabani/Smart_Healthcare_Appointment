@@ -161,6 +161,7 @@ classDiagram
         -RedisSlotReservationService reservationService
         -RefundService refundService
         -BookingProperties bookingProperties
+        -UserNotificationService notificationService
         +book(UUID, BookAppointmentRequest) AppointmentResponse
         +reschedule(UUID, UUID, UUID) AppointmentResponse
         +bookFollowUp(UUID, UUID, UUID, ConsultationType) AppointmentResponse
@@ -216,13 +217,16 @@ classDiagram
         +verifyPayment(UUID, VerifyPharmacyPaymentRequest) CommerceOrderResponse
     }
 
-    class UserNotificationService
+    class UserNotificationService {
+    <<service>>
+    }
 
     AppointmentService --> RedisSlotReservationService : reserves slots
     AppointmentService --> RefundService : processes refunds
     AppointmentService --> PaymentService : reads payment information
     PaymentService --> OutboxEventService : records payment success
     PharmacyCommerceOrderService --> PaymentService : processes payments
+    AppointmentService --> UserNotificationService : sends notifications
     QueueManagerService --> UserNotificationService : sends notifications
     ConsultationService --> UserNotificationService : sends notifications
 ```
