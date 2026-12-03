@@ -226,6 +226,7 @@
                     </dependency>
                 </dependencies>
                 <configuration>
+                    <parseSurefireConfig>false</parseSurefireConfig>
                     <mutators>
                         <mutator>STRONGER</mutator>
                     </mutators>

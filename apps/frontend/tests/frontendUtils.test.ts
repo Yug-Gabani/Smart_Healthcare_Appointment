@@ -60,6 +60,7 @@ describe('appointmentStatus utilities', () => {
     assert.equal(isAppointmentExpired(isoOffsetMinutes(-46, fixedNow), 'BOOKED'), true);
     assert.equal(isAppointmentExpired(isoOffsetMinutes(-45, fixedNow), 'BOOKED'), false);
     assert.equal(isAppointmentExpired(isoOffsetMinutes(-44, fixedNow), 'CONFIRMED'), false);
+    assert.equal(isAppointmentExpired(new Date(fixedNow - 45 * 60_000 - 1).toISOString(), 'BOOKED'), true);
   });
 
   it('evaluates isAppointmentLive across terminal statuses, invalid dates, and -45m..+15m window', () => {
@@ -116,11 +117,13 @@ describe('appointmentStatus utilities', () => {
     assert.equal(formatTimeRelative(isoOffsetMinutes(-46, fixedNow)), 'Missed earlier today');
     assert.equal(formatTimeRelative(isoOffsetMinutes(-120, fixedNow)), 'Missed earlier today');
     assert.equal(formatTimeRelative(isoOffsetMinutes(-24 * 60, fixedNow)), 'Missed 1 day ago');
+    assert.equal(formatTimeRelative(isoOffsetMinutes(-2 * 24 * 60, fixedNow)), 'Missed 2 days ago');
     assert.equal(formatTimeRelative(isoOffsetMinutes(-3 * 24 * 60, fixedNow)), 'Missed 3 days ago');
     assert.equal(formatTimeRelative(isoOffsetMinutes(16, fixedNow)), 'in 0 h');
     assert.equal(formatTimeRelative(isoOffsetMinutes(120, fixedNow)), 'in 2 h');
     assert.equal(formatTimeRelative(isoOffsetMinutes(23 * 60, fixedNow)), 'in 23 h');
     assert.equal(formatTimeRelative(isoOffsetMinutes(24 * 60, fixedNow)), 'in 1 day');
+    assert.equal(formatTimeRelative(isoOffsetMinutes(48 * 60, fixedNow)), 'in 2 days');
     assert.equal(formatTimeRelative(isoOffsetMinutes(72 * 60, fixedNow)), 'in 3 days');
   });
 
@@ -366,28 +369,46 @@ describe('bookingDraft localStorage persistence', () => {
   };
 
   it('saves, loads, expires, and clears per-user drafts safely', () => {
+    assert.equal(BOOKING_DRAFT_TTL_MS, 24 * 60 * 60 * 1000);
     saveBookingDraft('', sampleDraft);
+    assert.equal(store.size, 0);
     assert.equal(loadBookingDraft(''), null);
     clearBookingDraft('');
 
     assert.equal(loadBookingDraft('u1'), null);
 
-    saveBookingDraft('u1', sampleDraft);
-    const loaded = loadBookingDraft('u1');
-    assert.equal(loaded?.userId, 'u1');
-    assert.equal(loaded?.selectedDoctorId, 'doc-1');
+    const realDateNow = Date.now;
+    Date.now = () => 1_700_000_000_000;
+    try {
+      saveBookingDraft('u1', sampleDraft);
+      const rawSaved = store.get('pulsecare_booking_draft:u1');
+      assert.ok(rawSaved);
+      const loaded = loadBookingDraft('u1');
+      assert.equal(loaded?.userId, 'u1');
+      assert.equal(loaded?.savedAt, 1_700_000_000_000);
+      assert.equal(loaded?.selectedDoctorId, 'doc-1');
 
-    // Mismatched userId inside stored JSON returns null
-    store.set('pulsecare_booking_draft:u1', JSON.stringify({ ...loaded, userId: 'other' }));
-    assert.equal(loadBookingDraft('u1'), null);
+      // Exactly at TTL boundary remains valid
+      store.set(
+        'pulsecare_booking_draft:u1',
+        JSON.stringify({ ...loaded, userId: 'u1', savedAt: Date.now() - BOOKING_DRAFT_TTL_MS }),
+      );
+      assert.equal(loadBookingDraft('u1')?.userId, 'u1');
 
-    // Expired draft is evicted and returns null
-    store.set(
-      'pulsecare_booking_draft:u1',
-      JSON.stringify({ ...loaded, userId: 'u1', savedAt: Date.now() - BOOKING_DRAFT_TTL_MS - 1000 }),
-    );
-    assert.equal(loadBookingDraft('u1'), null);
-    assert.equal(store.has('pulsecare_booking_draft:u1'), false);
+      // Mismatched userId inside stored JSON returns null
+      store.set('pulsecare_booking_draft:u1', JSON.stringify({ ...loaded, userId: 'other' }));
+      assert.equal(loadBookingDraft('u1'), null);
+
+      // Expired draft (TTL + 1ms) is evicted and returns null
+      store.set(
+        'pulsecare_booking_draft:u1',
+        JSON.stringify({ ...loaded, userId: 'u1', savedAt: Date.now() - BOOKING_DRAFT_TTL_MS - 1 }),
+      );
+      assert.equal(loadBookingDraft('u1'), null);
+      assert.equal(store.has('pulsecare_booking_draft:u1'), false);
+    } finally {
+      Date.now = realDateNow;
+    }
 
     // Corrupted JSON returns null cleanly
     store.set('pulsecare_booking_draft:u1', '{bad json');
@@ -395,7 +416,9 @@ describe('bookingDraft localStorage persistence', () => {
 
     // Clear removes draft
     saveBookingDraft('u1', sampleDraft);
+    assert.equal(store.has('pulsecare_booking_draft:u1'), true);
     clearBookingDraft('u1');
+    assert.equal(store.has('pulsecare_booking_draft:u1'), false);
     assert.equal(loadBookingDraft('u1'), null);
 
     // Storage exceptions are swallowed gracefully

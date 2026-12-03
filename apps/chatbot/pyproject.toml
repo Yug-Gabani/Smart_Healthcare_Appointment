@@ -5,7 +5,9 @@ do_not_mutate = [
     "backend/app/chatbot/eval/*",
 ]
 mutate_only_covered_lines = true
-debug = true
+debug = false
+process_isolation = "forkserver"
+forkserver_warmup = "none"
 also_copy = ["backend/tests", "pytest.ini", "knowledge_base", "docs"]
 pytest_add_cli_args_test_selection = ["backend/tests", "test_history_summary.py"]
 

@@ -35,7 +35,7 @@ describe('frontend api.ts service layer', () => {
   const origWin = (globalThis as Record<string, unknown>).window;
 
   let store: Map<string, string>;
-  let requests: Array<{ url: string; method: string; auth?: string }>;
+  let requests: Array<{ url: string; method: string; auth?: string; contentType?: string; body?: unknown }>;
 
   beforeEach(() => {
     store = new Map();
@@ -69,6 +69,8 @@ describe('frontend api.ts service layer', () => {
         url: String(url),
         method: init?.method ?? 'GET',
         auth: headers.Authorization,
+        contentType: headers['Content-Type'],
+        body: init?.body,
       });
       return new Response(JSON.stringify({ success: true, data: { ok: true } }), { status: 200 });
     }) as typeof fetch;
@@ -373,10 +375,139 @@ describe('frontend api.ts service layer', () => {
     assert.equal(pharmacyCommerceApi.invoicePdfUrl('o1'), '/api/v1/pharmacy/me/orders/o1/invoice/pdf');
     assert.equal(pharmacyCommerceApi.invoicePdfPublicUrl('o1'), '/api/v1/payments/receipt/pharmacy/o1/pdf');
 
+    await notificationsApi.list();
     await notificationsApi.markRead('n1');
     await notificationsApi.markAllRead();
 
-    assert.ok(requests.length > 80);
+    const expectedCalls: Array<[string, string, unknown?]> = [
+      ['GET', '/api/v1/doctors?specialty=Cardiology&hospitalId=h1'],
+      ['GET', '/api/v1/doctors'],
+      ['GET', '/api/v1/doctors/d1'],
+      ['GET', '/api/v1/doctors/d1/slots'],
+      ['POST', '/api/v1/slots/s1/hold', JSON.stringify({ holdTtlSeconds: 300 })],
+      ['DELETE', '/api/v1/slots/s1/hold'],
+      ['GET', '/api/v1/slots/s1/hold-status'],
+      ['GET', '/api/v1/hospitals/public/search?q=Apollo&city=Mumbai&limit=5'],
+      ['GET', '/api/v1/hospitals/public/search'],
+      ['GET', '/api/v1/hospitals/public/h1'],
+      ['GET', '/api/v1/hospitals?q=A&state=GJ&city=AMD&specialty=Cardio&limit=10'],
+      ['GET', '/api/v1/hospitals'],
+      ['GET', '/api/v1/hospitals/h1'],
+      ['GET', '/api/v1/hospitals/states'],
+      ['GET', '/api/v1/hospitals/cities?state=GJ'],
+      ['GET', '/api/v1/hospitals/cities'],
+      ['PUT', '/api/v1/users/me/profile', JSON.stringify({ fullName: 'Updated' })],
+      ['POST', '/api/v1/triage/assess'],
+      ['POST', '/api/v1/appointments', JSON.stringify({ doctorId: 'd1', slotId: 's1', consultationType: 'VIDEO' })],
+      ['GET', '/api/v1/appointments/me'],
+      ['GET', '/api/v1/appointments/a1'],
+      ['PATCH', '/api/v1/appointments/a1/cancel'],
+      ['PATCH', '/api/v1/appointments/a1/reschedule', JSON.stringify({ newSlotId: 's2' })],
+      ['POST', '/api/v1/appointments/follow-up', JSON.stringify({ originalAppointmentId: 'a1', slotId: 's3', consultationType: 'IN_PERSON' })],
+      ['GET', '/api/v1/appointments/queue?scope=past'],
+      ['PATCH', '/api/v1/appointments/a1', JSON.stringify({ action: 'ACCEPT' })],
+      ['GET', '/api/v1/appointments/a1/patient-history-summary'],
+      ['POST', '/api/v1/appointments/a1/check-in'],
+      ['POST', '/api/v1/appointments/a1/claim'],
+      ['POST', '/api/v1/appointments/a1/release'],
+      ['GET', '/api/v1/appointments/queue/active-waiting-room'],
+      ['GET', '/api/v1/early-invitations'],
+      ['POST', '/api/v1/early-invitations', JSON.stringify({ appointmentId: 'a1' })],
+      ['POST', '/api/v1/early-invitations/e1/accept'],
+      ['POST', '/api/v1/early-invitations/e1/decline'],
+      ['POST', '/api/v1/prescriptions', JSON.stringify({ appointmentId: 'a1', items: [] })],
+      ['PUT', '/api/v1/prescriptions/rx1', JSON.stringify({ items: [] })],
+      ['POST', '/api/v1/prescriptions/rx1/sign'],
+      ['POST', '/api/v1/prescriptions/rx1/void', JSON.stringify({ reason: 'typo' })],
+      ['DELETE', '/api/v1/prescriptions/rx1'],
+      ['GET', '/api/v1/prescriptions/me'],
+      ['GET', '/api/v1/prescriptions?appointmentId=a1'],
+      ['GET', '/api/v1/prescriptions/rx1'],
+      ['GET', '/api/v1/doctors/me'],
+      ['PUT', '/api/v1/doctors/me', JSON.stringify({ fullName: 'Dr. X' })],
+      ['POST', '/api/v1/doctors/me/resubmit'],
+      ['PUT', '/api/v1/doctors/me/schedule', JSON.stringify({ templates: [] })],
+      ['POST', '/api/v1/doctors/me/slots', JSON.stringify({ slotAt: '2026-12-10T10:00:00Z' })],
+      ['DELETE', '/api/v1/doctors/me/slots/s1'],
+      ['GET', '/api/v1/doctors/me/leaves'],
+      ['POST', '/api/v1/doctors/me/leaves', JSON.stringify({ leaveDate: '2026-12-12', reason: 'Off' })],
+      ['DELETE', '/api/v1/doctors/me/leaves/l1'],
+      ['GET', '/api/v1/pharmacy/orders?status=NEW'],
+      ['GET', '/api/v1/pharmacy/orders/o1'],
+      ['POST', '/api/v1/pharmacy/orders/o1/dispense'],
+      ['POST', '/api/v1/pharmacy/orders/o1/pick-up'],
+      ['POST', '/api/v1/pharmacy/orders/o1/cancel', JSON.stringify({ reason: 'done' })],
+      ['POST', '/api/v1/pharmacy/orders/o1/cancel', JSON.stringify({ reason: null })],
+      ['GET', '/api/v1/me/orders'],
+      ['POST', '/api/v1/me/orders', JSON.stringify({ prescriptionId: 'rx1' })],
+      ['POST', '/api/v1/me/orders/o1/cancel', JSON.stringify({ reason: 'changed mind' })],
+      ['POST', '/api/v1/me/orders/o1/cancel', JSON.stringify({ reason: null })],
+      ['GET', '/api/v1/admin/doctors?status=PENDING'],
+      ['GET', '/api/v1/admin/doctors'],
+      ['POST', '/api/v1/admin/doctors/d1/approve'],
+      ['POST', '/api/v1/admin/doctors/d1/reject', JSON.stringify({ reason: 'incomplete' })],
+      ['POST', '/api/v1/admin/doctors/d1/suspend', JSON.stringify({ reason: 'audit' })],
+      ['POST', '/api/v1/admin/doctors/d1/reinstate'],
+      ['GET', '/api/v1/admin/overview'],
+      ['GET', '/api/v1/admin/analytics?months=12'],
+      ['GET', '/api/v1/admin/appointments'],
+      ['GET', '/api/v1/admin/payments'],
+      ['GET', '/api/v1/admin/exports/appointments.csv?from=2026-01-01&to=2026-12-31&status=BOOKED'],
+      ['GET', '/api/v1/admin/exports/transactions.csv?from=2026-01-01&to=2026-12-31&status=PAID'],
+      ['GET', '/api/v1/admin/exports/transactions.csv'],
+      ['POST', '/api/v1/files/upload'],
+      ['GET', '/api/v1/files/my'],
+      ['GET', '/api/v1/files/patient/p1'],
+      ['DELETE', '/api/v1/files/f1'],
+      ['POST', '/api/v1/appointments/a1/review', JSON.stringify({ rating: 5, comment: 'Great' })],
+      ['GET', '/api/v1/appointments/a1/review'],
+      ['GET', '/api/v1/reviews/doctors/d1'],
+      ['GET', '/api/v1/reviews/landing?limit=4'],
+      ['GET', '/api/v1/compliance/export'],
+      ['DELETE', '/api/v1/compliance/account'],
+      ['GET', '/api/v1/consultations/appointments/a1'],
+      ['POST', '/api/v1/consultations/appointments/a1/start'],
+      ['POST', '/api/v1/consultations/appointments/a1/end', JSON.stringify({ doctorNotes: 'Rest' })],
+      ['POST', '/api/v1/consultations/appointments/a1/end', '{}'],
+      ['POST', '/api/v1/consultations/appointments/a1/signal', JSON.stringify({ type: 'OFFER', payload: '{}' })],
+      ['GET', '/api/v1/consultations/appointments/a1/signals?since=5'],
+      ['GET', '/api/v1/consultations/appointments/a1/dialogue'],
+      ['POST', '/api/v1/payments/create-order', JSON.stringify({ amountPaise: 50000 })],
+      ['POST', '/api/v1/payments/verify', JSON.stringify({ razorpayOrderId: 'o1', razorpayPaymentId: 'p1', razorpaySignature: 'sig' })],
+      ['GET', '/api/v1/payments/o1/notifications'],
+      ['GET', '/api/v1/payments/notifications/audit'],
+      ['GET', '/api/v1/payments/appointments/a1/refund-preview?simulatedHours=24'],
+      ['GET', '/api/v1/payments/appointments/a1/refund-preview'],
+      ['POST', '/api/v1/payments/appointments/a1/cancel-and-refund', JSON.stringify({ reason: 'later' })],
+      ['POST', '/api/v1/payments/appointments/a1/cancel-and-refund', '{}'],
+      ['GET', '/api/v1/payments/appointments/a1/refund-status'],
+      ['GET', '/api/v1/pharmacy/categories'],
+      ['GET', '/api/v1/pharmacy/medicines?categoryId=c1&search=para&requiresPrescription=false&page=0&size=10'],
+      ['GET', '/api/v1/pharmacy/medicines'],
+      ['GET', '/api/v1/pharmacy/medicines/featured'],
+      ['GET', '/api/v1/pharmacy/medicines/m1'],
+      ['GET', '/api/v1/pharmacy/cart'],
+      ['POST', '/api/v1/pharmacy/cart/items', JSON.stringify({ medicineId: 'm1', quantity: 2 })],
+      ['PUT', '/api/v1/pharmacy/cart/items/ci1', JSON.stringify({ quantity: 3 })],
+      ['DELETE', '/api/v1/pharmacy/cart/items/ci1'],
+      ['DELETE', '/api/v1/pharmacy/cart'],
+      ['POST', '/api/v1/pharmacy/checkout/create-order'],
+      ['POST', '/api/v1/pharmacy/checkout/verify'],
+      ['GET', '/api/v1/pharmacy/me/orders'],
+      ['GET', '/api/v1/pharmacy/me/orders/o1'],
+      ['GET', '/api/v1/notifications'],
+      ['PATCH', '/api/v1/notifications/n1/read'],
+      ['PATCH', '/api/v1/notifications/read-all'],
+    ];
+    for (const [m, u, b] of expectedCalls) {
+      const req = requests.find(
+        (r) => r.method === m && r.url === u && (b === undefined || r.body === b),
+      );
+      assert.ok(req, `Expected request ${m} ${u} ${b ?? ''}`);
+      if (!u.includes('/public/')) {
+        assert.equal(req.auth, 'Bearer jwt-tok');
+      }
+    }
   });
 
   it('covers aiAdvisorApi live success and offline fallback tiers, plus upload/export error branches', async () => {
@@ -393,13 +524,20 @@ describe('frontend api.ts service layer', () => {
       ],
     });
     assert.equal(emgAdvice.emergency_count, 1);
-    assert.equal(emgAdvice.suggested_order_ids[0], '2');
+    assert.equal(emgAdvice.routine_count, 1);
+    assert.deepEqual(emgAdvice.suggested_order_ids, ['2', '1']);
+    assert.equal(emgAdvice.overall_assessment, 'High alert: 1 emergency and 0 urgent case(s) detected in current queue.');
+    assert.equal(emgAdvice.priority_recommendation, "Immediate evaluation recommended: Prioritize Emg (P2) presenting with 'Chest pain'.");
+    assert.deepEqual(emgAdvice.clinical_alerts, ['🚨 Immediate Emergency: Emg - Chest pain']);
 
     const urgAdvice = await aiAdvisorApi.getQueueAdvice({
       doctor_name: 'Dr. A',
       queue: [{ id: '1', patient_name: 'Urg', urgency: 'URGENT' }],
     });
     assert.equal(urgAdvice.urgent_count, 1);
+    assert.equal(urgAdvice.overall_assessment, 'Moderate triage workload: 1 urgent case(s) identified.');
+    assert.equal(urgAdvice.priority_recommendation, 'Attend to urgent patient Urg before routine appointments.');
+    assert.deepEqual(urgAdvice.clinical_alerts, []);
 
     const rtnAdvice = await aiAdvisorApi.getQueueAdvice({
       doctor_name: 'Dr. A',
@@ -410,6 +548,8 @@ describe('frontend api.ts service layer', () => {
       ],
     });
     assert.equal(rtnAdvice.routine_count, 1);
+    assert.equal(rtnAdvice.overall_assessment, 'Queue is clinically stable. All patients are routine reviews.');
+    assert.equal(rtnAdvice.priority_recommendation, 'Follow standard slot timetable. No emergency escalations detected.');
     assert.equal(resolveApiBase(undefined), '/api');
     assert.equal(resolveApiBase('https://host.example/'), 'https://host.example/api');
     assert.equal(resolveApiBase('https://host.example/api/'), 'https://host.example/api');
