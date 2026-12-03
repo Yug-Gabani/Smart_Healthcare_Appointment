@@ -4,6 +4,7 @@ import com.group6.healthcare.clinic.repository.AppointmentRepository;
 import com.group6.healthcare.clinic.repository.DoctorRepository;
 import com.group6.healthcare.clinic.repository.PrescriptionRepository;
 import com.group6.healthcare.common.dto.ApiResponse;
+import com.group6.healthcare.config.HttpsEmailService;
 import com.group6.healthcare.payment.config.KafkaPaymentConfig;
 import com.group6.healthcare.payment.dto.CreatePaymentOrderRequest;
 import com.group6.healthcare.payment.dto.CreatePaymentOrderResponse;
@@ -40,6 +41,9 @@ public class PaymentTestbenchController {
 
   @Autowired(required = false)
   private JdbcTemplate jdbcTemplate;
+
+  @Autowired(required = false)
+  private HttpsEmailService httpsEmailService;
 
   @Value("${razorpay.key-id:}")
   private String razorpayKeyId;
@@ -277,17 +281,20 @@ public class PaymentTestbenchController {
     pdfCheck.put("status", "OPERATIONAL");
     report.put("openPdfInvoiceGenerator", pdfCheck);
 
-    // 5. Gmail SMTP Email Dispatcher Check
+    // 5. Gmail SMTP & HTTPS Email Dispatcher Check
     boolean mailConfigured = mailUsername != null && !mailUsername.isBlank()
         && mailPassword != null && !mailPassword.isBlank();
+    boolean httpsMailConfigured = httpsEmailService != null && httpsEmailService.isConfigured();
     Map<String, Object> mailCheck = new LinkedHashMap<>();
     mailCheck.put("host", mailHost);
     mailCheck.put("port", mailPort);
     mailCheck.put("username", mailUsername);
-    mailCheck.put("configured", mailConfigured);
+    mailCheck.put("configured", mailConfigured || httpsMailConfigured);
+    mailCheck.put("httpsFallbackConfigured", httpsMailConfigured);
+    mailCheck.put("httpsProvider", httpsMailConfigured ? httpsEmailService.getActiveProviderName() : "NONE");
     mailCheck.put("starttls", true);
     mailCheck.put("attachmentFormat", "application/pdf (MIME)");
-    mailCheck.put("status", mailConfigured ? "CONFIGURED" : "SIMULATED (SMTP credentials pending)");
+    mailCheck.put("status", (mailConfigured || httpsMailConfigured) ? "CONFIGURED" : "SIMULATED (SMTP credentials pending)");
     report.put("gmailSmtpMailer", mailCheck);
 
     // 6. WhatsApp Notification Engine Check

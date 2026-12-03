@@ -398,7 +398,7 @@ class MainAndGraphEdgeTests(unittest.TestCase):
 
         with patch.object(graph, "get_llm", return_value=None):
             ok_sum = main.summarize_consultation(main.ConsultationSummaryRequest(transcript="[10:00] Pat (PATIENT): Fever."))
-            self.assertIn("clinical compliance", ok_sum.safety_disclaimer)
+            self.assertEqual(ok_sum.safety_disclaimer, graph.SAFETY_DISCLAIMER)
         self.assertEqual(main.queue_advisor(main.QueueAdvisorRequest(queue=[])).suggested_order_ids, [])
         with patch.object(triage, "_factory_get_llm", return_value=None):
             self.assertEqual(main.triage_assess(triage.TriageAssessRequest(chief_complaint="rash", duration_days=1, pain_level=1)).urgency, "ROUTINE")
@@ -444,12 +444,7 @@ class MainAndGraphEdgeTests(unittest.TestCase):
             "doctor_advice": None, "prescribed_actions": None, "follow_up": None, "safety_disclaimer": None,
         }
         self.assertIsNone(graph._parse_summary_response("", st))
-        labeled = (
-            "COMMUNICATION_SUMMARY: Patient seen for fever.\nContinued monitoring.\n"
-            "OBSERVATIONS: Alert\nDOCTOR_ADVICE: Rest\nPRESCRIBED_ACTIONS: Fluids\nFOLLOW_UP: 3 days"
-        )
-        parsed_lbl = graph._parse_summary_response("{invalid json}\n" + labeled, st)
-        self.assertIn("Continued monitoring.", parsed_lbl["communication_summary"])
+        self.assertIsNone(graph._parse_summary_response("{invalid json}", st))
         self.assertIsNone(graph._parse_summary_response("completely unstructured prose", st))
 
         # Edge cases on nodes directly
@@ -473,8 +468,11 @@ class MainAndGraphEdgeTests(unittest.TestCase):
         self.assertIn("Unstructured opening line", clean_res["cleaned_transcript"])
         self.assertIn("Worse at night", clean_res["cleaned_transcript"])
         self.assertIn("Take warm water", clean_res["cleaned_transcript"])
-        ext_plain, _ = graph._extractive_condense("Ok noted.")
+        ext_plain, _ = graph._extractive_condense("Ok noted.\n[10:00] Doc (DOCTOR): Rest well.")
         self.assertIn("Ok noted.", ext_plain)
+        self.assertIn("DOCTOR", ext_plain)
+        short_cond = graph.condense_transcript({"cleaned_transcript": "[10:00] Pat (PATIENT): Mild cough."})
+        self.assertGreaterEqual(len(short_cond["key_points"]), 1)
 
         # Direct graph invoke through skip_empty, condense, map_reduce, synthesis, guardrails
         with patch.object(graph, "get_llm", return_value=None):
@@ -512,7 +510,7 @@ class MainAndGraphEdgeTests(unittest.TestCase):
             long_text = "\n".join(f"[10:{i%60:02d}] Pat (PATIENT): Chest discomfort symptom #{i}." for i in range(80))
             self.assertEqual(graph.route_transcript_compression({"cleaned_transcript": long_text}), "map_reduce_condense")
             self.assertEqual(graph.route_transcript_compression({"cleaned_transcript": ""}), "skip_empty")
-            self.assertEqual(graph.route_transcript_compression({"cleaned_transcript": "short"}), "condense")
+            self.assertEqual(graph.route_transcript_compression({"cleaned_transcript": "short"}), "direct_synthesis")
             mr_full = graph.map_reduce_condense_transcript({"cleaned_transcript": long_text})
             self.assertEqual(mr_full["key_points"], ["Cough for 4 days", "Normal oxygen"])
 
@@ -523,7 +521,7 @@ class MainAndGraphEdgeTests(unittest.TestCase):
                 "key_points": ["Fever 3 days"],
                 "observations": "BP 180/110 mmHg elevated",
                 "doctor_advice": "Hydrate",
-                "prescribed_actions": "",
+                "prescribed_actions": [],
                 "follow_up": "",
             })
         ))
@@ -536,7 +534,33 @@ class MainAndGraphEdgeTests(unittest.TestCase):
                 "cleaned_transcript": "Pat (PATIENT): Fever.",
             })
             self.assertNotIn("180/110", guarded["observations"])
-            self.assertIn("Key Takeaways:", guarded["communication_summary"])
+            self.assertNotIn("Key Takeaways:", guarded["communication_summary"])
+            syn_long = graph.synthesize_clinical_summary({
+                **st,
+                "cleaned_transcript": "X" * (graph.LONG_TRANSCRIPT_CHAR_THRESHOLD + 50),
+                "condensed_transcript": "- Chest discomfort",
+            })
+            self.assertEqual(syn_long["doctor_advice"], "Hydrate")
+
+        # Schema validator sentinel normalization & non-string item rejection
+        validated_sentinel = graph.ClinicalSummaryLLMOutput(
+            communication_summary="Summary.",
+            key_points=["Point 1"],
+            observations="NONE_PREFILLED",
+            doctor_advice="NONE_PREFILLED",
+            prescribed_actions=["NONE_PREFILLED"],
+            follow_up="NONE_PREFILLED",
+        )
+        self.assertEqual(validated_sentinel.observations, "")
+        with self.assertRaises(Exception):
+            graph.ClinicalSummaryLLMOutput(
+                communication_summary="Summary.",
+                key_points=[123],
+                observations="",
+                doctor_advice="",
+                prescribed_actions=[],
+                follow_up="",
+            )
 
         # Empty bullets from condense LLM -> extractive fallback
         with patch.object(graph, "get_llm", return_value=RunnableLambda(lambda _: AIMessage(content=""))):
@@ -577,9 +601,9 @@ class MainAndGraphEdgeTests(unittest.TestCase):
             cond_nollm = graph.condense_transcript({"cleaned_transcript": med_text})
             self.assertGreaterEqual(len(cond_nollm["key_points"]), 1)
 
-        # Missing/cleaned transcript guardrails & empty key_points condensation & non-list key_points
+        # Missing/cleaned transcript guardrails & empty key_points condensation & non-list key_points rejected
         parsed_nonlist = graph._parse_summary_response('{"communication_summary":"ok","key_points":"bad"}', st)
-        self.assertEqual(parsed_nonlist["key_points"], ["K1"])
+        self.assertIsNone(parsed_nonlist)
         clean_only_spaces = graph.clean_and_normalize_transcript({"transcript": "[10:00] Pat (PATIENT): ...\num"})
         self.assertEqual(clean_only_spaces["cleaned_transcript"], "")
         syn_obs = graph._deterministic_synthesis({**st, "doctor_notes": "Drink water"})

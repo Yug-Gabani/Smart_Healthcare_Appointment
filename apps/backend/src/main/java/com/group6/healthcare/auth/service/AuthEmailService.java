@@ -1,5 +1,6 @@
 package com.group6.healthcare.auth.service;
 
+import com.group6.healthcare.config.HttpsEmailService;
 import com.group6.healthcare.user.entity.User;
 import jakarta.mail.internet.MimeMessage;
 import org.slf4j.Logger;
@@ -30,6 +31,9 @@ public class AuthEmailService {
     @Autowired(required = false)
     private JavaMailSender mailSender;
 
+    @Autowired(required = false)
+    private HttpsEmailService httpsEmailService;
+
     @Value("${spring.mail.username:}")
     private String mailUsername;
 
@@ -48,75 +52,83 @@ public class AuthEmailService {
         // Always log the link to the server terminal for instant local dev & debugging
         log.info("🔗 [PASSWORD RESET LINK] For {} => {}", user.getEmail(), resetUrl);
 
-        if (mailSender == null || mailUsername == null || mailUsername.isBlank()) {
-            log.warn("SMTP credentials not configured; check the link logged above for testing.");
-            return;
-        }
-
-        try {
-            MimeMessage message = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(message, false, "UTF-8");
-            String sender = (mailFrom != null && !mailFrom.isBlank() && !mailFrom.equalsIgnoreCase("no-reply@pulsecare.app"))
-                    ? mailFrom
-                    : mailUsername;
-            try {
-                helper.setFrom(sender, productName);
-            } catch (Exception ex) {
-                helper.setFrom(sender);
-            }
-            helper.setTo(user.getEmail());
-            helper.setSubject("Reset your " + productName + " password");
-            helper.setText(buildHtmlBody(user, resetUrl, validityMinutes), true);
-            mailSender.send(message);
-            log.info("Password reset email sent to user id={}", user.getId());
-        } catch (Exception e) {
-            // Never leak which address did or didn't receive mail back to the caller
-            // (which would re-enable account enumeration). Swallow + log.
-            log.error("Failed to send password reset email to user id={}", user.getId(), e);
-        }
+        dispatchAuthEmail(user, "Reset your " + productName + " password",
+                buildHtmlBody(user, resetUrl, validityMinutes), "password reset email");
     }
 
     public void sendPasswordResetOtpEmail(User user, String otp, int validityMinutes) {
         log.info("🔑 [PASSWORD RESET OTP] For {} => {}", user.getEmail(), otp);
 
-        if (mailSender == null || mailUsername == null || mailUsername.isBlank()) {
-            log.warn("SMTP credentials not configured; check the OTP logged above for testing.");
+        String firstName = user.getFullName() == null ? "there" : user.getFullName().split(" ")[0];
+        String html = """
+                <!doctype html>
+                <html>
+                <body style="font-family: Arial, sans-serif; background: #f3f7f6; padding: 24px; color: #0b3f3a;">
+                  <div style="max-width: 480px; margin: 0 auto; background: #ffffff; border-radius: 12px; padding: 24px; border: 1px solid #d9ece7;">
+                    <div style="font-size: 13px; font-weight: 700; color: #0f766e; text-transform: uppercase;">%s</div>
+                    <h2 style="margin: 10px 0 8px;">Password Reset OTP</h2>
+                    <p>Hi %s, use the verification code below to reset your password. This code expires in %d minutes.</p>
+                    <div style="font-size: 28px; font-weight: 800; letter-spacing: 6px; padding: 14px 18px; background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 10px; text-align: center; color: #0f766e; margin: 18px 0;">%s</div>
+                    <p style="font-size: 12px; color: #64748b;">If you did not request this, you can safely ignore this email.</p>
+                  </div>
+                </body>
+                </html>
+                """.formatted(productName, firstName, validityMinutes, otp);
+
+        dispatchAuthEmail(user, "Your " + productName + " password reset OTP", html, "password reset OTP email");
+    }
+
+    private void dispatchAuthEmail(User user, String subject, String html, String emailLabel) {
+        boolean hasSmtp = mailSender != null && mailUsername != null && !mailUsername.isBlank();
+        boolean hasHttps = httpsEmailService != null && httpsEmailService.isConfigured();
+
+        if (!hasSmtp && !hasHttps) {
+            log.warn("SMTP credentials not configured; check the {} logged above for testing.", emailLabel);
             return;
+        }
+
+        String sender = (mailFrom != null && !mailFrom.isBlank() && !mailFrom.equalsIgnoreCase("no-reply@pulsecare.app"))
+                ? mailFrom
+                : (mailUsername != null ? mailUsername : "no-reply@pulsecare.app");
+
+        if (hasHttps && (!hasSmtp || httpsEmailService.preferHttps())) {
+            try {
+                httpsEmailService.sendEmail(sender, productName, user.getEmail(), subject, html, null, null);
+                log.info("Sent {} via HTTPS to user id={}", emailLabel, user.getId());
+                return;
+            } catch (Exception e) {
+                log.error("Failed to send {} via HTTPS to user id={}", emailLabel, user.getId(), e);
+                return;
+            }
         }
 
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, false, "UTF-8");
-            String sender = (mailFrom != null && !mailFrom.isBlank() && !mailFrom.equalsIgnoreCase("no-reply@pulsecare.app"))
-                    ? mailFrom
-                    : mailUsername;
             try {
                 helper.setFrom(sender, productName);
             } catch (Exception ex) {
                 helper.setFrom(sender);
             }
             helper.setTo(user.getEmail());
-            helper.setSubject("Your " + productName + " password reset OTP");
-            String firstName = user.getFullName() == null ? "there" : user.getFullName().split(" ")[0];
-            String html = """
-                    <!doctype html>
-                    <html>
-                    <body style="font-family: Arial, sans-serif; background: #f3f7f6; padding: 24px; color: #0b3f3a;">
-                      <div style="max-width: 480px; margin: 0 auto; background: #ffffff; border-radius: 12px; padding: 24px; border: 1px solid #d9ece7;">
-                        <div style="font-size: 13px; font-weight: 700; color: #0f766e; text-transform: uppercase;">%s</div>
-                        <h2 style="margin: 10px 0 8px;">Password Reset OTP</h2>
-                        <p>Hi %s, use the verification code below to reset your password. This code expires in %d minutes.</p>
-                        <div style="font-size: 28px; font-weight: 800; letter-spacing: 6px; padding: 14px 18px; background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 10px; text-align: center; color: #0f766e; margin: 18px 0;">%s</div>
-                        <p style="font-size: 12px; color: #64748b;">If you did not request this, you can safely ignore this email.</p>
-                      </div>
-                    </body>
-                    </html>
-                    """.formatted(productName, firstName, validityMinutes, otp);
+            helper.setSubject(subject);
             helper.setText(html, true);
             mailSender.send(message);
-            log.info("Password reset OTP email sent to user id={}", user.getId());
+            log.info("Sent {} to user id={}", emailLabel, user.getId());
         } catch (Exception e) {
-            log.error("Failed to send password reset OTP email to user id={}", user.getId(), e);
+            if (hasHttps) {
+                try {
+                    httpsEmailService.sendEmail(sender, productName, user.getEmail(), subject, html, null, null);
+                    log.info("Sent {} via HTTPS fallback to user id={}", emailLabel, user.getId());
+                    return;
+                } catch (Exception httpsEx) {
+                    log.error("Failed to send {} via HTTPS fallback to user id={}", emailLabel, user.getId(), httpsEx);
+                    return;
+                }
+            }
+            // Never leak which address did or didn't receive mail back to the caller
+            // (which would re-enable account enumeration). Swallow + log.
+            log.error("Failed to send {} to user id={}", emailLabel, user.getId(), e);
         }
     }
 

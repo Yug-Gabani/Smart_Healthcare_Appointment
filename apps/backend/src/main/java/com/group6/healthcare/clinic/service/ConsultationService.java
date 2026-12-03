@@ -1,7 +1,12 @@
 package com.group6.healthcare.clinic.service;
 
+import com.fasterxml.jackson.core.JsonParser;
+import com.fasterxml.jackson.core.JsonToken;
+import com.fasterxml.jackson.databind.DeserializationContext;
+import com.fasterxml.jackson.databind.JsonDeserializer;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.group6.healthcare.clinic.dto.ConsultationEndRequest;
 import com.group6.healthcare.clinic.dto.ConsultationSessionResponse;
 import com.group6.healthcare.clinic.dto.ConsultationSignalMessage;
@@ -929,11 +934,32 @@ public class ConsultationService {
             String follow_up
     ) {}
 
+    static final class FlexibleStringOrListDeserializer extends JsonDeserializer<String> {
+        @Override
+        public String deserialize(JsonParser p, DeserializationContext ctxt) throws java.io.IOException {
+            if (p.currentToken() == JsonToken.START_ARRAY) {
+                List<String> items = new ArrayList<>();
+                while (p.nextToken() != JsonToken.END_ARRAY) {
+                    String val = p.getValueAsString();
+                    if (val != null && !val.isBlank()) {
+                        items.add(val.trim());
+                    }
+                }
+                return String.join("; ", items);
+            }
+            if (p.currentToken() == JsonToken.VALUE_NULL) {
+                return null;
+            }
+            return p.getValueAsString();
+        }
+    }
+
     public record AiSummaryResponse(
             String chief_complaint,
             String communication_summary,
             String observations,
             String doctor_advice,
+            @JsonDeserialize(using = FlexibleStringOrListDeserializer.class)
             String prescribed_actions,
             String follow_up,
             String safety_disclaimer,

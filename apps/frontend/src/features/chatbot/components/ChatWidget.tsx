@@ -72,29 +72,29 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({
           <button
             type="button"
             onClick={() => setIsOpen((prev) => !prev)}
-            className="pc-chat-launcher"
+            className={`pc-chat-launcher ${isOpen ? 'pc-chat-launcher--open' : ''}`}
             aria-label={isOpen ? 'Close PulseCare AI Assistant' : 'Open PulseCare AI Assistant'}
             aria-expanded={isOpen}
           >
             <span className="pc-chat-launcher-icon" aria-hidden="true">
               {isOpen ? (
                 <svg
-                  width="18"
-                  height="18"
+                  width="16"
+                  height="16"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="2.4"
+                  strokeWidth="2"
                   viewBox="0 0 24 24"
                 >
                   <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
                 </svg>
               ) : (
                 <svg
-                  width="18"
-                  height="18"
+                  width="16"
+                  height="16"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="2.2"
+                  strokeWidth="2"
                   viewBox="0 0 24 24"
                 >
                   <path
@@ -104,14 +104,15 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({
                   />
                 </svg>
               )}
-              <span className="pc-chat-live-dot" />
             </span>
 
             <span className="pc-chat-launcher-text">
               <span className="pc-chat-launcher-title">
-                {isOpen ? 'Close Assistant' : 'Ask PulseCare AI'}
+                {isOpen ? 'Close' : 'Ask PulseCare'}
               </span>
-              <span className="pc-chat-launcher-sub">Symptom check &amp; care</span>
+              {!isOpen && (
+                <span className="pc-chat-launcher-sub">Triage &amp; care</span>
+              )}
             </span>
           </button>
         </div>
