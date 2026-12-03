@@ -4,6 +4,7 @@ import { Header } from './components/Header';
 import { LandingPage } from './components/LandingPage';
 import { PatientDashboard } from './components/PatientDashboard';
 import { DoctorDashboard } from './components/DoctorDashboard';
+import { DoctorPrescriptionsPage } from './components/DoctorPrescriptionsPage';
 import { PatientTriageBooking } from './components/PatientTriageBooking';
 import { MyAppointments } from './components/MyAppointments';
 import { AppointmentDetail } from './components/AppointmentDetail';
@@ -290,6 +291,16 @@ export const App: React.FC = () => {
               sessionReady ? (
                 <ProtectedRoute user={currentUser} roles={['DOCTOR']}>
                   <DoctorProfile />
+                </ProtectedRoute>
+              ) : null
+            }
+          />
+          <Route
+            path="/doctor/prescriptions"
+            element={
+              sessionReady ? (
+                <ProtectedRoute user={currentUser} roles={['DOCTOR']}>
+                  <DoctorPrescriptionsPage />
                 </ProtectedRoute>
               ) : null
             }

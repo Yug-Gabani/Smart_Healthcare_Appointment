@@ -579,7 +579,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onLoginSuccess, currentUser 
                 )}
                 <WaveInput
                   id="password"
-                  label={isLogin ? 'Password' : 'Password (min 8 chars, A-Z, a-z, 0-9, symbol)'}
+                  label={isLogin ? 'Password' : 'Password'}
                   type={showPassword ? 'text' : 'password'}
                   required
                   value={password}

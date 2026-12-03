@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { getDoctorInitials } from '../utils/doctorInitials';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   MapPin,
@@ -267,10 +268,11 @@ export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ curr
   const [searchParams] = useSearchParams();
 
   /* "Shortcut" mode: patient landed here from a specialty tile or doctor profile
-   * with ?specialty=X or ?doctorId=Y. They skip the triage flow and go straight
-   * to step 3 (pick a doctor, time & pay). */
+   * with ?specialty=X or ?doctorId=Y. They skip the symptom quiz and land on the
+   * optional photo/report upload step first before picking a slot & paying. */
   const shortcutSpecialty = useMemo(() => searchParams.get('specialty') || null, []); // eslint-disable-line react-hooks/exhaustive-deps
   const shortcutDoctorId = useMemo(() => searchParams.get('doctorId') || null, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const hasShortcutParams = Boolean(shortcutSpecialty || shortcutDoctorId);
   const [inferredSpecialty, setInferredSpecialty] = useState<string | null>(null);
 
   useEffect(() => {
@@ -310,9 +312,9 @@ export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ curr
     return DEFAULT_PRESET;
   }, [searchParams]);
 
-  // Overall steps: 1 = intake, 2 = AI review, 3 = pick doctor & time (shortcut lands on 3)
-  const [step, setStep] = useState<1 | 2 | 3>(shortcutSpecialty || shortcutDoctorId ? 3 : 1);
-  const [subStep, setSubStep] = useState<number>(0);
+  // Overall steps: 1 = intake (or photo/report step 5 in shortcut mode), 2 = AI review, 3 = pick doctor & time
+  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [subStep, setSubStep] = useState<number>(hasShortcutParams ? 5 : 0);
   const [shortcutIntake, setShortcutIntake] = useState('');
   const [shortcutIntakeError, setShortcutIntakeError] = useState(false);
 
@@ -1140,7 +1142,11 @@ export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ curr
     // 5 — files
     (
       <div key="q5">
-        <div style={kicker}>Optional · 6 of 6</div>
+        <div style={kicker}>
+          {isShortcut
+            ? (effectiveSpecialty ? `Fast lane · ${effectiveSpecialty}` : 'Fast lane · Optional records')
+            : 'Optional · 6 of 6'}
+        </div>
         <h2 style={h2}>Have a photo or report to share?</h2>
         <p style={sub}>A rash photo, lab report, or previous prescription helps the doctor prepare.</p>
         <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
@@ -1204,25 +1210,41 @@ export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ curr
           </div>
         )}
 
-        {/* STEP 1: Micro-Questions */}
+        {/* STEP 1: Micro-Questions (or optional attachment step in shortcut mode) */}
         {step === 1 && (
           <div style={card}>
-            <div style={{ height: 4, background: '#e2e8f0', borderRadius: 2, overflow: 'hidden', marginBottom: 28 }}>
-              <div style={{ height: '100%', width: `${((subStep + 1) / 6) * 100}%`, background: 'var(--primary)', transition: 'width .2s ease' }} />
-            </div>
+            {!isShortcut && (
+              <div style={{ height: 4, background: '#e2e8f0', borderRadius: 2, overflow: 'hidden', marginBottom: 28 }}>
+                <div style={{ height: '100%', width: `${((subStep + 1) / 6) * 100}%`, background: 'var(--primary)', transition: 'width .2s ease' }} />
+              </div>
+            )}
 
             {subQuestions[subStep]}
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginTop: 30, paddingTop: 22, borderTop: '1px solid rgba(15, 23, 42, 0.09)' }}>
-              <button
-                type="button"
-                disabled={subStep === 0}
-                onClick={() => setSubStep(s => Math.max(0, s - 1))}
-                style={{ ...btnGhost, color: subStep === 0 ? '#94a3b8' : 'var(--muted)', borderColor: 'rgba(15, 23, 42, 0.14)', cursor: subStep === 0 ? 'default' : 'pointer' }}
-              >
-                <ArrowLeft size={15} /> Back
-              </button>
-              {subStep < 5 ? (
+              {isShortcut ? (
+                <button
+                  type="button"
+                  onClick={() => navigate(-1)}
+                  style={{ ...btnGhost, color: 'var(--primary)', borderColor: 'rgba(15, 23, 42, 0.14)', cursor: 'pointer' }}
+                >
+                  <ArrowLeft size={15} /> Back to doctor listing
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={subStep === 0}
+                  onClick={() => setSubStep(s => Math.max(0, s - 1))}
+                  style={{ ...btnGhost, color: subStep === 0 ? '#94a3b8' : 'var(--muted)', borderColor: 'rgba(15, 23, 42, 0.14)', cursor: subStep === 0 ? 'default' : 'pointer' }}
+                >
+                  <ArrowLeft size={15} /> Back
+                </button>
+              )}
+              {isShortcut ? (
+                <button type="button" onClick={() => setStep(3)} style={btnPrimary}>
+                  {attachments.length > 0 ? <>Continue to slot selection <ArrowRight size={16} /></> : <>Skip & pick slot <ArrowRight size={16} /></>}
+                </button>
+              ) : subStep < 5 ? (
                 <button type="button" onClick={() => setSubStep(s => Math.min(5, s + 1))} style={btnPrimary}>
                   Next <ArrowRight size={16} />
                 </button>
@@ -1330,23 +1352,43 @@ export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ curr
           <form onSubmit={handleLivePaymentBooking} style={card}>
             {isShortcut ? (
               <>
-                <button
-                  type="button"
-                  onClick={() => navigate(-1)}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 6,
-                    border: 'none',
-                    background: 'transparent',
-                    color: 'var(--primary)',
-                    font: `600 13px ${FONT}`,
-                    cursor: 'pointer',
-                    padding: '0 0 14px 0',
-                  }}
-                >
-                  <ArrowLeft size={14} /> Back to doctor listing
-                </button>
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16, paddingBottom: 14 }}>
+                  <button
+                    type="button"
+                    onClick={() => navigate(-1)}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      border: 'none',
+                      background: 'transparent',
+                      color: 'var(--primary)',
+                      font: `600 13px ${FONT}`,
+                      cursor: 'pointer',
+                      padding: 0,
+                    }}
+                  >
+                    <ArrowLeft size={14} /> Back to doctor listing
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setStep(1); setSubStep(5); }}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      border: '1px solid rgba(15, 118, 110, 0.25)',
+                      borderRadius: 9999,
+                      background: '#f0fdfa',
+                      color: 'var(--primary)',
+                      font: `600 12.5px ${FONT}`,
+                      cursor: 'pointer',
+                      padding: '5px 12px',
+                    }}
+                  >
+                    <Upload size={13} /> {attachments.length > 0 ? `Edit shared reports (${attachments.length})` : 'Attach photo or report'}
+                  </button>
+                </div>
                 <div style={{ display: 'inline-block', font: `600 10px ${FONT}`, letterSpacing: '.14em', textTransform: 'uppercase', color: 'var(--primary)', background: '#e3f1ed', padding: '4px 10px', borderRadius: 9999, marginBottom: 12 }}>
                   Fast lane · {effectiveSpecialty}
                 </div>
@@ -1437,7 +1479,7 @@ export const PatientTriageBooking: React.FC<PatientTriageBookingProps> = ({ curr
                       <span style={{ display: 'flex', alignItems: 'center', gap: 13 }}>
                         {doc.avatarUrl
                           ? <img src={doc.avatarUrl} alt={doc.fullName} style={{ width: 44, height: 44, borderRadius: '50%', objectFit: 'cover' }} />
-                          : <span style={{ width: 44, height: 44, borderRadius: '50%', background: '#e3f1ed', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', font: `700 14px ${FONT}` }}>{doc.fullName.replace('Dr. ', '').split(' ').map(s => s[0]).join('').slice(0, 2)}</span>}
+                          : <span style={{ width: 44, height: 44, borderRadius: '50%', background: '#e3f1ed', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', font: `700 14px ${FONT}` }}>{getDoctorInitials(doc.fullName)}</span>}
                         <span>
                           <span style={{ display: 'block', font: `600 15px ${FONT}`, color: 'var(--ink)' }}>{doc.fullName}</span>
                           <span style={{ display: 'block', font: `400 13px ${FONT}`, color: 'var(--ink-muted)' }}>{doc.specialty} · {doc.hospital}</span>

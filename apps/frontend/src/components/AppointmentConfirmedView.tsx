@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { getDoctorInitials } from '../utils/doctorInitials';
 import { useNavigate } from 'react-router-dom';
 import {
   Calendar,
@@ -553,8 +554,7 @@ export const AppointmentConfirmedView: React.FC<AppointmentConfirmedViewProps> =
   const avatarUrl =
     confirmed.doctorAvatarUrl ||
     selectedDoctor?.avatarUrl ||
-    selectedDoctor?.avatar ||
-    'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=150&auto=format&fit=crop&q=80';
+    selectedDoctor?.avatar;
 
   const dateDetails = formatDetailDate(confirmed.slotAt);
   const invoiceId = paymentInfo?.orderId
@@ -783,18 +783,39 @@ export const AppointmentConfirmedView: React.FC<AppointmentConfirmedViewProps> =
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '18px', marginBottom: '20px' }}>
                 <div style={{ position: 'relative' }}>
-                  <img
-                    src={avatarUrl}
-                    alt={docName}
-                    style={{
-                      width: '68px',
-                      height: '68px',
-                      borderRadius: '50%',
-                      objectFit: 'cover',
-                      border: '3px solid rgba(15, 23, 42, 0.12)',
-                      boxShadow: '0 4px 12px rgba(15, 118, 110, 0.15)',
-                    }}
-                  />
+                  {avatarUrl ? (
+                    <img
+                      src={avatarUrl}
+                      alt={docName}
+                      style={{
+                        width: '68px',
+                        height: '68px',
+                        borderRadius: '50%',
+                        objectFit: 'cover',
+                        border: '3px solid rgba(15, 23, 42, 0.12)',
+                        boxShadow: '0 4px 12px rgba(15, 118, 110, 0.15)',
+                      }}
+                    />
+                  ) : (
+                    <div
+                      style={{
+                        width: '68px',
+                        height: '68px',
+                        borderRadius: '50%',
+                        backgroundColor: '#e6f3f0',
+                        color: '#0f766e',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontWeight: 700,
+                        fontSize: '22px',
+                        border: '3px solid rgba(15, 23, 42, 0.12)',
+                        boxShadow: '0 4px 12px rgba(15, 118, 110, 0.15)',
+                      }}
+                    >
+                      {getDoctorInitials(docName)}
+                    </div>
+                  )}
                   <div
                     style={{
                       position: 'absolute',

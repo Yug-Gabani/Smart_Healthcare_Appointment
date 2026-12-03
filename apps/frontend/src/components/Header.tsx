@@ -168,11 +168,11 @@ export const Header: React.FC<HeaderProps> = ({
 
   // Active tab detection for Doctor
   const doctorHash = location.hash;
-  const isDoctorQueue = isDoctor && location.pathname.startsWith('/doctor') && (!doctorHash || doctorHash === '#my-queue' || doctorHash === '#queue');
-  const isDoctorAvailability = isDoctor && location.pathname.startsWith('/doctor') && doctorHash === '#availability';
-  const isDoctorPatients = isDoctor && location.pathname.startsWith('/doctor') && doctorHash === '#patients';
-  const isDoctorPrescriptions = isDoctor && ((location.pathname.startsWith('/doctor') && doctorHash === '#prescriptions') || location.pathname.startsWith('/prescriptions'));
-  const isDoctorTranscripts = isDoctor && location.pathname.startsWith('/doctor') && doctorHash === '#transcripts';
+  const isDoctorQueue = isDoctor && location.pathname === '/doctor' && (!doctorHash || doctorHash === '#my-queue' || doctorHash === '#queue');
+  const isDoctorAvailability = isDoctor && location.pathname === '/doctor' && doctorHash === '#availability';
+  const isDoctorPatients = isDoctor && location.pathname === '/doctor' && doctorHash === '#patients';
+  const isDoctorPrescriptions = isDoctor && (location.pathname.startsWith('/doctor/prescriptions') || (location.pathname === '/doctor' && doctorHash === '#prescriptions') || location.pathname.startsWith('/prescriptions'));
+  const isDoctorTranscripts = isDoctor && location.pathname === '/doctor' && doctorHash === '#transcripts';
 
   // Active tab detection for Admin
   const adminHash = location.hash;
@@ -281,7 +281,7 @@ export const Header: React.FC<HeaderProps> = ({
         { id: 'queue', label: 'My Queue', href: '/doctor#my-queue', isActive: isDoctorQueue, onClick: (e: React.MouseEvent) => { e.preventDefault(); navigate('/doctor#my-queue'); } },
         { id: 'avail', label: 'Availability', href: '/doctor#availability', isActive: isDoctorAvailability, onClick: (e: React.MouseEvent) => { e.preventDefault(); navigate('/doctor#availability'); } },
         { id: 'patients', label: 'Patients', href: '/doctor#patients', isActive: isDoctorPatients, onClick: (e: React.MouseEvent) => { e.preventDefault(); navigate('/doctor#patients'); } },
-        { id: 'prescriptions', label: 'Prescriptions', href: '/doctor#prescriptions', isActive: isDoctorPrescriptions, onClick: (e: React.MouseEvent) => { e.preventDefault(); navigate('/doctor#prescriptions'); } },
+        { id: 'prescriptions', label: 'Prescriptions', href: '/doctor/prescriptions', isActive: isDoctorPrescriptions, onClick: (e: React.MouseEvent) => { e.preventDefault(); navigate('/doctor/prescriptions'); } },
         { id: 'transcripts', label: 'AI Summaries', href: '/doctor#transcripts', isActive: isDoctorTranscripts, onClick: (e: React.MouseEvent) => { e.preventDefault(); navigate('/doctor#transcripts'); } },
       ]
     : isAdmin

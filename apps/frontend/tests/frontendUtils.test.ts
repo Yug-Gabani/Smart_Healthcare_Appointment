@@ -14,6 +14,7 @@ import {
   validateStrongPassword,
 } from '../src/utils/passwordValidator.ts';
 import { validatePhoneNumber } from '../src/utils/phoneValidator.ts';
+import { getDoctorInitials } from '../src/utils/doctorInitials.ts';
 import {
   BOOKING_DRAFT_TTL_MS,
   saveBookingDraft,
@@ -441,6 +442,20 @@ describe('motion presets', () => {
       animate: { opacity: 1, y: 0, transition: { duration: 0.2, ease: EASE_ENTER } },
       exit: { opacity: 0, y: 6, transition: { duration: 0.16, ease: EASE_EXIT } },
     });
+  });
+});
+
+describe('doctorInitials helper', () => {
+  it('extracts two-letter initials while ignoring Dr. prefix and credentials', () => {
+    assert.equal(getDoctorInitials('Dr. Robert Chen, FACC'), 'RC');
+    assert.equal(getDoctorInitials('Dr. Vikram Nair, DM'), 'VN');
+    assert.equal(getDoctorInitials('dr. Aditya Krishnamurthy, MD Psych'), 'AK');
+    assert.equal(getDoctorInitials('Kavita Shah'), 'KS');
+    assert.equal(getDoctorInitials('Dr. Priya'), 'P');
+    assert.equal(getDoctorInitials('Dr.'), 'D');
+    assert.equal(getDoctorInitials(''), 'D');
+    assert.equal(getDoctorInitials(null), 'D');
+    assert.equal(getDoctorInitials(undefined), 'D');
   });
 });
 

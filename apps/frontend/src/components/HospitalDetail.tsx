@@ -4,6 +4,7 @@ import { PageTransition } from '../motion/PageTransition';
 import { ArrowLeft, Building2, Loader2, MapPin, Phone, Stethoscope } from 'lucide-react';
 import type { Doctor, Hospital } from '../types';
 import { doctorsApi, hospitalsApi } from '../services/api';
+import { getDoctorInitials } from '../utils/doctorInitials';
 
 export const HospitalDetail: React.FC = () => {
   const navigate = useNavigate();
@@ -139,7 +140,7 @@ export const HospitalDetail: React.FC = () => {
                         width: '44px', height: '44px', borderRadius: '50%',
                         backgroundColor: '#eaf6f2', color: '#0f766e',
                         display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700,
-                      }}>{d.fullName.split(' ').map(s => s[0]).join('').slice(0, 2)}</div>
+                      }}>{getDoctorInitials(d.fullName)}</div>
                     )}
                     <div>
                       <div style={{ fontWeight: 700, color: '#0b3f3a' }}>{d.fullName}</div>

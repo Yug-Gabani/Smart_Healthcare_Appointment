@@ -572,6 +572,9 @@ export const DoctorDashboard: React.FC = () => {
   if (verifiedStatus && verifiedStatus !== 'APPROVED') {
     return <Navigate to="/doctor/profile" replace />;
   }
+  if (location.hash === '#prescriptions') {
+    return <Navigate to="/doctor/prescriptions" replace />;
+  }
 
   /* =============================================================================
    * Inline detail panel — rendered as a second <tr> immediately under the selected

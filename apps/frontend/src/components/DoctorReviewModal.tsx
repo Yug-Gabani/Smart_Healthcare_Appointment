@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { Star, X, Loader2, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { reviewsApi } from '../services/api';
 import type { DoctorReview } from '../types';
+import { getDoctorInitials } from '../utils/doctorInitials';
 
 interface DoctorReviewModalProps {
   isOpen: boolean;
@@ -219,7 +220,7 @@ export const DoctorReviewModal: React.FC<DoctorReviewModalProps> = ({
                     fontSize: '18px',
                   }}
                 >
-                  {doctorName.split(' ').map((s) => s[0]).join('').slice(0, 2)}
+                  {getDoctorInitials(doctorName)}
                 </div>
               )}
               <div>
