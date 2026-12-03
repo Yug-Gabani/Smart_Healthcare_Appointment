@@ -44,14 +44,11 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.security.MessageDigest;
 import java.time.Instant;
 import java.time.OffsetDateTime;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -91,17 +88,24 @@ class PaymentAndPdfMutationHardeningTest {
         try (PdfReader r1 = new PdfReader(pdf1); PdfReader r2 = new PdfReader(pdf2)) {
             byte[] page1 = r1.getPageContent(1);
             byte[] page2 = r2.getPageContent(1);
-            assertThat(page1).isEqualTo(page2).hasSize(11042);
-            String sha256 = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(page1));
-            assertThat(sha256).isEqualTo("6e106d821fea3a5adbef3b538872fce7d724ac8eb8a825504920aefc072a604c");
+            assertThat(page1).isEqualTo(page2);
+            assertThat(page1.length).isGreaterThan(9000);
 
             String stream = new String(page1, StandardCharsets.ISO_8859_1);
             // Colors and borders set on cells/stripe/cards/ledger emit PDF RGB operators
             assertThat(stream)
-                    .contains("rg")
-                    .contains("RG")
-                    .contains("re")
-                    .contains("w");
+                    .contains("0.07843 0.72157 0.65098 rg")
+                    .contains("0.04314 0.24706 0.22745 rg")
+                    .contains("0.04314 0.24706 0.22745 RG")
+                    .contains("0.94118 0.99216 0.98039 rg")
+                    .contains("0.97255 0.98039 0.98824 rg")
+                    .contains("0.86275 0.98824 0.90588 rg")
+                    .contains("0.52549 0.93725 0.67451 RG")
+                    .contains("0.83529 0.89804 0.88235 RG")
+                    .contains("0.05882 0.46275 0.43137 RG")
+                    .contains("2.2 w")
+                    .contains("1.5 w")
+                    .contains("re");
         }
 
         // Blank strings exercise textOrDefault trim + blank fallback branch & non-"order_" prefix

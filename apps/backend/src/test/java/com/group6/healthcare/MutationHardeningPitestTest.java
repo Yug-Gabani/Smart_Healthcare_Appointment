@@ -688,6 +688,10 @@ class MutationHardeningPitestTest {
 
         String longUtterance = "A".repeat(155);
         consSvc.pushSignal(apptId, new ConsultationSignalMessage("CHAT", patId, "PATIENT", "hello", 10L)); // filler skipped
+        long ts0 = consSvc.pollSignals(apptId, docUserId, 0L).get(0).timestamp();
+        while (System.currentTimeMillis() <= ts0) {
+            Thread.onSpinWait();
+        }
         consSvc.pushSignal(apptId, new ConsultationSignalMessage("CHAT", patId, "PATIENT", "Severe throbbing headache since morning", 20L));
         consSvc.pushSignal(apptId, new ConsultationSignalMessage("CHAT", patId, "PATIENT", "Severe throbbing headache since morning", 30L)); // dup skipped
         consSvc.pushSignal(apptId, new ConsultationSignalMessage("CHAT", docUserId, "DOCTOR", longUtterance, 40L));
