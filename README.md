@@ -69,7 +69,7 @@ A full-stack digital healthcare platform where patients discover verified doctor
 ```mermaid
 flowchart LR
     U["🌐 React 19 + Vite Frontend<br/>:5173"] -->|REST / JWT / WebRTC Signaling| B["☕ Spring Boot 3.3.5 Backend<br/>:8080"]
-    B -->|JPA / Flyway V1..V32| DB[("🐘 PostgreSQL 16<br/>:5432")]
+    B -->|JPA / Flyway V1..V33| DB[("🐘 PostgreSQL 16<br/>:5432")]
     B -->|Slot Holds & Signaling| R[("⚡ Redis 7<br/>:6379")]
     B -->|Triage / Queue Advice / Summaries| AI["🤖 FastAPI + LangGraph AI<br/>:8001"]
     B -.->|Optional S3 Receipts| S3[("🪣 MinIO / Silo S3<br/>:9000")]
@@ -100,17 +100,14 @@ Smart_Healthcare_Appointment/
 ├── .github/workflows/
 │   └── ci.yml                 # CI pipeline (Backend JDK 21, Frontend Vite/TS, AI Python 3.11)
 ├── apps/
-│   ├── backend/               # Spring Boot REST API (auth, clinic, notification, pharmacy, payment, Flyway V1–V32)
+│   ├── backend/               # Spring Boot REST API (auth, clinic, notification, pharmacy, payment, Flyway V1–V33)
 │   ├── frontend/              # React + TypeScript + Vite SPA
-│   └── ai-service/            # FastAPI + LangGraph microservice (triage, queue advisor, summaries)
+│   ├── ai-service/            # FastAPI + LangGraph microservice (triage, queue advisor, summaries, chatbot)
+│   └── chatbot/               # Standalone RAG Chatbot prototype & golden evaluation suite
 ├── docker/
-│   └── docker-compose.yml # PostgreSQL, Redis, MinIO (optional), Backend, AI Service, Frontend
-├── scripts/               # Helper scripts (config sync)
-├── tests/                 # API collections and QA security/test reports
-├── run-all.sh             # One-command launcher for macOS/Linux
-├── stop-all.sh            # Graceful shutdown script for macOS/Linux
-├── start-all.ps1          # One-command launcher for Windows PowerShell
-└── stop-all.ps1           # Shutdown script for Windows PowerShell
+│   └── docker-compose.yml     # PostgreSQL, Redis, MinIO (optional), Backend, AI Service, Frontend
+├── docs/                      # SRS, use cases, sprint & system design diagrams, testing reports & API collections
+└── scripts/                   # Helper scripts (config sync)
 ```
 
 ---
@@ -154,30 +151,12 @@ All services work with safe defaults out-of-the-box. Useful overrides in `applic
 - **Node.js 20+** & **npm** (`node -v`) *(required by Vite 8 / Rolldown)*
 - **Python 3.11+** (`python3 --version`)
 
-### Option A: One-Command Local Launch (Recommended)
-
-**macOS / Linux:**
-```bash
-./run-all.sh
-```
-*(Stop with `./stop-all.sh` or `Ctrl+C`.)*
-
-**Windows (PowerShell):**
-```powershell
-.\start-all.ps1
-```
-
-Once running:
-- 🌐 **Frontend:** `http://localhost:5173`
-- ⚙️ **Backend Swagger UI:** `http://localhost:8080/swagger-ui.html`
-- 🤖 **AI Service Docs:** `http://localhost:8001/docs`
-
-### Option B: Docker Compose Full Stack
+### Option A: Docker Compose Full Stack (Recommended)
 ```bash
 docker compose -f docker/docker-compose.yml --profile full up -d --build
 ```
 
-### Option C: Manual Service-by-Service Setup
+### Option B: Manual Service-by-Service Setup
 
 1. **Database & Cache:**
    ```bash
@@ -201,6 +180,11 @@ docker compose -f docker/docker-compose.yml --profile full up -d --build
    npm install
    npm run dev
    ```
+
+Once running:
+- 🌐 **Frontend:** `http://localhost:5173`
+- ⚙️ **Backend Swagger UI:** `http://localhost:8080/swagger-ui.html`
+- 🤖 **AI Service Docs:** `http://localhost:8001/docs`
 
 ---
 
@@ -246,7 +230,7 @@ python3 -c "import main; assert main.app is not None"
 
 ## 🤝 Engineering Conventions
 
-- **Database Migrations:** Versioned strictly with Flyway (`V1`–`V32` under `apps/backend/src/main/resources/db/migration/`). Never reuse an existing version number.
+- **Database Migrations:** Versioned strictly with Flyway (`V1`–`V33` under `apps/backend/src/main/resources/db/migration/`). Never reuse an existing version number.
 - **Branches:** `feat/<area>-<desc>`, `fix/<area>-<desc>`
 - **Commits:** Conventional Commits (e.g., `feat(auth): add Email OTP and Instant Reset flows`)
 - **Pull Requests:** Ensure all CI checks (`Backend`, `Frontend`, `AI service`) pass before merging.

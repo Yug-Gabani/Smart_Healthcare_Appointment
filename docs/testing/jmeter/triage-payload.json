@@ -1,0 +1,9 @@
+{
+  "chiefComplaint": "headache",
+  "symptoms": ["headache", "nausea"],
+  "durationHours": 12,
+  "painLevel": 6,
+  "fever": false,
+  "chestPain": false,
+  "shortnessOfBreath": false
+}

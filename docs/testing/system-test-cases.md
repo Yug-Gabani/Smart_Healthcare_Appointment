@@ -10,7 +10,7 @@
 ## 1. Scope and Existing QA Evidence
 
 System testing verifies end-to-end functional behavior against requirements (`FR-01`–`FR-22`, `DR-03`–`DR-17`) and use cases (`UC-01`–`UC-12`) without relying on internal code paths. Existing module-level system/QA evidence in the repository complements this specification:
-- **Authentication & RBAC QA Suite:** [AUTH_TEST_REPORT.md](../../tests/reports/AUTH_TEST_REPORT.md) (`28` passing security cases + `5` defect-discovery cases; Postman/JSON collection at [auth_api_collection.json](../../tests/api/auth_api_collection.json)).
+- **Authentication & RBAC QA Suite:** [auth-test-report.md](auth-test-report.md) (`33` passing security & defect-regression cases; Postman/JSON collection at [auth-api-collection.json](auth-api-collection.json)).
 - **Chatbot RAG Evaluation:** [EVALUATION_REPORT.md](../../apps/chatbot/docs/chatbot/EVALUATION_REPORT.md) (`71` golden conversational evaluation queries across 10 routes/safety categories).
 - **Spring Boot MockMvc Integration Suites:** `AuthFlowIntegrationTest`, `PaymentFlowIntegrationTest`, `PharmacyCommerceIntegrationTest`, `AdminAnalyticsAndExportTest`, `ConsultationControllerSecurityTest`.
 
