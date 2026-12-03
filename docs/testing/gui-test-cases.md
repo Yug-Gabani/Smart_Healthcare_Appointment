@@ -8,13 +8,14 @@
 
 ---
 
-## 1. Automated Frontend Build & Static Verification
+## 1. Automated Frontend Build, Component & Static Verification
 
-Because `apps/frontend/package.json` includes a Node native unit test runner (`npm test`) for TypeScript service/utility/API modules but does not yet include an automated browser E2E runner (Playwright/Cypress) or React component testing suite (Vitest/RTL), GUI verification combines:
-1. **Verified TypeScript Unit Suite (`npm test`):** `21 / 21` passing tests across `8` suites achieving `100.00%` line, branch, and function coverage across `9` core TS service/utility/API/motion modules (`api.ts`, `chatbotApi.ts`, `bookingDraft.ts`, `appointmentStatus.ts`, `passwordValidator.ts`, `phoneValidator.ts`, `pharmacyCartUtils.ts`, `animations.ts`, `motion/presets.ts`).
-2. **Verified TypeScript & Production Bundle Build:** `npm run build` (`tsc -b && vite build`) executed cleanly (**2,407 modules transformed**, built in **409 ms**, bundle `dist/assets/index-CsUHF1ZH.js` `301.91 kB` gzip).
-3. **Verified Static Lint Check:** `npm run lint` (`oxlint`) executed on **82 files** across 116 rules with **0 errors** (`78` non-blocking warnings in hook dependency arrays / `setState` in effects).
-4. **Structured Manual GUI Test Cases & Heuristic Audit:** Documented below across every route and interactive modal.
+`apps/frontend/package.json` includes a Node native unit test runner (`npm test`) for TypeScript service/utility/API modules, a Vitest + React Testing Library UI component suite (`npm run test:ui`), and a Playwright E2E browser configuration (`playwright.config.ts` / `tests/e2e/pulsecare.spec.ts`). GUI verification combines:
+1. **Verified TypeScript Unit Suite (`npm test`):** `22 / 22` passing tests across `9` suites achieving `100.00%` line (`1,905/1,905`), branch (`481/481`), and function (`175/175`) coverage across `10` core TS service/utility/API/motion modules (`api.ts`, `chatbotApi.ts`, `bookingDraft.ts`, `appointmentStatus.ts`, `doctorInitials.ts`, `passwordValidator.ts`, `phoneValidator.ts`, `pharmacyCartUtils.ts`, `animations.ts`, `motion/presets.ts`).
+2. **Verified React UI Component Suite (`npm run test:ui`):** `20 / 20` passing Vitest (`@testing-library/react`) tests across `4` files (`authAndModals.test.tsx`, `chatbotAndApp.test.tsx`, `coreComponents.test.tsx`, `modalsAndHeader.test.tsx`).
+3. **Verified TypeScript & Production Bundle Build:** `npm run build` (`tsc -b && vite build`) executed cleanly (**2,410 modules transformed**, built in **417 ms**, bundle `dist/assets/index-C7TsQmCP.js` `306.36 kB` gzip).
+4. **Verified Static Lint Check:** `npm run lint` (`oxlint`) executed on **94 files** across 116 rules with **0 errors** (`81` non-blocking warnings in hook dependency arrays / `setState` in effects).
+5. **Structured Manual GUI Test Cases & Heuristic Audit:** Documented below across every route and interactive modal (plus Playwright spec `tests/e2e/pulsecare.spec.ts` for live full-stack runs).
 
 ---
 
