@@ -158,4 +158,139 @@ class HttpsEmailServiceTest {
 
         verify(httpsEmail, times(3)).sendEmail(any(), any(), eq("patel@example.com"), any(), any(), any(), any());
     }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void coversRemainingHttpsEmailAndDispatcherBranches() throws Exception {
+        // 1. HttpsEmailService: Resend-only, preferHttps=false/true, status < 200 and >= 300, null/empty attachments, firstNonBlank fallback
+        HttpsEmailService resendOnly = new HttpsEmailService();
+        HttpClient httpClient = mock(HttpClient.class);
+        ReflectionTestUtils.setField(resendOnly, "httpClient", httpClient);
+        ReflectionTestUtils.setField(resendOnly, "httpsFirst", true);
+        assertThat(resendOnly.preferHttps()).isFalse(); // httpsFirst=true but not configured
+        ReflectionTestUtils.setField(resendOnly, "httpsFirst", false);
+        ReflectionTestUtils.setField(resendOnly, "resendApiKey", "re_only");
+        assertThat(resendOnly.isConfigured()).isTrue();
+        assertThat(resendOnly.preferHttps()).isFalse();
+        assertThat(resendOnly.getActiveProviderName()).isEqualTo("Resend HTTPS API");
+
+        ReflectionTestUtils.setField(resendOnly, "httpsFirst", true);
+        assertThat(resendOnly.preferHttps()).isTrue();
+
+        HttpResponse<String> okResp = mock(HttpResponse.class);
+        when(okResp.statusCode()).thenReturn(200);
+        when(okResp.body()).thenReturn("{\"id\":\"1\"}");
+
+        HttpResponse<String> lowResp = mock(HttpResponse.class);
+        when(lowResp.statusCode()).thenReturn(199);
+        when(lowResp.body()).thenReturn("weird");
+
+        HttpResponse<String> errResp = mock(HttpResponse.class);
+        when(errResp.statusCode()).thenReturn(500);
+        when(errResp.body()).thenReturn("server error");
+
+        when(httpClient.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class)))
+                .thenReturn(okResp)   // Resend ok with null attachment + blank fromName
+                .thenReturn(lowResp)  // Resend < 200 -> throws
+                .thenReturn(errResp)  // Resend >= 300 -> throws
+                .thenReturn(errResp)  // Brevo >= 300
+                .thenReturn(okResp);  // Resend ok with empty byte[] + blank attachmentName
+
+        // Resend succeeds with blank fromName and null attachment
+        assertThat(resendOnly.sendEmail("", "   ", "to@e.com", "Sub", "<p>Hi</p>", null, null))
+                .isEqualTo("Resend HTTPS API");
+        // Resend returns 199 -> throws lastError
+        assertThatThrownBy(() -> resendOnly.sendEmail("a@b.com", "Pulse", "to@e.com", "Sub", "<p>Hi</p>", new byte[0], "a.pdf"))
+                .isInstanceOf(IllegalStateException.class);
+        // Resend returns 500 -> throws lastError (covers >= 300 in sendViaResend)
+        assertThatThrownBy(() -> resendOnly.sendEmail("a@b.com", "Pulse", "to@e.com", "Sub", "<p>Hi</p>", null, null))
+                .isInstanceOf(IllegalStateException.class);
+
+        // Brevo + Resend: Brevo returns 500, Resend succeeds with non-empty bytes but blank attachmentName
+        ReflectionTestUtils.setField(resendOnly, "brevoApiKey", "br_key");
+        ReflectionTestUtils.setField(resendOnly, "brevoFromEmail", "   ");
+        assertThat(resendOnly.sendEmail(null, null, "to@e.com", "Sub", "<p>Hi</p>", new byte[]{1, 2}, "   "))
+                .isEqualTo("Resend HTTPS API");
+
+        // Brevo-only fails with < 200 (both null and empty byte[] attachments) -> skips Resend and throws lastError
+        HttpsEmailService brevoOnly = new HttpsEmailService();
+        ReflectionTestUtils.setField(brevoOnly, "httpClient", httpClient);
+        ReflectionTestUtils.setField(brevoOnly, "brevoApiKey", "br_only");
+        when(httpClient.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class))).thenReturn(lowResp);
+        assertThatThrownBy(() -> brevoOnly.sendEmail("from@e.com", "Pulse", "to@e.com", "Sub", "<p>Hi</p>", null, null))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> brevoOnly.sendEmail("from@e.com", "Pulse", "to@e.com", "Sub", "<p>Hi</p>", new byte[0], "a.pdf"))
+                .isInstanceOf(IllegalStateException.class);
+
+        // Spy with isConfigured()=true and no keys -> lastError == null defensive branch
+        HttpsEmailService spySvc = org.mockito.Mockito.spy(new HttpsEmailService());
+        when(spySvc.isConfigured()).thenReturn(true);
+        assertThatThrownBy(() -> spySvc.sendEmail("from@e.com", "Pulse", "to@e.com", "Sub", "<p>Hi</p>", null, null))
+                .isInstanceOf(IllegalStateException.class);
+
+        // Private firstNonBlank all-blank fallback
+        String empty = ReflectionTestUtils.invokeMethod(HttpsEmailService.class, "firstNonBlank", new Object[]{new String[]{null, "  "}});
+        assertThat(empty).isEmpty();
+
+        // 2. AuthEmailService + QueueEmailService: HTTPS-first without SMTP, HTTPS-first throwing, SMTP+HTTPS fail fallback
+        HttpsEmailService httpsOk = mock(HttpsEmailService.class);
+        when(httpsOk.isConfigured()).thenReturn(true);
+        when(httpsOk.preferHttps()).thenReturn(false);
+        when(httpsOk.sendEmail(any(), any(), any(), any(), any(), any(), any())).thenReturn("Brevo HTTPS API");
+
+        HttpsEmailService httpsFail = mock(HttpsEmailService.class);
+        when(httpsFail.isConfigured()).thenReturn(true);
+        when(httpsFail.preferHttps()).thenReturn(true);
+        when(httpsFail.sendEmail(any(), any(), any(), any(), any(), any(), any())).thenThrow(new RuntimeException("HTTPS down"));
+
+        HttpsEmailService httpsUnconfigured = mock(HttpsEmailService.class);
+        when(httpsUnconfigured.isConfigured()).thenReturn(false);
+
+        User user = User.builder().id(UUID.randomUUID()).fullName("Alex Doe").email("alex@example.com").build();
+
+        AuthEmailService authEmail = new AuthEmailService();
+        ReflectionTestUtils.setField(authEmail, "appBaseUrl", "http://localhost:5173");
+        ReflectionTestUtils.setField(authEmail, "productName", "PulseCare");
+        ReflectionTestUtils.setField(authEmail, "mailFrom", "no-reply@pulsecare.app");
+        ReflectionTestUtils.setField(authEmail, "mailUsername", null);
+        // No SMTP, HTTPS configured & succeeds (mailUsername == null -> default sender)
+        ReflectionTestUtils.setField(authEmail, "httpsEmailService", httpsOk);
+        authEmail.sendPasswordResetOtpEmail(user, "654321", 10);
+        // No SMTP, HTTPS configured & throws
+        ReflectionTestUtils.setField(authEmail, "httpsEmailService", httpsFail);
+        authEmail.sendPasswordResetOtpEmail(user, "654321", 10);
+        // SMTP present AND HTTPS preferHttps=true
+        JavaMailSender failingMailSender = mock(JavaMailSender.class);
+        when(failingMailSender.createMimeMessage()).thenReturn(mock(MimeMessage.class));
+        doThrow(new RuntimeException("SMTP fail")).when(failingMailSender).send(any(MimeMessage.class));
+        ReflectionTestUtils.setField(authEmail, "mailSender", failingMailSender);
+        ReflectionTestUtils.setField(authEmail, "mailUsername", "bot@pulsecare.app");
+        authEmail.sendPasswordResetEmail(user, "tok2", 30);
+        // SMTP fails AND HTTPS fallback fails
+        when(httpsFail.preferHttps()).thenReturn(false);
+        authEmail.sendPasswordResetEmail(user, "tok3", 30);
+
+        QueueEmailService queueEmail = new QueueEmailService();
+        ReflectionTestUtils.setField(queueEmail, "appBaseUrl", "http://localhost:5173");
+        ReflectionTestUtils.setField(queueEmail, "productName", "PulseCare");
+        ReflectionTestUtils.setField(queueEmail, "mailFrom", "no-reply@pulsecare.app");
+        ReflectionTestUtils.setField(queueEmail, "mailUsername", null);
+        // Unconfigured httpsEmailService -> returns early
+        ReflectionTestUtils.setField(queueEmail, "httpsEmailService", httpsUnconfigured);
+        queueEmail.sendQueueAlertEmail(user, "Subj", "Head", "Body", "/appointments", "Open");
+        // No SMTP, HTTPS configured & succeeds
+        ReflectionTestUtils.setField(queueEmail, "httpsEmailService", httpsOk);
+        queueEmail.sendQueueAlertEmail(user, "Subj", "Head", "Body", "/appointments", "Open");
+        // No SMTP, HTTPS configured & throws
+        ReflectionTestUtils.setField(queueEmail, "httpsEmailService", httpsFail);
+        queueEmail.sendQueueAlertEmail(user, "Subj", "Head", "Body", "/appointments", "Open");
+        // SMTP present AND preferHttps=true
+        ReflectionTestUtils.setField(queueEmail, "mailSender", failingMailSender);
+        ReflectionTestUtils.setField(queueEmail, "mailUsername", "bot@pulsecare.app");
+        when(httpsFail.preferHttps()).thenReturn(true);
+        queueEmail.sendQueueAlertEmail(user, "Subj", "Head", "Body", "/appointments", "Open");
+        // SMTP fails AND HTTPS fallback fails
+        when(httpsFail.preferHttps()).thenReturn(false);
+        queueEmail.sendQueueAlertEmail(user, "Subj", "Head", "Body", "/appointments", "Open");
+    }
 }

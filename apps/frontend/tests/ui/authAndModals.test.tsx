@@ -71,7 +71,7 @@ describe('AuthPage', () => {
     expect(screen.getByText('Create an Account')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/Full Legal Name/i), { target: { value: 'Rohan Shah' } });
     fireEvent.change(screen.getByLabelText(/Email Address/i), { target: { value: 'rohan@test.com' } });
-    fireEvent.change(screen.getByLabelText(/Password \(min 8 chars/i), { target: { value: 'weak' } });
+    fireEvent.change(screen.getByLabelText(/^Password$/i), { target: { value: 'weak' } });
     expect(screen.getByText('Weak')).toBeInTheDocument();
 
     fireEvent.click(screen.getByText('Doctor'));
@@ -79,7 +79,7 @@ describe('AuthPage', () => {
     expect(screen.getByLabelText(/Medical registration number/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByText('Patient'));
-    fireEvent.change(screen.getByLabelText(/Password \(min 8 chars/i), { target: { value: 'StrongPass1!' } });
+    fireEvent.change(screen.getByLabelText(/^Password$/i), { target: { value: 'StrongPass1!' } });
     expect(screen.getByText('Strong')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Create pulsecare Account/i }));
