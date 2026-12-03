@@ -87,5 +87,5 @@ ab -n 50 -c 5 -p triage_payload.json -T application/json \
   - SQL Injection payloads (`' OR '1'='1` and `admin'--@example.com`) blocked via Bean Validation (`400`) and JPA parameterization (`401`) in `ComprehensiveAuthSecurityTest`.
   - CSV formula-injection neutralization (`'=SUM(...)` prefixed) verified in `AdminAnalyticsAndExportTest`.
   - Payment HMAC-SHA256 verification and cross-order `razorpayPaymentId` replay rejection verified in `PaymentServiceTest`.
-- **Remaining Hardening Gaps:** See [known-gaps.md](../known-gaps.md) (missing WebRTC recording consent modal `DR-09` and exposed dev/test bypass buttons in checkout UI).
+- **Remaining Hardening Gaps:** See [known-gaps.md](../known-gaps.md) (exposed dev/test bypass buttons in checkout UI and optional backend persistence of `DR-09` consultation consent timestamps; the blocking pre-join consent dialog UI in `VideoConsultationRoom.tsx` is now implemented).
 
