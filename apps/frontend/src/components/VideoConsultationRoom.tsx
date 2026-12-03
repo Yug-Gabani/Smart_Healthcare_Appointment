@@ -269,6 +269,8 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
 
   // Auto-activation & arrival countdown
   const [countdownRemaining, setCountdownRemaining] = useState<number | null>(null);
+  const [hasConsented, setHasConsented] = useState(false);
+  const [consentChecked, setConsentChecked] = useState(false);
   const hasNotifiedArrivalRef = useRef<boolean>(false);
   const hasAutoStartedRef = useRef<boolean>(false);
   const prevPeerStatusRef = useRef<PeerConnectionStatus>('waiting');
@@ -354,21 +356,6 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
       ]);
       setSession(sess);
       setAppointment(appt);
-
-      if (sess.canJoin && sess.status !== 'COMPLETED') {
-        setCallActive(true);
-        // Only auto-start once when room is joinable and approved (never let a patient auto-confirm BOOKED)
-        if (
-          sess.status === 'SCHEDULED' &&
-          !hasAutoStartedRef.current &&
-          (isDoctor || appt.status === 'CONFIRMED')
-        ) {
-          hasAutoStartedRef.current = true;
-          consultationsApi.start(appointmentId).then(setSession).catch(() => {
-            hasAutoStartedRef.current = false;
-          });
-        }
-      }
     } catch (err: any) {
       if (err?.status === 401) {
         navigate(`/login?next=${encodeURIComponent(`/consultation/${appointmentId}`)}`, { replace: true });
@@ -380,13 +367,35 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
     } finally {
       setLoading(false);
     }
-  }, [appointmentId, isDoctor, navigate]);
+  }, [appointmentId, navigate]);
 
   useEffect(() => {
     hasAutoStartedRef.current = false;
     hasNotifiedArrivalRef.current = false;
+    setHasConsented(false);
+    setConsentChecked(false);
+    setCallActive(false);
     fetchSession();
   }, [fetchSession]);
+
+  // Activate live call, WebRTC, and auto-start only after explicit DR-09 consent
+  useEffect(() => {
+    if (!hasConsented || !session?.canJoin || session.status === 'COMPLETED') {
+      return;
+    }
+    setCallActive(true);
+    if (
+      session.status === 'SCHEDULED' &&
+      !hasAutoStartedRef.current &&
+      appointmentId &&
+      (isDoctor || appointment?.status === 'CONFIRMED')
+    ) {
+      hasAutoStartedRef.current = true;
+      consultationsApi.start(appointmentId).then(setSession).catch(() => {
+        hasAutoStartedRef.current = false;
+      });
+    }
+  }, [hasConsented, session?.canJoin, session?.status, appointment?.status, appointmentId, isDoctor]);
 
   // Call duration counter
   useEffect(() => {
@@ -421,12 +430,8 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
           }
         }
       }
-      setCallActive(true);
-      if (fresh.status === 'SCHEDULED' && !hasAutoStartedRef.current && appointmentId) {
-        hasAutoStartedRef.current = true;
-        consultationsApi.start(appointmentId).then(setSession).catch(() => {
-          hasAutoStartedRef.current = false;
-        });
+      if (appointmentId) {
+        appointmentsApi.get(appointmentId).then(setAppointment).catch(() => {});
       }
     };
 
@@ -548,7 +553,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
     prevPeerStatusRef.current = peerConnectionStatus;
   }, [peerConnectionStatus]);
 
-  const canAcquireMedia = Boolean(session?.canJoin && session?.status !== 'COMPLETED');
+  const canAcquireMedia = Boolean(hasConsented && session?.canJoin && session?.status !== 'COMPLETED');
   const localUserName = currentUser?.fullName || (isDoctor ? 'Doctor' : 'Patient');
   const localUserRoleLabel = isDoctor ? 'Doctor' : 'Patient';
 
@@ -1645,7 +1650,7 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
       ]);
       if (freshAppt) setAppointment(freshAppt);
       setSession(updated);
-      if (updated.canJoin) {
+      if (updated.canJoin && hasConsented) {
         setCallActive(true);
       }
     } catch (err: any) {
@@ -2249,6 +2254,171 @@ export const VideoConsultationRoom: React.FC<VideoConsultationRoomProps> = ({ cu
             </button>
             <button onClick={() => navigate('/appointments')} className="btn btn-secondary hover-lift">
               My Appointments
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Blocking Pre-Join Recording, Transcription & Telehealth Consent Gate (DR-09)
+  if (!hasConsented) {
+    const handleDeclineConsent = () => {
+      if (window.history.length > 1) navigate(-1);
+      else navigate(isDoctor ? '/doctor' : '/appointments');
+    };
+
+    return (
+      <div style={{ maxWidth: '640px', margin: '48px auto', padding: '0 20px' }}>
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="telehealth-consent-title"
+          style={{
+            backgroundColor: '#ffffff',
+            borderRadius: '24px',
+            padding: '36px',
+            border: '1px solid rgba(15, 23, 42, 0.09)',
+            boxShadow: '0 10px 32px rgba(15, 118, 110, 0.08)',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
+            <div
+              style={{
+                width: '48px',
+                height: '48px',
+                borderRadius: '14px',
+                backgroundColor: '#eaf6f2',
+                color: '#0f766e',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}
+            >
+              <ShieldCheck size={26} />
+            </div>
+            <div>
+              <span
+                style={{
+                  display: 'inline-block',
+                  fontSize: '11px',
+                  fontWeight: 700,
+                  letterSpacing: '0.06em',
+                  textTransform: 'uppercase',
+                  color: '#0f766e',
+                  backgroundColor: '#eaf6f2',
+                  padding: '3px 10px',
+                  borderRadius: '9999px',
+                  marginBottom: '4px',
+                }}
+              >
+                Telehealth Privacy & Consent
+              </span>
+              <h1
+                id="telehealth-consent-title"
+                style={{ fontSize: '22px', fontWeight: 700, color: '#0b3f3a', margin: 0 }}
+              >
+                Before Joining Your Video Consultation
+              </h1>
+            </div>
+          </div>
+
+          <p style={{ fontSize: '14px', color: '#52736d', lineHeight: 1.6, marginBottom: '20px' }}>
+            You are about to join a live telehealth consultation with{' '}
+            <strong style={{ color: '#0b3f3a' }}>{peerDisplayName}</strong> (Room{' '}
+            <strong style={{ color: '#0f766e' }}>{session.roomId}</strong>). Please review and confirm the
+            following before camera and microphone capture begins:
+          </p>
+
+          <div
+            style={{
+              display: 'grid',
+              gap: '12px',
+              padding: '18px 20px',
+              borderRadius: '16px',
+              backgroundColor: '#f5faf8',
+              border: '1px solid rgba(15, 118, 110, 0.14)',
+              marginBottom: '20px',
+              fontSize: '13.5px',
+              color: '#0b3f3a',
+              lineHeight: 1.55,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
+              <Video size={17} color="#0f766e" style={{ marginTop: '2px', flexShrink: 0 }} />
+              <span>
+                <strong>Camera & Microphone Access:</strong> Your browser will request audio and video access
+                for encrypted peer-to-peer WebRTC communication.
+              </span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
+              <FileText size={17} color="#0f766e" style={{ marginTop: '2px', flexShrink: 0 }} />
+              <span>
+                <strong>Live Transcription & Chat Archive:</strong> Spoken dialogue captions and in-call chat
+                messages may be transcribed and stored securely as part of your visit record.
+              </span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
+              <Sparkles size={17} color="#0f766e" style={{ marginTop: '2px', flexShrink: 0 }} />
+              <span>
+                <strong>Advisory AI Summary Only:</strong> Post-visit AI summaries assist clinical
+                documentation only and are always reviewed/confirmed by the attending physician.
+              </span>
+            </div>
+          </div>
+
+          <label
+            style={{
+              display: 'flex',
+              alignItems: 'flex-start',
+              gap: '10px',
+              padding: '14px 16px',
+              borderRadius: '12px',
+              border: consentChecked ? '1.5px solid #0f766e' : '1px solid rgba(15, 23, 42, 0.14)',
+              backgroundColor: consentChecked ? '#f0fdf9' : '#ffffff',
+              cursor: 'pointer',
+              fontSize: '13.5px',
+              color: '#0b3f3a',
+              lineHeight: 1.5,
+              marginBottom: '24px',
+            }}
+          >
+            <input
+              type="checkbox"
+              checked={consentChecked}
+              onChange={(e) => setConsentChecked(e.target.checked)}
+              style={{ marginTop: '3px', width: '16px', height: '16px', accentColor: '#0f766e' }}
+            />
+            <span>
+              I understand and explicitly consent to audio/video capture, live transcription, and secure
+              clinical documentation for this telehealth consultation.
+            </span>
+          </label>
+
+          <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              onClick={handleDeclineConsent}
+              className="btn btn-secondary hover-lift"
+            >
+              Decline & Go Back
+            </button>
+            <button
+              type="button"
+              disabled={!consentChecked}
+              onClick={() => setHasConsented(true)}
+              className="btn btn-primary hover-lift"
+              style={{
+                opacity: consentChecked ? 1 : 0.55,
+                cursor: consentChecked ? 'pointer' : 'not-allowed',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+              }}
+            >
+              <CheckCircle2 size={16} />
+              I Agree & Join Consultation
             </button>
           </div>
         </div>

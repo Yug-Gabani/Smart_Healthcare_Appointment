@@ -25,11 +25,10 @@ All five security defects in `apps/backend/src/test/java/com/group6/healthcare/a
 | **DEFECT-02** | `FR-01`     | `AuthService.register()` now explicitly rejects `Role.STAFF` public self-registration (`400 Bad Request`), restricting signup to `PATIENT` and `DOCTOR`.                                                                                                                                                                                                      |
 | **DEFECT-05** | `NFR-01`    | Wired `AuthRateLimitService` (per-email lockout + per-IP window, Redis + in-memory fallback) + `RateLimitExceededException` (`429 Too Many Requests` + `Retry-After`) in `AuthService.login()` & `PasswordResetService`, verified in `AuthDefectsAndEdgeCasesTest` (`5/5`), `AuthRateLimitIntegrationTest` (`5/5`), and `AuthRateLimitAndMainV2CoverageTest`. |
 
-### 2.2 Video Consultation Recording Consent Gate (`DR-09`, `FR-10`)
+### 2.2 Video Consultation Recording Consent Gate (`DR-09`, `FR-10` — UI Gate Implemented, Optional Audit Timestamp Pending)
 
-- **Gap:** `requirements.md` (`DR-09`) and `use-cases.md` (`UC-05`) require an explicit recording/transcription consent modal (`"I agree"`) before initializing camera/microphone streams.
-- **Actual Code:** `VideoConsultationRoom.tsx` enters waiting/WebRTC flow directly without rendering a blocking consent modal (`SafetyDisclaimer.tsx` exists as unreferenced dead code).
-- **Restoration:** Render a blocking consent acknowledgement dialog inside `VideoConsultationRoom.tsx` prior to `navigator.mediaDevices.getUserMedia(...)`, and persist consent timestamp on `ConsultationSession`.
+- **UI Gate (Resolved Dec 3, 2026):** `VideoConsultationRoom.tsx` now enforces a blocking pre-join **Telehealth Privacy & Consent** dialog (`Before Joining Your Video Consultation`) requiring explicit checkbox acknowledgement + `"I Agree & Join Consultation"` before `navigator.mediaDevices.getUserMedia(...)`, WebRTC signaling, Speech-to-Text transcription, or session activation begins, with `"Decline & Go Back"` exiting cleanly (covered in `apps/frontend/tests/ui/videoConsultationConsent.test.tsx`).
+- **Remaining Optional Audit Enhancement:** Consent state is currently client-session gated; persisting a server-side consent timestamp column on `ConsultationSession` (`POST /api/v1/consultations/appointments/{id}/consent`) remains an optional future backend audit enhancement (and `SafetyDisclaimer.tsx` remains unreferenced dead code).
 
 ---
 

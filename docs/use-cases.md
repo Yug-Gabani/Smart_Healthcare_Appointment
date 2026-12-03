@@ -152,7 +152,7 @@ Each use case follows the **fully-dressed format** (Cockburn) with ID, actors, s
 | **Linked FRs / DRs** | FR-10, FR-11, DR-09, DR-15 |
 
 ### Main Success Scenario
-1. Participants enter room; doctor confirms/starts (`POST /api/v1/consultations/appointments/{id}/start`), transitioning session to `IN_PROGRESS`. *(Note: blocking pre-join `DR-09` consent modal is currently missing in `VideoConsultationRoom.tsx` — tracked in [known-gaps.md](known-gaps.md).)*
+1. Participants enter the room and acknowledge the blocking `DR-09` pre-join recording/transcription consent gate (`I Agree & Join Consultation`); doctor confirms/starts (`POST /api/v1/consultations/appointments/{id}/start`), transitioning session to `IN_PROGRESS`.
 2. Browser initializes `getUserMedia` (or animated canvas + silent audio fallback if hardware blocked) and negotiates P2P WebRTC over `/signals` (`800ms` polling backed by Redis ZSet / local fallback).
 3. Live captions run via browser `SpeechRecognition` / `webkitSpeechRecognition` and manual entry (`TRANSCRIPT_CHUNK`); doctor records clinical observations, vitals, and advice.
 4. Doctor clicks **End Consultation** → `POST /api/v1/consultations/appointments/{id}/end`.

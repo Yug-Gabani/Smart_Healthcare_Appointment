@@ -226,13 +226,13 @@ User stories are grouped by sprint. Format: *As a [role], I want [feature], so t
 - `ai-service` executes the 5-node LangGraph (`clean` → `condense`/`map-reduce` → `synthesize` → `guardrails`).
 - Clinician observations, advice, prescribed actions, and follow-up always override conflicting LLM output; deterministic fallback activates if `ai-service` is offline.
 
-### US-4.4 Recording consent disclaimer before call (`DR-09` — Partially Open)
+### US-4.4 Recording consent disclaimer before call (`DR-09` — UI Gate Implemented)
 > **As a** patient  
 > **I want** an explicit recording/transcription consent check before camera/mic activation  
 > **so that** I know how call transcripts are processed.
 
-**Linked FR:** FR-10 · **Linked DR:** DR-09 · **Priority:** M *(Gap)*  
-**Status:** **UI Gate Remaining** — `SafetyDisclaimer.tsx` exists unreferenced and `VideoConsultationRoom.tsx` enters media flow directly without a blocking `"I agree"` modal (tracked in [known-gaps.md](known-gaps.md)).
+**Linked FR:** FR-10 · **Linked DR:** DR-09 · **Priority:** M  
+**Acceptance:** `VideoConsultationRoom.tsx` renders a blocking pre-join consent dialog (`Before Joining Your Video Consultation`) preventing `getUserMedia`, WebRTC signaling, Speech-to-Text, and auto-start until the checkbox and `"I Agree & Join Consultation"` are confirmed (covered by `apps/frontend/tests/ui/videoConsultationConsent.test.tsx`; optional DB audit timestamp tracked in [known-gaps.md](known-gaps.md)).
 
 ### US-4.5 Patient orders medications (Store + Legacy Rx Orders)
 > **As a** patient  
