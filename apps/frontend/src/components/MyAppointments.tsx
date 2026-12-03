@@ -14,6 +14,7 @@ import {
   formatAppointmentSlot,
   getAppointmentStatusDetails,
 } from '../utils/appointmentStatus';
+import { getDoctorInitials } from '../utils/doctorInitials';
 
 type Tab = 'upcoming' | 'past' | 'cancelled';
 
@@ -340,7 +341,7 @@ export const MyAppointments: React.FC = () => {
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
                             fontWeight: 700,
                           }}>
-                            {(appt.doctorName ?? 'Dr').split(' ').map(s => s[0]).join('').slice(0, 2)}
+                            {getDoctorInitials(appt.doctorName)}
                           </div>
                         )}
                         <div>

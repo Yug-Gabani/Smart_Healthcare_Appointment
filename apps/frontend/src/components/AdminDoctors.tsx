@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useMemo } from 'react';
+import { getDoctorInitials } from '../utils/doctorInitials';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -570,7 +571,7 @@ export const AdminDoctors: React.FC<AdminDoctorsProps> = ({ embedded = false, in
                         {d.avatarUrl ? (
                           <img src={d.avatarUrl} alt={d.fullName} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                         ) : (
-                          d.fullName?.charAt(0) || 'D'
+                          getDoctorInitials(d.fullName)
                         )}
                       </div>
                       <div>
@@ -757,7 +758,7 @@ export const AdminDoctors: React.FC<AdminDoctorsProps> = ({ embedded = false, in
                       {d.avatarUrl ? (
                         <img src={d.avatarUrl} alt={d.fullName} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                       ) : (
-                        d.fullName?.charAt(0) || 'D'
+                        getDoctorInitials(d.fullName)
                       )}
                     </div>
                     <div>
@@ -943,7 +944,7 @@ export const AdminDoctors: React.FC<AdminDoctorsProps> = ({ embedded = false, in
                       {selected.avatarUrl ? (
                         <img src={selected.avatarUrl} alt={selected.fullName} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                       ) : (
-                        selected.fullName?.charAt(0) || 'D'
+                        getDoctorInitials(selected.fullName)
                       )}
                     </div>
                     <div>

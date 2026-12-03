@@ -9,6 +9,7 @@ import { MeetingSummaryModal } from './MeetingSummaryModal';
 import { SlotPickerModal } from './SlotPickerModal';
 import { getAppointmentStatusDetails, formatAppointmentSlot } from '../utils/appointmentStatus';
 import { addPrescriptionToCart, downloadPdfBlob } from '../utils/pharmacyCartUtils';
+import { getDoctorInitials } from '../utils/doctorInitials';
 
 function formatSlot(iso?: string): string {
   return formatAppointmentSlot(iso);
@@ -142,7 +143,7 @@ export const AppointmentDetail: React.FC = () => {
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 fontWeight: 700, fontSize: '20px',
               }}>
-                {(appt.doctorName ?? 'Dr').split(' ').map(s => s[0]).join('').slice(0, 2)}
+                {getDoctorInitials(appt.doctorName)}
               </div>
             )}
             <div style={{ flex: 1 }}>

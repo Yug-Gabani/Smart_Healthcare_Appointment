@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useMemo, useRef } from 'react';
+import { getDoctorInitials } from '../utils/doctorInitials';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -899,7 +900,7 @@ export const DoctorListingPage: React.FC = () => {
                         {doc.avatarUrl ? (
                           <img src={doc.avatarUrl} alt={doc.fullName} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                         ) : (
-                          doc.fullName?.charAt(0) || 'D'
+                          getDoctorInitials(doc.fullName)
                         )}
                       </div>
 
@@ -1096,7 +1097,7 @@ export const DoctorListingPage: React.FC = () => {
                               style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                             />
                           ) : (
-                            selectedDoctor.fullName?.charAt(0) || 'D'
+                            getDoctorInitials(selectedDoctor.fullName)
                           )}
                         </div>
                         <div>
