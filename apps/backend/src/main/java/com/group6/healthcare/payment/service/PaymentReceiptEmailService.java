@@ -1,5 +1,6 @@
 package com.group6.healthcare.payment.service;
 
+import com.group6.healthcare.config.HttpsEmailService;
 import com.group6.healthcare.payment.config.KafkaPaymentConfig;
 import com.group6.healthcare.payment.entity.NotificationAuditLog;
 import com.group6.healthcare.payment.event.PaymentSuccessEvent;
@@ -32,10 +33,14 @@ public class PaymentReceiptEmailService {
     private static final Logger log = LoggerFactory.getLogger(PaymentReceiptEmailService.class);
 
     private final Set<String> processedPayments = ConcurrentHashMap.newKeySet();
+    private final Set<String> messagingNotifiedPayments = ConcurrentHashMap.newKeySet();
     private final List<PaymentSuccessEvent> receivedEvents = new CopyOnWriteArrayList<>();
 
     @Autowired(required = false)
     private JavaMailSender mailSender;
+
+    @Autowired(required = false)
+    private HttpsEmailService httpsEmailService;
 
     @Autowired
     private WhatsAppNotificationService whatsAppService;
@@ -129,16 +134,14 @@ public class PaymentReceiptEmailService {
             log.warn("[KAFKA CONSUMER] Could not generate/store PDF receipt attachment: {}", ex.getMessage());
         }
 
-        // 3. Dispatch Email with PDF Attachment via Gmail SMTP
+        // 3. Dispatch Email with PDF Attachment (SMTP with HTTPS API fallback for Render)
+        RuntimeException emailRetryException = null;
         try {
-            sendEmailReceipt(event, pdfBytes);
+            String transportUsed = sendEmailReceipt(event, pdfBytes);
             if (auditService != null) {
-                boolean hasCredentials = mailSender != null
-                        && mailUsername != null && !mailUsername.isBlank()
-                        && mailPassword != null && !mailPassword.isBlank();
-                String auditMsg = hasCredentials
-                        ? "Official medical PDF receipt dispatched via SMTP to " + event.userEmail()
-                        : "Simulated dispatch (SMTP credentials pending): PDF receipt generated for " + event.userEmail();
+                String auditMsg = transportUsed != null
+                        ? "Official medical PDF receipt dispatched via " + transportUsed + " to " + event.userEmail()
+                        : "Simulated dispatch (email credentials pending): PDF receipt generated for " + event.userEmail();
 
                 auditService.recordLog(
                         event.razorpayOrderId(),
@@ -161,92 +164,103 @@ public class PaymentReceiptEmailService {
                         "Email dispatch error: " + ex.getMessage()
                 );
             }
-            if (!event.razorpayOrderId().startsWith("order_sim_")
-                    && !event.razorpayOrderId().startsWith("order_sb_")
-                    && !event.razorpayOrderId().startsWith("order_free_")
-                    && !event.razorpayOrderId().startsWith("order_test_")) {
-                processedPayments.remove(event.razorpayPaymentId());
-                throw new RuntimeException("Email dispatch failed, triggering Kafka retry/DLQ", ex);
+            if (!isTestOrderId(event.razorpayOrderId())) {
+                emailRetryException = new RuntimeException("Email dispatch failed, triggering Kafka retry/DLQ", ex);
             }
         }
 
-        // 4. Dispatch WhatsApp Notification (Dual Meta/Twilio Engine)
-        if (whatsAppService != null) {
-            try {
-                boolean sent = whatsAppService.sendPaymentReceipt(event);
-                if (auditService != null) {
-                    if (sent) {
-                        auditService.recordLog(
-                                event.razorpayOrderId(),
-                                event.appointmentId(),
-                                NotificationAuditLog.Channel.WHATSAPP,
-                                event.phoneNumber(),
-                                NotificationAuditLog.Status.DELIVERED,
-                                "WhatsApp confirmation and receipt link delivered to " + event.phoneNumber()
-                        );
-                    } else {
-                        auditService.recordLog(
-                                event.razorpayOrderId(),
-                                event.appointmentId(),
-                                NotificationAuditLog.Channel.WHATSAPP,
-                                event.phoneNumber(),
-                                NotificationAuditLog.Status.PENDING,
-                                "WhatsApp dispatch skipped: credentials or sandbox opt-in not ready (check META_WHATSAPP_TOKEN or TWILIO_*)"
-                        );
-                    }
-                }
-            } catch (Exception ex) {
-                log.error("[KAFKA CONSUMER] WhatsApp notification failed: {}", ex.getMessage());
-                if (auditService != null) {
+        // 4. Dispatch WhatsApp & SMS Notifications even if Email failed (guarded against duplicate retries)
+        if (whatsAppService != null && messagingNotifiedPayments.add(event.razorpayPaymentId())) {
+            dispatchWhatsAppAndSms(event);
+        }
+
+        if (emailRetryException != null) {
+            processedPayments.remove(event.razorpayPaymentId());
+            throw emailRetryException;
+        }
+    }
+
+    private void dispatchWhatsAppAndSms(PaymentSuccessEvent event) {
+        try {
+            boolean sent = whatsAppService.sendPaymentReceipt(event);
+            if (auditService != null) {
+                if (sent) {
                     auditService.recordLog(
                             event.razorpayOrderId(),
                             event.appointmentId(),
                             NotificationAuditLog.Channel.WHATSAPP,
                             event.phoneNumber(),
-                            NotificationAuditLog.Status.FAILED,
-                            "WhatsApp dispatch error: " + ex.getMessage()
+                            NotificationAuditLog.Status.DELIVERED,
+                            "WhatsApp confirmation and receipt link delivered to " + event.phoneNumber()
+                    );
+                } else {
+                    auditService.recordLog(
+                            event.razorpayOrderId(),
+                            event.appointmentId(),
+                            NotificationAuditLog.Channel.WHATSAPP,
+                            event.phoneNumber(),
+                            NotificationAuditLog.Status.PENDING,
+                            "WhatsApp dispatch skipped: credentials or sandbox opt-in not ready (check META_WHATSAPP_TOKEN or TWILIO_*)"
                     );
                 }
             }
+        } catch (Exception ex) {
+            log.error("[KAFKA CONSUMER] WhatsApp notification failed: {}", ex.getMessage());
+            if (auditService != null) {
+                auditService.recordLog(
+                        event.razorpayOrderId(),
+                        event.appointmentId(),
+                        NotificationAuditLog.Channel.WHATSAPP,
+                        event.phoneNumber(),
+                        NotificationAuditLog.Status.FAILED,
+                        "WhatsApp dispatch error: " + ex.getMessage()
+                );
+            }
+        }
 
-            // 5. Dispatch SMS Notification (Twilio Programmable SMS)
-            try {
-                boolean smsSent = whatsAppService.sendSmsReceipt(event);
-                if (auditService != null) {
-                    if (smsSent) {
-                        auditService.recordLog(
-                                event.razorpayOrderId(),
-                                event.appointmentId(),
-                                NotificationAuditLog.Channel.SMS,
-                                event.phoneNumber(),
-                                NotificationAuditLog.Status.DELIVERED,
-                                "SMS booking confirmation and receipt link delivered to " + event.phoneNumber()
-                        );
-                    } else {
-                        auditService.recordLog(
-                                event.razorpayOrderId(),
-                                event.appointmentId(),
-                                NotificationAuditLog.Channel.SMS,
-                                event.phoneNumber(),
-                                NotificationAuditLog.Status.PENDING,
-                                "SMS dispatch skipped: configure TWILIO_SMS_FROM_NUMBER (or TWILIO_MESSAGING_SERVICE_SID)"
-                        );
-                    }
-                }
-            } catch (Exception ex) {
-                log.error("[KAFKA CONSUMER] SMS notification failed: {}", ex.getMessage());
-                if (auditService != null) {
+        try {
+            boolean smsSent = whatsAppService.sendSmsReceipt(event);
+            if (auditService != null) {
+                if (smsSent) {
                     auditService.recordLog(
                             event.razorpayOrderId(),
                             event.appointmentId(),
                             NotificationAuditLog.Channel.SMS,
                             event.phoneNumber(),
-                            NotificationAuditLog.Status.FAILED,
-                            "SMS dispatch error: " + ex.getMessage()
+                            NotificationAuditLog.Status.DELIVERED,
+                            "SMS booking confirmation and receipt link delivered to " + event.phoneNumber()
+                    );
+                } else {
+                    auditService.recordLog(
+                            event.razorpayOrderId(),
+                            event.appointmentId(),
+                            NotificationAuditLog.Channel.SMS,
+                            event.phoneNumber(),
+                            NotificationAuditLog.Status.PENDING,
+                            "SMS dispatch skipped: configure TWILIO_SMS_FROM_NUMBER (or TWILIO_MESSAGING_SERVICE_SID)"
                     );
                 }
             }
+        } catch (Exception ex) {
+            log.error("[KAFKA CONSUMER] SMS notification failed: {}", ex.getMessage());
+            if (auditService != null) {
+                auditService.recordLog(
+                        event.razorpayOrderId(),
+                        event.appointmentId(),
+                        NotificationAuditLog.Channel.SMS,
+                        event.phoneNumber(),
+                        NotificationAuditLog.Status.FAILED,
+                        "SMS dispatch error: " + ex.getMessage()
+                );
+            }
         }
+    }
+
+    private static boolean isTestOrderId(String orderId) {
+        return orderId != null && (orderId.startsWith("order_sim_")
+                || orderId.startsWith("order_sb_")
+                || orderId.startsWith("order_free_")
+                || orderId.startsWith("order_test_"));
     }
 
     /**
@@ -273,41 +287,67 @@ public class PaymentReceiptEmailService {
         }
     }
 
-    private void sendEmailReceipt(PaymentSuccessEvent event, byte[] pdfBytes) throws Exception {
+    private String sendEmailReceipt(PaymentSuccessEvent event, byte[] pdfBytes) throws Exception {
         if (event.userEmail() == null || event.userEmail().isBlank()) {
             log.warn("[EMAIL SERVICE] No recipient email specified in PaymentSuccessEvent.");
-            return;
+            return null;
         }
 
         String effectiveFrom = (mailUsername != null && !mailUsername.isBlank())
                 ? mailUsername
                 : ((mailFrom != null && !mailFrom.isBlank()) ? mailFrom : "noreply@pulsecare.com");
 
-        boolean hasCredentials = mailSender != null
+        boolean hasSmtpCredentials = mailSender != null
                 && mailUsername != null && !mailUsername.isBlank()
                 && mailPassword != null && !mailPassword.isBlank();
+        boolean hasHttps = httpsEmailService != null && httpsEmailService.isConfigured();
 
-        if (!hasCredentials) {
+        if (!hasSmtpCredentials && !hasHttps) {
             log.info("[EMAIL SERVICE] (Simulated Delivery) Gmail SMTP password not configured in .env. PDF receipt invoice ({} bytes) generated successfully for recipient: {}",
                     pdfBytes != null ? pdfBytes.length : 0, event.userEmail());
-            return;
+            return null;
         }
 
-        MimeMessage mimeMessage = mailSender.createMimeMessage();
-        MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, true, "UTF-8");
+        String subject = "PulseCare — Booking Confirmed & Tax Invoice [" + event.razorpayOrderId() + "]";
+        String htmlBody = buildHtmlEmail(event);
+        String attachmentName = (pdfBytes != null && pdfBytes.length > 0)
+                ? "PulseCare_Invoice_" + event.razorpayOrderId() + ".pdf"
+                : null;
 
-        helper.setFrom(effectiveFrom, "PulseCare Health Systems");
-        helper.setTo(event.userEmail());
-        helper.setSubject("PulseCare — Booking Confirmed & Tax Invoice [" + event.razorpayOrderId() + "]");
-        helper.setText(buildHtmlEmail(event), true);
-
-        if (pdfBytes != null && pdfBytes.length > 0) {
-            String attachmentName = "PulseCare_Invoice_" + event.razorpayOrderId() + ".pdf";
-            helper.addAttachment(attachmentName, new ByteArrayResource(pdfBytes), "application/pdf");
+        if (hasHttps && (!hasSmtpCredentials || httpsEmailService.preferHttps())) {
+            String provider = httpsEmailService.sendEmail(
+                    effectiveFrom, "PulseCare Health Systems", event.userEmail(), subject, htmlBody, pdfBytes, attachmentName);
+            log.info("[EMAIL SERVICE] Sent live confirmation email with PDF invoice via {} to {}", provider, event.userEmail());
+            return provider;
         }
 
-        mailSender.send(mimeMessage);
-        log.info("[EMAIL SERVICE] Sent live confirmation email with PDF invoice to {}", event.userEmail());
+        try {
+            MimeMessage mimeMessage = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, true, "UTF-8");
+
+            helper.setFrom(effectiveFrom, "PulseCare Health Systems");
+            helper.setTo(event.userEmail());
+            helper.setSubject(subject);
+            helper.setText(htmlBody, true);
+
+            if (attachmentName != null) {
+                helper.addAttachment(attachmentName, new ByteArrayResource(pdfBytes), "application/pdf");
+            }
+
+            mailSender.send(mimeMessage);
+            log.info("[EMAIL SERVICE] Sent live confirmation email with PDF invoice to {}", event.userEmail());
+            return "SMTP";
+        } catch (Exception smtpEx) {
+            if (hasHttps) {
+                log.warn("[EMAIL SERVICE] SMTP delivery failed ({}). Falling back to {}...",
+                        smtpEx.getMessage(), httpsEmailService.getActiveProviderName());
+                String provider = httpsEmailService.sendEmail(
+                        effectiveFrom, "PulseCare Health Systems", event.userEmail(), subject, htmlBody, pdfBytes, attachmentName);
+                log.info("[EMAIL SERVICE] Sent live confirmation email via fallback {} to {}", provider, event.userEmail());
+                return provider;
+            }
+            throw smtpEx;
+        }
     }
 
     private String buildHtmlEmail(PaymentSuccessEvent event) {

@@ -114,6 +114,15 @@ app:
   # production domain in prod; localhost is fine for dev.
   base-url: ${APP_BASE_URL:http://localhost:5173}
   product-name: ${APP_PRODUCT_NAME:PulseCare}
+  # Optional HTTPS (port 443) email fallback for Render Free Tier (where SMTP port 587 is blocked)
+  mail:
+    https-first: ${MAIL_HTTPS_FIRST:false}
+    brevo:
+      api-key: ${BREVO_API_KEY:}
+      from-email: ${BREVO_FROM_EMAIL:}
+    resend:
+      api-key: ${RESEND_API_KEY:}
+      from-email: ${RESEND_FROM_EMAIL:}
   security:
     jwt:
       # 32+ char secret. For prod set JWT_SECRET env var; dev default below is NOT secret.
