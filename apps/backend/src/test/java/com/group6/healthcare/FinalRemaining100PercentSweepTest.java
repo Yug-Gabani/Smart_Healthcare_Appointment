@@ -27,6 +27,7 @@ import com.group6.healthcare.clinic.entity.DoctorStatus;
 import com.group6.healthcare.clinic.entity.TriageAttachment;
 import com.group6.healthcare.clinic.entity.Urgency;
 import com.group6.healthcare.clinic.repository.AppointmentRepository;
+import com.group6.healthcare.clinic.repository.AppointmentWindowRepository;
 import com.group6.healthcare.clinic.repository.DoctorLeaveRepository;
 import com.group6.healthcare.clinic.repository.DoctorRepository;
 import com.group6.healthcare.clinic.repository.DoctorScheduleTemplateRepository;
@@ -728,5 +729,36 @@ class FinalRemaining100PercentSweepTest {
         when(sessRepo.findByAppointmentId(apptId)).thenReturn(Optional.empty());
         when(sessRepo.saveAndFlush(any())).thenAnswer(inv -> inv.getArgument(0));
         assertThat(cs.getOrCreateSession(apptId, docUserId).status()).isEqualTo(ConsultationSessionStatus.SCHEDULED);
+
+        // 8. DoctorService listDoctors(spec, hosp, q) and publicSearch(q, limit)
+        DoctorService doctorService = new DoctorService(docRepo, slotRepo, mock(AppointmentWindowRepository.class));
+        when(docRepo.searchByFiltersAndQuery(any(), any(), any())).thenReturn(List.of(doc));
+        when(slotRepo.findOpenSlotsLimited(any(), any(), any())).thenReturn(List.of());
+        when(slotRepo.countActiveOpenSlots(any(), any(), any())).thenReturn(0L);
+        assertThat(doctorService.listDoctors("Cardio", docId, "S")).hasSize(1);
+        assertThat(doctorService.publicSearch("S", 5)).hasSize(1);
+        assertThat(doctorService.publicSearch("  ", 50)).hasSize(1);
+
+        // 9. ConsultationService.FlexibleStringOrListDeserializer array, null, and string cases
+        ObjectMapper mapper = new ObjectMapper();
+        String jsonArr = "{\"prescribed_actions\":[\"Rest\",\"  \",null,\"Hydrate\"]}";
+        String jsonNull = "{\"prescribed_actions\":null}";
+        String jsonStr = "{\"prescribed_actions\":\"Rest\"}";
+        assertThat(mapper.readValue(jsonArr, ConsultationService.AiSummaryResponse.class).prescribed_actions())
+                .isEqualTo("Rest; Hydrate");
+        assertThat(mapper.readValue(jsonNull, ConsultationService.AiSummaryResponse.class).prescribed_actions())
+                .isNull();
+        try (com.fasterxml.jackson.core.JsonParser nullParser = mapper.getFactory().createParser("null")) {
+            nullParser.nextToken();
+            Class<?> deserClass = Class.forName(
+                    "com.group6.healthcare.clinic.service.ConsultationService$FlexibleStringOrListDeserializer");
+            var ctor = deserClass.getDeclaredConstructor();
+            ctor.setAccessible(true);
+            Object deser = ctor.newInstance();
+            assertThat((String) ReflectionTestUtils.invokeMethod(
+                    deser, "deserialize", nullParser, mapper.getDeserializationContext())).isNull();
+        }
+        assertThat(mapper.readValue(jsonStr, ConsultationService.AiSummaryResponse.class).prescribed_actions())
+                .isEqualTo("Rest");
     }
 }

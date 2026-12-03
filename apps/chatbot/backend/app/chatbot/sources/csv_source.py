@@ -94,8 +94,6 @@ class CsvKnowledgeSource:
         records = []
         for score, index, values in matches[: min(request.limit, self.top_k)]:
             facts = [f"{name.replace('_', ' ').title()}: {value}" for name, value in values.items() if value]
-            if not facts:
-                continue
             records.append(EvidenceRecord(
                 source_id=self.source_id,
                 record_id=f"{self.source_id}:{index + 1}",

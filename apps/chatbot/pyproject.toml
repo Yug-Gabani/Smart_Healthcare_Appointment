@@ -8,3 +8,6 @@ mutate_only_covered_lines = true
 debug = true
 also_copy = ["backend/tests", "pytest.ini", "knowledge_base", "docs"]
 pytest_add_cli_args_test_selection = ["backend/tests", "test_history_summary.py"]
+
+[tool.coverage.run]
+concurrency = ["thread", "greenlet"]

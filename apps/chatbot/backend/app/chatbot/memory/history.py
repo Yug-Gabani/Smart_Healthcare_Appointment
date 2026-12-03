@@ -394,9 +394,6 @@ Rules:
     # Fallback: no extra LLM call and no dependency on a working provider.
     excerpts = conversation[-6:]
 
-    if not excerpts:
-        return ""
-
     return (
         "[Earlier conversation excerpts. Details are not independently verified.]\n"
         + "\n".join(excerpts)

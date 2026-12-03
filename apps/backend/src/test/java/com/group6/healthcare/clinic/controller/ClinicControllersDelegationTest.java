@@ -26,6 +26,7 @@ import com.group6.healthcare.clinic.service.AdminExportService;
 import com.group6.healthcare.clinic.service.AppointmentService;
 import com.group6.healthcare.clinic.service.DoctorProfileService;
 import com.group6.healthcare.clinic.service.DoctorReviewService;
+import com.group6.healthcare.clinic.service.DoctorService;
 import com.group6.healthcare.clinic.service.PatientHistorySummaryService;
 import com.group6.healthcare.clinic.service.PrescriptionPdfService;
 import com.group6.healthcare.clinic.service.PrescriptionService;
@@ -158,5 +159,16 @@ class ClinicControllersDelegationTest {
         admDashCtrl.getAnalytics(6);
         admDashCtrl.getAppointments();
         admDashCtrl.getPayments();
+
+        // 7. DoctorController
+        DoctorService docSvc = mock(DoctorService.class);
+        DoctorController docCtrl = new DoctorController(docSvc);
+        docCtrl.list("Cardiology", id, "Patel");
+        docCtrl.list("Cardiology", id);
+        docCtrl.publicSearch("Patel", 5);
+        docCtrl.get(id);
+        docCtrl.slots(id);
+        verify(docSvc).listDoctors("Cardiology", id, "Patel");
+        verify(docSvc).publicSearch("Patel", 5);
     }
 }
