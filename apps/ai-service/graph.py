@@ -327,10 +327,7 @@ def clean_and_normalize_transcript(state: ConsultationState) -> dict:
                         prev["time"] = turn["time"]
                     continue
                 # Merge short adjacent bursts in the same minute from the same speaker
-                if (
-                    prev["time"] == turn["time"]
-                    and len(prev["text"]) + len(text) + 1 <= 280
-                ):
+                if prev["time"] == turn["time"] and len(prev["text"]) + len(text) + 1 <= 280:
                     sep = " " if prev["text"].endswith((".", "!", "?")) else ". "
                     prev["text"] = f"{prev['text']}{sep}{text}"
                     continue
