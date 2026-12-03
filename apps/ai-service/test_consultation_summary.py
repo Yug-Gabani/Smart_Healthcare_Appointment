@@ -381,6 +381,36 @@ class ConsultationSummaryEndpointTests(unittest.TestCase):
         self.assertIn("no fever", data["communication_summary"].lower())
         self.assertIn("5/10", data["communication_summary"])
 
+    def test_g_parse_summary_response_valid_and_retry_recovery(self):
+        valid_payload = json.dumps({
+            "communication_summary": "Patient had mild sore throat.",
+            "key_points": ["Mild sore throat for 2 days"],
+            "observations": "Throat mildly erythematous.",
+            "doctor_advice": "Warm salt gargles.",
+            "prescribed_actions": ["Warm salt gargles twice daily"],
+            "follow_up": "Return if fever develops.",
+        })
+        parsed = graph._parse_summary_response(valid_payload, {})
+        self.assertIsNotNone(parsed)
+        self.assertEqual(parsed["follow_up"], "Return if fever develops.")
+
+        calls = {"n": 0}
+
+        def fail_then_succeed(_prompt):
+            calls["n"] += 1
+            if calls["n"] == 1:
+                return "not valid json"
+            return valid_payload
+
+        with patch.object(graph, "get_llm", return_value=RunnableLambda(fail_then_succeed)):
+            resp = self.client.post(
+                "/summarize-consultation",
+                json={"chief_complaint": "Sore throat", "transcript": "[10:00] Patient (PATIENT): Mild sore throat."},
+            )
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(calls["n"], 2)
+        self.assertEqual(resp.json()["follow_up"], "Return if fever develops.")
+
 
 if __name__ == "__main__":
     unittest.main()

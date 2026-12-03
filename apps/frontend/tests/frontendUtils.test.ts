@@ -476,6 +476,8 @@ describe('doctorInitials helper', () => {
     assert.equal(getDoctorInitials('Kavita Shah'), 'KS');
     assert.equal(getDoctorInitials('Dr. Priya'), 'P');
     assert.equal(getDoctorInitials('Dr.'), 'D');
+    assert.equal(getDoctorInitials(', MD'), 'D');
+    assert.equal(getDoctorInitials('   '), 'D');
     assert.equal(getDoctorInitials(''), 'D');
     assert.equal(getDoctorInitials(null), 'D');
     assert.equal(getDoctorInitials(undefined), 'D');
