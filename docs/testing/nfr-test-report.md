@@ -19,8 +19,8 @@
 | **NFR-05** | Session Resilience | Silent token refresh + 24h local draft persistence | Verified in source: `api.ts` single-flight `refreshPromise` deduplicates concurrent 401 refreshes; `bookingDraft.ts` persists per-user drafts (`BOOKING_DRAFT_TTL_MS = 24h`). | **Code + Manual** |
 | **NFR-06** | Performance & Bundle Size | Doctors `< 500 ms`, Triage `< 3 s`, Book `< 1.5 s` p95 | Local build & unit benchmarks measured (see §3); **live Apache Bench load test against Render/Vercel not executed in this offline audit** (benchmark commands provided in §3.2). Chatbot eval suite reports mean `50.9 ms`, P95 `45.2 ms` (`EVALUATION_REPORT.md`). | **Partial (Load Test Pending)** |
 | **NFR-07** | Scalability | Stateless JWT backend; externalized Redis/DB/storage | `SessionCreationPolicy.STATELESS`, DB-backed refresh tokens, PostgreSQL 16 + Redis 7 + optional Cloudinary/MinIO (`docker-compose.yml`). *(In-memory fallback queues are single-instance only.)* | **Verified** |
-| **NFR-08** | Availability & Graceful Degradation | Survives single-component failures (Redis, Kafka, AI, Mail, Cloudinary) | **Directly observed passing in Maven test suite (`257/257` tests, `0` skipped)**: all component outage fallback paths logged and passed without unhandled errors (see §2). | **Verified** |
-| **NFR-09** | Usability | One-question triage, inline validation, draft autosave | Evaluated via 10 heuristics & 19 GUI cases in [gui-test-cases.md](gui-test-cases.md); `oxlint` 0 errors across 82 frontend files. | **Verified (Manual + Lint)** |
+| **NFR-08** | Availability & Graceful Degradation | Survives single-component failures (Redis, Kafka, AI, Mail, Cloudinary) | **Directly observed passing in Maven test suite (`283/283` tests, `0` skipped)**: all component outage fallback paths logged and passed without unhandled errors (see §2). | **Verified** |
+| **NFR-09** | Usability | One-question triage, inline validation, draft autosave | Evaluated via 10 heuristics & 19 GUI cases in [gui-test-cases.md](gui-test-cases.md); `oxlint` 0 errors across 94 frontend files. | **Verified (UI + Lint)** |
 | **NFR-10** | Data Integrity | Additive Flyway migrations + `@Transactional` boundaries | Flyway `V1`–`V33` (36 scripts) execute on startup (`HealthcareApplication.java`); schema validated by JPA `ddl-auto: validate` in production/dev. | **Verified** |
 | **NFR-11** | Observability | Structured logs + Spring Actuator `/actuator/health` & `/actuator/info` | Verified in `application.yml` (L88–98) & `SecurityConfig` (`show-details: always`, `health.mail.enabled: false`), plus `GET /api/ping` and AI service `GET /health`. | **Verified** |
 
@@ -28,7 +28,7 @@
 
 ## 2. Availability & Fault-Tolerance Evidence (`NFR-08`)
 
-During the local test execution (`./mvnw -B -o -Daether.syncContext.named.factory=noop clean test` — **257 tests run across 68 classes, 257 passed, 0 failures, 0 errors, 0 skipped**) without running external Redis, Kafka, AI Service, Cloudinary, SMTP, or live Razorpay daemons, every graceful degradation mechanism was directly exercised and observed in logs:
+During the local test execution (`./mvnw -B -o -Daether.syncContext.named.factory=noop clean test` — **283 tests run across 73 classes, 283 passed, 0 failures, 0 errors, 0 skipped**) without running external Redis, Kafka, AI Service, Cloudinary, SMTP, or live Razorpay daemons, every graceful degradation mechanism was directly exercised and observed in logs:
 
 | Unavailable Component | Fallback Observed in Test Execution | Verified Result |
 |---|---|---|
@@ -47,12 +47,12 @@ During the local test execution (`./mvnw -B -o -Daether.syncContext.named.factor
 
 | Target | Command Executed | Observed Measurement |
 |---|---|---|
-| **Frontend Production Bundle** | `npm run build` (`tsc -b && vite build`) | `2,407` modules transformed in **409 ms**; `index-CsUHF1ZH.js`: `1,185.60 kB` (**301.91 kB** gzip); CSS: `33.71 kB` (`7.24 kB` gzip) |
-| **Frontend Static Lint** | `npm run lint` (`oxlint`) | **176 ms** across `82` files (`116` rules): **0 errors**, `78` warnings |
-| **Frontend Unit Suite** | `npm test` (Node `--test`) | **1.13 s** (`21` passing tests across `8` suites; **100.00%** line, branch & function coverage across 9 core TS modules) |
-| **Backend Test Suite** | `./mvnw -B -o -Daether.syncContext.named.factory=noop clean test` | **`257` passing tests across `68` classes** (`0` skipped, `39.57 s` Surefire sum, H2 in-memory + JaCoCo `0.8.12`: **100.0%** line / instruction / branch / method coverage across `252` classes) |
-| **AI Service Unit Suite** | `pytest -q` + `coverage.py` | **1.19 s** (`56/56` tests passing; **100.0%** statement coverage `1,043 / 1,043` across all 7 modules) |
-| **Chatbot Unit Suite** | `./venv/bin/python -m pytest -q` + `coverage.py` | **4.59 s** (`105/105` tests passing; **78%** statement coverage `2,114 / 2,720`, `21` files at `100%`) |
+| **Frontend Production Bundle** | `npm run build` (`tsc -b && vite build`) | `2,410` modules transformed in **417 ms**; `index-C7TsQmCP.js`: `1,213.67 kB` (**306.36 kB** gzip); CSS: `33.23 kB` (`6.95 kB` gzip) |
+| **Frontend Static Lint** | `npm run lint` (`oxlint`) | **178 ms** across `94` files (`116` rules): **0 errors**, `81` warnings |
+| **Frontend Unit & UI Suites** | `npm test` + `npm run test:ui` (Node `--test` + Vitest) | **690 ms** (`22/22` TS unit across `9` suites; **100.00%** line, branch & function coverage across 10 core TS modules) + **1.68 s** (`20/20` Vitest UI across `4` files) |
+| **Backend Test Suite** | `./mvnw -B -o -Daether.syncContext.named.factory=noop clean test` | **`283` passing tests across `73` classes** (`0` skipped, H2 in-memory + JaCoCo `0.8.12`: **100.00%** line / instruction / branch / method coverage across `257` classes) |
+| **AI Service Unit Suite** | `pytest -q --cov=. --cov-branch` | **2.24 s** (`26/26` tests passing; **100.00%** statement `1,112 / 1,112` & branch `346 / 346` coverage across all 7 prod modules) |
+| **Chatbot Unit Suite** | `./venv/bin/python -m pytest -q --cov=backend/app --cov-branch` | **12.26 s** (`266/266` tests passing; **100.00%** statement `2,716 / 2,716` & branch `822 / 822` coverage across all `57` modules) |
 | **Chatbot Golden Suite** *(historical, Oct 23)* | Reported in `EVALUATION_REPORT.md` | `71/71` passed; Mean latency **50.9 ms**, P95 **45.2 ms** (benchmark target `< 500 ms`) |
 
 ### 3.2 Reproducible Load & Stress Benchmark Plan (for Live Deployment)

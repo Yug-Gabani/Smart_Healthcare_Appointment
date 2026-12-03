@@ -31,7 +31,7 @@ Re-execution on **December 3, 2026** via `mvnw.cmd -B -o test -Dtest=Comprehensi
 +---------------------------------+----------+--------+--------+--------------+
 ```
 
-*(Note: Additional auth test classes in `apps/backend/src/test/java/com/group6/healthcare/auth/` — including `AuthFlowIntegrationTest`, `AuthRateLimitIntegrationTest`, `JwtServiceTest`, `PasswordResetOtpAndInstantTest`, and service unit suites — also run and pass as part of the full `266/266` backend Maven suite.)*
+*(Note: Additional auth test classes in `apps/backend/src/test/java/com/group6/healthcare/auth/` — including `AuthFlowIntegrationTest`, `AuthRateLimitIntegrationTest`, `JwtServiceTest`, `PasswordResetOtpAndInstantTest`, and service unit suites — also run and pass as part of the full `283/283` backend Maven suite.)*
 
 ---
 
