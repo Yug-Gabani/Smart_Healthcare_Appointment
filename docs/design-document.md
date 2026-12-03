@@ -62,6 +62,7 @@ classDiagram
         +UUID doctorId
         +OffsetDateTime slotAt
         +boolean booked
+        +boolean active
     }
     class AppointmentWindow {
         +UUID id
@@ -261,7 +262,7 @@ flowchart TD
 
     Entry -- "Interactive Body Map / Full Triage" --> Triage["Complete 6-step Intake & Attach Records"]
     Entry -- "Doctor / Specialty Shortcut" --> Shortcut["Enter 1-line Shortcut Complaint"]
-    Entry -- "Ask AI Assistant" --> Chatbot["RAG Chatbot (/api/chatbot/stream)"]
+    Entry -- "Ask AI Assistant" --> Chatbot["AI Chatbot (/ai/chatbot/stream or /api/chatbot/stream)"]
     Chatbot -- "Handoff to Triage" --> Triage
 
     Triage --> Assess["POST /api/v1/triage/assess + Safety Floor"]
@@ -385,8 +386,9 @@ stateDiagram-v2
     [*] --> PENDING : "Doctor registers"
     PENDING --> APPROVED : "Admin approves"
     PENDING --> REJECTED : "Admin rejects (reason required)"
-    REJECTED --> PENDING : "Doctor resubmits profile"
+    REJECTED --> PENDING : "Doctor edits & resubmits profile"
     APPROVED --> SUSPENDED : "Admin suspends (reason required)"
+    SUSPENDED --> PENDING : "Suspended doctor re-applies (notifies admins)"
     SUSPENDED --> APPROVED : "Admin reinstates"
 ```
 

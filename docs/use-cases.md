@@ -62,8 +62,8 @@ Each use case follows the **fully-dressed format** (Cockburn) with ID, actors, s
 5. Frontend persists session in `localStorage` and routes to role portal (`/patient` or `/doctor/profile`).
 
 ### Extensions
-- **1a. Forgot Password (`FR-20`):** User clicks `"Forgot password?"` → `/auth/forgot-password` → `POST /api/auth/password-reset/request` returns `200` (anti-enumeration) and creates a 60-min token (`password_reset_tokens`); `/auth/reset-password?token=...` updates password and revokes all refresh tokens. *(Email sending requires SMTP credentials; otherwise link logs on server.)*
-- **3a. Weak password / invalid phone / duplicate email:** Returns `400` or `409` with inline error message.
+- **1a. Forgot Password (`FR-20`):** User clicks `"Forgot password?"` → `/auth/forgot-password` → chooses **6-digit OTP verification** (`POST /api/auth/password-reset/otp-request` → `/verify-otp` → `/confirm-otp`, `10-min` OTP TTL) or **Instant Reset** (`/instant` when enabled), or uses the `60-min` email link flow (`/request` → `/auth/reset-password?token=...` → `/confirm`); all password resets revoke active refresh tokens. *(Email/OTP sending requires SMTP credentials; otherwise OTP/links log on server.)*
+- **3a. Weak password / invalid phone / duplicate email / rate limit:** Returns `400`, `409`, or `429 Too Many Requests` (`Retry-After`) on excessive failed logins or reset requests (`AuthRateLimitService`).
 - **4a. Access token expires mid-session:** `api.ts` performs single-flight `POST /api/auth/refresh` and replays failed requests silently.
 
 ---
@@ -226,7 +226,7 @@ Each use case follows the **fully-dressed format** (Cockburn) with ID, actors, s
 4. Admin optionally downloads Appointments or Transactions streaming CSV (`GET /api/v1/admin/exports/*.csv`).
 
 ### Extensions
-- **2a. Reject / Suspend:** Admin supplies mandatory reason; status becomes `REJECTED` or `SUSPENDED` (doctors can edit & `POST /api/v1/doctors/me/resubmit`; admins can `reinstate`).
+- **2a. Reject / Suspend & Re-apply:** Admin supplies mandatory reason; status becomes `REJECTED` or `SUSPENDED` (both rejected and suspended doctors can edit their profile & `POST /api/v1/doctors/me/resubmit` to re-apply as `PENDING` with admin `SYSTEM` notifications; admins can also directly `reinstate`).
 
 ---
 
@@ -279,8 +279,8 @@ Each use case follows the **fully-dressed format** (Cockburn) with ID, actors, s
 | **Primary Actor** | Patient / Guest |
 | **Linked FRs** | FR-26 |
 
-1. User opens floating `ChatWidget`, selects quick reply or asks a platform/health/doctor/medicine query via SSE (`POST /api/chatbot/stream`).
-2. 10-node LangGraph checks prompt injection & PII (`input_guard`), detects critical symptoms (`emergency_detector` prioritizing `112`/`108`/`911`), retrieves & CRAG-grades knowledge chunks (`Postgres`, `Markdown`, `OpenFDA`), executes read-only RBAC tools, verifies price grounding, and streams answer with citations + badge (`Verified` vs `General`).
+1. User opens floating `ChatWidget`, selects quick reply or asks a platform/health/doctor/medicine/appointment query via SSE (`POST /ai/chatbot/stream` via `apps/ai-service` or `/api/chatbot/stream` via `apps/chatbot`).
+2. `apps/ai-service/chatbot.py` checks emergency patterns and queries live PulseCare backend APIs (`/doctors`, `/hospitals`, `/pharmacy`, `/appointments`) for grounded answers, while `apps/chatbot` provides the 10-node LangGraph pipeline (`input_guard`, `emergency_detector` prioritizing `112`/`108`/`911`, hybrid RAG + CRAG grading, read-only RBAC tools, and price grounding) and streams answers with citations.
 
 ---
 

@@ -34,9 +34,9 @@ Verified directly from `apps/frontend/src/index.css` (`[data-surface="warm"]`, `
 / (LandingPage for Guest/Patient; role-redirects Doctor -> /doctor, Admin -> /admin, Pharmacist -> /pharmacy)
 ├── Public Routes
 │   ├── /login, /signup             -> AuthPage (Login, Patient/Doctor Signup, Strength Meter, Demo Login)
-│   ├── /auth/forgot-password       -> ForgotPasswordPage
+│   ├── /auth/forgot-password       -> ForgotPasswordPage (6-Digit OTP Verification & Instant Reset Modes)
 │   ├── /auth/reset-password        -> ResetPasswordPage (?token=...)
-│   ├── /doctors                    -> DoctorListingPage (10-Specialty Grid + Profile Drawer)
+│   ├── /doctors                    -> DoctorListingPage (10-Specialty Grid + Searchable Hospital Dropdown + Profile Drawer)
 │   ├── /store                      -> PharmacyStore (Medicine Catalog, OTC/RX filters)
 │   └── /cart                       -> PharmacyCartPage (Free ₹500 Delivery Bar)
 │
@@ -70,7 +70,7 @@ Verified directly from `apps/frontend/src/index.css` (`[data-surface="warm"]`, `
 │
 └── Global Overlay (non-auth / non-consultation routes)
     ├── AppointmentReminderBanner + Header (Capsule Nav + NotificationDrawer + NotificationOptInPrompt)
-    └── ChatWidget (Floating RAG AI Assistant — SSE streaming, Quick Replies, Citations)
+    └── ChatWidget (Floating AI Assistant — /ai/chatbot SSE streaming, Quick Replies, Citations)
 ```
 
 ---
