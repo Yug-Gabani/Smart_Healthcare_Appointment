@@ -23,18 +23,18 @@ export const CitationsList: React.FC<CitationsListProps> = ({ citations }) => {
           height="14"
           fill="none"
           stroke="currentColor"
-          strokeWidth="2.2"
+          strokeWidth="1.75"
           viewBox="0 0 24 24"
           style={{
             transform: isOpen ? 'rotate(90deg)' : 'rotate(0deg)',
-            transition: 'transform 0.2s ease',
+            transition: 'transform 0.16s cubic-bezier(0.22, 1, 0.36, 1)',
           }}
           aria-hidden="true"
         >
           <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
         </svg>
-        <span>
-          {citations.length} Verified {citations.length === 1 ? 'Source' : 'Sources'} &amp; Citations
+        <span style={{ fontVariantNumeric: 'tabular-nums' }}>
+          {citations.length} Verified {citations.length === 1 ? 'source' : 'sources'}
         </span>
       </button>
 

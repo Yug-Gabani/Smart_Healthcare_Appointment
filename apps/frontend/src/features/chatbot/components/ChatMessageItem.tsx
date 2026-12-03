@@ -54,6 +54,34 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = ({
 
       if (trimmed.startsWith('• ') || trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
         const body = trimmed.replace(/^[•\-*]\s*/, '');
+        if (body.includes(' | ')) {
+          const parts = body.split(/\s*\|\s*/).filter(Boolean);
+          const title = parts[0] || body;
+          const details = parts
+            .slice(1)
+            .filter((part) => !/:\s*N\/A$/i.test(part.trim()));
+
+          return (
+            <div key={idx} className="pc-msg-record">
+              <div
+                className="pc-msg-record-title"
+                dangerouslySetInnerHTML={{ __html: formatInlineMarkdown(title) }}
+              />
+              {details.length > 0 && (
+                <div className="pc-msg-record-meta">
+                  {details.map((item, dIdx) => (
+                    <span
+                      key={dIdx}
+                      className="pc-msg-record-chip"
+                      dangerouslySetInnerHTML={{ __html: formatInlineMarkdown(item) }}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        }
+
         return (
           <div key={idx} className="pc-msg-list-item">
             <span className="pc-msg-bullet" aria-hidden="true" />
@@ -112,11 +140,11 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = ({
             'You'
           ) : (
             <svg
-              width="16"
-              height="16"
+              width="15"
+              height="15"
               fill="none"
               stroke="currentColor"
-              strokeWidth="2.2"
+              strokeWidth="1.75"
               viewBox="0 0 24 24"
             >
               <path
@@ -143,12 +171,12 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = ({
                     : 'General educational guidance. Consult a doctor for personalized care.'
                 }
               >
-                {isVerified ? '✓ Verified Data' : 'General Info'}
+                {isVerified ? 'Verified source' : 'General guidance'}
               </span>
 
               {message.is_emergency && (
                 <span className="pc-msg-badge pc-msg-badge--emergency">
-                  Urgent Safety Alert
+                  Urgent alert
                 </span>
               )}
             </div>
@@ -160,11 +188,10 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = ({
             {!isUser && message.is_emergency && (
               <div className="pc-msg-emergency-box">
                 <div className="pc-msg-emergency-title">
-                  <span className="pc-chat-emergency-dot" />
-                  Immediate Medical Attention Recommended
+                  Immediate medical attention recommended
                 </div>
-                <p style={{ margin: '0.3rem 0 0' }}>
-                  If this is a life-threatening emergency, please call <strong>911</strong> or go to your nearest Emergency Department right away.
+                <p style={{ margin: '4px 0 0' }}>
+                  If this is life-threatening, call <strong>112</strong> (India) or <strong>911</strong>, or go to the nearest emergency department.
                 </p>
               </div>
             )}
@@ -174,7 +201,7 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = ({
                 renderFormattedContent(message.content)
               ) : isStreaming ? (
                 <span style={{ fontSize: 12.5, color: 'var(--ink-body)' }}>
-                  Preparing response...
+                  Preparing response
                 </span>
               ) : null}
 
@@ -187,7 +214,7 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = ({
           </div>
 
           <div className="pc-msg-footer">
-            <span>{message.timestamp}</span>
+            <span style={{ fontVariantNumeric: 'tabular-nums' }}>{message.timestamp}</span>
             {!isUser && !isStreaming && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                 <button
@@ -200,7 +227,7 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = ({
                   aria-label="Helpful response"
                   title="Helpful response"
                 >
-                  <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
+                  <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.75" viewBox="0 0 24 24" aria-hidden="true">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M14 9V5a3 3 0 00-3-3l-4 9v11h11.28a2 2 0 002-1.7l1.38-9a2 2 0 00-2-2.3H14zM7 22H4a2 2 0 01-2-2v-7a2 2 0 012-2h3" />
                   </svg>
                 </button>
@@ -214,12 +241,12 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = ({
                   aria-label="Inaccurate or unhelpful response"
                   title="Inaccurate or unhelpful response"
                 >
-                  <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
+                  <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.75" viewBox="0 0 24 24" aria-hidden="true">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M10 15v4a3 3 0 003 3l4-9V2H5.72a2 2 0 00-2 1.7l-1.38 9a2 2 0 002 2.3H10zM17 2h2.67A2.31 2.31 0 0122 4v7a2.31 2.31 0 01-2.33 2H17" />
                   </svg>
                 </button>
                 {message.feedbackGiven && (
-                  <span style={{ color: 'var(--primary)', fontWeight: 600 }}>Feedback saved</span>
+                  <span style={{ color: 'var(--primary)', fontWeight: 500 }}>Feedback saved</span>
                 )}
               </div>
             )}

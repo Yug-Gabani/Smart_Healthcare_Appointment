@@ -50,6 +50,15 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
   }, [isExpanded]);
 
   useEffect(() => {
+    if (!isExpanded) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isExpanded]);
+
+  useEffect(() => {
     const el = inputRef.current;
     if (!el) return;
     el.style.height = 'auto';
@@ -90,19 +99,17 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
       role="region"
       aria-label={isExpanded ? 'PulseCare Full-Screen Healthcare Assistant' : 'PulseCare Healthcare Chat Widget'}
     >
-      <div className="pc-chat-aura" aria-hidden="true" />
-
       <header className="pc-chat-header">
         <div className="pc-chat-header-inner">
           <div className="pc-chat-header-left">
             <div className="pc-chat-brand">
               <div className="pc-chat-brand-mark" aria-hidden="true">
                 <svg
-                  width="18"
-                  height="18"
+                  width="16"
+                  height="16"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="2.2"
+                  strokeWidth="2"
                   viewBox="0 0 24 24"
                 >
                   <path
@@ -111,17 +118,14 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                     d="M3 12h3.5l2-5.5 3.5 11 2.5-5.5H21"
                   />
                 </svg>
-                <span className="pc-chat-brand-dot" />
               </div>
 
               <div className="pc-chat-brand-text">
                 <h1 className="pc-chat-brand-title">
-                  <span>
-                    pulsecare <span className="pc-chat-brand-ai">AI</span>
-                  </span>
+                  <span>PulseCare Assistant</span>
                   <span className="pc-chat-verified-pill">Verified</span>
                 </h1>
-                <p className="pc-chat-brand-sub">Clinical Triage &amp; Care Intelligence</p>
+                <p className="pc-chat-brand-sub">Clinical triage &amp; care</p>
               </div>
             </div>
           </div>
@@ -133,7 +137,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                   isAuthenticated ? 'pc-chat-session-dot--auth' : ''
                 }`}
               />
-              {userName ? userName : isAuthenticated ? 'Patient Session' : 'Guest Mode'}
+              {userName ? userName : isAuthenticated ? 'Patient session' : 'Guest mode'}
             </span>
 
             {onToggleExpand && (
@@ -146,13 +150,13 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
               >
                 {isExpanded ? (
                   <>
-                    <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                    <svg width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.75" viewBox="0 0 24 24" aria-hidden="true">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M9 9L4 4m0 0v4m0-4h4m7 5l5-5m0 0v4m0-4h-4M9 15l-5 5m0 0h4m-4 0v-4m11 0l5 5m0 0h-4m4 0v-4" />
                     </svg>
                     <span>Minimize</span>
                   </>
                 ) : (
-                  <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                  <svg width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.75" viewBox="0 0 24 24" aria-hidden="true">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-5h-4m4 0v4m0-4l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5h-4m4 0v-4m0 4l-5-5" />
                   </svg>
                 )}
@@ -189,7 +193,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                   height="15"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="2"
+                  strokeWidth="1.75"
                   viewBox="0 0 24 24"
                   aria-hidden="true"
                 >
@@ -211,11 +215,11 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
               aria-label="Close PulseCare Assistant"
             >
               <svg
-                width="16"
-                height="16"
+                width="15"
+                height="15"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="2.3"
+                strokeWidth="1.75"
                 viewBox="0 0 24 24"
                 aria-hidden="true"
               >
@@ -231,14 +235,13 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
           {isExpanded && (
             <div className="pc-chat-guidance-bar">
               <div className="pc-chat-guidance-left">
-                <span className="pc-chat-guidance-badge">✓ VERIFIED BY DOCTORS</span>
+                <span className="pc-chat-guidance-badge">Verified directory</span>
                 <p className="pc-chat-guidance-text">
-                  Describe symptoms, find specialists, or ask about verified hospital &amp; medication guidance.
+                  Describe symptoms, find specialists, or look up hospital and medication details
                 </p>
               </div>
               <span className="pc-chat-emergency-chip">
-                <span className="pc-chat-emergency-dot" />
-                Emergency? Call 112 / 911
+                Emergency: 112 / 911
               </span>
             </div>
           )}
@@ -301,7 +304,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Ask about doctors, symptoms, or medicines..."
+              placeholder="Ask about doctors, symptoms, or medicines"
               disabled={isLoading || isStreaming}
               className="pc-textarea"
               aria-label="Message Input"
@@ -314,14 +317,14 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
               aria-label="Send message"
             >
               <span className="pc-send-label">
-                {isLoading || isStreaming ? 'Sending...' : 'Send'}
+                {isLoading || isStreaming ? 'Sending' : 'Send'}
               </span>
               <svg
                 width="16"
                 height="16"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="2.4"
+                strokeWidth="2"
                 viewBox="0 0 24 24"
                 aria-hidden="true"
               >
@@ -331,7 +334,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
           </div>
 
           <p className="pc-disclaimer">
-            PulseCare AI is for informational guidance only. In an emergency, call 112 (India) or 911 immediately.
+            Informational guidance only. In an emergency, call 112 (India) or 911.
           </p>
         </div>
       </footer>

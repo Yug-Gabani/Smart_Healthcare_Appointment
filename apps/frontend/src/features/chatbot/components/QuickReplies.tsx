@@ -29,7 +29,6 @@ export const QuickReplies: React.FC<QuickRepliesProps> = ({
             disabled={disabled}
             className={`pc-quick-pill ${priority ? 'pc-quick-pill--priority' : ''}`}
           >
-            <span className="pc-quick-dot" aria-hidden="true" />
             <span>{text}</span>
           </button>
         );
