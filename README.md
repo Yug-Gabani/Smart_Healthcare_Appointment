@@ -42,30 +42,13 @@ PulseCare is structured as four collaborating applications backed by PostgreSQL,
 
 ```mermaid
 flowchart LR
-    User["End User Browser<br/>Patient / Doctor / Pharmacist / Admin"]
-    Vercel["Vercel Edge<br/>React 19 + Vite 8 SPA (:5173)"]
-    Backend["Spring Boot 3.3.5 API<br/>26 Controllers (:8080)"]
-    AIService["FastAPI + LangGraph AI<br/>Triage, Summaries & Live Chat (:8001)"]
-    Chatbot["Standalone RAG Chatbot<br/>10-Node LangGraph (:8000)"]
-    PG[("PostgreSQL 16<br/>Flyway V1–V33 (:5432 / :5434)")]
-    Redis[("Redis 7<br/>Slot Holds & WebRTC Signals (:6379)")]
-    Kafka["Apache Kafka<br/>Optional Outbox Bus"]
-    S3[("MinIO S3<br/>Optional Receipt Archive (:9000)")]
-    Ext["External Services<br/>Razorpay · Gemini / OpenRouter · Cloudinary · Gmail SMTP · WhatsApp"]
-
-    User -->|"HTTPS + WebRTC P2P Media"| Vercel
-    Vercel -->|"/api/* proxy / rewrite"| Backend
-    Vercel -->|"/ai/* proxy / rewrite"| AIService
-    User -.->|"/api/chatbot/* SSE"| Chatbot
-    Backend -->|"REST :8001"| AIService
-    AIService -->|"Authenticated Live Queries"| Backend
-    Backend -->|"JDBC / JPA"| PG
-    Backend -->|"Lettuce / Lua Scripts"| Redis
-    Backend -.->|"Async Outbox"| Kafka
-    Backend -.->|"PDF Archival"| S3
-    Backend -->|"HTTPS / SDK"| Ext
-    AIService -->|"LLM HTTPS"| Ext
-    Chatbot -->|"Hybrid RAG + Memory"| PG
+    U["🌐 React 19 + Vite Frontend<br/>:5173"] -->|REST / JWT / WebRTC Signaling| B["☕ Spring Boot 3.3.5 Backend<br/>:8080"]
+    B -->|JPA / Flyway V1..V33| DB[("🐘 PostgreSQL 16<br/>:5432")]
+    B -->|Slot Holds & Signaling| R[("⚡ Redis 7<br/>:6379")]
+    B -->|Triage / Queue Advice / Summaries| AI["🤖 FastAPI + LangGraph AI<br/>:8001"]
+    B -.->|Optional S3 Receipts| S3[("🪣 MinIO / Silo S3<br/>:9000")]
+    B -.->|Optional| EXT["☁️ SMTP · Razorpay · Cloudinary"]
+    AI -.->|Optional LLM| LLM["✨ Gemini / OpenRouter"]
 ```
 
 ### Environment Routing Matrix
@@ -196,17 +179,14 @@ erDiagram
 Smart_Healthcare_Appointment/
 ├── .github/workflows/ci.yml       # CI: Backend (JDK 21 + Maven), Frontend (Vite + TS), AI Service (Python 3.11)
 ├── apps/
-│   ├── backend/                   # Spring Boot 3.3.5 REST API (244 Java files, 26 controllers, Flyway V1–V33)
-│   ├── frontend/                  # React 19 + TypeScript 6 + Vite 8 SPA (75 TS/TSX modules)
-│   ├── ai-service/                # FastAPI + LangGraph microservice (triage, summaries, queue advisor, live chatbot)
-│   └── chatbot/                   # Standalone 10-node LangGraph RAG chatbot + knowledge base + eval suite
+│   ├── backend/               # Spring Boot REST API (auth, clinic, notification, pharmacy, payment, Flyway V1–V33)
+│   ├── frontend/              # React + TypeScript + Vite SPA
+│   ├── ai-service/            # FastAPI + LangGraph microservice (triage, queue advisor, summaries, chatbot)
+│   └── chatbot/               # Standalone RAG Chatbot prototype & golden evaluation suite
 ├── docker/
-│   └── docker-compose.yml         # postgres (:5434), redis (:6379), minio (storage), backend/ai/frontend (full)
-├── docs/                          # SRS, use cases, sprint UML/sequence diagrams, system/object design, test reports
-├── scripts/                       # Configuration sync helpers
-├── tests/                         # API collections and authentication security test reports
-├── run-all.sh / stop-all.sh       # One-command launch & shutdown for macOS / Linux
-└── start-all.ps1 / stop-all.ps1   # One-command launch & shutdown for Windows PowerShell (.bat variants included)
+│   └── docker-compose.yml     # PostgreSQL, Redis, MinIO (optional), Backend, AI Service, Frontend
+├── docs/                      # SRS, use cases, sprint & system design diagrams, testing reports & API collections
+└── scripts/                   # Helper scripts (config sync)
 ```
 
 ---
@@ -250,36 +230,12 @@ Interactive API specs are available at `http://localhost:8080/swagger-ui.html` (
 - **Node.js 20+** and **npm** (`node -v`) — required for Vite 8
 - **Python 3.11+** (`python3 --version` or `py --version`)
 
-### Option 1: One-Command Local Launch (Recommended)
-
-**macOS / Linux:**
-```bash
-./run-all.sh
-# Stop all services with ./stop-all.sh or Ctrl+C
-```
-
-**Windows (PowerShell):**
-```powershell
-.\start-all.ps1
-# Stop all services with .\stop-all.ps1
-```
-
-| Service | Local URL |
-| :--- | :--- |
-| **Frontend App** | `http://localhost:5173` |
-| **Backend Swagger UI** | `http://localhost:8080/swagger-ui.html` |
-| **AI Service Docs** | `http://localhost:8001/docs` |
-
-### Option 2: Docker Compose Full Stack
-
+### Option A: Docker Compose Full Stack (Recommended)
 ```bash
 docker compose -f docker/docker-compose.yml --profile full up -d --build
 ```
 
-### Option 3: Manual Service-by-Service Setup
-
-<details>
-<summary>Expand step-by-step manual startup commands</summary>
+### Option B: Manual Service-by-Service Setup
 
 1. **Start PostgreSQL (`:5434`) & Redis (`:6379`):**
    ```bash
@@ -304,12 +260,12 @@ docker compose -f docker/docker-compose.yml --profile full up -d --build
    npm run dev
    ```
 
-</details>
+Once running:
+- 🌐 **Frontend:** `http://localhost:5173`
+- ⚙️ **Backend Swagger UI:** `http://localhost:8080/swagger-ui.html`
+- 🤖 **AI Service Docs:** `http://localhost:8001/docs`
 
-### Key Environment Variables & Seeded Accounts
-
-<details>
-<summary>Expand environment overrides and seeded demo credentials</summary>
+---
 
 Refer to `apps/backend/.env.example` and `apps/ai-service/.env.example` for complete templates.
 
@@ -362,6 +318,7 @@ Full software engineering deliverables, architecture diagrams, and verification 
 
 ## Engineering Conventions
 
-- **Database Migrations:** Versioned strictly with Flyway (`V1`–`V33` under `apps/backend/src/main/resources/db/migration/`). Never reuse or alter an applied migration version.
-- **Branching & Commits:** `feat/<area>-<desc>` / `fix/<area>-<desc>` branches with Conventional Commits (e.g., `feat(clinic): add recurring schedule templates`).
-- **Pull Requests:** All CI checks (`Backend`, `Frontend`, `AI service`) must pass before merging into `main_v2`.
+- **Database Migrations:** Versioned strictly with Flyway (`V1`–`V33` under `apps/backend/src/main/resources/db/migration/`). Never reuse an existing version number.
+- **Branches:** `feat/<area>-<desc>`, `fix/<area>-<desc>`
+- **Commits:** Conventional Commits (e.g., `feat(auth): add Email OTP and Instant Reset flows`)
+- **Pull Requests:** Ensure all CI checks (`Backend`, `Frontend`, `AI service`) pass before merging.

@@ -17,7 +17,7 @@ This document tracks **every requirement, test coverage target, security control
 
 ### 2.1 Authentication & Security Defects (`AuthDefectsAndEdgeCasesTest` — Resolved Dec 2, 2026)
 
-All five security defects in `apps/backend/src/test/java/com/group6/healthcare/auth/AuthDefectsAndEdgeCasesTest.java` (originating in [AUTH_TEST_REPORT.md](../tests/reports/AUTH_TEST_REPORT.md)) are **now resolved**, `@Disabled` has been removed, and **5/5 tests pass**:
+All five security defects in `apps/backend/src/test/java/com/group6/healthcare/auth/AuthDefectsAndEdgeCasesTest.java` (originally flagged in [auth-test-report.md](testing/auth-test-report.md)) are **now resolved**, `@Disabled` has been removed, and **5/5 tests pass**:
 
 | Defect ID     | Requirement | Resolution Implemented & Verified                                                                                                                                                                                                                                                                                                                             |
 | ------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
