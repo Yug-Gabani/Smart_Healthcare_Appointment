@@ -7,7 +7,7 @@
     },
     {
       "source": "/ai/:path*",
-      "destination": "https://smart-healthcare-appointment-2-hul8.onrender.com/:path*"
+      "destination": "https://ai-services-f37v.onrender.com/:path*"
     },
     {
       "source": "/((?!api|ai).*)",
