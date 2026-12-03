@@ -468,8 +468,11 @@ class MainAndGraphEdgeTests(unittest.TestCase):
         self.assertIn("Unstructured opening line", clean_res["cleaned_transcript"])
         self.assertIn("Worse at night", clean_res["cleaned_transcript"])
         self.assertIn("Take warm water", clean_res["cleaned_transcript"])
-        ext_plain, _ = graph._extractive_condense("Ok noted.")
+        ext_plain, _ = graph._extractive_condense("Ok noted.\n[10:00] Doc (DOCTOR): Rest well.")
         self.assertIn("Ok noted.", ext_plain)
+        self.assertIn("DOCTOR", ext_plain)
+        short_cond = graph.condense_transcript({"cleaned_transcript": "[10:00] Pat (PATIENT): Mild cough."})
+        self.assertGreaterEqual(len(short_cond["key_points"]), 1)
 
         # Direct graph invoke through skip_empty, condense, map_reduce, synthesis, guardrails
         with patch.object(graph, "get_llm", return_value=None):
@@ -532,6 +535,32 @@ class MainAndGraphEdgeTests(unittest.TestCase):
             })
             self.assertNotIn("180/110", guarded["observations"])
             self.assertNotIn("Key Takeaways:", guarded["communication_summary"])
+            syn_long = graph.synthesize_clinical_summary({
+                **st,
+                "cleaned_transcript": "X" * (graph.LONG_TRANSCRIPT_CHAR_THRESHOLD + 50),
+                "condensed_transcript": "- Chest discomfort",
+            })
+            self.assertEqual(syn_long["doctor_advice"], "Hydrate")
+
+        # Schema validator sentinel normalization & non-string item rejection
+        validated_sentinel = graph.ClinicalSummaryLLMOutput(
+            communication_summary="Summary.",
+            key_points=["Point 1"],
+            observations="NONE_PREFILLED",
+            doctor_advice="NONE_PREFILLED",
+            prescribed_actions=["NONE_PREFILLED"],
+            follow_up="NONE_PREFILLED",
+        )
+        self.assertEqual(validated_sentinel.observations, "")
+        with self.assertRaises(Exception):
+            graph.ClinicalSummaryLLMOutput(
+                communication_summary="Summary.",
+                key_points=[123],
+                observations="",
+                doctor_advice="",
+                prescribed_actions=[],
+                follow_up="",
+            )
 
         # Empty bullets from condense LLM -> extractive fallback
         with patch.object(graph, "get_llm", return_value=RunnableLambda(lambda _: AIMessage(content=""))):

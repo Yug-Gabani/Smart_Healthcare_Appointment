@@ -16,6 +16,7 @@ import re
 import time
 import uuid
 from collections import Counter, OrderedDict
+from itertools import count
 from typing import AsyncGenerator, Dict, List, Literal, Optional
 
 import httpx
@@ -35,7 +36,7 @@ _MAX_SESSIONS = 500
 _MAX_HISTORY_PER_SESSION = 20
 _sessions: "OrderedDict[str, List[dict]]" = OrderedDict()
 _feedback_log: List[dict] = []
-_message_seq = 1
+_message_seq = count(2)
 
 _EMERGENCY_PATTERNS = re.compile(
     r"\b("
@@ -137,9 +138,7 @@ class FeedbackInput(BaseModel):
 
 
 def _next_message_id() -> int:
-    global _message_seq
-    _message_seq += 1
-    return _message_seq
+    return next(_message_seq)
 
 
 def _get_or_create_session(session_id: Optional[str]) -> tuple[str, List[dict]]:
