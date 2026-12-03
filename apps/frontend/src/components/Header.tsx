@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { motion, AnimatePresence, useReducedMotion, LayoutGroup, useScroll, useSpring } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion, useScroll, useSpring } from 'framer-motion';
 import {
   Bell,
   ChevronDown,
@@ -117,6 +117,12 @@ export const Header: React.FC<HeaderProps> = ({
 
   // Section-anchor active state tracking (Scroll Spy for Guest Landing)
   const [activeSection, setActiveSection] = useState<'home' | 'find-care' | 'specialties' | 'for-hospitals'>('home');
+
+  // Header navigation pill tracking (single sliding capsule, no stale hover backgrounds)
+  const [hoveredNavId, setHoveredNavId] = useState<string | null>(null);
+  const navRef = useRef<HTMLElement>(null);
+  const navItemRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
+  const [navPillRect, setNavPillRect] = useState<{ x: number; y: number; width: number; height: number } | null>(null);
 
   useEffect(() => {
     if (currentUser || (location.pathname !== '/' && location.pathname !== '')) {
@@ -337,6 +343,45 @@ export const Header: React.FC<HeaderProps> = ({
       ]
     : [];
 
+  const activeNavId = currentNavItems.find(item => item.isActive)?.id ?? null;
+
+  useLayoutEffect(() => {
+    const updatePill = () => {
+      if (isMobile || !activeNavId) {
+        setNavPillRect(null);
+        return;
+      }
+      const activeEl = navItemRefs.current[activeNavId];
+      if (!activeEl) {
+        setNavPillRect(null);
+        return;
+      }
+      setNavPillRect({
+        x: activeEl.offsetLeft,
+        y: activeEl.offsetTop,
+        width: activeEl.offsetWidth,
+        height: activeEl.offsetHeight,
+      });
+    };
+
+    updatePill();
+
+    const navEl = navRef.current;
+    let observer: ResizeObserver | undefined;
+    if (navEl && typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(updatePill);
+      observer.observe(navEl);
+    }
+    if (typeof document !== 'undefined' && document.fonts?.ready) {
+      document.fonts.ready.then(updatePill).catch(() => {});
+    }
+    window.addEventListener('resize', updatePill);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', updatePill);
+    };
+  }, [activeNavId, isMobile, currentUser?.role, location.pathname, location.hash]);
+
   return (
     <>
       <header
@@ -493,90 +538,90 @@ export const Header: React.FC<HeaderProps> = ({
 
           {/* MIDDLE: Floating Capsule Navigation Bar (PulseCare Brand Palette) */}
           {!isMobile && currentNavItems.length > 0 && (
-            <LayoutGroup id="headerNavPillGroup">
-              <nav
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  backgroundColor: isScrolled ? '#f0fdf9' : 'rgba(15, 118, 110, 0.08)',
-                  borderRadius: '9999px',
-                  padding: '4px',
-                  border: '1px solid #cbe4dd',
-                  boxShadow: 'inset 0 1px 3px rgba(15, 118, 110, 0.06), 0 2px 8px rgba(20, 60, 55, 0.04)',
-                  position: 'relative',
-                  gap: '2px',
-                  transition: 'background-color 200ms ease, border-color 200ms ease',
-                }}
-              >
-                {currentNavItems.map((item, idx) => (
-                  <motion.a
+            <nav
+              ref={navRef}
+              onMouseLeave={() => setHoveredNavId(null)}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                backgroundColor: isScrolled ? '#f2fbf8' : 'rgba(15, 118, 110, 0.08)',
+                borderRadius: '9999px',
+                padding: '4px',
+                border: '1px solid #cbe4dd',
+                position: 'relative',
+                gap: '2px',
+                transition: 'background-color 200ms ease, border-color 200ms ease',
+              }}
+            >
+              {/* Single sliding active capsule */}
+              {navPillRect && (
+                <motion.span
+                  aria-hidden="true"
+                  initial={false}
+                  animate={{
+                    x: navPillRect.x,
+                    y: navPillRect.y,
+                    width: navPillRect.width,
+                    height: navPillRect.height,
+                  }}
+                  transition={
+                    reduced
+                      ? { duration: 0 }
+                      : { type: 'spring', stiffness: 420, damping: 34, mass: 0.75 }
+                  }
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    backgroundColor: '#0f766e',
+                    borderRadius: '9999px',
+                    boxShadow: '0 2px 8px rgba(15, 118, 110, 0.24)',
+                    pointerEvents: 'none',
+                    zIndex: 0,
+                  }}
+                />
+              )}
+
+              {currentNavItems.map((item) => {
+                const isHovered = !item.isActive && hoveredNavId === item.id;
+                return (
+                  <a
                     key={item.id}
-                    href={item.href}
-                    onClick={item.onClick}
-                    initial={reduced ? false : { opacity: 0, scale: 0.96 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{
-                      duration: 0.25,
-                      delay: reduced ? 0 : 0.1 + idx * 0.03,
-                      ease: 'easeOut',
+                    ref={(el) => {
+                      navItemRefs.current[item.id] = el;
                     }}
+                    href={item.href}
+                    onClick={(e) => {
+                      setHoveredNavId(null);
+                      item.onClick(e);
+                    }}
+                    onMouseEnter={() => setHoveredNavId(item.id)}
+                    onMouseLeave={() => setHoveredNavId((prev) => (prev === item.id ? null : prev))}
                     style={{
                       position: 'relative',
                       display: 'inline-flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      padding: '6px 16px',
+                      padding: '6px 14px',
                       borderRadius: '9999px',
+                      backgroundColor: 'transparent',
                       textDecoration: 'none',
                       cursor: 'pointer',
                       fontSize: '13px',
-                      fontWeight: item.isActive ? 600 : 500,
-                      color: item.isActive ? '#ffffff' : '#52736d',
+                      fontWeight: 500,
+                      color: item.isActive ? '#ffffff' : isHovered ? '#0b3f3a' : '#52736d',
                       fontFamily: "'Space Grotesk', sans-serif",
                       letterSpacing: '-0.01em',
-                      transition: 'color 160ms ease',
+                      transition: 'color 180ms cubic-bezier(0.22, 1, 0.36, 1)',
                       whiteSpace: 'nowrap',
                       zIndex: 1,
                     }}
-                    onMouseEnter={e => {
-                      if (!item.isActive) {
-                        e.currentTarget.style.color = '#0b3f3a';
-                        e.currentTarget.style.backgroundColor = 'rgba(15, 118, 110, 0.06)';
-                      }
-                    }}
-                    onMouseLeave={e => {
-                      if (!item.isActive) {
-                        e.currentTarget.style.color = '#52736d';
-                        e.currentTarget.style.backgroundColor = 'transparent';
-                      }
-                    }}
                   >
-                    {/* Active sliding capsule indicator (PulseCare signature medical teal) */}
-                    {item.isActive && (
-                      <motion.span
-                        layoutId="navActivePillHighlight"
-                        transition={{
-                          type: 'spring',
-                          stiffness: 380,
-                          damping: 32,
-                          mass: 0.8,
-                        }}
-                        style={{
-                          position: 'absolute',
-                          inset: 0,
-                          backgroundColor: '#0f766e',
-                          borderRadius: '9999px',
-                          border: '1px solid #0d655e',
-                          boxShadow: '0 2px 8px rgba(15, 118, 110, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.22)',
-                          zIndex: -1,
-                        }}
-                      />
-                    )}
-                    <span style={{ position: 'relative', zIndex: 2 }}>{item.label}</span>
-                  </motion.a>
-                ))}
-              </nav>
-            </LayoutGroup>
+                    <span>{item.label}</span>
+                  </a>
+                );
+              })}
+            </nav>
           )}
 
           {/* RIGHT: Action Buttons (Sign in / Sign up / "Book now" CTA) & Profile */}

@@ -182,13 +182,13 @@
   color: #0b3f3a !important;
 }
 
-/* Restrained focus treatment for boxed inputs (skip underline inputs) */
+/* Restrained focus treatment for boxed inputs (skip underline and docked chat inputs) */
 input[type="text"]:not(.input),
 input[type="email"]:not(.input),
 input[type="password"]:not(.input),
 input[type="number"]:not(.input),
 input[type="date"]:not(.input),
-textarea,
+textarea:not(.pc-textarea),
 .form-input,
 .form-textarea {
   position: relative;
@@ -200,7 +200,7 @@ input[type="email"]:not(.input):focus,
 input[type="password"]:not(.input):focus,
 input[type="number"]:not(.input):focus,
 input[type="date"]:not(.input):focus,
-textarea:focus,
+textarea:not(.pc-textarea):focus,
 .form-input:focus,
 .form-textarea:focus {
   border-color: rgba(15, 23, 42, 0.34) !important;

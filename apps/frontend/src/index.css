@@ -17,6 +17,7 @@
 :root,
 [data-surface="warm"],
 [data-surface="clinical"] {
+  color-scheme: light;
   --canvas: #eaf6f2;              /* pale mint */
   --surface: #ffffff;             /* card / surface */
   --surface-raised: #ffffff;
@@ -73,8 +74,67 @@ html, body {
   font-family: var(--font-sans);
   font-size: 15px;
   line-height: 1.55;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* PulseCare Soft-Mint Scrollbar (replaces dark/OS default scrollbars) */
+html,
+body,
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(15, 118, 110, 0.28) transparent;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+html::-webkit-scrollbar-track,
+body::-webkit-scrollbar-track {
+  background: #e3f2ed;
+}
+
+html::-webkit-scrollbar-thumb,
+body::-webkit-scrollbar-thumb {
+  background: rgba(15, 118, 110, 0.28);
+  border-radius: 9999px;
+  border: 2px solid #e3f2ed;
+}
+
+html::-webkit-scrollbar-thumb:hover,
+body::-webkit-scrollbar-thumb:hover {
+  background: rgba(15, 118, 110, 0.48);
+}
+
+*::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: rgba(15, 118, 110, 0.24);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba(15, 118, 110, 0.44);
+  background-clip: content-box;
+}
+
+*::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 h1, h2, h3, h4, h5, h6 {
@@ -145,7 +205,11 @@ h1, h2, h3, h4, h5, h6 {
   border-radius: var(--radius-btn);
   border: 1px solid transparent;
   cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: background-color 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+              color 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
   text-decoration: none;
   min-height: 42px;
   white-space: nowrap;
@@ -326,12 +390,13 @@ h1, h2, h3, h4, h5, h6 {
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,
-textarea:focus-visible {
-  outline: 2px solid rgba(15, 23, 42, 0.35);
+textarea:not(.pc-textarea):focus-visible {
+  outline: 2px solid rgba(15, 118, 110, 0.4);
   outline-offset: 2px;
 }
 
 .wave-group input:focus-visible,
-.input-container input:focus-visible {
+.input-container input:focus-visible,
+.pc-textarea:focus-visible {
   outline: none;
 }
